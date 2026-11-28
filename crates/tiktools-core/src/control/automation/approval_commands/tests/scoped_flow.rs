@@ -2,10 +2,7 @@
 use super::*;
 use crate::automation_runtime::context::ExecutionContext;
 use crate::control::{EffectKind, EffectState};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
-};
+use tokio::{io::AsyncWriteExt, net::TcpListener};
 
 fn script_grant() -> Grant {
     let mut grant = grant();
@@ -204,38 +201,7 @@ async fn opaque_script_http_literals_require_all_input_fields_and_one_pinned_req
     let auth = f.pair(grant);
     approve_script(&f, &auth, &fetch_source(&origin));
     let server = tokio::spawn(async move {
-        let (mut socket, _) =
-            tokio::time::timeout(std::time::Duration::from_secs(5), listener.accept())
-                .await
-                .unwrap()
-                .unwrap();
-        let mut bytes = Vec::new();
-        loop {
-            let mut chunk = [0u8; 4096];
-            let read =
-                tokio::time::timeout(std::time::Duration::from_secs(5), socket.read(&mut chunk))
-                    .await
-                    .unwrap()
-                    .unwrap();
-            assert!(read > 0, "incomplete request");
-            bytes.extend_from_slice(&chunk[..read]);
-            assert!(bytes.len() <= 8192);
-            let text = String::from_utf8_lossy(&bytes);
-            if let Some(end) = text.find("\r\n\r\n") {
-                let body_len = text[..end]
-                    .lines()
-                    .find_map(|line| {
-                        line.split_once(':')
-                            .filter(|(key, _)| key.eq_ignore_ascii_case("content-length"))
-                            .and_then(|(_, value)| value.trim().parse::<usize>().ok())
-                    })
-                    .unwrap_or(0);
-                if bytes.len() >= end + 4 + body_len {
-                    break;
-                }
-            }
-        }
-        let request = String::from_utf8_lossy(&bytes);
+        let (mut socket, request) = super::accept_request(&listener).await;
         assert!(request.contains("hello"));
         assert!(!request.contains("private-"));
         socket

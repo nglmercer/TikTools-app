@@ -1333,6 +1333,67 @@ async fn wait_done(core: &Arc<AppCore>, before: u64) {
     .expect("native event dispatch did not finish");
 }
 
+/// Four records chained through `overlay.alert`: a chat event emits it and a
+/// second event, triggered by it, awards points to `alice`.
+fn emit_then_reward_chain() -> [(AutomationKind, Value); 4] {
+    [
+        (
+            AutomationKind::Action,
+            json!({"id":"send","name":"Send","enabled":true,"typeId":"core.emit","config":{"type":"overlay.alert","data":{"comment":"{{event.data.comment}}"}}}),
+        ),
+        (
+            AutomationKind::Action,
+            json!({"id":"reward","name":"Reward","enabled":true,"typeId":"core.points","config":{"uniqueId":"alice","delta":2}}),
+        ),
+        (
+            AutomationKind::Event,
+            json!({"id":"root","name":"Root","enabled":true,"trigger":"tiktok.chat","actionIds":["send"]}),
+        ),
+        (
+            AutomationKind::Event,
+            json!({"id":"child","name":"Child","enabled":true,"trigger":"overlay.alert","actionIds":["reward"]}),
+        ),
+    ]
+}
+
+/// Accepts one connection on `listener` and reads one complete HTTP request
+/// (head and `content-length` body, at most 8 KiB). Returns the open socket,
+/// so the caller can answer it, and the raw request text.
+async fn accept_request(listener: &tokio::net::TcpListener) -> (tokio::net::TcpStream, String) {
+    use tokio::io::AsyncReadExt;
+    let (mut socket, _) =
+        tokio::time::timeout(std::time::Duration::from_secs(5), listener.accept())
+            .await
+            .unwrap()
+            .unwrap();
+    let mut bytes = Vec::new();
+    loop {
+        let mut chunk = [0u8; 4096];
+        let read = tokio::time::timeout(std::time::Duration::from_secs(5), socket.read(&mut chunk))
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(read > 0, "request ended before it was complete");
+        bytes.extend_from_slice(&chunk[..read]);
+        assert!(bytes.len() <= 8192);
+        let text = String::from_utf8_lossy(&bytes);
+        if let Some(end) = text.find("\r\n\r\n") {
+            let content_length = text[..end]
+                .lines()
+                .find_map(|line| {
+                    line.split_once(':')
+                        .filter(|(key, _)| key.eq_ignore_ascii_case("content-length"))
+                        .and_then(|(_, value)| value.trim().parse::<usize>().ok())
+                })
+                .unwrap_or(0);
+            if bytes.len() >= end + 4 + content_length {
+                break;
+            }
+        }
+    }
+    (socket, String::from_utf8_lossy(&bytes).into_owned())
+}
+
 mod external;
 mod scoped_flow;
 
@@ -1353,24 +1414,7 @@ async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() 
     let identity = auth.snapshot().unwrap();
     let other = f.pair(permitted.clone());
     let other_identity = other.snapshot().unwrap();
-    let definitions = [
-        (
-            AutomationKind::Action,
-            json!({"id":"send","name":"Send","enabled":true,"typeId":"core.emit","config":{"type":"overlay.alert","data":{"comment":"{{event.data.comment}}"}}}),
-        ),
-        (
-            AutomationKind::Action,
-            json!({"id":"reward","name":"Reward","enabled":true,"typeId":"core.points","config":{"uniqueId":"alice","delta":2}}),
-        ),
-        (
-            AutomationKind::Event,
-            json!({"id":"root","name":"Root","enabled":true,"trigger":"tiktok.chat","actionIds":["send"]}),
-        ),
-        (
-            AutomationKind::Event,
-            json!({"id":"child","name":"Child","enabled":true,"trigger":"overlay.alert","actionIds":["reward"]}),
-        ),
-    ];
+    let definitions = emit_then_reward_chain();
     for (index, (kind, record)) in definitions.into_iter().enumerate() {
         let author = if index == 1 || index == 3 {
             &other
@@ -1492,24 +1536,7 @@ async fn native_ingress_drives_reusable_internal_event_chain_until_topic_revoked
     ]));
     let auth = f.pair(permitted.clone());
     let identity = auth.snapshot().unwrap();
-    for (kind, record) in [
-        (
-            AutomationKind::Action,
-            json!({"id":"send","name":"Send","enabled":true,"typeId":"core.emit","config":{"type":"overlay.alert","data":{"comment":"{{event.data.comment}}"}}}),
-        ),
-        (
-            AutomationKind::Action,
-            json!({"id":"reward","name":"Reward","enabled":true,"typeId":"core.points","config":{"uniqueId":"alice","delta":2}}),
-        ),
-        (
-            AutomationKind::Event,
-            json!({"id":"root","name":"Root","enabled":true,"trigger":"tiktok.chat","actionIds":["send"]}),
-        ),
-        (
-            AutomationKind::Event,
-            json!({"id":"child","name":"Child","enabled":true,"trigger":"overlay.alert","actionIds":["reward"]}),
-        ),
-    ] {
+    for (kind, record) in emit_then_reward_chain() {
         f.core()
             .automation_command(
                 CommandCaller::Remote(auth.clone()),
