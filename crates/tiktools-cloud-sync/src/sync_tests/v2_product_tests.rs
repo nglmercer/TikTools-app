@@ -1,5 +1,20 @@
 use super::*;
 
+/// The workspace entry `key` in `snapshot` holds a pending edit in conflict.
+fn assert_pending_conflict(snapshot: &cloud_client::WorkspaceStateSnapshot, key: &WorkspaceKey) {
+    assert_eq!(
+        snapshot
+            .state
+            .entry(key)
+            .unwrap()
+            .pending
+            .as_ref()
+            .unwrap()
+            .status,
+        WorkspacePendingStatus::Conflict
+    );
+}
+
 #[tokio::test]
 async fn legacy_promotion_preserves_pending_edits_and_resumes_after_interruption() {
     struct Source(Vec<PluginSelection>);
@@ -1509,17 +1524,7 @@ async fn real_auth_logout_or_session_replacement_during_v2_response_case(
                 assert!(after.state.entry(&key).unwrap().pending.is_none());
             } else {
                 assert_eq!(outcome.conflicts, vec![key.clone()]);
-                assert_eq!(
-                    after
-                        .state
-                        .entry(&key)
-                        .unwrap()
-                        .pending
-                        .as_ref()
-                        .unwrap()
-                        .status,
-                    WorkspacePendingStatus::Conflict
-                );
+                assert_pending_conflict(&after, &key);
             }
         }
         assert!(
@@ -1828,17 +1833,7 @@ async fn product_absent_delete_requires_and_uses_server_barrier() {
     });
     sync.sync_v2_product(session, newer_upload).await.unwrap();
     let after = workspace.snapshot().unwrap();
-    assert_eq!(
-        after
-            .state
-            .entry(&key)
-            .unwrap()
-            .pending
-            .as_ref()
-            .unwrap()
-            .status,
-        WorkspacePendingStatus::Conflict
-    );
+    assert_pending_conflict(&after, &key);
     mock.stop();
 }
 
