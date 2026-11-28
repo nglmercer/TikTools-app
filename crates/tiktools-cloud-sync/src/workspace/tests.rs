@@ -586,6 +586,29 @@ async fn reviewed_base_is_required_when_staging_and_survives_restart() {
             .1
     );
 }
+/// A bootstrapped `account-a` workspace under a temp directory, connected as
+/// `device-a`, with `preferences/desktop` staged as the dark theme.
+async fn staged_dark_preference() -> (
+    tempfile::TempDir,
+    PathBuf,
+    Server,
+    Session,
+    WorkspaceCoordinator,
+    WorkspaceKey,
+) {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path().join("workspace");
+    let server = start_server().await;
+    let session = connect(&server, "device-a").await;
+    let coord = coordinator(&root, &server, "account-a");
+    coord.bootstrap(&[], None).unwrap();
+    let target = key("preferences", "desktop");
+    coord
+        .stage(target.clone(), WorkspaceEdit::Put(preference("dark")))
+        .unwrap();
+    (temp, root, server, session, coord, target)
+}
+
 fn key(collection: &str, name: &str) -> WorkspaceKey {
     WorkspaceKey::new(collection, name).unwrap()
 }
@@ -668,16 +691,7 @@ async fn durable_product_mode_blocks_all_generic_routes_without_protocol_markers
 
 #[tokio::test]
 async fn marked_product_partition_rejects_generic_paths_even_after_restart() {
-    let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join("workspace");
-    let server = start_server().await;
-    let session = connect(&server, "device-a").await;
-    let coord = coordinator(&root, &server, "account-a");
-    coord.bootstrap(&[], None).unwrap();
-    let target = key("preferences", "desktop");
-    coord
-        .stage(target.clone(), WorkspaceEdit::Put(preference("dark")))
-        .unwrap();
+    let (_temp, root, server, session, coord, target) = staged_dark_preference().await;
     let prior_review = coord.review(&session, &target).await.unwrap();
     let gate = coord.protocol.try_cutover().unwrap();
     assert!(matches!(
@@ -785,16 +799,7 @@ async fn generic_network_operation_blocks_cutover_until_response_published() {
 
 #[tokio::test]
 async fn cancelled_generic_write_blocks_product_marker_and_preserves_review() {
-    let temp = tempfile::tempdir().unwrap();
-    let root = temp.path().join("workspace");
-    let server = start_server().await;
-    let session = connect(&server, "device-a").await;
-    let coord = coordinator(&root, &server, "account-a");
-    coord.bootstrap(&[], None).unwrap();
-    let target = key("preferences", "desktop");
-    coord
-        .stage(target.clone(), WorkspaceEdit::Put(preference("dark")))
-        .unwrap();
+    let (_temp, _root, server, session, coord, target) = staged_dark_preference().await;
     let (entered_tx, entered_rx) = oneshot::channel();
     let (release_tx, release_rx) = oneshot::channel();
     server.remote.lock().unwrap().pause_next_write = Some(Pause {

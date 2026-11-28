@@ -618,6 +618,27 @@ fn seed_disabled_acme_one(mock: &MockSync) {
     });
 }
 
+/// Arms the mock to hold the next pull and starts a sync with `outbox` that
+/// stops inside it. Returns the running sync.
+async fn start_held_outbox_pull(
+    sync: &SyncCoordinator,
+    mock: &MockSync,
+    outbox: &ProductOutbox,
+) -> tokio::task::JoinHandle<Result<crate::SyncOutcome, SyncCoordError>> {
+    mock.held_pull
+        .armed
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let running = {
+        let sync = sync.clone();
+        let mut outbox = outbox.clone();
+        tokio::spawn(async move { sync.sync_now_with_outbox(&mut outbox).await })
+    };
+    tokio::time::timeout(Duration::from_secs(10), mock.held_pull.started.notified())
+        .await
+        .unwrap();
+    running
+}
+
 /// Records a local change to `acme.held`, arms the mock to hold the next pull
 /// and starts a sync that stops inside it. Returns the running sync.
 async fn start_held_pull(
@@ -1433,17 +1454,7 @@ async fn product_keep_local_journal_blocks_a_concurrent_sync_checkpoint() {
         .review_product_conflict("acme.one", &mut outbox)
         .await
         .unwrap();
-    mock.held_pull
-        .armed
-        .store(true, std::sync::atomic::Ordering::SeqCst);
-    let running = {
-        let sync = sync.clone();
-        let mut outbox = outbox.clone();
-        tokio::spawn(async move { sync.sync_now_with_outbox(&mut outbox).await })
-    };
-    tokio::time::timeout(Duration::from_secs(10), mock.held_pull.started.notified())
-        .await
-        .unwrap();
+    let running = start_held_outbox_pull(&sync, &mock, &outbox).await;
     outbox.0.lock().unwrap().fail_rebase_finish = true;
     assert!(matches!(
         sync.keep_local_product_conflict(&review, &mut outbox).await,
@@ -1865,17 +1876,7 @@ async fn product_outbox_edit_before_marker_supersedes_old_staged_edit() {
     login(&auth, "before-marker").await;
     sync.record_local_change("acme.one", "1.0.0", true).unwrap();
     let outbox = ProductOutbox::default();
-    mock.held_pull
-        .armed
-        .store(true, std::sync::atomic::Ordering::SeqCst);
-    let running = {
-        let sync = sync.clone();
-        let mut outbox = outbox.clone();
-        tokio::spawn(async move { sync.sync_now_with_outbox(&mut outbox).await })
-    };
-    tokio::time::timeout(Duration::from_secs(10), mock.held_pull.started.notified())
-        .await
-        .unwrap();
+    let running = start_held_outbox_pull(&sync, &mock, &outbox).await;
     sync.with_v1_local_edit(|_| outbox.stage("acme.one", 1, false))
         .unwrap();
     mock.held_pull.release.notify_one();
