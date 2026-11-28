@@ -292,19 +292,7 @@ async fn competition_activation_transaction_retains_operators_and_replays_origin
             grant: permission,
         })
         .unwrap();
-    let (resumed, fresh) = f
-        .core()
-        .db
-        .execute_competition_activation(
-            "shared",
-            1,
-            CompetitionActivation::Resume,
-            &resume,
-            &service,
-            "host-owner",
-            false,
-        )
-        .unwrap();
+    let (resumed, fresh) = resume_shared_competition(&f, &resume, &service);
     assert!(fresh);
     assert_eq!(resumed.value["lifecycle"], "active");
     let resumed_fence = f
@@ -356,19 +344,7 @@ async fn competition_activation_transaction_retains_operators_and_replays_origin
         .db
         .with_competition_execution_fence(&service, &resumed_fence, |_, _| Ok(()))
         .is_err());
-    let (again, fresh) = f
-        .core()
-        .db
-        .execute_competition_activation(
-            "shared",
-            1,
-            CompetitionActivation::Resume,
-            &resume,
-            &service,
-            "host-owner",
-            false,
-        )
-        .unwrap();
+    let (again, fresh) = resume_shared_competition(&f, &resume, &service);
     assert!(!fresh);
     assert_eq!(again.value, resumed.value);
     assert!(f
@@ -1311,24 +1287,57 @@ async fn wait_done(core: &Arc<AppCore>, before: u64) {
     .expect("native event dispatch did not finish");
 }
 
-/// Starts competition `shared` at generation 0 on behalf of `host-owner`.
-fn start_shared_competition(
+/// Moves competition `shared` through `operation` at `generation` on behalf of
+/// `host-owner`.
+fn activate_shared_competition(
     f: &Fixture,
-    start: &crate::db::CommandTransaction,
+    generation: u64,
+    operation: crate::db::CompetitionActivation,
+    command: &crate::db::CommandTransaction,
     service: &std::sync::Arc<crate::collaboration::CollaborationService>,
 ) -> (crate::collaboration::Versioned<Value>, bool) {
     f.core()
         .db
         .execute_competition_activation(
             "shared",
-            0,
-            crate::db::CompetitionActivation::Start,
-            start,
+            generation,
+            operation,
+            command,
             service,
             "host-owner",
             false,
         )
         .unwrap()
+}
+
+/// Starts competition `shared` (generation 0).
+fn start_shared_competition(
+    f: &Fixture,
+    start: &crate::db::CommandTransaction,
+    service: &std::sync::Arc<crate::collaboration::CollaborationService>,
+) -> (crate::collaboration::Versioned<Value>, bool) {
+    activate_shared_competition(
+        f,
+        0,
+        crate::db::CompetitionActivation::Start,
+        start,
+        service,
+    )
+}
+
+/// Resumes competition `shared` (generation 1).
+fn resume_shared_competition(
+    f: &Fixture,
+    resume: &crate::db::CommandTransaction,
+    service: &std::sync::Arc<crate::collaboration::CollaborationService>,
+) -> (crate::collaboration::Versioned<Value>, bool) {
+    activate_shared_competition(
+        f,
+        1,
+        crate::db::CompetitionActivation::Resume,
+        resume,
+        service,
+    )
 }
 
 /// A grant that may toggle automations, emit on `overlay.alert` and award up to

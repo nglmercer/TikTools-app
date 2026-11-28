@@ -64,8 +64,9 @@ fn temp_root() -> PathBuf {
     std::env::temp_dir().join(format!("tiktools-plugin-loader-{suffix}"))
 }
 
-#[test]
-fn package_lease_fences_racing_starts_and_preserves_other_plugins() {
+/// A development plugin root holding the process plugins `first` and `second`,
+/// and a manager that has already scanned it.
+fn scanned_process_plugins() -> (PathBuf, Arc<PluginManager>) {
     let root = temp_root();
     write_plugin_with_runtime(&root, "first", "process");
     write_plugin_with_runtime(&root, "second", "process");
@@ -79,6 +80,12 @@ fn package_lease_fences_racing_starts_and_preserves_other_plugins() {
         runtimes,
     ));
     manager.scan().unwrap();
+    (root, manager)
+}
+
+#[test]
+fn package_lease_fences_racing_starts_and_preserves_other_plugins() {
+    let (root, manager) = scanned_process_plugins();
     manager.start("first").unwrap();
     let lease = manager.begin_package_mutation("first").unwrap();
     assert_eq!(
@@ -106,19 +113,7 @@ fn package_lease_fences_racing_starts_and_preserves_other_plugins() {
 
 #[test]
 fn admitted_event_delivery_excludes_package_mutation_for_only_its_plugin() {
-    let root = temp_root();
-    write_plugin_with_runtime(&root, "first", "process");
-    write_plugin_with_runtime(&root, "second", "process");
-    let mut runtimes = RuntimeRegistry::default();
-    runtimes.register(Arc::new(TestRuntime));
-    let manager = Arc::new(PluginManager::with_runtimes(
-        vec![PluginRoot {
-            path: root.clone(),
-            source: PluginSource::Development,
-        }],
-        runtimes,
-    ));
-    manager.scan().unwrap();
+    let (root, manager) = scanned_process_plugins();
     let generation = manager.start_generation("first").unwrap();
     manager.start("second").unwrap();
 

@@ -753,6 +753,24 @@ fn install_demo_from_files<H: ActivationHooks>(
     }
 }
 
+/// Installs `demo` 1.1.0 from a file, then expects a local rollback of it to be
+/// refused as unsupported.
+fn install_then_assert_local_rollback_unsupported(installer: &Installer, root: &TempDir) {
+    install_file(
+        installer,
+        &demo_package(&root, "demo", "1.1.0", serde_json::json!({})),
+        true,
+    )
+    .unwrap();
+    assert_eq!(
+        installer
+            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
+            .unwrap_err()
+            .code,
+        InstallErrorCode::Unsupported
+    );
+}
+
 /// Installs `demo` at `version` as if it came from the official registry,
 /// with the implicit consent a product install gives.
 fn install_demo_from_registry(installer: &Installer, root: &TempDir, version: &str) {
@@ -776,19 +794,7 @@ fn product_rollback_rejects_cloud_target_even_when_current_is_local() {
     let root = TempDir::new("product-cloud-rollback");
     let installer = installer(&root);
     install_demo_from_registry(&installer, &root, "1.0.0");
-    install_file(
-        &installer,
-        &demo_package(&root, "demo", "1.1.0", serde_json::json!({})),
-        true,
-    )
-    .unwrap();
-    assert_eq!(
-        installer
-            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
-            .unwrap_err()
-            .code,
-        InstallErrorCode::Unsupported
-    );
+    install_then_assert_local_rollback_unsupported(&installer, &root);
     // A stale or altered receipt cannot manufacture an installation proof.
     let receipt_path = installer.layout().retained_receipt("demo", "1.0.0");
     let mut receipt: serde_json::Value =
@@ -905,19 +911,7 @@ fn product_rollback_does_not_trust_changes_made_during_activation() {
             &NoopReporter,
         )
         .unwrap();
-    install_file(
-        &installer,
-        &demo_package(&root, "demo", "1.1.0", serde_json::json!({})),
-        true,
-    )
-    .unwrap();
-    assert_eq!(
-        installer
-            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
-            .unwrap_err()
-            .code,
-        InstallErrorCode::Unsupported
-    );
+    install_then_assert_local_rollback_unsupported(&installer, &root);
     assert_eq!(installer.receipt("demo").unwrap().unwrap().version, "1.1.0");
 }
 
