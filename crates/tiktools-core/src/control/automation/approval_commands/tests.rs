@@ -1333,6 +1333,27 @@ fn resume_shared_competition(
 
 /// A grant that may toggle automations, emit on `overlay.alert` and award up to
 /// 5 points, delegated for `emit` and `points` effects only.
+/// Replaces the grant of the principal behind `identity`, then runs one owner
+/// event for alice.
+async fn set_grant_then_run_alice_event(
+    f: &Fixture,
+    identity: &tiktools_collaboration::Authenticated,
+    grant: Grant,
+) {
+    f.core()
+        .collaboration()
+        .unwrap()
+        .set_grant(GrantSet {
+            principal_id: identity.principal_id.clone(),
+            expected_revision: identity.grant_revision.clone(),
+            grant,
+        })
+        .unwrap();
+    f.core()
+        .run_automation_event(AutomationEvent::owner(input("alice")))
+        .await;
+}
+
 fn emit_and_points_grant() -> Grant {
     let mut permitted = grant();
     permitted
@@ -1505,18 +1526,7 @@ async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() 
         "restoring the child's grant permits the chain again"
     );
     permitted.effects.emit_topics.clear();
-    f.core()
-        .collaboration()
-        .unwrap()
-        .set_grant(GrantSet {
-            principal_id: identity.principal_id,
-            expected_revision: identity.grant_revision,
-            grant: permitted,
-        })
-        .unwrap();
-    f.core()
-        .run_automation_event(AutomationEvent::owner(input("alice")))
-        .await;
+    set_grant_then_run_alice_event(&f, &identity, permitted).await;
     assert_eq!(
         f.points("alice"),
         4.0,
@@ -1660,18 +1670,7 @@ async fn reusable_grant_runs_saved_live_event_and_revocation_stops_it() {
         f.core().automation_runs()
     );
     permitted.automation_delegation = None;
-    f.core()
-        .collaboration()
-        .unwrap()
-        .set_grant(GrantSet {
-            principal_id: identity.principal_id,
-            expected_revision: identity.grant_revision,
-            grant: permitted,
-        })
-        .unwrap();
-    f.core()
-        .run_automation_event(AutomationEvent::owner(input("alice")))
-        .await;
+    set_grant_then_run_alice_event(&f, &identity, permitted).await;
     assert_eq!(f.points("alice"), 2.0);
 }
 

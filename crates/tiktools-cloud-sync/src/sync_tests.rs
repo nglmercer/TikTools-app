@@ -559,6 +559,27 @@ async fn assert_pushed_disabled_and_stop(
     mock.stop();
 }
 
+/// Records a local change to `acme.held`, arms the mock to hold the next pull
+/// and starts a sync that stops inside it. Returns the running sync.
+async fn start_held_pull(
+    sync: &SyncCoordinator,
+    mock: &MockSync,
+) -> tokio::task::JoinHandle<Result<crate::SyncOutcome, SyncCoordError>> {
+    sync.record_local_change("acme.held", "1.0.0", true)
+        .unwrap();
+    mock.held_pull
+        .armed
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    let running = {
+        let sync = sync.clone();
+        tokio::spawn(async move { sync.sync_now().await })
+    };
+    tokio::time::timeout(Duration::from_secs(10), mock.held_pull.started.notified())
+        .await
+        .unwrap();
+    running
+}
+
 /// Holds the next export response: arms the gate, starts `operation` and returns
 /// once the server has the request, so the test can change state while it waits.
 /// Release it with `mock.held_export.release.notify_one()`.
@@ -2038,18 +2059,7 @@ async fn v1_held_pull_does_not_upload_after_same_account_relogin() {
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "v1-before").await;
-    sync.record_local_change("acme.held", "1.0.0", true)
-        .unwrap();
-    mock.held_pull
-        .armed
-        .store(true, std::sync::atomic::Ordering::SeqCst);
-    let running = {
-        let sync = sync.clone();
-        tokio::spawn(async move { sync.sync_now().await })
-    };
-    tokio::time::timeout(Duration::from_secs(10), mock.held_pull.started.notified())
-        .await
-        .unwrap();
+    let running = start_held_pull(&sync, &mock).await;
     auth.logout().await.unwrap();
     login(&auth, "v1-after").await;
     mock.held_pull.release.notify_one();
@@ -2097,18 +2107,7 @@ async fn v1_changed_config_after_pull_prevents_later_dispatch() {
     let mock = MockSync::start("v1-user").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "v1-optout").await;
-    sync.record_local_change("acme.held", "1.0.0", true)
-        .unwrap();
-    mock.held_pull
-        .armed
-        .store(true, std::sync::atomic::Ordering::SeqCst);
-    let running = {
-        let sync = sync.clone();
-        tokio::spawn(async move { sync.sync_now().await })
-    };
-    tokio::time::timeout(Duration::from_secs(10), mock.held_pull.started.notified())
-        .await
-        .unwrap();
+    let running = start_held_pull(&sync, &mock).await;
     assert!(matches!(
         sync.set_enabled(false),
         Err(SyncCoordError::Protocol(crate::ProtocolFenceError::Busy))

@@ -67,6 +67,37 @@ fn installer(root: &TempDir) -> Installer {
     installer_with(root, Arc::new(RwLock::new(TrustStore::new())))
 }
 
+/// A static origin serving the `official` cloud registry, with the trust store,
+/// registry client and package sources an installer fetches through.
+async fn official_cloud_sources(
+    root: &TempDir,
+    origin: PathBuf,
+    root_key: &SigningKey,
+) -> (
+    StaticServer,
+    Arc<RwLock<TrustStore>>,
+    Arc<RegistryClient>,
+    PackageSources,
+) {
+    let server = StaticServer::start(origin).await;
+    let trust = Arc::new(RwLock::new(TrustStore::new()));
+    let source = cloud_source("official", &server.base, vec![root_key.public_key()]).unwrap();
+    let registry = Arc::new(
+        RegistryClient::new_fixed(
+            root.join("store/registries"),
+            root.join("store/registries.json"),
+            vec![source],
+            trust.clone(),
+        )
+        .unwrap(),
+    );
+    let sources = PackageSources::new_fixed(
+        registry.clone(),
+        Downloader::new_fixed(root.join("store/cache")).unwrap(),
+    );
+    (server, trust, registry, sources)
+}
+
 fn installer_with(root: &TempDir, trust: Arc<RwLock<TrustStore>>) -> Installer {
     Installer::new(
         InstallerConfig {
@@ -2690,22 +2721,8 @@ async fn fixed_cloud_source_rejects_archive_signed_by_other_trusted_key() {
         serde_json::json!({"generation":1}).to_string(),
     )
     .unwrap();
-    let server = StaticServer::start(origin).await;
-    let trust = Arc::new(RwLock::new(TrustStore::new()));
-    let source = cloud_source("official", &server.base, vec![root_key.public_key()]).unwrap();
-    let registry = Arc::new(
-        RegistryClient::new_fixed(
-            root.join("store/registries"),
-            root.join("store/registries.json"),
-            vec![source],
-            trust.clone(),
-        )
-        .unwrap(),
-    );
-    let sources = PackageSources::new_fixed(
-        registry,
-        Downloader::new_fixed(root.join("store/cache")).unwrap(),
-    );
+    let (server, trust, _registry, sources) =
+        official_cloud_sources(&root, origin, &root_key).await;
     let installer = installer_with(&root, trust);
     let job = JobRegistry::new(None).start(JobKind::Install, None, Some("acme.demo".into()));
     let spec: PackageSpec = "official:acme.demo".parse().unwrap();
@@ -2918,22 +2935,7 @@ async fn fixed_cloud_refuses_yanked_version_after_independent_review() {
     }
     let pointer = origin.join("api/v1/registry/current");
     fs::write(&pointer, serde_json::json!({"generation":1}).to_string()).unwrap();
-    let server = StaticServer::start(origin).await;
-    let trust = Arc::new(RwLock::new(TrustStore::new()));
-    let source = cloud_source("official", &server.base, vec![root_key.public_key()]).unwrap();
-    let registry = Arc::new(
-        RegistryClient::new_fixed(
-            root.join("store/registries"),
-            root.join("store/registries.json"),
-            vec![source],
-            trust.clone(),
-        )
-        .unwrap(),
-    );
-    let sources = PackageSources::new_fixed(
-        registry.clone(),
-        Downloader::new_fixed(root.join("store/cache")).unwrap(),
-    );
+    let (server, trust, registry, sources) = official_cloud_sources(&root, origin, &root_key).await;
     let installer = installer_with(&root, trust);
     let job = JobRegistry::new(None).start(JobKind::Install, None, Some("acme.demo".to_owned()));
     let spec: PackageSpec = "acme.demo@1.0.0".parse().unwrap();
