@@ -3279,16 +3279,15 @@ async fn plugin_sync_worker_guard_requires_matching_live_selection() {
     let _ = std::fs::remove_dir_all(root);
 }
 
-/// A core with one fake plugin (`acme.hotkeys`) whose Cloud sync is signed in as
-/// `alice` and switched on, for the tests of durable local plugin edits.
+/// Points `core`'s Cloud sync at `https://cloud.example` as account `alice`,
+/// with a throwaway token store and the account sidecar `<sidecar>.json`, and
+/// switches sync on.
 #[cfg(all(feature = "cloud-sync", feature = "persistence"))]
-fn durable_sync_core() -> (Arc<AppCore>, Arc<FakePluginState>, PathBuf) {
+fn enable_cloud_sync_as_alice(core: &mut Arc<AppCore>, sidecar: &str) {
     use tiktools_cloud_auth::{CloudAuth, MemoryTokenStore};
 
-    let runtime = Arc::new(FakePluginState::default());
-    let (mut core, _, root) = core_with_fake_plugins(Arc::clone(&runtime), &["acme.hotkeys"]);
     let paths = core.db.paths().clone();
-    let sidecar = paths.data.join("durable-account.json");
+    let sidecar = paths.data.join(format!("{sidecar}.json"));
     std::fs::write(
         &sidecar,
         br#"{"origin":"https://cloud.example","account_id":"alice"}"#,
@@ -3299,9 +3298,19 @@ fn durable_sync_core() -> (Arc<AppCore>, Arc<FakePluginState>, PathBuf) {
         sidecar,
         Arc::new(MemoryTokenStore::new()),
     );
-    Arc::get_mut(&mut core).unwrap().sync =
-        Arc::new(crate::cloud_sync::CloudSync::new(&paths, &auth));
+    Arc::get_mut(core).unwrap().sync = Arc::new(crate::cloud_sync::CloudSync::new(&paths, &auth));
     core.sync_set_enabled(true).unwrap();
+}
+
+/// A core with one fake plugin (`acme.hotkeys`) whose Cloud sync is signed in as
+/// `alice` and switched on, for the tests of durable local plugin edits.
+#[cfg(all(feature = "cloud-sync", feature = "persistence"))]
+fn durable_sync_core() -> (Arc<AppCore>, Arc<FakePluginState>, PathBuf) {
+    use tiktools_cloud_auth::{CloudAuth, MemoryTokenStore};
+
+    let runtime = Arc::new(FakePluginState::default());
+    let (mut core, _, root) = core_with_fake_plugins(Arc::clone(&runtime), &["acme.hotkeys"]);
+    enable_cloud_sync_as_alice(&mut core, "durable-account");
     (core, runtime, root)
 }
 
@@ -3388,21 +3397,7 @@ async fn runtime_outbox_requires_matching_live_selection() {
 
     let (mut core, _, root) =
         core_with_fake_plugins(Arc::new(FakePluginState::default()), &["acme.hotkeys"]);
-    let paths = core.db.paths().clone();
-    let sidecar = paths.data.join("runtime-outbox-account.json");
-    std::fs::write(
-        &sidecar,
-        br#"{"origin":"https://cloud.example","account_id":"alice"}"#,
-    )
-    .unwrap();
-    let auth = CloudAuth::new(
-        Some("https://cloud.example".into()),
-        sidecar,
-        Arc::new(MemoryTokenStore::new()),
-    );
-    Arc::get_mut(&mut core).unwrap().sync =
-        Arc::new(crate::cloud_sync::CloudSync::new(&paths, &auth));
-    core.sync_set_enabled(true).unwrap();
+    enable_cloud_sync_as_alice(&mut core, "runtime-outbox-account");
     core.plugin_set_enabled_with_durable_intent("acme.hotkeys", true)
         .unwrap();
     let entry = core

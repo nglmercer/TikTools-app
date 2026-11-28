@@ -27,13 +27,7 @@ struct Fixture {
 }
 impl Fixture {
     fn new() -> Self {
-        let root = std::env::temp_dir().join(format!(
-            "tt-owner-adoption-{}-{}",
-            std::process::id(),
-            fastrand::u64(..)
-        ));
-        let paths = crate::db::test_templates::materialize(&root);
-        let core = open_core(&paths);
+        let (paths, core) = crate::control::test_support::materialized_core("tt-owner-adoption");
         let author = author(&core);
         Self {
             core: Some(core),

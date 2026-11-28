@@ -16,6 +16,34 @@ pub struct IpcHost {
     pub server: tokio::task::JoinHandle<std::io::Result<()>>,
 }
 
+/// A native core over the isolated `home` (empty database files, `builtins`
+/// for bundled plugins), the way every SDK test starts its host.
+pub fn native_host_core(home: &Path) -> Arc<AppCore> {
+    let paths = AppPaths {
+        data: home.join("data"),
+        plugins: home.join("plugins"),
+        plugin_data: home.join("plugin-data"),
+        builtin_plugins: home.join("builtins"),
+        development_plugins: None,
+        logs: home.join("logs"),
+        temp: home.join("temp"),
+        root: home.to_path_buf(),
+    };
+    paths.ensure_directories().unwrap();
+    for path in [
+        paths.points_database(),
+        paths.automation_database(),
+        paths.analytics_database(),
+    ] {
+        std::fs::File::create(path).unwrap();
+    }
+    Arc::new(AppCore::with_paths(
+        Arc::new(Emitter),
+        Arc::new(NoopMediaHost),
+        paths,
+    ))
+}
+
 /// Starts the host under `<temporary>/home`. `label` and the directory name
 /// make the IPC name unique; the process env is pointed at the new host.
 pub async fn start_ipc_host(temporary: &Path, label: &str) -> IpcHost {
@@ -29,29 +57,7 @@ pub async fn start_ipc_host(temporary: &Path, label: &str) -> IpcHost {
             temporary.file_name().unwrap().to_string_lossy()
         ),
     );
-    let paths = AppPaths {
-        data: home.join("data"),
-        plugins: home.join("plugins"),
-        plugin_data: home.join("plugin-data"),
-        builtin_plugins: home.join("builtins"),
-        development_plugins: None,
-        logs: home.join("logs"),
-        temp: home.join("temp"),
-        root: home,
-    };
-    paths.ensure_directories().unwrap();
-    for path in [
-        paths.points_database(),
-        paths.automation_database(),
-        paths.analytics_database(),
-    ] {
-        std::fs::File::create(path).unwrap();
-    }
-    let core = Arc::new(AppCore::with_paths(
-        Arc::new(Emitter),
-        Arc::new(NoopMediaHost),
-        paths,
-    ));
+    let core = native_host_core(&home);
     let api = Arc::new(tiktools_client::ControlApi::new(core.clone()));
     let (ready, started) = tokio::sync::oneshot::channel();
     let server = tokio::spawn(tiktools_control_api::run_ipc_shared_with_ready(

@@ -45,6 +45,20 @@ pub fn temp_paths(prefix: &str) -> AppPaths {
     paths
 }
 
+/// A migrated database template under a fresh temp root named after `prefix`,
+/// and a core opened over it. The fixture removes `paths.root` when it drops.
+#[cfg(all(test, feature = "persistence"))]
+pub fn materialized_core(prefix: &str) -> (AppPaths, Arc<AppCore>) {
+    let root = std::env::temp_dir().join(format!(
+        "{prefix}-{}-{}",
+        std::process::id(),
+        fastrand::u64(..)
+    ));
+    let paths = crate::db::test_templates::materialize(&root);
+    let core = open_core(&paths);
+    (paths, core)
+}
+
 /// A core opened over `paths`; reopening over the same paths simulates a restart.
 pub fn open_core(paths: &AppPaths) -> Arc<AppCore> {
     Arc::new(AppCore::with_paths(

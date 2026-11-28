@@ -1,14 +1,12 @@
 //! The metadata-aware SDK behaves identically in-process and over local IPC.
+mod support;
 use serde_json::{json, Value};
 use std::{sync::Arc, time::Duration};
 use tiktools_client::{RequestMetadata, TikToolsClient};
 use tiktools_control_api::modules::automation::{
     AutomationGetParams, AutomationManifestParams, AutomationReviewAuthority,
 };
-use tiktools_core::{
-    control::AutomationKind, ipc::messages::HostMessage, paths::AppPaths, AppCore, HostEmitter,
-    NoopMediaHost,
-};
+use tiktools_core::{control::AutomationKind, ipc::messages::HostMessage, HostEmitter};
 
 struct Emitter;
 impl HostEmitter for Emitter {
@@ -30,29 +28,7 @@ async fn sdk_preserves_versions_for_direct_and_connected_backends() {
     std::env::set_var("TIKTOOLS_BUILTIN_PLUGINS_DIR", home.join("builtins"));
     std::env::set_var("TIKTOOLS_DEV_PLUGINS_DIR", home.join("development"));
     std::env::set_var("TIKTOOLS_PLUGIN_DATA_DIR", home.join("plugin-data"));
-    let paths = AppPaths {
-        data: home.join("data"),
-        plugins: home.join("plugins"),
-        plugin_data: home.join("plugin-data"),
-        builtin_plugins: home.join("builtins"),
-        development_plugins: None,
-        logs: home.join("logs"),
-        temp: home.join("temp"),
-        root: home.clone(),
-    };
-    paths.ensure_directories().unwrap();
-    for path in [
-        paths.points_database(),
-        paths.automation_database(),
-        paths.analytics_database(),
-    ] {
-        std::fs::File::create(path).unwrap();
-    }
-    let core = Arc::new(AppCore::with_paths(
-        Arc::new(Emitter),
-        Arc::new(NoopMediaHost),
-        paths,
-    ));
+    let core = support::native_host_core(&home);
     let api = Arc::new(tiktools_client::ControlApi::new(core.clone()));
     let server = tokio::spawn(tiktools_control_api::run_ipc_shared(api.clone()));
     let direct = TikToolsClient::direct(api.clone());
