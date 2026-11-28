@@ -2,21 +2,21 @@
 //! app paths under one root and a core opened over them.
 use crate::{
     collaboration::{
-        hash_secret, Authorization, ClientKind, CollaborationService, Collect, Grant, InviteCreate,
-        Redeem,
+        hash_secret, Authorization, ClientKind, CollaborationService, Collect, Credentials, Grant,
+        InviteCreate, Redeem,
     },
     paths::AppPaths,
     AppCore, HostEmitter, NoopMediaHost,
 };
 use std::{path::Path, sync::Arc};
 
-pub(crate) struct Emitter;
+pub struct Emitter;
 impl HostEmitter for Emitter {
     fn emit(&self, _: crate::ipc::messages::HostMessage) {}
 }
 
 /// App paths for a throwaway root, with an absent built-in plugin directory.
-pub(crate) fn paths(root: &Path) -> AppPaths {
+pub fn paths(root: &Path) -> AppPaths {
     AppPaths {
         data: root.join("data"),
         plugins: root.join("plugins"),
@@ -29,8 +29,24 @@ pub(crate) fn paths(root: &Path) -> AppPaths {
     }
 }
 
+/// Throwaway app paths named after `prefix`, with the directories created.
+/// The caller removes `paths.root` when the test is done.
+pub fn temp_paths(prefix: &str) -> AppPaths {
+    let root = std::env::temp_dir().join(format!(
+        "{prefix}-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let paths = paths(&root);
+    paths.ensure_directories().expect("temp dirs");
+    paths
+}
+
 /// A core opened over `paths`; reopening over the same paths simulates a restart.
-pub(crate) fn open_core(paths: &AppPaths) -> Arc<AppCore> {
+pub fn open_core(paths: &AppPaths) -> Arc<AppCore> {
     Arc::new(AppCore::with_paths(
         Arc::new(Emitter),
         Arc::new(NoopMediaHost),
@@ -41,7 +57,7 @@ pub(crate) fn open_core(paths: &AppPaths) -> Arc<AppCore> {
 /// Pairs a remote client holding `grant` and returns its live authorization.
 /// Collaboration is switched on the first time; `exchange` is the fill
 /// character of the 64-character exchange secret.
-pub(crate) fn pair_authorization(
+pub fn pair_authorization(
     core: &AppCore,
     grant: Grant,
     client_label: &str,
@@ -57,14 +73,22 @@ pub(crate) fn pair_authorization(
     pair_service(&service, grant, client_label, exchange)
 }
 
+/// A client paired through [`pair_client`]: its live authorization and the
+/// credentials it was issued (principal and session ids, access token).
+pub struct PairedClient {
+    pub authorization: Authorization,
+    pub credentials: Credentials,
+}
+
 /// Invites, redeems, approves and collects a client on an already enabled
-/// collaboration `service`.
-pub(crate) fn pair_service(
+/// collaboration `service`, as `peer` (the source recorded for the exchange).
+pub fn pair_client(
     service: &CollaborationService,
     grant: Grant,
     client_label: &str,
     exchange: char,
-) -> Authorization {
+    peer: &str,
+) -> PairedClient {
     let invite = service.create_invitation(InviteCreate { grant }).unwrap();
     let exchange = exchange.to_string().repeat(64);
     let pending = service
@@ -76,7 +100,7 @@ pub(crate) fn pair_service(
                 client_kind: ClientKind::Agent,
                 exchange_secret_hash: hash_secret(&exchange),
             },
-            "fixture",
+            peer,
         )
         .unwrap();
     service.decide_request(&pending.request_id, true).unwrap();
@@ -86,17 +110,32 @@ pub(crate) fn pair_service(
                 request_id: pending.request_id,
                 exchange_secret: exchange,
             },
-            "fixture",
+            peer,
         )
         .unwrap();
-    service
+    let authorization = service
         .authenticate_live(&credentials.access_token, false, false)
-        .unwrap()
+        .unwrap();
+    PairedClient {
+        authorization,
+        credentials,
+    }
+}
+
+/// [`pair_client`] as `fixture`, returning only the authorization.
+pub fn pair_service(
+    service: &CollaborationService,
+    grant: Grant,
+    client_label: &str,
+    exchange: char,
+) -> Authorization {
+    pair_client(service, grant, client_label, exchange, "fixture").authorization
 }
 
 /// The accessors every owner journal test fixture shares. The fixture has
 /// `core: Option<Arc<AppCore>>` and `paths: AppPaths` fields; `reopen` drops
 /// the core and opens a new one over the same data, as after a restart.
+#[cfg(test)]
 macro_rules! owner_fixture_core_methods {
     () => {
         fn core(&self) -> &std::sync::Arc<crate::AppCore> {
@@ -111,4 +150,53 @@ macro_rules! owner_fixture_core_methods {
         }
     };
 }
+#[cfg(test)]
 pub(crate) use owner_fixture_core_methods;
+
+/// One parsed HTTP request: request line parts and the body as text.
+pub struct HttpRequest {
+    pub method: String,
+    pub target: String,
+    /// The request head (request line and headers), lowercased.
+    pub headers: String,
+    pub body: String,
+}
+
+/// Reads one complete HTTP request (head and `content-length` body) from
+/// `socket`; `None` when the peer closes or errors first.
+pub async fn read_http_request(socket: &mut tokio::net::TcpStream) -> Option<HttpRequest> {
+    use tokio::io::AsyncReadExt;
+    let mut bytes = Vec::new();
+    let (head_end, length) = loop {
+        let mut buf = [0u8; 8192];
+        let n = socket.read(&mut buf).await.ok()?;
+        if n == 0 {
+            return None;
+        }
+        bytes.extend_from_slice(&buf[..n]);
+        if let Some(at) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
+            let head = String::from_utf8_lossy(&bytes[..at]).to_ascii_lowercase();
+            let length = head
+                .lines()
+                .find_map(|l| l.strip_prefix("content-length: "))
+                .and_then(|v| v.trim().parse::<usize>().ok())
+                .unwrap_or(0);
+            break (at + 4, length);
+        }
+    };
+    while bytes.len() < head_end + length {
+        let mut buf = [0u8; 8192];
+        match socket.read(&mut buf).await {
+            Ok(n) if n > 0 => bytes.extend_from_slice(&buf[..n]),
+            _ => return None,
+        }
+    }
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    let mut first = text.lines().next().unwrap_or_default().split_whitespace();
+    Some(HttpRequest {
+        method: first.next().unwrap_or_default().to_owned(),
+        target: first.next().unwrap_or_default().to_owned(),
+        headers: text[..head_end].to_ascii_lowercase(),
+        body: String::from_utf8_lossy(&bytes[head_end..]).into_owned(),
+    })
+}

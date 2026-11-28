@@ -5,10 +5,9 @@
 use serde_json::{json, Value};
 use std::sync::Arc;
 use tiktools_control_api::{ControlApi, RemoteSession, RequestContext, RpcResponse};
+use tiktools_core::control::test_support::pair_service;
 use tiktools_core::{
-    collaboration::{
-        hash_secret, Authorization, Capability, ClientKind, Collect, Grant, InviteCreate, Redeem,
-    },
+    collaboration::{Authorization, Capability, Grant},
     paths::AppPaths,
     AppCore, HostEmitter, NoopMediaHost,
 };
@@ -82,33 +81,7 @@ impl Fixture {
         configuration.enabled = true;
         configuration.advertised_origin = Some("http://127.0.0.1:8788".into());
         service.configure(configuration).unwrap();
-        let invite = service.create_invitation(InviteCreate { grant }).unwrap();
-        let exchange = exchange.to_string().repeat(64);
-        let pending = service
-            .redeem(
-                Redeem {
-                    invite_id: invite.invite_id,
-                    secret: invite.secret,
-                    client_label: client_label.into(),
-                    client_kind: ClientKind::Agent,
-                    exchange_secret_hash: hash_secret(&exchange),
-                },
-                "fixture",
-            )
-            .unwrap();
-        service.decide_request(&pending.request_id, true).unwrap();
-        let credentials = service
-            .collect(
-                Collect {
-                    request_id: pending.request_id,
-                    exchange_secret: exchange,
-                },
-                "fixture",
-            )
-            .unwrap();
-        service
-            .authenticate_live(&credentials.access_token, false, false)
-            .unwrap()
+        pair_service(&service, grant, client_label, exchange)
     }
     /// [`Self::pair_authorization`] as a remote request context.
     pub fn pair_with(&self, grant: Grant, client_label: &str, exchange: char) -> RequestContext {

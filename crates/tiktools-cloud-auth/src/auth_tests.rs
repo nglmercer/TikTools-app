@@ -348,6 +348,30 @@ fn manager(dir: &TempDir, origin: Option<String>, store: Arc<dyn TokenStore>) ->
     CloudAuth::new(origin, dir.join("cloud-account.json"), store)
 }
 
+/// Waits until the task holding the identity permit signals `ready_rx`, then
+/// starts a logout and waits until it has taken effect on reads (no session
+/// snapshot) while still being blocked behind that permit.
+async fn start_logout_behind_permit(
+    auth: &CloudAuth,
+    ready_rx: tokio::sync::oneshot::Receiver<()>,
+) -> tokio::task::JoinHandle<Result<AccountStatus, AuthError>> {
+    tokio::time::timeout(std::time::Duration::from_secs(3), ready_rx)
+        .await
+        .unwrap()
+        .unwrap();
+    let logout_auth = auth.clone();
+    let logout = tokio::spawn(async move { logout_auth.logout().await });
+    tokio::time::timeout(std::time::Duration::from_secs(3), async {
+        while auth.try_session_snapshot().is_ok() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    assert!(!logout.is_finished());
+    logout
+}
+
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn login_logout_round_trip() {
     let dir = TempDir::new("round-trip");
@@ -459,20 +483,7 @@ async fn session_permit_defers_logout_without_holding_account_mutex() {
             })
             .unwrap();
     });
-    tokio::time::timeout(std::time::Duration::from_secs(3), ready_rx)
-        .await
-        .unwrap()
-        .unwrap();
-    let logout_auth = auth.clone();
-    let logout = tokio::spawn(async move { logout_auth.logout().await });
-    tokio::time::timeout(std::time::Duration::from_secs(3), async {
-        while auth.try_session_snapshot().is_ok() {
-            tokio::task::yield_now().await;
-        }
-    })
-    .await
-    .unwrap();
-    assert!(!logout.is_finished());
+    let logout = start_logout_behind_permit(&auth, ready_rx).await;
     // The identity permit does not own the account mutex; unrelated reads
     // stay responsive while logout waits asynchronously for the commit.
     let status = tokio::time::timeout(std::time::Duration::from_secs(1), auth.status())
@@ -552,20 +563,7 @@ async fn owned_session_emission_permit_fences_transitions_and_releases_on_cancel
         ready_tx.send(()).unwrap();
         std::future::pending::<()>().await;
     });
-    tokio::time::timeout(std::time::Duration::from_secs(3), ready_rx)
-        .await
-        .unwrap()
-        .unwrap();
-    let logout_auth = auth.clone();
-    let logout = tokio::spawn(async move { logout_auth.logout().await });
-    tokio::time::timeout(std::time::Duration::from_secs(3), async {
-        while auth.try_session_snapshot().is_ok() {
-            tokio::task::yield_now().await;
-        }
-    })
-    .await
-    .unwrap();
-    assert!(!logout.is_finished());
+    let logout = start_logout_behind_permit(&auth, ready_rx).await;
     assert!(auth.try_session_emission_permit(&first).is_err());
     assert_eq!(
         tokio::time::timeout(std::time::Duration::from_secs(1), auth.status())

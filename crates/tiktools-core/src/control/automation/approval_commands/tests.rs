@@ -673,6 +673,26 @@ fn enable(kind: AutomationKind, id: &str) -> ApprovalEnablement {
         enabled: true,
     }
 }
+
+/// Enables the `event` rule and its three actions: `begin`, `delay`, `points`.
+fn enable_event_with_begin_delay_points() -> Vec<ApprovalEnablement> {
+    vec![
+        enable(AutomationKind::Event, "event"),
+        enable(AutomationKind::Action, "begin"),
+        enable(AutomationKind::Action, "delay"),
+        enable(AutomationKind::Action, "points"),
+    ]
+}
+
+/// Runs the owner's `alice` chat event through automation in the background.
+fn spawn_alice_chat(f: &Fixture) -> tokio::task::JoinHandle<()> {
+    let core = f.core().clone();
+    tokio::spawn(async move {
+        core.run_automation_event(AutomationEvent::owner(input("alice")))
+            .await;
+    })
+}
+
 fn log(id: &str, message: &str) -> Value {
     json!({"id":id,"name":"Log","enabled":false,"typeId":"core.log","config":{"message":message}})
 }
@@ -1144,18 +1164,9 @@ async fn revocation_during_delay_prevents_later_points_in_the_same_live_event() 
     f.approve(
         AutomationKind::Event,
         "event",
-        vec![
-            enable(AutomationKind::Event, "event"),
-            enable(AutomationKind::Action, "begin"),
-            enable(AutomationKind::Action, "delay"),
-            enable(AutomationKind::Action, "points"),
-        ],
+        enable_event_with_begin_delay_points(),
     );
-    let core = f.core().clone();
-    let worker = tokio::spawn(async move {
-        core.run_automation_event(AutomationEvent::owner(input("alice")))
-            .await;
-    });
+    let worker = spawn_alice_chat(&f);
     f.wait_for_ok_run("begin", "event never started approved log action")
         .await;
     tokio::time::sleep(std::time::Duration::from_millis(40)).await;
@@ -1231,18 +1242,9 @@ async fn revoke_and_reapprove_during_delay_never_revives_the_captured_old_run() 
     let first = f.approve(
         AutomationKind::Event,
         "event",
-        vec![
-            enable(AutomationKind::Event, "event"),
-            enable(AutomationKind::Action, "begin"),
-            enable(AutomationKind::Action, "delay"),
-            enable(AutomationKind::Action, "points"),
-        ],
+        enable_event_with_begin_delay_points(),
     );
-    let core = f.core().clone();
-    let worker = tokio::spawn(async move {
-        core.run_automation_event(AutomationEvent::owner(input("alice")))
-            .await;
-    });
+    let worker = spawn_alice_chat(&f);
     f.wait_for_ok_run("begin", "event never entered approved sequence")
         .await;
     tokio::time::sleep(std::time::Duration::from_millis(40)).await;
@@ -1333,12 +1335,9 @@ async fn wait_done(core: &Arc<AppCore>, before: u64) {
     .expect("native event dispatch did not finish");
 }
 
-mod external;
-mod scoped_flow;
-
-#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() {
-    let f = Fixture::new();
+/// A grant that may toggle automations, emit on `overlay.alert` and award up to
+/// 5 points, delegated for `emit` and `points` effects only.
+fn emit_and_points_grant() -> Grant {
     let mut permitted = grant();
     permitted
         .capabilities
@@ -1349,11 +1348,13 @@ async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() 
         DelegatedAutomationEffect::Emit,
         DelegatedAutomationEffect::Points,
     ]));
-    let auth = f.pair(permitted.clone());
-    let identity = auth.snapshot().unwrap();
-    let other = f.pair(permitted.clone());
-    let other_identity = other.snapshot().unwrap();
-    let definitions = [
+    permitted
+}
+
+/// Four records chained through `overlay.alert`: a chat event emits it and a
+/// second event, triggered by it, awards points to `alice`.
+fn emit_then_reward_chain() -> [(AutomationKind, Value); 4] {
+    [
         (
             AutomationKind::Action,
             json!({"id":"send","name":"Send","enabled":true,"typeId":"core.emit","config":{"type":"overlay.alert","data":{"comment":"{{event.data.comment}}"}}}),
@@ -1370,7 +1371,59 @@ async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() 
             AutomationKind::Event,
             json!({"id":"child","name":"Child","enabled":true,"trigger":"overlay.alert","actionIds":["reward"]}),
         ),
-    ];
+    ]
+}
+
+/// Accepts one connection on `listener` and reads one complete HTTP request
+/// (head and `content-length` body, at most 8 KiB). Returns the open socket,
+/// so the caller can answer it, and the raw request text.
+async fn accept_request(listener: &tokio::net::TcpListener) -> (tokio::net::TcpStream, String) {
+    use tokio::io::AsyncReadExt;
+    let (mut socket, _) =
+        tokio::time::timeout(std::time::Duration::from_secs(5), listener.accept())
+            .await
+            .unwrap()
+            .unwrap();
+    let mut bytes = Vec::new();
+    loop {
+        let mut chunk = [0u8; 4096];
+        let read = tokio::time::timeout(std::time::Duration::from_secs(5), socket.read(&mut chunk))
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(read > 0, "request ended before it was complete");
+        bytes.extend_from_slice(&chunk[..read]);
+        assert!(bytes.len() <= 8192);
+        let text = String::from_utf8_lossy(&bytes);
+        if let Some(end) = text.find("\r\n\r\n") {
+            let content_length = text[..end]
+                .lines()
+                .find_map(|line| {
+                    line.split_once(':')
+                        .filter(|(key, _)| key.eq_ignore_ascii_case("content-length"))
+                        .and_then(|(_, value)| value.trim().parse::<usize>().ok())
+                })
+                .unwrap_or(0);
+            if bytes.len() >= end + 4 + content_length {
+                break;
+            }
+        }
+    }
+    (socket, String::from_utf8_lossy(&bytes).into_owned())
+}
+
+mod external;
+mod scoped_flow;
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() {
+    let f = Fixture::new();
+    let mut permitted = emit_and_points_grant();
+    let auth = f.pair(permitted.clone());
+    let identity = auth.snapshot().unwrap();
+    let other = f.pair(permitted.clone());
+    let other_identity = other.snapshot().unwrap();
+    let definitions = emit_then_reward_chain();
     for (index, (kind, record)) in definitions.into_iter().enumerate() {
         let author = if index == 1 || index == 3 {
             &other
@@ -1480,36 +1533,10 @@ async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn native_ingress_drives_reusable_internal_event_chain_until_topic_revoked() {
     let f = Fixture::new();
-    let mut permitted = grant();
-    permitted
-        .capabilities
-        .extend([Capability::AutomationToggle, Capability::EventsEmit]);
-    permitted.max_points_delta = Some(5.0);
-    permitted.effects.emit_topics.insert("overlay.alert".into());
-    permitted.automation_delegation = Some(delegated([
-        DelegatedAutomationEffect::Emit,
-        DelegatedAutomationEffect::Points,
-    ]));
+    let mut permitted = emit_and_points_grant();
     let auth = f.pair(permitted.clone());
     let identity = auth.snapshot().unwrap();
-    for (kind, record) in [
-        (
-            AutomationKind::Action,
-            json!({"id":"send","name":"Send","enabled":true,"typeId":"core.emit","config":{"type":"overlay.alert","data":{"comment":"{{event.data.comment}}"}}}),
-        ),
-        (
-            AutomationKind::Action,
-            json!({"id":"reward","name":"Reward","enabled":true,"typeId":"core.points","config":{"uniqueId":"alice","delta":2}}),
-        ),
-        (
-            AutomationKind::Event,
-            json!({"id":"root","name":"Root","enabled":true,"trigger":"tiktok.chat","actionIds":["send"]}),
-        ),
-        (
-            AutomationKind::Event,
-            json!({"id":"child","name":"Child","enabled":true,"trigger":"overlay.alert","actionIds":["reward"]}),
-        ),
-    ] {
+    for (kind, record) in emit_then_reward_chain() {
         f.core()
             .automation_command(
                 CommandCaller::Remote(auth.clone()),
@@ -1971,11 +1998,7 @@ async fn reusable_grant_revocation_during_delay_stops_later_effects() {
             )
             .unwrap();
     }
-    let core = f.core().clone();
-    let worker = tokio::spawn(async move {
-        core.run_automation_event(AutomationEvent::owner(input("alice")))
-            .await;
-    });
+    let worker = spawn_alice_chat(&f);
     f.wait_for_ok_run("reusable-begin", "reusable event did not start")
         .await;
     f.core()

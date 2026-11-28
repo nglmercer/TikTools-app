@@ -2,6 +2,7 @@
 use serde_json::{json, Value};
 use std::sync::Arc;
 use tiktools_control_api::{ControlApi, RemoteSession, RequestContext, RpcResponse};
+use tiktools_core::control::test_support::{pair_client, PairedClient};
 use tiktools_core::{
     collaboration::*, ipc::messages::HostMessage, paths::AppPaths, AppCore, HostEmitter,
     NoopMediaHost,
@@ -49,30 +50,8 @@ impl Fixture {
     }
     fn pair(&self, grant: Grant) -> (RequestContext, Credentials) {
         let service = self.core.collaboration().unwrap();
-        let invite = service.create_invitation(InviteCreate { grant }).unwrap();
-        let secret = "a".repeat(64);
-        let pending = service
-            .redeem(
-                Redeem {
-                    invite_id: invite.invite_id,
-                    secret: invite.secret,
-                    client_label: "Points agent".into(),
-                    client_kind: ClientKind::Agent,
-                    exchange_secret_hash: hash_secret(&secret),
-                },
-                "fixture",
-            )
-            .unwrap();
-        service.decide_request(&pending.request_id, true).unwrap();
-        let credentials = service
-            .collect(
-                Collect {
-                    request_id: pending.request_id,
-                    exchange_secret: secret,
-                },
-                "fixture",
-            )
-            .unwrap();
+        let PairedClient { credentials, .. } =
+            pair_client(&service, grant, "Points agent", 'a', "fixture");
         let session = RemoteSession::from_authorization(
             service
                 .authenticate_live(&credentials.access_token, false, false)

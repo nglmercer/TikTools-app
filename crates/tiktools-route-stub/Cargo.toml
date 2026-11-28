@@ -1,0 +1,11 @@
+[package]
+name = "tiktools-route-stub"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Loopback HTTP server that serves fixed routes, for tests that need a package origin (dev-dependency only)"
+publish = false
+
+[dependencies]
+tokio.workspace = true

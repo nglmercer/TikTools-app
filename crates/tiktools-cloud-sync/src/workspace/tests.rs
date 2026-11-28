@@ -90,6 +90,8 @@ struct Server {
     origin: String,
     remote: Arc<Mutex<Remote>>,
     task: JoinHandle<()>,
+    /// Directories that must outlive the test body; removed when the server drops.
+    retained: Mutex<Vec<tempfile::TempDir>>,
 }
 impl Drop for Server {
     fn drop(&mut self) {
@@ -369,6 +371,7 @@ async fn start_server() -> Server {
         origin,
         remote,
         task,
+        retained: Mutex::default(),
     }
 }
 async fn connect(server: &Server, token: &str) -> Session {
@@ -424,6 +427,37 @@ fn standard_decision(server: &Server) -> crate::V2ProductDecision {
         source_generation: 7,
         plugin_id: "acme.plugin".into(),
         selection: Some(selection()),
+    }
+}
+
+/// Everything a product upload test needs: a server (which also keeps the
+/// state directory alive), a signed-in session, a bootstrapped coordinator
+/// with the standard decision staged, and that decision.
+struct StagedProduct {
+    server: Server,
+    session: Arc<Session>,
+    coordinator: Arc<WorkspaceCoordinator>,
+    target: WorkspaceKey,
+    decision: crate::V2ProductDecision,
+}
+
+async fn staged_product() -> StagedProduct {
+    let server = start_server().await;
+    let session = Arc::new(connect(&server, "device-a").await);
+    let temp = tempfile::tempdir().unwrap();
+    let coordinator = Arc::new(coordinator(
+        &temp.path().join("private"),
+        &server,
+        "account-a",
+    ));
+    server.retained.lock().unwrap().push(temp);
+    let (target, decision) = stage_product_fixture(&coordinator, &server);
+    StagedProduct {
+        server,
+        session,
+        coordinator,
+        target,
+        decision,
     }
 }
 
@@ -850,15 +884,13 @@ async fn changed_source_after_prepare_is_not_sent() {
 async fn product_review_barrier_rejects_a_cancelled_write_that_arrives_late() {
     use std::sync::atomic::Ordering;
 
-    let server = start_server().await;
-    let session = Arc::new(connect(&server, "device-a").await);
-    let temp = tempfile::tempdir().unwrap();
-    let coordinator = Arc::new(coordinator(
-        &temp.path().join("private"),
-        &server,
-        "account-a",
-    ));
-    let (target, decision) = stage_product_fixture(&coordinator, &server);
+    let StagedProduct {
+        server,
+        session,
+        coordinator,
+        target,
+        decision,
+    } = staged_product().await;
     let source = Arc::new(ProductUploadFixture::standard());
     let eligibility =
         WorkspaceEligibility::new(session.clone(), || true).with_test_publication_guard();
@@ -1537,19 +1569,46 @@ struct BlockingProductSource {
     finished: Mutex<Option<oneshot::Sender<()>>>,
 }
 
+/// A [`BlockingProductSource`] with the other ends of its signals: `entered_rx`
+/// fires when the worker reaches the source, `release_tx` lets it go on and
+/// `finished_rx` fires when it returns.
+struct BlockedSource {
+    source: Arc<BlockingProductSource>,
+    entered_rx: oneshot::Receiver<()>,
+    finished_rx: oneshot::Receiver<()>,
+    release_tx: std::sync::mpsc::Sender<()>,
+}
+
+impl BlockingProductSource {
+    fn blocked() -> BlockedSource {
+        let (entered_tx, entered_rx) = oneshot::channel();
+        let (finished_tx, finished_rx) = oneshot::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let source = Arc::new(Self {
+            entered: Mutex::new(Some(entered_tx)),
+            release: Mutex::new(release_rx),
+            finished: Mutex::new(Some(finished_tx)),
+        });
+        BlockedSource {
+            source,
+            entered_rx,
+            finished_rx,
+            release_tx,
+        }
+    }
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn cancelled_while_last_eligibility_check_is_blocked_does_not_send() {
     use std::sync::atomic::{AtomicBool, Ordering};
 
-    let server = start_server().await;
-    let session = Arc::new(connect(&server, "device-a").await);
-    let temp = tempfile::tempdir().unwrap();
-    let coordinator = Arc::new(coordinator(
-        &temp.path().join("private"),
-        &server,
-        "account-a",
-    ));
-    let (target, _) = stage_product_fixture(&coordinator, &server);
+    let StagedProduct {
+        server,
+        session,
+        coordinator,
+        target,
+        ..
+    } = staged_product().await;
     let source = Arc::new(ProductUploadFixture::standard());
     let (entered_tx, entered_rx) = oneshot::channel();
     let (release_tx, release_rx) = std::sync::mpsc::channel();
@@ -1678,23 +1737,19 @@ impl crate::V2ProductUploadSource for BlockingProductSource {
 
 #[tokio::test(flavor = "current_thread")]
 async fn product_worker_cancellation_does_not_block_executor_or_send_after_source_unblocks() {
-    let server = start_server().await;
-    let session = Arc::new(connect(&server, "device-a").await);
-    let temp = tempfile::tempdir().unwrap();
-    let coordinator = Arc::new(coordinator(
-        &temp.path().join("private"),
-        &server,
-        "account-a",
-    ));
-    let (target, _) = stage_product_fixture(&coordinator, &server);
-    let (entered_tx, entered_rx) = oneshot::channel();
-    let (finished_tx, finished_rx) = oneshot::channel();
-    let (release_tx, release_rx) = std::sync::mpsc::channel();
-    let source = Arc::new(BlockingProductSource {
-        entered: Mutex::new(Some(entered_tx)),
-        release: Mutex::new(release_rx),
-        finished: Mutex::new(Some(finished_tx)),
-    });
+    let StagedProduct {
+        server,
+        session,
+        coordinator,
+        target,
+        ..
+    } = staged_product().await;
+    let BlockedSource {
+        source,
+        entered_rx,
+        finished_rx,
+        release_tx,
+    } = BlockingProductSource::blocked();
     let task = spawn_product_upload(coordinator.clone(), session, source);
     tokio::time::timeout(std::time::Duration::from_secs(2), entered_rx)
         .await
@@ -1733,23 +1788,19 @@ async fn product_worker_cancellation_does_not_block_executor_or_send_after_sourc
 #[tokio::test(flavor = "current_thread")]
 async fn product_worker_deadline_returns_while_source_blocked_without_sending_later() {
     use std::sync::atomic::Ordering;
-    let server = start_server().await;
-    let session = Arc::new(connect(&server, "device-a").await);
-    let temp = tempfile::tempdir().unwrap();
-    let coordinator = Arc::new(coordinator(
-        &temp.path().join("private"),
-        &server,
-        "account-a",
-    ));
-    let (target, _) = stage_product_fixture(&coordinator, &server);
-    let (entered_tx, entered_rx) = oneshot::channel();
-    let (finished_tx, finished_rx) = oneshot::channel();
-    let (release_tx, release_rx) = std::sync::mpsc::channel();
-    let source = Arc::new(BlockingProductSource {
-        entered: Mutex::new(Some(entered_tx)),
-        release: Mutex::new(release_rx),
-        finished: Mutex::new(Some(finished_tx)),
-    });
+    let StagedProduct {
+        server,
+        session,
+        coordinator,
+        target,
+        ..
+    } = staged_product().await;
+    let BlockedSource {
+        source,
+        entered_rx,
+        finished_rx,
+        release_tx,
+    } = BlockingProductSource::blocked();
     let slots = Arc::new(tokio::sync::Semaphore::new(1));
     let available = slots.clone();
     let other = coordinator.clone();
@@ -1824,15 +1875,13 @@ async fn product_worker_deadline_returns_while_source_blocked_without_sending_la
 
 #[tokio::test(flavor = "current_thread")]
 async fn cancelled_product_worker_releases_http_lease_and_retains_unknown_result() {
-    let server = start_server().await;
-    let session = Arc::new(connect(&server, "device-a").await);
-    let temp = tempfile::tempdir().unwrap();
-    let coordinator = Arc::new(coordinator(
-        &temp.path().join("private"),
-        &server,
-        "account-a",
-    ));
-    let (target, _) = stage_product_fixture(&coordinator, &server);
+    let StagedProduct {
+        server,
+        session,
+        coordinator,
+        target,
+        ..
+    } = staged_product().await;
     let source = Arc::new(ProductUploadFixture::standard());
     let (entered_tx, entered_rx) = oneshot::channel();
     let (release_tx, release_rx) = oneshot::channel();

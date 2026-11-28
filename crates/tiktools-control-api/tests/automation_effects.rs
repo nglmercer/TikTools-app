@@ -1,7 +1,7 @@
 #![cfg(feature = "persistence")]
 use serde_json::{json, Value};
 use tiktools_control_api::{RemoteSession, RequestContext};
-use tiktools_core::collaboration::{hash_secret, ClientKind, Collect, InviteCreate, Redeem};
+use tiktools_core::control::test_support::{pair_client, PairedClient};
 
 mod support;
 use support::Fixture;
@@ -17,33 +17,10 @@ impl Fixture {
         configuration.advertised_origin = Some("http://127.0.0.1:8788".into());
         service.configure(configuration).unwrap();
         let grant = support::all_capabilities_grant();
-        let invite = service.create_invitation(InviteCreate { grant }).unwrap();
-        let exchange = "e".repeat(64);
-        let request = service
-            .redeem(
-                Redeem {
-                    invite_id: invite.invite_id,
-                    secret: invite.secret,
-                    client_label: "Effect history denial".into(),
-                    client_kind: ClientKind::Agent,
-                    exchange_secret_hash: hash_secret(&exchange),
-                },
-                "fixture",
-            )
-            .unwrap();
-        service.decide_request(&request.request_id, true).unwrap();
-        let credentials = service
-            .collect(
-                Collect {
-                    request_id: request.request_id,
-                    exchange_secret: exchange,
-                },
-                "fixture",
-            )
-            .unwrap();
-        let authorization = service
-            .authenticate_live(&credentials.access_token, false, false)
-            .unwrap();
+        let PairedClient {
+            authorization,
+            credentials: _,
+        } = pair_client(&service, grant, "Effect history denial", 'e', "fixture");
         RequestContext::Remote(RemoteSession::from_authorization(authorization).unwrap())
     }
     async fn close(self) {

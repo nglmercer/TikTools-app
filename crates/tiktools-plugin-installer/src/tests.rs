@@ -670,18 +670,7 @@ fn rollback_restores_previous_version_and_pins_it() {
     let root = TempDir::new("rollback");
     let installer = installer(&root);
     let hooks = RecordingHooks::default();
-    for version in ["1.0.0", "1.1.0"] {
-        let prepared = installer
-            .prepare(
-                &demo_package(&root, "demo", version, serde_json::json!({})),
-                PackageOrigin::File,
-                SignaturePolicy::AllowWithConsent,
-            )
-            .unwrap();
-        installer
-            .commit(&prepared, &implicit(true), &hooks, &NoopReporter)
-            .unwrap();
-    }
+    install_demo_from_files(&installer, &root, &hooks, ["1.0.0", "1.1.0"]);
     let outcome = installer
         .rollback("demo", None, &hooks, &NoopReporter)
         .unwrap();
@@ -740,6 +729,28 @@ fn product_local_rollback_preserves_reviewed_tree_and_can_restore_again() {
         .rollback_local("demo", Some("1.1.0"), &NoopHooks, &NoopReporter)
         .unwrap();
     assert_eq!(restored.receipt.version, "1.1.0");
+}
+
+/// Installs `demo` from a local file at each of `versions`, in order, with the
+/// implicit consent a product install gives.
+fn install_demo_from_files<H: ActivationHooks>(
+    installer: &Installer,
+    root: &TempDir,
+    hooks: &H,
+    versions: impl IntoIterator<Item = &'static str>,
+) {
+    for version in versions {
+        let prepared = installer
+            .prepare(
+                &demo_package(root, "demo", version, serde_json::json!({})),
+                PackageOrigin::File,
+                SignaturePolicy::AllowWithConsent,
+            )
+            .unwrap();
+        installer
+            .commit(&prepared, &implicit(true), hooks, &NoopReporter)
+            .unwrap();
+    }
 }
 
 /// Installs `demo` at `version` as if it came from the official registry,
@@ -1461,18 +1472,7 @@ fn failed_rollback_activation_keeps_the_retained_version() {
     let root = TempDir::new("rollback-failure");
     let installer = installer(&root);
     let hooks = RecordingHooks::default();
-    for version in ["1.0.0", "1.1.0"] {
-        let prepared = installer
-            .prepare(
-                &demo_package(&root, "demo", version, serde_json::json!({})),
-                PackageOrigin::File,
-                SignaturePolicy::AllowWithConsent,
-            )
-            .unwrap();
-        installer
-            .commit(&prepared, &implicit(true), &hooks, &NoopReporter)
-            .unwrap();
-    }
+    install_demo_from_files(&installer, &root, &hooks, ["1.0.0", "1.1.0"]);
     hooks.fail_activation.store(true, Ordering::Release);
     let error = installer
         .rollback("demo", Some("1.0.0"), &hooks, &NoopReporter)
@@ -3025,49 +3025,12 @@ mod native_backfill {
                 "package/node-stem.win32-x64-msvc.node"
             };
             let tarball = Self::tarball(host_node, host_bytes, foreign_node);
-            let routes: Arc<Mutex<BTreeMap<String, Vec<u8>>>> = Arc::default();
-            let serving = routes.clone();
-            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-            let base = format!("http://{}", listener.local_addr().unwrap());
-            let task = tokio::spawn(async move {
-                loop {
-                    let Ok((mut socket, _)) = listener.accept().await else {
-                        break;
-                    };
-                    let routes = serving.clone();
-                    tokio::spawn(async move {
-                        let mut buffer = vec![0u8; 8192];
-                        let Ok(read) = socket.read(&mut buffer).await else {
-                            return;
-                        };
-                        let request = String::from_utf8_lossy(&buffer[..read]);
-                        let path = request
-                            .lines()
-                            .next()
-                            .and_then(|line| line.split_whitespace().nth(1))
-                            .unwrap_or("/");
-                        let body = routes
-                            .lock()
-                            .ok()
-                            .and_then(|routes| routes.get(path).cloned());
-                        let (status, body) = body.map_or_else(
-                            || ("404 Not Found", b"not found".to_vec()),
-                            |body| ("200 OK", body),
-                        );
-                        let header = format!(
-                            "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
-                            body.len()
-                        );
-                        let _ = socket.write_all(header.as_bytes()).await;
-                        let _ = socket.write_all(&body).await;
-                    });
-                }
-            });
+            let stub = tiktools_route_stub::RouteStub::start().await;
             Self {
-                base,
+                base: stub.base,
                 tarball,
-                routes,
-                _task: task,
+                routes: stub.routes,
+                _task: stub.task,
             }
         }
 

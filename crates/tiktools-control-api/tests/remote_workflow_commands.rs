@@ -2,11 +2,9 @@
 use serde_json::{json, Value};
 use std::sync::Arc;
 use tiktools_control_api::{ControlApi, RemoteSession, RequestContext};
+use tiktools_core::control::test_support::{pair_client, PairedClient};
 use tiktools_core::{
-    collaboration::{
-        hash_secret, Capability, ClientKind, Collect, Grant, GrantSet, InviteCreate, Redeem,
-        ResourceKind,
-    },
+    collaboration::{Capability, Grant, GrantSet, ResourceKind},
     ipc::messages::HostMessage,
     AppCore, HostEmitter,
 };
@@ -21,30 +19,8 @@ fn pair(
     grant: Grant,
 ) -> (RequestContext, tiktools_core::collaboration::Credentials) {
     let service = core.collaboration().unwrap();
-    let invitation = service.create_invitation(InviteCreate { grant }).unwrap();
-    let exchange = "a".repeat(64);
-    let pending = service
-        .redeem(
-            Redeem {
-                invite_id: invitation.invite_id,
-                secret: invitation.secret,
-                client_label: "Workflow moderator".into(),
-                client_kind: ClientKind::Agent,
-                exchange_secret_hash: hash_secret(&exchange),
-            },
-            "test-peer",
-        )
-        .unwrap();
-    service.decide_request(&pending.request_id, true).unwrap();
-    let credentials = service
-        .collect(
-            Collect {
-                request_id: pending.request_id,
-                exchange_secret: exchange,
-            },
-            "test-peer",
-        )
-        .unwrap();
+    let PairedClient { credentials, .. } =
+        pair_client(&service, grant, "Workflow moderator", 'a', "test-peer");
     let session = RemoteSession::from_authorization(
         service
             .authenticate_live(&credentials.access_token, false, false)

@@ -55,3 +55,6 @@ path = "../../tests/rust/tiktools-plugin-sdk/sdk.rs"
 [[test]]
 name = "native_providers"
 path = "../../tests/rust/tiktools-plugin-sdk/native_providers.rs"
+
+[dev-dependencies]
+tiktools-route-stub = { path = "../tiktools-route-stub" }

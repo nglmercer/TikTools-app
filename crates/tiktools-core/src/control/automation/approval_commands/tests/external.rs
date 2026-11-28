@@ -100,11 +100,7 @@ async fn approved_audio_still_rejects_out_of_scope_files_and_unavailable_output(
 #[cfg(feature = "http")]
 mod http {
     use super::*;
-    use tokio::{
-        io::{AsyncReadExt, AsyncWriteExt},
-        net::TcpListener,
-        sync::Notify,
-    };
+    use tokio::{io::AsyncWriteExt, net::TcpListener, sync::Notify};
     fn http_grant(origin: String) -> Grant {
         let mut allowed = grant();
         allowed.capabilities.insert(Capability::HttpRequest);
@@ -127,38 +123,7 @@ mod http {
         json!({"url":format!("{origin}/hook"),"method":"POST","headers":{"content-type":"application/json"},"body":"{\"comment\":\"{{event.data.comment}}\"}","allowPrivateNetwork":true,"maxResponseBytes":64})
     }
     async fn request(listener: &TcpListener) -> tokio::net::TcpStream {
-        let (mut socket, _) =
-            tokio::time::timeout(std::time::Duration::from_secs(5), listener.accept())
-                .await
-                .unwrap()
-                .unwrap();
-        let mut bytes = Vec::new();
-        loop {
-            let mut chunk = [0u8; 4096];
-            let read =
-                tokio::time::timeout(std::time::Duration::from_secs(5), socket.read(&mut chunk))
-                    .await
-                    .unwrap()
-                    .unwrap();
-            assert!(read > 0, "request ended before its body");
-            bytes.extend_from_slice(&chunk[..read]);
-            let text = String::from_utf8_lossy(&bytes);
-            if let Some(end) = text.find("\r\n\r\n") {
-                let content_length = text[..end]
-                    .lines()
-                    .find_map(|line| {
-                        line.split_once(':')
-                            .filter(|(key, _)| key.eq_ignore_ascii_case("content-length"))
-                            .and_then(|(_, value)| value.trim().parse::<usize>().ok())
-                    })
-                    .unwrap_or(0);
-                if bytes.len() >= end + 4 + content_length {
-                    break;
-                }
-            }
-            assert!(bytes.len() <= 8192);
-        }
-        let request = String::from_utf8_lossy(&bytes);
+        let (socket, request) = super::super::accept_request(listener).await;
         assert!(request.starts_with("POST /hook HTTP/1.1"));
         assert!(request.contains("hello"));
         assert!(!request.contains("private-"));

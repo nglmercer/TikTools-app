@@ -2,6 +2,7 @@
 //! authority-looking JSON never supplies the trusted execution provenance.
 #![cfg(feature = "persistence")]
 use super::*;
+use crate::control::test_support::{pair_client, PairedClient};
 use crate::{
     collaboration::*,
     control::{AutomationKind, AutomationMutation, CommandCaller},
@@ -42,42 +43,21 @@ fn auth(core: &AppCore) -> Authorization {
     config.enabled = true;
     config.advertised_origin = Some("http://127.0.0.1:8788".into());
     service.configure(config).unwrap();
-    let invite = service
-        .create_invitation(InviteCreate {
-            grant: Grant {
-                capabilities: [
-                    Capability::AutomationRead,
-                    Capability::AutomationEdit,
-                    Capability::AutomationToggle,
-                ]
-                .into(),
-                ..Grant::default()
-            },
-        })
-        .unwrap();
-    let exchange = "a".repeat(64);
-    let request = service
-        .redeem(
-            Redeem {
-                invite_id: invite.invite_id,
-                secret: invite.secret,
-                client_label: "Runtime proposal fixture".into(),
-                client_kind: ClientKind::Agent,
-                exchange_secret_hash: hash_secret(&exchange),
-            },
-            "fixture",
-        )
-        .unwrap();
-    service.decide_request(&request.request_id, true).unwrap();
-    let credentials = service
-        .collect(
-            Collect {
-                request_id: request.request_id,
-                exchange_secret: exchange,
-            },
-            "fixture",
-        )
-        .unwrap();
+    let PairedClient { credentials, .. } = pair_client(
+        &service,
+        Grant {
+            capabilities: [
+                Capability::AutomationRead,
+                Capability::AutomationEdit,
+                Capability::AutomationToggle,
+            ]
+            .into(),
+            ..Grant::default()
+        },
+        "Runtime proposal fixture",
+        'a',
+        "fixture",
+    );
     service
         .authenticate_live(&credentials.access_token, false, false)
         .unwrap()

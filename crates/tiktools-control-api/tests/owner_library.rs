@@ -2,10 +2,8 @@
 //! Real Owner graph/catalog transactions, scoped transport budgets and recovery.
 use serde_json::{json, Value};
 use tiktools_control_api::{RemoteSession, RequestContext, RpcResponse};
-use tiktools_core::{
-    collaboration::{hash_secret, ClientKind, Collect, InviteCreate, Redeem},
-    control::AutomationKind,
-};
+use tiktools_core::control::test_support::{pair_client, PairedClient};
+use tiktools_core::control::AutomationKind;
 
 const METHODS: [&str; 5] = [
     "automation.library.snapshot",
@@ -41,30 +39,8 @@ impl Fixture {
         config.advertised_origin = Some("http://127.0.0.1:8788".into());
         service.configure(config).unwrap();
         let grant = support::all_capabilities_grant();
-        let invite = service.create_invitation(InviteCreate { grant }).unwrap();
-        let exchange = "e".repeat(64);
-        let request = service
-            .redeem(
-                Redeem {
-                    invite_id: invite.invite_id,
-                    secret: invite.secret,
-                    client_label: "Library fixture".into(),
-                    client_kind: ClientKind::Agent,
-                    exchange_secret_hash: hash_secret(&exchange),
-                },
-                "fixture",
-            )
-            .unwrap();
-        service.decide_request(&request.request_id, true).unwrap();
-        let credentials = service
-            .collect(
-                Collect {
-                    request_id: request.request_id,
-                    exchange_secret: exchange,
-                },
-                "fixture",
-            )
-            .unwrap();
+        let PairedClient { credentials, .. } =
+            pair_client(&service, grant, "Library fixture", 'e', "fixture");
         RequestContext::Remote(
             RemoteSession::from_authorization(
                 service

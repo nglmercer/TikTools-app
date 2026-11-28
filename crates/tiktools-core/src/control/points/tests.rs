@@ -1,4 +1,5 @@
 use super::*;
+use crate::control::test_support::{pair_client, PairedClient};
 use crate::{
     collaboration::*,
     control::{CommandCaller, WorkflowMutation},
@@ -61,30 +62,8 @@ impl Fixture {
         configuration.enabled = true;
         configuration.advertised_origin = Some("http://127.0.0.1:8788".into());
         service.configure(configuration).unwrap();
-        let invite = service.create_invitation(InviteCreate { grant }).unwrap();
-        let secret = "a".repeat(64);
-        let pending = service
-            .redeem(
-                Redeem {
-                    invite_id: invite.invite_id,
-                    secret: invite.secret,
-                    client_label: "Points moderator".into(),
-                    client_kind: ClientKind::Agent,
-                    exchange_secret_hash: hash_secret(&secret),
-                },
-                "fixture",
-            )
-            .unwrap();
-        service.decide_request(&pending.request_id, true).unwrap();
-        let credentials = service
-            .collect(
-                Collect {
-                    request_id: pending.request_id,
-                    exchange_secret: secret,
-                },
-                "fixture",
-            )
-            .unwrap();
+        let PairedClient { credentials, .. } =
+            pair_client(&service, grant, "Points moderator", 'a', "fixture");
         (
             service
                 .authenticate_live(&credentials.access_token, false, false)

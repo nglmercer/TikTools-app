@@ -30,6 +30,8 @@ tracing.workspace = true
 tokio.workspace = true
 
 [dev-dependencies]
+# Pairing and app-path fixtures shared with the core's own tests.
+tiktools-core = { path = "../tiktools-core", features = ["test-support"] }
 tiktools-tls = { path = "../tiktools-tls", features = ["aws-lc-rs"] }
 # Test builds need one installed rustls provider for every HTTP client the core creates;
 # applications install it at startup, tests get it from this provider feature.
