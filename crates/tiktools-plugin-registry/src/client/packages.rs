@@ -38,6 +38,9 @@ impl RegistryClient {
         if !tiktools_plugin_api::manifest::is_valid_plugin_id(id) {
             return Err(RegistryError::document(id, "invalid plugin ID"));
         }
+        if let Some(repo) = registry.and_then(crate::github::decode_registry) {
+            return self.github_package(&repo, id).await;
+        }
         let candidates: Vec<RegistrySource> = match registry {
             Some(name) => vec![self.source(name)?],
             None => self

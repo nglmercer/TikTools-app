@@ -55,6 +55,16 @@ impl RegistryClient {
         etag: Option<&str>,
     ) -> Result<Option<(Vec<u8>, Option<String>)>, RegistryError> {
         let mut request = self.http.get(url);
+        if url.starts_with("https://api.github.com/") {
+            if let Some(token) = std::env::var("GITHUB_TOKEN")
+                .or_else(|_| std::env::var("GH_TOKEN"))
+                .map(|token| token.trim().to_owned())
+                .ok()
+                .filter(|token| !token.is_empty())
+            {
+                request = request.header(header::AUTHORIZATION, format!("Bearer {token}"));
+            }
+        }
         if let Some(etag) = etag {
             request = request.header(header::IF_NONE_MATCH, etag);
         }

@@ -16,6 +16,34 @@ impl RegistryClient {
 
     pub async fn search(&self, query: &SearchQuery) -> SearchResults {
         let _operation = self.operation_guard().await;
+        if query.registry.is_none() {
+            if let Some(repo) = crate::github::parse_query(&query.query) {
+                return match self.github_entries(&repo).await {
+                    Ok(found) => {
+                        let registry = crate::github::encode_registry(&repo);
+                        let entries = found
+                            .into_iter()
+                            .map(|entry| SearchEntry {
+                                registry: registry.clone(),
+                                entry,
+                            })
+                            .collect::<Vec<_>>();
+                        let total = entries.len() as u32;
+                        SearchResults {
+                            entries,
+                            total,
+                            page: 1,
+                            pages: 1,
+                            errors: Vec::new(),
+                        }
+                    }
+                    Err(error) => SearchResults {
+                        errors: vec![format!("github: {error}")],
+                        ..SearchResults::default()
+                    },
+                };
+            }
+        }
         let words: Vec<String> = query
             .query
             .split_whitespace()

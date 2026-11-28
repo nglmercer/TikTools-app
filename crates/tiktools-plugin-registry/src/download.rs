@@ -6,10 +6,10 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use reqwest::{header, Client, StatusCode};
-use tiktools_plugin_package::{Sha256Digest, PACKAGE_EXTENSION};
+use reqwest::{Client, StatusCode, header};
+use tiktools_plugin_package::{PACKAGE_EXTENSION, Sha256Digest};
 
-use crate::{url_policy::checked_url, RegistryError};
+use crate::{RegistryError, url_policy::checked_url};
 
 pub const MAX_DOWNLOAD_BYTES: u64 = 512 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30 * 60);
@@ -61,7 +61,16 @@ impl Downloader {
                         && attempt.url().username().is_empty()
                         && attempt.url().password().is_none()
                 });
-                if same_origin && attempt.previous().len() < 5 {
+                let github_asset_redirect = attempt.previous().first().is_some_and(|first| {
+                    first.host_str() == Some("github.com")
+                        && attempt
+                            .url()
+                            .host_str()
+                            .is_some_and(|host| host.ends_with("githubusercontent.com"))
+                        && attempt.url().username().is_empty()
+                        && attempt.url().password().is_none()
+                });
+                if (same_origin || github_asset_redirect) && attempt.previous().len() < 5 {
                     attempt.follow()
                 } else {
                     attempt.stop()
@@ -320,8 +329,8 @@ impl Downloader {
 mod fixed_tests {
     use super::*;
     use std::sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc,
+        atomic::{AtomicUsize, Ordering},
     };
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
@@ -354,7 +363,9 @@ mod fixed_tests {
             let (mut socket, _) = origin.accept().await.unwrap();
             let mut buffer = [0u8; 2048];
             let _ = socket.read(&mut buffer).await;
-            let response = format!("HTTP/1.1 302 Found\r\nLocation: http://{foreign_addr}/archive.plugin\r\nContent-Length: 0\r\nConnection: close\r\n\r\n");
+            let response = format!(
+                "HTTP/1.1 302 Found\r\nLocation: http://{foreign_addr}/archive.plugin\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
+            );
             socket.write_all(response.as_bytes()).await.unwrap();
         });
         let cache = temp_cache();

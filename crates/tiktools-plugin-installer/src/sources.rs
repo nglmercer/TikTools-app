@@ -1,19 +1,19 @@
 use std::{
     path::PathBuf,
-    sync::{atomic::AtomicBool, Arc},
+    sync::{Arc, atomic::AtomicBool},
 };
 
 use tiktools_plugin_api::HostCompat;
 use tiktools_plugin_package::Sha256Digest;
 use tiktools_plugin_registry::{
-    join_url, resolve, DownloadRequest, Downloader, RegistryClient, RegistryError, Release,
-    ResolveRequest,
+    DownloadRequest, Downloader, RegistryClient, RegistryError, Release, ResolveRequest, join_url,
+    resolve,
 };
 
 use crate::{
+    InstallError, InstallErrorCode, PackageOrigin, PackageSpec, PreparedPackage, SignaturePolicy,
     jobs::{JobReporter, JobStage},
     spec::is_exact,
-    InstallError, InstallErrorCode, PackageOrigin, PackageSpec, PreparedPackage, SignaturePolicy,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,6 +27,11 @@ pub struct ExpectedRelease {
     /// key to the actual verified archive signature. Generic registries may
     /// omit this additional Cloud-specific requirement.
     pub expected_signer: Option<(String, String)>,
+    /// Registry documents normally bind the release metadata to the archive.
+    /// GitHub Releases do not carry manifest metadata, so their adapter only
+    /// binds identity/version/digest and lets the archive manifest be the
+    /// source of permissions, capabilities and runtime requirements.
+    pub verify_manifest_metadata: bool,
 }
 
 impl ExpectedRelease {
@@ -42,16 +47,19 @@ impl ExpectedRelease {
             permissions: sorted(&release.permissions),
             capabilities: sorted(&release.capabilities),
             expected_signer,
+            verify_manifest_metadata: true,
         })
     }
 
     pub fn check(&self, prepared: &PreparedPackage) -> Result<(), InstallError> {
         let manifest = &prepared.manifest;
+        let metadata_matches = !self.verify_manifest_metadata
+            || (manifest.runtime.to_string() == self.runtime
+                && sorted(&manifest.permissions) == self.permissions
+                && sorted(&manifest.capabilities) == self.capabilities);
         let matches = manifest.id == self.id
             && manifest.semver().as_ref() == Some(&self.version)
-            && manifest.runtime.to_string() == self.runtime
-            && sorted(&manifest.permissions) == self.permissions
-            && sorted(&manifest.capabilities) == self.capabilities;
+            && metadata_matches;
         let signer_matches = self
             .expected_signer
             .as_ref()
@@ -199,12 +207,14 @@ impl PackageSources {
                         rejections,
                     })
                 })?;
-                let expected_signer = if self.fixed_sources {
+                let github_source =
+                    tiktools_plugin_registry::github::is_github_registry(&source.name);
+                let expected_signer = if self.fixed_sources && !github_source {
                     Some(fixed_cloud_signer(&document, &resolved.artifact)?)
                 } else {
                     None
                 };
-                let expected =
+                let mut expected =
                     ExpectedRelease::from_release(id, &resolved.release, expected_signer)
                         .ok_or_else(|| {
                             InstallError::new(
@@ -212,9 +222,15 @@ impl PackageSources {
                                 "registry release cannot be bound to the downloaded package",
                             )
                         })?;
+                if github_source {
+                    expected.verify_manifest_metadata = false;
+                }
                 reporter.check()?;
                 self.reject_revoked(&resolved.artifact.sha256)?;
-                if self.fixed_sources && !fixed_artifact_path(id, &resolved.artifact.url) {
+                if self.fixed_sources
+                    && !github_source
+                    && !fixed_artifact_path(id, &resolved.artifact.url)
+                {
                     return Err(InstallError::from(RegistryError::FixedSources));
                 }
                 let url = join_url(&source.url, &resolved.artifact.url)?;
@@ -332,9 +348,9 @@ fn resolve_package(
 
 #[cfg(test)]
 mod fixed_source_tests {
-    use super::{fixed_artifact_path, fixed_cloud_signer, resolve_package, PackageSources};
+    use super::{PackageSources, fixed_artifact_path, fixed_cloud_signer, resolve_package};
     use crate::{NoopReporter, PackageSpec};
-    use std::sync::{atomic::AtomicBool, Arc, RwLock};
+    use std::sync::{Arc, RwLock, atomic::AtomicBool};
     use tiktools_plugin_api::HostCompat;
     use tiktools_plugin_package::TrustStore;
     use tiktools_plugin_registry::{Downloader, RegistryClient};
@@ -440,15 +456,17 @@ mod fixed_source_tests {
         .unwrap();
         let downloader = Downloader::new_fixed(root.path().join("fixed-cache")).unwrap();
         let sources = PackageSources::new_fixed(Arc::new(registry), downloader);
-        assert!(sources
-            .fetch(
-                &spec,
-                "stable",
-                &HostCompat::new(semver::Version::new(4, 0, 2)),
-                &NoopReporter,
-                &AtomicBool::new(false),
-            )
-            .await
-            .is_err());
+        assert!(
+            sources
+                .fetch(
+                    &spec,
+                    "stable",
+                    &HostCompat::new(semver::Version::new(4, 0, 2)),
+                    &NoopReporter,
+                    &AtomicBool::new(false),
+                )
+                .await
+                .is_err()
+        );
     }
 }

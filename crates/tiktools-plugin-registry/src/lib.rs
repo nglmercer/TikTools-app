@@ -2,6 +2,7 @@ mod client;
 pub mod cloud;
 mod download;
 mod error;
+pub mod github;
 mod index;
 mod model;
 mod resolver;
