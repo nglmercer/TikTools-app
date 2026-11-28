@@ -135,7 +135,7 @@ mod tests {
         let second = bind_private(&path).await;
 
         // Assert
-        let error = second.err().expect("second bind must fail");
+        let error = second.expect_err("second bind must fail");
         assert_eq!(error.kind(), std::io::ErrorKind::AddrInUse);
         let _ = std::fs::remove_dir_all(&dir);
     }
