@@ -541,6 +541,24 @@ async fn assert_take_cloud_refused(
     ));
 }
 
+/// Pushes the pending product edit and expects the cloud copy of `acme.one` to
+/// end up disabled, then stops the mock.
+async fn assert_pushed_disabled_and_stop(
+    sync: &SyncCoordinator,
+    outbox: &mut ProductOutbox,
+    mock: MockSync,
+) {
+    assert_eq!(sync.sync_now_with_outbox(outbox).await.unwrap().pushed, 1);
+    assert_eq!(
+        mock.inner.lock().unwrap().records["acme.one"]
+            .value
+            .as_ref()
+            .unwrap()["enabled"],
+        false
+    );
+    mock.stop();
+}
+
 /// Holds the next export response: arms the gate, starts `operation` and returns
 /// once the server has the request, so the test can change state while it waits.
 /// Release it with `mock.held_export.release.notify_one()`.
@@ -1905,18 +1923,7 @@ async fn product_outbox_unconfirmed_edit_blocks_old_pending_dispatch() {
     assert_eq!(sync.status().await.pending, 1);
     assert_eq!(outbox.0.lock().unwrap().entries.len(), 1);
     outbox.0.lock().unwrap().runtime_unconfirmed = false;
-    assert_eq!(
-        sync.sync_now_with_outbox(&mut outbox).await.unwrap().pushed,
-        1
-    );
-    assert_eq!(
-        mock.inner.lock().unwrap().records["acme.one"]
-            .value
-            .as_ref()
-            .unwrap()["enabled"],
-        false
-    );
-    mock.stop();
+    assert_pushed_disabled_and_stop(&sync, &mut outbox, mock).await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1989,18 +1996,7 @@ async fn product_outbox_edit_after_marker_survives_for_next_sync() {
     );
     assert_eq!(sync.status().await.pending, 1);
     let mut outbox = outbox.clone();
-    assert_eq!(
-        sync.sync_now_with_outbox(&mut outbox).await.unwrap().pushed,
-        1
-    );
-    assert_eq!(
-        mock.inner.lock().unwrap().records["acme.one"]
-            .value
-            .as_ref()
-            .unwrap()["enabled"],
-        false
-    );
-    mock.stop();
+    assert_pushed_disabled_and_stop(&sync, &mut outbox, mock).await;
 }
 
 #[tokio::test]

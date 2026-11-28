@@ -731,6 +731,28 @@ fn product_local_rollback_preserves_reviewed_tree_and_can_restore_again() {
     assert_eq!(restored.receipt.version, "1.1.0");
 }
 
+/// Previews `prepared`, expects a verified signature and commits it with the
+/// consent token the preview issued.
+fn commit_verified_with_consent(
+    installer: &Installer,
+    prepared: &crate::PreparedPackage,
+    job: &impl JobReporter,
+) -> crate::InstallOutcome {
+    let preview = installer.preview(prepared);
+    assert_eq!(preview.signature.status, SignatureStatus::Verified);
+    installer
+        .commit(
+            prepared,
+            &CommitOptions {
+                consent: Consent::Token(preview.consent_token),
+                policy: None,
+            },
+            &NoopHooks,
+            job,
+        )
+        .unwrap()
+}
+
 /// Installs `demo` from a local file at each of `versions`, in order, with the
 /// implicit consent a product install gives.
 fn install_demo_from_files<H: ActivationHooks>(
@@ -2541,19 +2563,7 @@ async fn registry_loop_installs_by_id_and_reports_updates() {
         .unwrap()
         .check(&prepared)
         .unwrap();
-    let preview = installer.preview(&prepared);
-    assert_eq!(preview.signature.status, SignatureStatus::Verified);
-    let outcome = installer
-        .commit(
-            &prepared,
-            &CommitOptions {
-                consent: Consent::Token(preview.consent_token),
-                policy: None,
-            },
-            &NoopHooks,
-            &job,
-        )
-        .unwrap();
+    let outcome = commit_verified_with_consent(&installer, &prepared, &job);
     job.finish(&Ok(()));
     assert_eq!(jobs.get(job.id()).unwrap().status, JobStatus::Succeeded);
     assert!(
@@ -2789,19 +2799,7 @@ async fn cloud_registry_installs_verified_package_and_update() {
         .unwrap();
     assert!(prepared.bind_verified_cloud_artifact(&target, 0).is_err());
     prepared.bind_verified_cloud_artifact(&target, 1).unwrap();
-    let preview = installer.preview(&prepared);
-    assert_eq!(preview.signature.status, SignatureStatus::Verified);
-    let outcome = installer
-        .commit(
-            &prepared,
-            &CommitOptions {
-                consent: Consent::Token(preview.consent_token),
-                policy: None,
-            },
-            &NoopHooks,
-            &job,
-        )
-        .unwrap();
+    let outcome = commit_verified_with_consent(&installer, &prepared, &job);
     assert!(
         matches!(outcome.receipt.origin, PackageOrigin::Registry { ref registry, .. } if registry == "official")
     );

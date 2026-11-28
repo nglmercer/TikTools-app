@@ -626,6 +626,19 @@ fn enable(kind: AutomationKind, id: &str) -> ApprovalEnablement {
     }
 }
 
+/// Drafts the `event` rule and its `begin` (log), `delay` (500 ms) and `points`
+/// (5 to alice) actions, all disabled.
+fn draft_begin_delay_points(f: &Fixture, auth: &Authorization) {
+    f.draft(auth, AutomationKind::Action, log("begin", "started"));
+    f.draft(auth,AutomationKind::Action,json!({"id":"delay","name":"Delay","enabled":false,"typeId":"core.delay","config":{"ms":500}}));
+    f.draft(auth, AutomationKind::Action, points("points", "alice", 5.0));
+    f.draft(
+        auth,
+        AutomationKind::Event,
+        event("event", &["begin", "delay", "points"]),
+    );
+}
+
 /// Enables the `event` rule and its three actions: `begin`, `delay`, `points`.
 fn enable_event_with_begin_delay_points() -> Vec<ApprovalEnablement> {
     vec![
@@ -1101,18 +1114,7 @@ async fn revocation_during_delay_prevents_later_points_in_the_same_live_event() 
     let f = Fixture::new();
     let auth = f.pair(grant());
     let identity = auth.snapshot().unwrap();
-    f.draft(&auth, AutomationKind::Action, log("begin", "started"));
-    f.draft(&auth,AutomationKind::Action,json!({"id":"delay","name":"Delay","enabled":false,"typeId":"core.delay","config":{"ms":500}}));
-    f.draft(
-        &auth,
-        AutomationKind::Action,
-        points("points", "alice", 5.0),
-    );
-    f.draft(
-        &auth,
-        AutomationKind::Event,
-        event("event", &["begin", "delay", "points"]),
-    );
+    draft_begin_delay_points(&f, &auth);
     f.approve(
         AutomationKind::Event,
         "event",
@@ -1179,18 +1181,7 @@ async fn queued_action_rechecks_revoked_grant_when_automation_admission_opens() 
 async fn revoke_and_reapprove_during_delay_never_revives_the_captured_old_run() {
     let f = Fixture::new();
     let auth = f.pair(grant());
-    f.draft(&auth, AutomationKind::Action, log("begin", "started"));
-    f.draft(&auth,AutomationKind::Action,json!({"id":"delay","name":"Delay","enabled":false,"typeId":"core.delay","config":{"ms":500}}));
-    f.draft(
-        &auth,
-        AutomationKind::Action,
-        points("points", "alice", 5.0),
-    );
-    f.draft(
-        &auth,
-        AutomationKind::Event,
-        event("event", &["begin", "delay", "points"]),
-    );
+    draft_begin_delay_points(&f, &auth);
     let first = f.approve(
         AutomationKind::Event,
         "event",
