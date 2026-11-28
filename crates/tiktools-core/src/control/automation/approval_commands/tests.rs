@@ -1335,6 +1335,22 @@ async fn wait_done(core: &Arc<AppCore>, before: u64) {
     .expect("native event dispatch did not finish");
 }
 
+/// A grant that may toggle automations, emit on `overlay.alert` and award up to
+/// 5 points, delegated for `emit` and `points` effects only.
+fn emit_and_points_grant() -> Grant {
+    let mut permitted = grant();
+    permitted
+        .capabilities
+        .extend([Capability::AutomationToggle, Capability::EventsEmit]);
+    permitted.max_points_delta = Some(5.0);
+    permitted.effects.emit_topics.insert("overlay.alert".into());
+    permitted.automation_delegation = Some(delegated([
+        DelegatedAutomationEffect::Emit,
+        DelegatedAutomationEffect::Points,
+    ]));
+    permitted
+}
+
 /// Four records chained through `overlay.alert`: a chat event emits it and a
 /// second event, triggered by it, awards points to `alice`.
 fn emit_then_reward_chain() -> [(AutomationKind, Value); 4] {
@@ -1402,16 +1418,7 @@ mod scoped_flow;
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() {
     let f = Fixture::new();
-    let mut permitted = grant();
-    permitted
-        .capabilities
-        .extend([Capability::AutomationToggle, Capability::EventsEmit]);
-    permitted.max_points_delta = Some(5.0);
-    permitted.effects.emit_topics.insert("overlay.alert".into());
-    permitted.automation_delegation = Some(delegated([
-        DelegatedAutomationEffect::Emit,
-        DelegatedAutomationEffect::Points,
-    ]));
+    let mut permitted = emit_and_points_grant();
     let auth = f.pair(permitted.clone());
     let identity = auth.snapshot().unwrap();
     let other = f.pair(permitted.clone());
@@ -1526,16 +1533,7 @@ async fn reusable_multi_author_event_chain_requires_both_current_topic_grants() 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn native_ingress_drives_reusable_internal_event_chain_until_topic_revoked() {
     let f = Fixture::new();
-    let mut permitted = grant();
-    permitted
-        .capabilities
-        .extend([Capability::AutomationToggle, Capability::EventsEmit]);
-    permitted.max_points_delta = Some(5.0);
-    permitted.effects.emit_topics.insert("overlay.alert".into());
-    permitted.automation_delegation = Some(delegated([
-        DelegatedAutomationEffect::Emit,
-        DelegatedAutomationEffect::Points,
-    ]));
+    let mut permitted = emit_and_points_grant();
     let auth = f.pair(permitted.clone());
     let identity = auth.snapshot().unwrap();
     for (kind, record) in emit_then_reward_chain() {
