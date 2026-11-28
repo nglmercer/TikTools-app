@@ -1546,7 +1546,7 @@ fn revocable_eligibility(
     Arc<std::sync::atomic::AtomicBool>,
     Arc<std::sync::atomic::AtomicBool>,
 ) {
-    use std::sync::atomic::Ordering;
+    use std::sync::atomic::{AtomicBool, Ordering};
     let current = Arc::new(AtomicBool::new(true));
     let boundary = Arc::new(AtomicBool::new(false));
     let check = current.clone();
@@ -1598,7 +1598,7 @@ impl BlockingProductSource {
 
 #[tokio::test(flavor = "current_thread")]
 async fn cancelled_while_last_eligibility_check_is_blocked_does_not_send() {
-    use std::sync::atomic::Ordering;
+    use std::sync::atomic::{AtomicBool, Ordering};
 
     let StagedProduct {
         server,
