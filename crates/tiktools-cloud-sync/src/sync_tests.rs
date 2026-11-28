@@ -3115,6 +3115,17 @@ fn reason(status: u16) -> &'static str {
     }
 }
 
+/// The wire form of a stored `plugin-selections` record.
+fn selection_record(key: &str, record: &Stored) -> serde_json::Value {
+    serde_json::json!({
+        "collection": "plugin-selections",
+        "key": key,
+        "revision": record.revision,
+        "deleted": record.deleted,
+        "value": record.value,
+    })
+}
+
 fn route(
     method: &str,
     path: &str,
@@ -3307,15 +3318,7 @@ fn route(
             let payload: Vec<serde_json::Value> = changes
                 .into_iter()
                 .take(limit)
-                .map(|(_, key, r)| {
-                    serde_json::json!({
-                        "collection": "plugin-selections",
-                        "key": key,
-                        "revision": r.revision,
-                        "deleted": r.deleted,
-                        "value": r.value,
-                    })
-                })
+                .map(|(_, key, r)| selection_record(&key, &r))
                 .collect();
             json(
                 200,
@@ -3366,13 +3369,7 @@ fn route(
                 .iter()
                 .map(|key| {
                     let r = &state.records[*key];
-                    serde_json::json!({
-                        "collection": "plugin-selections",
-                        "key": key,
-                        "revision": r.revision,
-                        "deleted": r.deleted,
-                        "value": r.value,
-                    })
+                    selection_record(key, r)
                 })
                 .collect();
             json(
