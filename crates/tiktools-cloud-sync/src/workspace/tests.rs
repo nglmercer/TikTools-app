@@ -1733,6 +1733,19 @@ impl crate::V2ProductUploadSource for BlockingProductSource {
     }
 }
 
+/// The server received no write and the product edit is still queued.
+fn assert_nothing_sent_and_still_queued(
+    server: &Server,
+    coordinator: &WorkspaceCoordinator,
+    target: &WorkspaceKey,
+) {
+    assert_eq!(server.remote.lock().unwrap().writes(), 0);
+    assert_eq!(
+        pending(coordinator, target).pending.unwrap().status,
+        WorkspacePendingStatus::Queued
+    );
+}
+
 /// Waits (up to two seconds) until the workspace lease is free again and, when
 /// `slots` is given, a worker slot is available; panics with `message` otherwise.
 async fn wait_until_lease_returns(
@@ -1820,14 +1833,7 @@ async fn product_worker_cancellation_does_not_block_executor_or_send_after_sourc
         "workspace lease must be released after source unblocks",
     )
     .await;
-    assert_eq!(held.server.remote.lock().unwrap().writes(), 0);
-    assert_eq!(
-        pending(&held.coordinator, &held.target)
-            .pending
-            .unwrap()
-            .status,
-        WorkspacePendingStatus::Queued
-    );
+    assert_nothing_sent_and_still_queued(&held.server, &held.coordinator, &held.target);
 }
 
 #[tokio::test(flavor = "current_thread")]
@@ -1897,14 +1903,7 @@ async fn product_worker_deadline_returns_while_source_blocked_without_sending_la
         "worker capacity and workspace lease must return once source unblocks",
     )
     .await;
-    assert_eq!(held.server.remote.lock().unwrap().writes(), 0);
-    assert_eq!(
-        pending(&held.coordinator, &held.target)
-            .pending
-            .unwrap()
-            .status,
-        WorkspacePendingStatus::Queued
-    );
+    assert_nothing_sent_and_still_queued(&held.server, &held.coordinator, &held.target);
 }
 
 #[tokio::test(flavor = "current_thread")]

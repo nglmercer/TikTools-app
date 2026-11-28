@@ -570,6 +570,25 @@ fn assert_selection_conflict_blocks_push(dir: &TempDir, mock: &MockSync) {
     assert!(state.prepare_push(&key).is_err());
 }
 
+/// Prepares a product conflict, then keeps the local copy with the rebase
+/// finish failing: the review goes stale and the rebase is left half done.
+async fn interrupt_keep_local_rebase(
+    sync: &SyncCoordinator,
+    mock: &MockSync,
+    outbox: &mut ProductOutbox,
+) {
+    prepare_product_conflict(sync, mock, outbox).await;
+    let review = sync
+        .review_product_conflict("acme.one", outbox)
+        .await
+        .unwrap();
+    outbox.0.lock().unwrap().fail_rebase_finish = true;
+    assert!(matches!(
+        sync.keep_local_product_conflict(&review, outbox).await,
+        Err(SyncCoordError::StaleReview)
+    ));
+}
+
 /// The v1 (legacy) local state `user-a` has against the mock's origin.
 fn legacy_state(sync: &SyncCoordinator, mock: &MockSync) -> cloud_client::StateSnapshot {
     sync.protocol
@@ -1012,16 +1031,7 @@ async fn product_keep_local_recovers_after_json_save_only_after_new_review() {
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-recover-json").await;
     let mut outbox = ProductOutbox::default();
-    prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let review = sync
-        .review_product_conflict("acme.one", &mut outbox)
-        .await
-        .unwrap();
-    outbox.0.lock().unwrap().fail_rebase_finish = true;
-    assert!(matches!(
-        sync.keep_local_product_conflict(&review, &mut outbox).await,
-        Err(SyncCoordError::StaleReview)
-    ));
+    interrupt_keep_local_rebase(&sync, &mock, &mut outbox).await;
     assert!(outbox.0.lock().unwrap().rebase.is_some());
     assert!(matches!(
         sync.sync_now_with_outbox(&mut outbox).await,
@@ -1059,16 +1069,7 @@ async fn product_keep_local_preserves_a_newer_edit_after_interrupted_rebase() {
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "product-keep-newer-after-crash").await;
     let mut outbox = ProductOutbox::default();
-    prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let review = sync
-        .review_product_conflict("acme.one", &mut outbox)
-        .await
-        .unwrap();
-    outbox.0.lock().unwrap().fail_rebase_finish = true;
-    assert!(matches!(
-        sync.keep_local_product_conflict(&review, &mut outbox).await,
-        Err(SyncCoordError::StaleReview)
-    ));
+    interrupt_keep_local_rebase(&sync, &mock, &mut outbox).await;
     sync.with_v1_local_edit(|_| outbox.stage("acme.one", 2, false))
         .unwrap();
     let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();

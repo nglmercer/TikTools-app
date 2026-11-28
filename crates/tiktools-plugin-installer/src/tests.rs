@@ -78,6 +78,28 @@ fn prepare_demo_file(installer: &Installer, root: &TempDir) -> crate::PreparedPa
         .unwrap()
 }
 
+/// Fetches `spec` from the stable channel and expects the registry to demand a
+/// verified signature.
+async fn fetch_stable_required(
+    sources: &PackageSources,
+    spec: &PackageSpec,
+    installer: &Installer,
+    job: &dyn JobReporter,
+) -> crate::sources::ResolvedSource {
+    let resolved = sources
+        .fetch(
+            spec,
+            "stable",
+            installer.host(),
+            job,
+            &AtomicBool::new(false),
+        )
+        .await
+        .unwrap();
+    assert_eq!(resolved.policy, SignaturePolicy::Require);
+    resolved
+}
+
 /// A static origin serving the `official` cloud registry, with the trust store,
 /// registry client and package sources an installer fetches through.
 async fn official_cloud_sources(
@@ -833,11 +855,11 @@ fn assert_local_rollback_unsupported(installer: &Installer) {
 fn install_then_assert_local_rollback_unsupported(installer: &Installer, root: &TempDir) {
     install_file(
         installer,
-        &demo_package(&root, "demo", "1.1.0", serde_json::json!({})),
+        &demo_package(root, "demo", "1.1.0", serde_json::json!({})),
         true,
     )
     .unwrap();
-    assert_local_rollback_unsupported(&installer);
+    assert_local_rollback_unsupported(installer);
 }
 
 /// Installs `demo` at `version` as if it came from the official registry,
@@ -2530,17 +2552,7 @@ async fn registry_loop_installs_by_id_and_reports_updates() {
     let job = jobs.start(JobKind::Install, None, Some("acme.demo".to_owned()));
 
     let spec: PackageSpec = "acme.demo".parse().unwrap();
-    let resolved = sources
-        .fetch(
-            &spec,
-            "stable",
-            installer.host(),
-            &job,
-            &AtomicBool::new(false),
-        )
-        .await
-        .unwrap();
-    assert_eq!(resolved.policy, SignaturePolicy::Require);
+    let resolved = fetch_stable_required(&sources, &spec, &installer, &job).await;
     let prepared = installer
         .prepare(&resolved.path, resolved.origin.clone(), resolved.policy)
         .unwrap();
@@ -2677,7 +2689,7 @@ async fn fixed_cloud_source_rejects_archive_signed_by_other_trusted_key() {
         serde_json::json!({"generation":1}).to_string(),
     )
     .unwrap();
-    let (server, trust, _registry, sources) =
+    let (_server, trust, _registry, sources) =
         official_cloud_sources(&root, origin, &root_key).await;
     let installer = installer_with(&root, trust);
     let job = JobRegistry::new(None).start(JobKind::Install, None, Some("acme.demo".into()));
@@ -2755,17 +2767,7 @@ async fn cloud_registry_installs_verified_package_and_update() {
     let job = jobs.start(JobKind::Install, None, Some("acme.demo".to_owned()));
 
     let spec: PackageSpec = "official:acme.demo".parse().unwrap();
-    let resolved = sources
-        .fetch(
-            &spec,
-            "stable",
-            installer.host(),
-            &job,
-            &AtomicBool::new(false),
-        )
-        .await
-        .unwrap();
-    assert_eq!(resolved.policy, SignaturePolicy::Require);
+    let resolved = fetch_stable_required(&sources, &spec, &installer, &job).await;
     let target = resolved.target.clone().expect("registry target");
     let mut prepared = installer
         .prepare(&resolved.path, resolved.origin.clone(), resolved.policy)
@@ -2891,7 +2893,8 @@ async fn fixed_cloud_refuses_yanked_version_after_independent_review() {
     }
     let pointer = origin.join("api/v1/registry/current");
     fs::write(&pointer, serde_json::json!({"generation":1}).to_string()).unwrap();
-    let (server, trust, registry, sources) = official_cloud_sources(&root, origin, &root_key).await;
+    let (_server, trust, registry, sources) =
+        official_cloud_sources(&root, origin, &root_key).await;
     let installer = installer_with(&root, trust);
     let job = JobRegistry::new(None).start(JobKind::Install, None, Some("acme.demo".to_owned()));
     let spec: PackageSpec = "acme.demo@1.0.0".parse().unwrap();
