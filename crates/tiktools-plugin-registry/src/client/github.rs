@@ -73,15 +73,23 @@ impl RegistryClient {
         repo: &GitHubRepo,
         wanted_id: Option<&str>,
     ) -> Result<Vec<PackageDocument>, RegistryError> {
-        let api = format!(
-            "https://api.github.com/repos/{}/{}/releases?per_page=30",
-            repo.owner, repo.repo
-        );
-        let Some((bytes, _)) = self.get(&api, None).await? else {
-            return Err(RegistryError::document(&api, "unexpected empty response"));
-        };
-        let releases: Vec<GitHubRelease> = serde_json::from_slice(&bytes)
-            .map_err(|error| RegistryError::document("github releases", error))?;
+        let mut releases = Vec::new();
+        for page in 1..=5 {
+            let api = format!(
+                "https://api.github.com/repos/{}/{}/releases?per_page=100&page={page}",
+                repo.owner, repo.repo
+            );
+            let Some((bytes, _)) = self.get(&api, None).await? else {
+                return Err(RegistryError::document(&api, "unexpected empty response"));
+            };
+            let page_releases: Vec<GitHubRelease> = serde_json::from_slice(&bytes)
+                .map_err(|error| RegistryError::document("github releases", error))?;
+            let complete = page_releases.len() < 100;
+            releases.extend(page_releases);
+            if complete {
+                break;
+            }
+        }
         let mut packages: BTreeMap<String, PackageDocument> = BTreeMap::new();
         for release in releases.into_iter().filter(|release| !release.draft) {
             let checksums = self.github_checksums(&release).await.unwrap_or_default();

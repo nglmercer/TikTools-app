@@ -136,38 +136,40 @@ impl AppCore {
         };
         job.check()?;
         if let PackageOrigin::Registry { registry, url } = &prepared.origin {
-            let guard = trust_guard.as_ref().ok_or_else(|| {
-                InstallError::new(
-                    InstallErrorCode::Unsupported,
-                    "Cloud trust review is unavailable",
+            if !tiktools_plugin_registry::github::is_github_registry(registry) {
+                let guard = trust_guard.as_ref().ok_or_else(|| {
+                    InstallError::new(
+                        InstallErrorCode::Unsupported,
+                        "Cloud trust review is unavailable",
+                    )
+                })?;
+                let generation = packages
+                    .registry()
+                    .check_fixed_generation(guard, registry, url)
+                    .await?;
+                let target = target.as_deref().ok_or_else(|| {
+                    InstallError::new(
+                        InstallErrorCode::Unsupported,
+                        "Cloud artifact target is unavailable",
+                    )
+                })?;
+                tokio::time::timeout(
+                    std::time::Duration::from_secs(20),
+                    verify_current_cloud_release(&prepared, target, generation),
                 )
-            })?;
-            let generation = packages
-                .registry()
-                .check_fixed_generation(guard, registry, url)
-                .await?;
-            let target = target.as_deref().ok_or_else(|| {
-                InstallError::new(
-                    InstallErrorCode::Unsupported,
-                    "Cloud artifact target is unavailable",
-                )
-            })?;
-            tokio::time::timeout(
-                std::time::Duration::from_secs(20),
-                verify_current_cloud_release(&prepared, target, generation),
-            )
-            .await
-            .map_err(|_| {
-                InstallError::new(
-                    InstallErrorCode::Unsupported,
-                    "Cloud release status timed out",
-                )
-            })??;
-            packages
-                .registry()
-                .check_fixed_generation(guard, registry, url)
-                .await?;
-            prepared.bind_verified_cloud_artifact(target, generation)?;
+                .await
+                .map_err(|_| {
+                    InstallError::new(
+                        InstallErrorCode::Unsupported,
+                        "Cloud release status timed out",
+                    )
+                })??;
+                packages
+                    .registry()
+                    .check_fixed_generation(guard, registry, url)
+                    .await?;
+                prepared.bind_verified_cloud_artifact(target, generation)?;
+            }
         }
         job.check()?;
         let installer = packages.installer.clone();
