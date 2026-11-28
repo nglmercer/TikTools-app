@@ -106,6 +106,19 @@ impl crate::V1ProductOutbox for GuardedOutbox {
 }
 
 impl ProductOutbox {
+    /// The saved keep-local intent when `matches` accepts it and its context.
+    fn saved_rebase(
+        &self,
+        matches: impl Fn(&crate::V1LocalEditContext, &crate::V1KeepLocalIntent) -> bool,
+    ) -> Option<crate::V1KeepLocalIntent> {
+        self.0
+            .lock()
+            .unwrap()
+            .rebase
+            .as_ref()
+            .filter(|(saved, intent)| matches(saved, intent))
+            .map(|(_, intent)| intent.clone())
+    }
     fn stage(&self, key: &str, generation: i64, enabled: bool) {
         let candidate = crate::V1OutboxCandidate {
             key: key.into(),
@@ -252,14 +265,7 @@ impl crate::V1ProductOutbox for ProductOutbox {
         context: &crate::V1LocalEditContext,
         key: &str,
     ) -> Result<Option<crate::V1KeepLocalIntent>, SyncCoordError> {
-        Ok(self
-            .0
-            .lock()
-            .unwrap()
-            .rebase
-            .as_ref()
-            .filter(|(saved, intent)| saved == context && intent.key() == key)
-            .map(|(_, intent)| intent.clone()))
+        Ok(self.saved_rebase(|saved, intent| saved == context && intent.key() == key))
     }
 
     fn load_rebase_with_previous_consent(
@@ -267,19 +273,12 @@ impl crate::V1ProductOutbox for ProductOutbox {
         context: &crate::V1LocalEditContext,
         key: &str,
     ) -> Result<Option<crate::V1KeepLocalIntent>, SyncCoordError> {
-        Ok(self
-            .0
-            .lock()
-            .unwrap()
-            .rebase
-            .as_ref()
-            .filter(|(saved, intent)| {
-                saved.origin == context.origin
-                    && saved.account_id == context.account_id
-                    && saved.config_generation != context.config_generation
-                    && intent.key() == key
-            })
-            .map(|(_, intent)| intent.clone()))
+        Ok(self.saved_rebase(|saved, intent| {
+            saved.origin == context.origin
+                && saved.account_id == context.account_id
+                && saved.config_generation != context.config_generation
+                && intent.key() == key
+        }))
     }
 
     fn abandon_rebase_with_previous_consent(
