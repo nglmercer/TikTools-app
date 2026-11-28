@@ -1,6 +1,16 @@
 //! Approved scripts and emitted events retain the original saved authority.
 use super::context::ExecutionContext;
-use crate::*;
+#[cfg(feature = "persistence")]
+use crate::helpers::{as_values, normalize_emit_type, now_millis};
+use crate::AppCore;
+#[cfg(feature = "persistence")]
+use crate::AutomationEvent;
+#[cfg(feature = "persistence")]
+use serde_json::json;
+use serde_json::Value;
+#[cfg(feature = "persistence")]
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 
 #[cfg(feature = "persistence")]
 use super::{approved_effects::complete_external_effect, external_effects::ExternalStart};

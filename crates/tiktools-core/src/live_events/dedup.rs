@@ -38,7 +38,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use crate::*;
+#[cfg(feature = "native-tiktok")]
+use crate::NativeLiveEvent;
+use serde_json::{json, Value};
 use tiktools_plugin_api::sync::recover_mutex;
 
 /// Bounded identity memory for replay suppression.
@@ -163,6 +165,9 @@ impl LiveDedup {
 #[cfg(all(test, feature = "native-tiktok"))]
 mod tests {
     use super::*;
+    use crate::ipc::messages::HostMessage;
+    use crate::{AppCore, HostEmitter};
+    use std::sync::Arc;
     use tiktools_tiktok::events::{
         CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser, GiftEnrichment, GiftEvent,
     };

@@ -1,5 +1,8 @@
 //! Stamped event admission, bounded backpressure and explicit overload loss.
 use super::*;
+use crate::{recover_rwlock_read, AppCore};
+#[cfg(feature = "native-tiktok")]
+use crate::{ClientEvent, NativeLiveEvent};
 
 #[cfg(feature = "native-tiktok")]
 pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {

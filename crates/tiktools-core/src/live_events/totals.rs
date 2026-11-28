@@ -1,6 +1,12 @@
 //! Bounded cumulative counters, after replay admission. Originals are never
 //! replaced. Combo identity is independent of message identity and delivery.
-use crate::*;
+#[cfg(feature = "native-tiktok")]
+use crate::helpers::clean_unique_id;
+use crate::helpers::LiveContext;
+use crate::recover_mutex;
+#[cfg(feature = "native-tiktok")]
+use crate::NativeLiveEvent;
+use serde_json::{json, Value};
 use std::{
     collections::HashMap,
     sync::Mutex,
@@ -817,6 +823,10 @@ mod like_tests {
 #[cfg(test)]
 mod integration_tests {
     use super::*;
+    use crate::ipc::messages::HostMessage;
+    use crate::{AppCore, HostEmitter};
+    use std::sync::atomic::Ordering;
+    use std::sync::Arc;
     use tiktools_tiktok::events::{EventMetadata, EventUser, GiftEvent};
     struct Emitter;
     impl HostEmitter for Emitter {

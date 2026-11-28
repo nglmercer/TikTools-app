@@ -1,6 +1,8 @@
 //! Plugin event samples for automation triggers.
 
-use crate::*;
+use crate::helpers::now_millis;
+use crate::{sample_user, AppCore};
+use serde_json::{json, Value};
 
 impl AppCore {
     /// Sample event for a plugin-owned trigger, taken from the declaring

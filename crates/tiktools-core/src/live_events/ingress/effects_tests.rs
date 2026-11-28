@@ -1,5 +1,10 @@
 use super::tests::isolated_core;
 use super::*;
+use crate::ipc::messages::HostMessage;
+use crate::HostEmitter;
+#[cfg(feature = "native-tiktok")]
+use crate::NativeLiveEvent;
+use std::sync::Arc;
 use tiktools_tiktok::events::{CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser};
 struct Emitter;
 impl HostEmitter for Emitter {

@@ -1,7 +1,9 @@
 //! Transport health operations: IPC/WebView degradation flags and
 //! reliable-lane event-gap counters reported through `system.health`.
 
-use crate::*;
+use crate::helpers::now_millis;
+use crate::{recover_rwlock_read, recover_rwlock_write, AppCore};
+use std::sync::atomic::Ordering;
 
 impl AppCore {
     /// Records a control IPC failure so `system.health` reports degraded

@@ -1,7 +1,16 @@
 //! Automation HTTP actions and the shared hardened sender.
 
 use super::context::ExecutionContext;
-use crate::*;
+#[cfg(feature = "http")]
+use crate::helpers::{
+    has_empty_authority, normalize_emit_type, now_millis, number_value, render_globals_only,
+    render_template, validate_http_url, validate_http_url_shape, value_to_string,
+};
+use crate::AppCore;
+#[cfg(feature = "http")]
+use serde_json::json;
+use serde_json::Value;
+use std::sync::Arc;
 
 #[cfg(feature = "http")]
 const MAX_HTTP_RESPONSE_BYTES: usize = 2 * 1024 * 1024;

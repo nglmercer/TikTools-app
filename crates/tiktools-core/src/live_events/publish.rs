@@ -1,4 +1,10 @@
-use crate::*;
+#[cfg(feature = "persistence")]
+use crate::helpers::normalize_emit_type;
+use crate::helpers::plugin_owner;
+use crate::{recover_rwlock_write, AppCore, AutomationEvent};
+use serde_json::Value;
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 
 impl AppCore {
     /// Approved emitted input has its own data/control path. It reaches local

@@ -1,5 +1,8 @@
 use super::*;
+use crate::services::NoopMediaHost;
+use serde_json::json;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use crate::control::test_support::Emitter;
 

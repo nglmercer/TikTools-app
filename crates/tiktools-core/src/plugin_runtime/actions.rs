@@ -2,7 +2,9 @@
 
 use super::{manifest_action_declares_field, PluginActionDescriptor};
 use crate::automation_runtime::context::ExecutionContext;
-use crate::*;
+use crate::AppCore;
+use serde_json::Value;
+use std::sync::Arc;
 
 impl AppCore {
     pub(crate) async fn execute_plugin_action(

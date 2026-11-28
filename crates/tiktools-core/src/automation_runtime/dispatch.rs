@@ -2,8 +2,12 @@
 
 use super::context::ExecutionContext;
 use super::samples::{cohere_gift_pair, pin_event_to_record};
+use crate::helpers::now_millis;
 use crate::live_events::AutomationEvent;
-use crate::*;
+use crate::{sample_automation_event, AppCore};
+use serde_json::{json, Value};
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 
 impl AppCore {
     /// Event the test harness replays for `trigger`: the last live envelope

@@ -7,8 +7,11 @@
 
 // Keep this module independent from provider crates. `tiktools_live` is the
 // versioned contract shared with external plugin implementations.
-use crate::*;
+use crate::{recover_mutex, AppCore};
+use std::collections::BTreeMap;
 use std::collections::{HashMap, VecDeque};
+use std::sync::{Arc, Mutex};
+use std::time::Instant;
 use tiktools_live::{LiveEnvelope, PlatformSessionSnapshot, SessionState, INGEST_EVENT_TYPE};
 
 mod ingest;

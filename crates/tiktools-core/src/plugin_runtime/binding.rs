@@ -2,7 +2,10 @@
 //! be deserialized from automation source, provenance, grants or requests.
 use crate::collaboration::{Capability, Grant, ResourceKind};
 use crate::services::PluginSettingsBinding;
-use crate::*;
+use crate::AppCore;
+use serde_json::Value;
+use std::collections::BTreeMap;
+use std::sync::atomic::Ordering;
 
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
 #[serde(rename_all = "camelCase")]

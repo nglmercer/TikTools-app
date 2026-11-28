@@ -2,7 +2,17 @@
 use super::ingress::{
     admit_stamped_event, run_ingress_worker, IngressLifecycle, INGRESS_QUEUE_CAPACITY,
 };
-use crate::*;
+#[cfg(feature = "native-tiktok")]
+use crate::helpers::client_event_kind;
+#[cfg(feature = "native-tiktok")]
+use crate::recover_mutex;
+#[cfg(any(feature = "native-tiktok", feature = "persistence"))]
+use crate::recover_rwlock_read;
+use crate::AppCore;
+#[cfg(feature = "native-tiktok")]
+use std::sync::atomic::Ordering;
+#[cfg(any(feature = "native-tiktok", test))]
+use std::sync::Arc;
 #[cfg(feature = "native-tiktok")]
 use std::time::Duration;
 
@@ -237,7 +247,15 @@ mod tests {
         admit_stamped_event, run_ingress_worker, IngressItem, IngressLifecycle,
         INGRESS_QUEUE_CAPACITY,
     };
-    use crate::*;
+    use crate::events::EventBus;
+    use crate::ipc::messages::HostMessage;
+    #[cfg(feature = "native-tiktok")]
+    use crate::{recover_mutex, ClientEvent};
+    use crate::{AppCore, HostEmitter};
+    #[cfg(feature = "native-tiktok")]
+    use std::sync::atomic::Ordering;
+    #[cfg(any(feature = "native-tiktok", test))]
+    use std::sync::Arc;
     struct NoopEmitter;
     impl HostEmitter for NoopEmitter {
         fn emit(&self, _: HostMessage) {}

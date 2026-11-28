@@ -2,7 +2,9 @@
 //! (Readiness, retry bookkeeping, and poll lifecycle live in `runtime_state`.)
 
 #[cfg(any(test, feature = "persistence"))]
-use crate::*;
+use serde_json::Value;
+#[cfg(any(feature = "persistence", test))]
+use std::collections::BTreeMap;
 
 /// Persisted install/enable state for one plugin, mirrored in memory so
 /// readiness checks stay off SQLite.

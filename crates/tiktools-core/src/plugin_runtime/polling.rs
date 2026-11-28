@@ -1,6 +1,12 @@
 //! Spontaneous plugin-event polling.
 
-use crate::*;
+use crate::helpers::{
+    declared_event_types, fresh_poll_context, parse_plugin_progress, parse_polled_events,
+    PLUGIN_POLL_DEADLINE, PLUGIN_PROGRESS_CAPABILITY,
+};
+use crate::AppCore;
+use serde_json::json;
+use std::sync::Arc;
 
 impl AppCore {
     pub(crate) async fn poll_plugin_events(self: &Arc<Self>) {

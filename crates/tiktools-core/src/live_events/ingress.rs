@@ -91,7 +91,8 @@ pub(crate) use worker::run_ingress_worker;
 use std::sync::atomic::{AtomicU64, AtomicU8, Ordering};
 use std::time::Duration;
 
-use crate::*;
+#[cfg(feature = "native-tiktok")]
+use crate::ClientEvent;
 
 /// Bounded ingress capacity. 4× the upstream 512-event broadcast so a slow
 /// worker has headroom before the pump must shed or exert backpressure.

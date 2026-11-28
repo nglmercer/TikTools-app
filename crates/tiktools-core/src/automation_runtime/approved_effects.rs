@@ -1,6 +1,16 @@
 //! Explicit external sinks. The general execution guard remains Owner-only.
 use super::context::ExecutionContext;
-use crate::*;
+#[cfg(feature = "persistence")]
+use crate::helpers::number_value;
+#[cfg(all(feature = "persistence", feature = "http"))]
+use crate::helpers::validate_http_url_shape;
+#[cfg(all(feature = "http", feature = "persistence"))]
+use crate::helpers::{now_millis, value_to_string};
+use crate::AppCore;
+#[cfg(feature = "persistence")]
+use serde_json::json;
+use serde_json::Value;
+use std::sync::Arc;
 #[cfg(feature = "persistence")]
 use tiktools_plugin_api::AudioOverlap;
 

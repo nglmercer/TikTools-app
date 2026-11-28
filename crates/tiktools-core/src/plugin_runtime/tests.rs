@@ -4,7 +4,7 @@ use super::{
     activation_from_snapshot, manifest_action_declares_field, PluginActionDescriptor,
     PluginActivation,
 };
-use crate::*;
+use serde_json::json;
 
 #[test]
 fn activation_snapshot_defaults_missing_rows_to_active() {

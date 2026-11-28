@@ -1,8 +1,11 @@
 //! Plugin runtime-state operations: install/enable activation, readiness
 //! checks, retry bookkeeping, and poll-task lifecycle.
 
+use crate::helpers::{plugin_backoff_seconds, PLUGIN_POLL_INTERVAL};
 use crate::plugin_runtime::PluginActivation;
-use crate::*;
+use crate::{recover_mutex, recover_rwlock_read, recover_rwlock_write, AppCore, PluginHealth};
+use std::sync::atomic::Ordering;
+use std::sync::Arc;
 
 impl AppCore {
     /// Pending remote application may have persisted a desired value before
@@ -207,8 +210,13 @@ impl AppCore {
 #[cfg(test)]
 mod isolation_tests {
     use super::*;
+    use crate::ipc::messages::HostMessage;
+    use crate::HostEmitter;
+    use serde_json::json;
+    use std::sync::Mutex;
     use std::{path::Path, sync::atomic::AtomicBool, time::Duration};
     use tiktools_plugin_api::{PluginManifest, PluginRuntimeKind};
+    use tiktools_plugin_loader::PluginManager;
     use tiktools_plugin_loader::{
         ManagedWorker, PluginInstance, PluginLoaderError, PluginRoot, PluginRuntime, PluginSource,
         RuntimeRegistry, WorkerContext,

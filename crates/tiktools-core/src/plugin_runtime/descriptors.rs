@@ -1,7 +1,7 @@
 //! Parsed plugin action descriptors and manifest field queries.
 
-use crate::*;
 use serde::Deserialize;
+use serde_json::Value;
 
 #[derive(Debug, Clone, Deserialize)]
 pub(crate) struct PluginActionDescriptor {

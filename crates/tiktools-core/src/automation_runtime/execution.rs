@@ -1,7 +1,14 @@
 //! Automation execution: timeout wrapper, run recording, and core action dispatch.
 
 use super::context::ExecutionContext;
-use crate::*;
+use crate::helpers::{
+    as_values, hosts_in_source, normalize_emit_type, now_millis, number_value, render_json_map,
+    render_template, result_type,
+};
+use crate::ipc::messages::HostMessage;
+use crate::AppCore;
+use serde_json::{json, Value};
+use std::sync::Arc;
 
 const AUTOMATION_ACTION_DEADLINE: std::time::Duration = std::time::Duration::from_secs(125);
 

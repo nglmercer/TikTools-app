@@ -1,5 +1,10 @@
 //! Ordered ingress consumption with stale-generation fencing.
 use super::*;
+use crate::helpers::now_millis;
+use crate::AppCore;
+#[cfg(feature = "native-tiktok")]
+use crate::ClientEvent;
+use std::sync::Arc;
 
 #[cfg(feature = "native-tiktok")]
 pub(super) async fn run_ingress_dispatch(

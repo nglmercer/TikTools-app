@@ -90,7 +90,7 @@ use std::{
 };
 
 use serde_json::{json, Value};
-use tiktools_plugin_api::{MediaFileRef, MediaPickerOptions, MediaSelection};
+use tiktools_plugin_api::{MediaPickerOptions, MediaSelection};
 use tiktools_plugin_loader::{plugin_roots, PluginManager};
 
 #[cfg(feature = "native-tiktok")]

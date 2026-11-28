@@ -5,8 +5,10 @@ use super::validate::{
     valid_capabilities, valid_stream, validate_channel, validate_error, validate_event_input,
 };
 use super::PlatformSession;
-use crate::*;
+use crate::services::{AwardOptions, PointAction};
+use crate::{events, recover_mutex, AppCore, AutomationEvent};
 use serde_json::{json, Map, Value};
+use std::sync::Arc;
 use tiktools_live::{
     identity_key, ChannelIdentity, LiveEnvelope, LiveEventInput, LiveIngestBatch, LivePayload,
     PlatformIngestMessage, PlatformSessionSnapshot, SessionState, ViewerIdentity,

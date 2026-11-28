@@ -1,4 +1,14 @@
-use crate::*;
+#[cfg(feature = "native-tiktok")]
+use crate::helpers::{clean_unique_id, native_user, user_value};
+use crate::helpers::{now_millis, LiveContext};
+#[cfg(all(test, feature = "native-tiktok"))]
+use crate::recover_rwlock_read;
+#[cfg(feature = "native-tiktok")]
+use crate::services::{AwardOptions, PointAction};
+use crate::AppCore;
+#[cfg(feature = "native-tiktok")]
+use crate::NativeLiveEvent;
+use serde_json::json;
 
 #[cfg(feature = "native-tiktok")]
 fn automation_emotes(
@@ -356,6 +366,9 @@ impl AppCore {
 #[cfg(all(test, feature = "native-tiktok"))]
 mod regression_tests {
     use super::*;
+    use crate::ipc::messages::HostMessage;
+    use crate::{recover_rwlock_read, recover_rwlock_write, HostEmitter};
+    use std::sync::Arc;
     struct Emitter;
     impl HostEmitter for Emitter {
         fn emit(&self, _: HostMessage) {}

@@ -1,7 +1,11 @@
 //! Automation runtime-state operations: sequence numbers, last-event
 //! memory, and the context projection consumed by panels and test previews.
 
-use crate::*;
+use crate::helpers::{now_millis, plugin_owner};
+use crate::ipc::messages::HostMessage;
+use crate::{recover_rwlock_read, recover_rwlock_write, AppCore, AutomationEvent};
+use serde_json::{json, Value};
+use std::sync::atomic::Ordering;
 
 impl AppCore {
     pub(crate) fn next_sequence(&self) -> u64 {

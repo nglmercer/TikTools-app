@@ -1,5 +1,7 @@
 //! Owned dispatch/effect futures and shutdown-safe effect accounting guards.
 use super::*;
+use crate::AppCore;
+use std::sync::Arc;
 
 /// Ordered worker: the sole consumer of the ingress queue. Sequential
 /// processing preserves event order (points sequence, gift streaks,
