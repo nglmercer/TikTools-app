@@ -19,6 +19,7 @@ import { useRuleTemplateDraft } from '../model/use-rule-template-draft.ts';
 import { useRuleTemplateImport } from '../model/use-rule-template-import.ts';
 import RuleTemplateConfiguration from './RuleTemplateConfiguration.vue';
 import RuleTemplateCatalog from './RuleTemplateCatalog.vue';
+import { downloadTextFile } from '@/shared/lib/download-file.ts';
 
 type Screen = 'list' | 'configure';
 /** Largest template file the manual import accepts; the parser refuses more text than this. */
@@ -76,12 +77,7 @@ function configure(template: RuleTemplate): void {
 }
 
 function download(template: RuleTemplate): void {
-  const url = URL.createObjectURL(new Blob([exportRuleTemplate(template)], { type: 'application/json' }));
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = `${template.id}.tiktemplate.json`;
-  anchor.click();
-  URL.revokeObjectURL(url);
+  downloadTextFile(`${template.id}.tiktemplate.json`, exportRuleTemplate(template));
 }
 
 function remove(template: RuleTemplate): void {

@@ -11,7 +11,7 @@ export { PROFILE_VERSION, MAX_PROFILE_ENTRIES, DEFAULT_PROFILE_ID, MAX_PROFILE_T
   resolvedPacks, slugProfileId,
 } from '../lib/rule-profiles.ts';
 export type { RuleProfileEntry, RuleProfile, ProfilePack, ProfileUniverse } from '../lib/rule-profiles.ts';
-export { buildProfileDoc, downloadTextFile } from '../lib/profile-document.ts';
+export { buildProfileDoc } from '../lib/profile-document.ts';
 export type { ExportedProfileDoc } from '../lib/profile-document.ts';
 
 export function useRuleProfiles(control: ControlClient, persistence: () => boolean | null = () => null) {

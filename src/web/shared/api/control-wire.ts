@@ -11,6 +11,14 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+/** A JSON object: like `isRecord`, but arrays are not records. */
+export function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return isRecord(value) && !Array.isArray(value);
+}
+
+/** Canonical textual UUID (any version, case-insensitive) as the host returns ids. */
+export const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export function isResponseMetadata(value: unknown): value is ResponseMetadata {
   if (!isRecord(value) || !Array.isArray(value['resourceVersions'])) return false;
   if (value['hostInstanceId'] !== undefined && typeof value['hostInstanceId'] !== 'string') return false;

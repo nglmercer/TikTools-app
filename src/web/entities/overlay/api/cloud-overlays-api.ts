@@ -1,5 +1,6 @@
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import type { OverlayDocument } from '../../../../shared/cloud-overlay-schema.ts';
+import { UUID_PATTERN as UUID } from '@/shared/api/control-wire.ts';
 
 export interface OverlayRecord {
   readonly id: string;
@@ -22,7 +23,6 @@ export class InvalidOverlayResponse extends Error {
 }
 
 type Json = Record<string, unknown>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function record(value: unknown): Json {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new InvalidOverlayResponse();

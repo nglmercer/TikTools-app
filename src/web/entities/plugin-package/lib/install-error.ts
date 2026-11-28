@@ -1,5 +1,6 @@
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
 import type { InstallError, InstallErrorCode, PackagePreview } from '../api/package-types.ts';
+import { isRecord } from '@/shared/api/control-wire.ts';
 
 const CODES: readonly InstallErrorCode[] = [
   'already-installed',
@@ -21,10 +22,6 @@ const CODES: readonly InstallErrorCode[] = [
   'io-error',
   'unsupported',
 ];
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
 
 export function isInstallErrorCode(value: unknown): value is InstallErrorCode {
   return typeof value === 'string' && (CODES as readonly string[]).includes(value);

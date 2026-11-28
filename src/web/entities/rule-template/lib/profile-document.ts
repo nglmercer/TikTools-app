@@ -66,15 +66,3 @@ export function buildProfileDoc(
     skipped,
   };
 }
-
-export function downloadTextFile(filename: string, text: string): void {
-  if (typeof document === 'undefined' || typeof URL === 'undefined') return;
-  const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-}

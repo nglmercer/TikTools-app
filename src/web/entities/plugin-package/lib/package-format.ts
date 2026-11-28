@@ -1,17 +1,5 @@
 import type { JobSnapshot, PackageOrigin } from '../api/package-types.ts';
 
-const UNITS = ['B', 'KB', 'MB', 'GB'] as const;
-
-export function formatBytes(bytes: number): string {
-  let value = Math.max(0, bytes);
-  let unit = 0;
-  while (value >= 1024 && unit < UNITS.length - 1) {
-    value /= 1024;
-    unit += 1;
-  }
-  return `${unit === 0 ? value : value.toFixed(1)} ${UNITS[unit]}`;
-}
-
 export function shortDigest(digest: string): string {
   const hex = digest.replace(/^sha256:/, '');
   return hex.length > 16 ? `${hex.slice(0, 8)}…${hex.slice(-8)}` : hex;

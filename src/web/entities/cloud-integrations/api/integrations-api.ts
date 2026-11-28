@@ -1,4 +1,5 @@
 import type { ControlClient } from '@/shared/api/control-client.ts';
+import { UUID_PATTERN as UUID } from '@/shared/api/control-wire.ts';
 
 export interface IntegrationConnection {
   readonly id: string;
@@ -35,7 +36,6 @@ export class InvalidIntegrationResponse extends Error {
   }
 }
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SECRET = /^[0-9a-f]{64}$/i;
 const LABEL_MAX = 120;
 

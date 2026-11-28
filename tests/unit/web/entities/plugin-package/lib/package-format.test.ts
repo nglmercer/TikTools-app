@@ -3,7 +3,6 @@ import { ControlCallError } from '@/shared/api/control-client.ts';
 import type { JobSnapshot } from '../../../../../../src/web/entities/plugin-package/api/package-types.ts';
 import { asInstallError, installErrorOf, installFailure, reviewFromError } from '../../../../../../src/web/entities/plugin-package/lib/install-error.ts';
 import {
-  formatBytes,
   isActiveJob,
   jobPercent,
   originDetail,
@@ -18,10 +17,7 @@ function job(overrides: Partial<JobSnapshot>): JobSnapshot {
 }
 
 describe('package formatting', () => {
-  it('formats sizes and digests', () => {
-    expect(formatBytes(512)).toBe('512 B');
-    expect(formatBytes(2048)).toBe('2.0 KB');
-    expect(formatBytes(5 * 1024 * 1024)).toBe('5.0 MB');
+  it('shortens digests', () => {
     expect(shortDigest(`sha256:${'ab'.repeat(32)}`)).toBe('abababab…abababab');
   });
 

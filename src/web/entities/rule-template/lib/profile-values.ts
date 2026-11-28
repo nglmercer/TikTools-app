@@ -1,8 +1,8 @@
 import type { JsonObject } from '../../../../automation/types.ts';
 
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+import { isPlainRecord as isRecord } from '@/shared/api/control-wire.ts';
+
+export { isRecord };
 
 export function readText(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;

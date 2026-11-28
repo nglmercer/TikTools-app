@@ -1,4 +1,5 @@
 import type { WidgetKind } from '../../../../widgets/sdk/templates.ts';
+import { isPlainRecord as isRecord } from '@/shared/api/control-wire.ts';
 
 export const GATEWAY_DEFAULT_HOST = '127.0.0.1';
 export const GATEWAY_DEFAULT_PORT = 17452;
@@ -52,10 +53,6 @@ export function gatewayTone(state: GatewayState | null): GatewayTone {
   if (state === 'starting' || state === null) return 'busy';
   if (state === 'missing' || state === 'disabled' || state === 'stopped') return 'off';
   return 'error';
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export function parseGatewayStatus(value: unknown): GatewayStatus {

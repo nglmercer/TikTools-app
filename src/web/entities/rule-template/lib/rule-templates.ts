@@ -9,6 +9,7 @@ import type {
   LiveAction,
   LiveEvent,
 } from '../../../../automation/behavior/types.ts';
+import { isPlainRecord as isRecord } from '@/shared/api/control-wire.ts';
 
 export interface TemplateText {
   default: string;
@@ -59,10 +60,6 @@ export interface RuleTemplate {
 export type ParseRuleTemplateResult =
   | { ok: true; template: RuleTemplate }
   | { ok: false; errors: string[] };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
 
 function readText(value: unknown, max: number): string | null {
   if (typeof value !== 'string') return null;

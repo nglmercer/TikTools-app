@@ -3,6 +3,7 @@ import { onBeforeUnmount, watch, type WatchSource } from 'vue';
 import { parsePluginNavId } from '../../../automation/plugins/declarative.ts';
 import { appStorage } from './app-storage.ts';
 import type { BuiltinAppTab, EventFilter } from '@/types.ts';
+import { isPlainRecord as isRecord } from '@/shared/api/control-wire.ts';
 
 export const VIEW_STATE_STORAGE_KEY = 'tiktok-live-view-state';
 const STORAGE_KEY = VIEW_STATE_STORAGE_KEY;
@@ -112,10 +113,6 @@ function writeRaw(value: string): void {
     appStorage().setItem(STORAGE_KEY, value);
   } catch {
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function pickDefined<T extends Record<string, unknown>>(source: T): Partial<T> {

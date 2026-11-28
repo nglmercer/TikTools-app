@@ -1,5 +1,6 @@
 import type { ControlClient } from '@/shared/api/control-client.ts';
 import { InvalidBundleResponse, parseAsset, type AssetRecord } from './bundles-api.ts';
+import { UUID_PATTERN as UUID } from '@/shared/api/control-wire.ts';
 
 /** Largest page the Cloud serves for assets and overlays. */
 export const CLOUD_PAGE_SIZE = 50;
@@ -47,7 +48,6 @@ export interface OverlayRevisionRecord {
 }
 
 type Json = Record<string, unknown>;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function record(value: unknown): Json {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new InvalidBundleResponse();

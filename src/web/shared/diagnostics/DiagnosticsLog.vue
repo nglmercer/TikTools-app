@@ -14,6 +14,7 @@ import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import { controlClientKey } from '@/shared/api/use-control-client.ts';
+import { downloadTextFile } from '@/shared/lib/download-file.ts';
 const client = inject(controlClientKey, null);
 const { t } = useI18n();
 const { entries, dropped } = diagnosticLog;
@@ -55,9 +56,7 @@ async function exportText(): Promise<void> {
   try {
     if (window.ipc && client) await client.call('system.saveFile', { filename: 'tiktools-diagnostics.txt', content });
     else {
-      const url = URL.createObjectURL(new Blob([content], { type: 'text/plain;charset=utf-8' }));
-      const link = document.createElement('a'); link.href = url; link.download = 'tiktools-diagnostics.txt'; link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      downloadTextFile('tiktools-diagnostics.txt', content, 'text/plain;charset=utf-8');
     }
     notice.value = t('diagnostics.exported');
   } catch { notice.value = t('diagnostics.exportFailed'); fallback.value = content; }

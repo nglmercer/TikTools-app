@@ -21,6 +21,7 @@ import GuideCatalogButton from '@/features/guided-help/ui/GuideCatalogButton.vue
 import CloudBackupAction from './CloudBackupAction.vue';
 import CloudBackupFileDialog from './CloudBackupFileDialog.vue';
 import CloudBackupList from './CloudBackupList.vue';
+import { downloadTextFile } from '@/shared/lib/download-file.ts';
 
 const { t } = useI18n();
 const account = useAccountStore();
@@ -68,13 +69,7 @@ function summaryText(summary: BackupSummary | null): string {
 }
 
 function saveAsFile(manifest: unknown, label: string): void {
-  const blob = new Blob([JSON.stringify(manifest, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `${label.replace(/[^a-z0-9_-]+/gi, '-') || 'backup'}.json`;
-  link.click();
-  URL.revokeObjectURL(url);
+  downloadTextFile(`${label.replace(/[^a-z0-9_-]+/gi, '-') || 'backup'}.json`, JSON.stringify(manifest, null, 2));
 }
 
 async function create(): Promise<void> {

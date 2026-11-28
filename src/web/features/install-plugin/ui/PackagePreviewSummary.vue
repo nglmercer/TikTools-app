@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import type { PackagePreview } from '@/entities/plugin-package/api/package-types.ts';
-import { formatBytes, originDetail, originLabelKey, shortDigest } from '@/entities/plugin-package/lib/package-format.ts';
+import { originDetail, originLabelKey, shortDigest } from '@/entities/plugin-package/lib/package-format.ts';
+import { formatBytes } from '@/shared/lib/format-bytes.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 
 const props = defineProps<{ preview: PackagePreview }>();
-const { t } = useI18n();
+const { t, locale } = useI18n();
 
 function incompatibilityText(): string {
   const value = props.preview.incompatibility;
@@ -79,7 +80,7 @@ function incompatibilityText(): string {
       {{ preview.runtime }} · {{ t(`packages.security.${preview.securityModel}`) }}
     </dd>
     <dt>{{ t('packages.review.size') }}</dt>
-    <dd>{{ formatBytes(preview.size) }}</dd>
+    <dd>{{ formatBytes(preview.size, locale) }}</dd>
     <dt v-if="preview.metadata.license">
       {{ t('packages.review.license') }}
     </dt>
