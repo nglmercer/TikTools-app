@@ -3,7 +3,10 @@ use std::fmt;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+/// Deadline, in milliseconds, for one plugin action call when the action
+/// declares none (30 s).
 pub const DEFAULT_PLUGIN_ACTION_TIMEOUT_MS: u64 = 30_000;
+/// Largest deadline, in milliseconds, an action may request (180 s).
 pub const MAX_PLUGIN_ACTION_TIMEOUT_MS: u64 = 180_000;
 
 /// Upper bound for one declarative plugin action's HTTP request budget.
@@ -24,11 +27,18 @@ pub const DEFAULT_PLUGIN_PROCESSOR_TIMEOUT_MS: u64 = 250;
 /// must never wait seconds for one chat event.
 pub const MAX_PLUGIN_PROCESSOR_TIMEOUT_MS: u64 = 5_000;
 
+/// How a plugin's code runs, serialized in lowercase as the manifest
+/// `runtime` (`napi-vm` for [`PluginRuntimeKind::NapiVm`]).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Ord, PartialOrd, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum PluginRuntimeKind {
+    /// In-process dynamic library speaking the C ABI in [`crate::abi`].
     Native,
+    /// WebAssembly module run in a host sandbox. Not available unless the
+    /// host adds the runtime (see [`crate::HostCompat::with_runtime`]).
     Wasm,
+    /// Separate executable speaking length-framed JSON over its pipes (see
+    /// [`crate::protocol`]).
     Process,
     /// Host-interpreted declarative package (schema v3): HTTP actions,
     /// option sources, templates, and pages with no executable entry.
@@ -48,12 +58,17 @@ pub enum PluginRuntimeKind {
 /// sandbox.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum PluginSecurityModel {
+    /// Runs with host privileges and no execution boundary.
     Trusted,
+    /// Runs in a separate OS process, with its OS permissions outside the
+    /// protocol's control.
     Isolated,
+    /// Runs inside an interpreter or VM that denies capabilities by default.
     Sandboxed,
 }
 
 impl PluginRuntimeKind {
+    /// Parses a manifest `runtime` string; `None` for unknown names.
     pub fn parse(value: &str) -> Option<Self> {
         match value {
             "native" => Some(Self::Native),
@@ -65,6 +80,8 @@ impl PluginRuntimeKind {
         }
     }
 
+    /// The execution boundary this runtime provides: native and declarative
+    /// packages are trusted, processes isolated, wasm and napi-vm sandboxed.
     pub const fn security_model(self) -> PluginSecurityModel {
         match self {
             // Declarative packages ship data, not code: the host interprets
@@ -80,6 +97,9 @@ impl PluginRuntimeKind {
     }
 }
 
+/// Manifest `trust` label. It is descriptive metadata kept for schema v2
+/// compatibility; [`PluginRuntimeKind::security_model`] describes the real
+/// runtime boundary.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(rename_all = "lowercase")]
 pub enum PluginTrust {
@@ -126,7 +146,10 @@ impl PluginTrust {
 /// selected binary loads, and every other `.node` file is refused.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NativeAddonDeclaration {
+    /// Bare module name guests `require` (for example `rdev-node`).
     pub package: String,
+    /// Package directory relative to the plugin root (for example
+    /// `node_modules/rdev-node`).
     pub root: String,
 }
 
@@ -138,7 +161,9 @@ pub struct NativeAddonDeclaration {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum NativeLibProvider {
+    /// Fetch the pinned tarball from the npm registry.
     Npm,
+    /// Fetch the pinned release assets from a GitHub repository.
     Github,
 }
 
@@ -156,13 +181,20 @@ pub enum NativeLibProvider {
 /// instead of silently fetching from the wrong source.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NativeLibDeclaration {
+    /// Package name, validated like [`NativeAddonDeclaration::package`].
     pub package: String,
+    /// Exact version pin (no ranges); see [`is_valid_native_lib_version`](super::is_valid_native_lib_version).
     pub version: String,
+    /// Where the package bytes come from; `npm` when the manifest omits it.
     pub provider: NativeLibProvider,
+    /// `owner/name` repository slug; only valid for `github`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repo: Option<String>,
+    /// Release tag to download from; only valid for `github`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tag: Option<String>,
+    /// napi binary stem (`node-rdev`) used to build per-target asset names;
+    /// only valid for `github`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub binary: Option<String>,
 }
@@ -172,18 +204,37 @@ pub struct NativeLibDeclaration {
 /// compare identity (`id`) or individual fields instead.
 #[derive(Debug, Clone, Serialize)]
 pub struct PluginManifest {
+    /// Manifest `schemaVersion`: 2 or 3. Declarative blocks (`http`,
+    /// `templates`, `pages`, `guides`, `ui`) are honoured only on 3.
     pub schema_version: u32,
+    /// Plugin id, unique per install; see [`is_valid_plugin_id`](super::is_valid_plugin_id).
     pub id: String,
+    /// Display name, non-empty and at most 256 bytes.
     pub name: String,
+    /// The plugin's own version string, at most 128 bytes and no whitespace;
+    /// [`PluginManifest::semver`] parses it when it is valid semver.
     pub version: String,
+    /// Short description, at most 4096 bytes.
     pub description: Option<String>,
+    /// How the plugin executes.
     pub runtime: PluginRuntimeKind,
+    /// Package-relative path of the executable, library, module or script the
+    /// runtime starts. Empty only for declarative plugins.
     pub entry: String,
+    /// Declared trust label; defaults per runtime when the manifest omits it.
     pub trust: PluginTrust,
+    /// Host APIs the plugin declares it uses (see [`crate::capabilities`]);
+    /// wildcards such as `audio.*` are allowed.
     pub capabilities: Vec<String>,
+    /// Sensitive authorizations the plugin asks for, matched like capabilities.
     pub permissions: Vec<String>,
+    /// `protocolVersion` the plugin speaks; defaults to the host's current one
+    /// and must be non-zero.
     pub protocol_version: u32,
+    /// `abiVersion` of a native plugin's C ABI; checked only for the `native`
+    /// runtime.
     pub abi_version: Option<u32>,
+    /// Targets the package was built for; empty means any.
     pub targets: Vec<String>,
     /// JSON action descriptors exposed by the plugin, if any.
     pub action_types: Vec<Value>,
@@ -228,6 +279,8 @@ pub struct PluginManifest {
     pub long_description: Option<String>,
     /// Host-rendered settings schema, kept as data and never executed.
     pub settings_schema: Option<Value>,
+    /// Presentation hints for the settings form, kept as data and never
+    /// executed.
     pub settings_ui_hints: Option<Value>,
     /// Declarative HTTP integration (schema v3 only): base URL, auth, and
     /// health probe shared by the plugin's HTTP actions and option sources.
@@ -265,6 +318,8 @@ pub struct PluginManifest {
     /// host loads whatever the package roots already contain.
     #[serde(rename = "nativeLibs")]
     pub native_libs: Vec<NativeLibDeclaration>,
+    /// Publisher, license, engine range, dependencies and other package
+    /// metadata.
     pub metadata: super::metadata::PackageMetadata,
 }
 impl fmt::Display for PluginRuntimeKind {

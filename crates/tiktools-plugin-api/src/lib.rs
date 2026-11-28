@@ -3,6 +3,8 @@
 //! This crate deliberately does not depend on the desktop, database, Tokio, or
 //! TikTok crates. Plugin authors can use it without compiling TikTools itself.
 
+#![warn(missing_docs)]
+
 pub mod abi;
 pub mod capabilities;
 pub mod compat;
@@ -45,7 +47,22 @@ pub use text::{
     ResolvedText, TextComposition, TextResolutionSpec,
 };
 
+/// Version of the C ABI between the host and a native (`runtime: "native"`)
+/// plugin library. A plugin's [`TikToolsPluginApi::abi_version`] and a native
+/// manifest's `abiVersion` must equal this exactly: the table layout and call
+/// conventions are not negotiated, so any breaking change bumps it and
+/// older native plugins are rejected as incompatible.
 pub const TIKTOOLS_PLUGIN_ABI_VERSION: u32 = 1;
+/// Version of the JSON message protocol (`protocolVersion`) spoken between the
+/// host and process, native and sandboxed plugins. Manifests and every
+/// [`PluginRequest`]/[`PluginResponse`] carry it, and the host refuses a
+/// plugin whose value differs.
 pub const TIKTOOLS_PLUGIN_PROTOCOL_VERSION: u32 = 1;
+/// Semantic version of the host API surface offered to plugins (capability
+/// and `host.call` operations). Informational: the host does not currently
+/// compare it with manifests, which gate on `engines.tiktools` instead.
 pub const TIKTOOLS_HOST_API_VERSION: &str = "1.0.0";
+/// Semantic version of the plugin UI API surface (declarative pages and the
+/// webview broker). Informational: the enforced UI contract version is
+/// [`ui::PLUGIN_UI_VERSION`], checked through the manifest's `ui.apiVersion`.
 pub const TIKTOOLS_UI_API_VERSION: &str = "1.0.0";

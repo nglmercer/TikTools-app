@@ -12,18 +12,29 @@ use super::{
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginProcessorDescriptor {
+    /// Processor id, unique within the plugin; see [`is_valid_processor_id`].
     pub id: String,
+    /// Localized title object (`{ "default": ..., "i18key": ... }`); the
+    /// default is non-empty and at most 120 bytes.
     pub title: Value,
+    /// Optional localized description object.
     #[serde(default)]
     pub description: Option<Value>,
+    /// Host event types this processor enriches, at most 32; see
+    /// [`is_valid_processor_event_type`].
     #[serde(default)]
     pub event_types: Vec<String>,
+    /// Event paths the processor reads, at most 16, each with a distinct role.
     #[serde(default)]
     pub inputs: Vec<ProcessorInputDescriptor>,
+    /// When the processor runs; only `pre-filter` exists.
     #[serde(default)]
     pub stage: ProcessorStage,
+    /// What a failing call does to the event; only `pass-through` exists.
     #[serde(default)]
     pub failure_mode: ProcessorFailureMode,
+    /// Deadline for one call in milliseconds, 1 to 5000. Defaults to 250 when
+    /// absent; see [`PluginProcessorDescriptor::timeout`].
     #[serde(default)]
     pub timeout_ms: Option<u64>,
     /// Stable-field selection priority. Higher runs first; the first
@@ -39,7 +50,10 @@ pub struct PluginProcessorDescriptor {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ProcessorInputDescriptor {
+    /// Event path the processor reads, without whitespace, at most 200 bytes.
     pub path: String,
+    /// Semantic role of that path (`message`, `nickname`, ...): lowercase
+    /// letters, digits, `_` and `-`, at most 64 bytes, unique per processor.
     pub role: String,
 }
 
@@ -48,6 +62,7 @@ pub struct ProcessorInputDescriptor {
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProcessorStage {
+    /// Runs before automation filters evaluate the event.
     #[default]
     PreFilter,
 }
@@ -57,6 +72,7 @@ pub enum ProcessorStage {
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProcessorFailureMode {
+    /// On failure, timeout or invalid output the event continues unchanged.
     #[default]
     PassThrough,
 }

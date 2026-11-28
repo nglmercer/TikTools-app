@@ -5,6 +5,8 @@ use serde_json::{Map, Value};
 
 use super::validation::{is_safe_relative_path, is_valid_plugin_id, ManifestError};
 
+/// Build targets a plugin manifest may name in `targets`, in
+/// `platform-arch-abi` form (the same vocabulary as [`current_target`](super::current_target)).
 pub const PLUGIN_TARGETS: [&str; 6] = [
     "win32-x64-msvc",
     "win32-arm64-msvc",
@@ -14,6 +16,8 @@ pub const PLUGIN_TARGETS: [&str; 6] = [
     "darwin-arm64-darwin",
 ];
 
+/// Closed list of marketplace categories. Entries outside it are dropped
+/// from `categories` when metadata is parsed.
 pub const PLUGIN_CATEGORIES: [&str; 8] = [
     "audio",
     "chat",
@@ -25,6 +29,8 @@ pub const PLUGIN_CATEGORIES: [&str; 8] = [
     "ai",
 ];
 
+/// Key in the manifest `engines` object that carries the TikTools host
+/// version range (`engines.tiktools`).
 pub const HOST_ENGINE: &str = "tiktools";
 
 const MAX_AUTHORS: usize = 16;
@@ -36,35 +42,57 @@ const MAX_AUTHOR_NAME_LEN: usize = 128;
 const MAX_EMAIL_LEN: usize = 254;
 const MAX_RANGE_LEN: usize = 128;
 
+/// One author entry. Manifests may give a bare name string or an object;
+/// both parse into this shape, and invalid entries are dropped.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginAuthor {
+    /// Display name: non-empty, no control characters, at most 128 bytes.
     pub name: String,
+    /// Contact address: at most 254 bytes, contains `@`, no whitespace or
+    /// control characters. Not otherwise validated.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub email: Option<String>,
+    /// Author home page; only well-formed `https://` URLs are kept.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
 }
 
+/// Distribution metadata from the manifest, shown in listings and used for
+/// compatibility and dependency checks. Parsing is lenient for display
+/// fields (invalid values are dropped) and strict for `publisher`, `engines`,
+/// `dependencies` and `changelog`, which fail the manifest when malformed.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PackageMetadata {
+    /// Publisher namespace; see [`is_valid_publisher`].
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub publisher: Option<String>,
+    /// Authors, at most 16.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub authors: Vec<PluginAuthor>,
+    /// License expression such as `MIT` or `(MIT OR Apache-2.0)`: at most 128
+    /// characters of letters, digits and `.-+ ():`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub license: Option<String>,
+    /// Project home page, `https://` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub homepage: Option<String>,
+    /// Source repository URL, `https://` only.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub repository: Option<String>,
+    /// Required TikTools version range (`engines.tiktools`), a semver
+    /// requirement such as `>=0.4.0, <0.6.0`, stored trimmed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub engine: Option<String>,
+    /// Other plugins this one needs: plugin id to semver requirement. At most 32
+    /// entries; ids must be valid and not the plugin's own.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub dependencies: BTreeMap<String, String>,
+    /// Lower-cased categories from [`PLUGIN_CATEGORIES`], deduplicated, at most 4.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
+    /// Package-relative path to a Markdown changelog (`.md`, at most 256 bytes).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub changelog: Option<String>,
 }
@@ -117,11 +145,14 @@ impl PackageMetadata {
         })
     }
 
+    /// The parsed [`PackageMetadata::engine`] range, if one is declared.
     pub fn host_requirement(&self) -> Option<semver::VersionReq> {
         self.engine.as_deref().and_then(parse_version_req)
     }
 }
 
+/// A publisher namespace: 2 to 39 characters, starting with a lowercase
+/// letter, then lowercase letters, digits or `-`, and not ending in `-`.
 pub fn is_valid_publisher(value: &str) -> bool {
     let bytes = value.as_bytes();
     (2..=39).contains(&bytes.len())
@@ -132,18 +163,23 @@ pub fn is_valid_publisher(value: &str) -> bool {
         && !value.ends_with('-')
 }
 
+/// True when `value` is one of [`PLUGIN_TARGETS`].
 pub fn is_plugin_target(value: &str) -> bool {
     PLUGIN_TARGETS.contains(&value)
 }
 
+/// True when `value` is one of [`PLUGIN_CATEGORIES`].
 pub fn is_plugin_category(value: &str) -> bool {
     PLUGIN_CATEGORIES.contains(&value)
 }
 
+/// Parses a semver version, ignoring surrounding whitespace and a leading `v`.
 pub fn parse_version(value: &str) -> Option<semver::Version> {
     semver::Version::parse(value.trim().trim_start_matches('v')).ok()
 }
 
+/// Parses a semver range such as `>=0.4.0, <0.6.0`. Returns `None` for an
+/// empty string, one over 128 bytes, or invalid syntax.
 pub fn parse_version_req(value: &str) -> Option<semver::VersionReq> {
     let value = value.trim();
     if value.is_empty() || value.len() > MAX_RANGE_LEN {
@@ -152,10 +188,14 @@ pub fn parse_version_req(value: &str) -> Option<semver::VersionReq> {
     semver::VersionReq::parse(value).ok()
 }
 
+/// True when [`parse_version_req`] accepts `value`.
 pub fn is_valid_version_req(value: &str) -> bool {
     parse_version_req(value).is_some()
 }
 
+/// True for an `https://` URL of at most 512 bytes with a host part (the
+/// character after the scheme is not `/`) and no whitespace or control
+/// characters. Other schemes are rejected.
 pub fn is_https_url(value: &str) -> bool {
     let Some(rest) = value.strip_prefix("https://") else {
         return false;

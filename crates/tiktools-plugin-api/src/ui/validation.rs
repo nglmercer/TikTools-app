@@ -19,34 +19,50 @@ pub const MAX_UI_OPTIONS: usize = 256;
 /// Maximum length for localized defaults and option sources.
 pub const MAX_UI_TEXT: usize = 1_024;
 
+/// Why a plugin UI descriptor was rejected. Validation fails closed: any
+/// violation of the node and action allowlists or size bounds is an error.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum UiValidationError {
+    /// The page id is not a valid id.
     #[error("invalid ui page id")]
     InvalidPageId,
+    /// The page title is missing or out of bounds.
     #[error("invalid ui page title")]
     InvalidPageTitle,
+    /// The node tree nests deeper than [`MAX_UI_DEPTH`].
     #[error("ui tree exceeds max depth")]
     TooDeep,
+    /// A container has no children or more than [`MAX_UI_CHILDREN`].
     #[error("container exceeds max children")]
     TooManyChildren,
+    /// A node lacks a field its type requires; carries the field and node type.
     #[error("missing required field `{0}` for node `{1:?}`")]
     MissingField(&'static str, PluginUiNodeType),
+    /// A `bind` or `disabledWhen` binding is malformed; carries the offending text.
     #[error("invalid binding `{0}`")]
     InvalidBinding(String),
+    /// A range has a non-finite bound, `min` above `max`, or a non-positive step.
     #[error("invalid range bounds")]
     InvalidRange,
+    /// The action is missing, disallowed for this node type, or malformed.
     #[error("invalid action for node `{0:?}`")]
     InvalidAction(PluginUiNodeType),
+    /// Localized text is empty or over its length limit.
     #[error("invalid localized text")]
     InvalidLocalizedText,
+    /// An option source name or option value is empty or too long.
     #[error("invalid option source")]
     InvalidOptionSource,
+    /// A `select` has more than [`MAX_UI_OPTIONS`] static options.
     #[error("too many static options")]
     TooManyOptions,
+    /// A node or state key does not match the key syntax.
     #[error("invalid node key")]
     InvalidKey,
+    /// A button variant is not `primary` or `danger`.
     #[error("invalid variant")]
     InvalidVariant,
+    /// A status tone is not `info`, `ok` or `error`.
     #[error("invalid tone")]
     InvalidTone,
 }

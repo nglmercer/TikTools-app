@@ -6,6 +6,8 @@ use super::{
     MAX_NATIVE_LIB_VERSION_LEN, MAX_NATIVE_PACKAGE_LEN,
 };
 
+/// The host operating system in Node.js vocabulary: `win32`, `darwin`,
+/// `linux`, or the raw OS name otherwise.
 pub fn current_platform() -> String {
     match std::env::consts::OS {
         "windows" => "win32",
@@ -35,6 +37,8 @@ pub fn is_musl() -> bool {
     cfg!(target_env = "musl")
 }
 
+/// The host target as `platform-arch-abi` (for example `linux-x64-gnu`,
+/// `win32-arm64-msvc`, `darwin-arm64-darwin`).
 pub fn current_target() -> String {
     let platform = current_platform();
     let arch = current_arch();
@@ -200,16 +204,28 @@ pub fn is_valid_native_lib_binary(value: &str) -> bool {
 /// but one match fails the load instead of guessing.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum NativeBinarySelectError {
+    /// No `.node` file for the host target was found in the package root.
     #[error("native package `{root}` has no binary for {target}")]
-    NoHostBinary { root: String, target: String },
+    NoHostBinary {
+        /// The package root that was searched.
+        root: String,
+        /// The host napi target that was looked for.
+        target: String,
+    },
+    /// More than one `.node` file matches the host target.
     #[error("native package `{root}` has {count} binaries for {target}; expected exactly one")]
     MultipleHostBinaries {
+        /// The package root that was searched.
         root: String,
+        /// The host napi target that was looked for.
         target: String,
+        /// How many files matched; exactly one is required.
         count: usize,
     },
+    /// The package root is not a directory; carries its path.
     #[error("native package root is not a directory: {0}")]
     NotADirectory(String),
+    /// The package root could not be listed; carries its path.
     #[error("cannot inspect native package root: {0}")]
     Unreadable(String),
 }

@@ -19,21 +19,32 @@ use unicode_segmentation::UnicodeSegmentation;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct TextComposition {
+    /// At least one emoji and nothing else besides whitespace.
     pub emoji_only: bool,
+    /// Number of emoji grapheme clusters.
     pub emoji_count: usize,
     /// `emoji_count / max(1, non-whitespace grapheme clusters)`.
     pub emoji_ratio: f64,
+    /// Number of alphabetic characters.
     pub letters: usize,
+    /// Number of numeric characters.
     pub digits: usize,
+    /// Number of whitespace characters.
     pub whitespace: usize,
+    /// Number of ASCII and common typographic punctuation characters.
     pub punctuation: usize,
+    /// The text has uppercase letters and no lowercase ones.
     pub all_caps: bool,
+    /// Contains a stretched run, such as one character repeated four or more
+    /// times (`hooooola`) or a short unit repeated that often (`jajajaja`).
     pub elongated: bool,
     /// Strongest repetition evidence in `[0.0, 1.0)`: `(repeats - 1) /
     /// repeats` for the most-repeated unit (1..=4 chars). `0.0` when no unit
     /// repeats.
     pub repetition_score: f64,
+    /// Number of `http://` and `https://` links.
     pub urls: usize,
+    /// Number of `@handle` mentions.
     pub mentions: usize,
 }
 
@@ -47,6 +58,8 @@ const CHAR_RUN_THRESHOLD: usize = 4;
 /// elongation (`jajajajajaja`).
 const SEQUENCE_REPEAT_THRESHOLD: usize = 4;
 
+/// Classifies `text` into a [`TextComposition`]. Counts cover the whole
+/// text; only the repetition scan is limited to its first 2048 characters.
 pub fn compose_text(text: &str) -> TextComposition {
     let chars: Vec<char> = text.chars().collect();
     let mut emoji_clusters = 0_usize;
@@ -280,20 +293,29 @@ fn count_mentions(text: &str) -> usize {
 /// must never fall back to raw text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ResolvedText {
+    /// Text to speak; empty when `speak` is false.
     pub text: String,
+    /// Language code reported by the processor, if any.
     pub language: Option<String>,
+    /// Confidence in `language`, `0.0..=1.0`, if reported.
     pub confidence: Option<f64>,
     /// Where `text` came from: the view source, `intel`, or `raw`.
     pub source: String,
+    /// False means do not speak at all and do not fall back to raw text.
     pub speak: bool,
+    /// Why speech was suppressed, when `speak` is false.
     pub reason: Option<String>,
+    /// IPA transcription from the processor's pronunciation, if any.
     pub ipa: Option<String>,
 }
 
 /// One TTS lookup: the projected intel view first, then raw fallbacks.
 #[derive(Debug, Clone, Copy)]
 pub struct TextResolutionSpec<'a> {
+    /// JSON pointer to the projected TTS view, such as `/intel/comment/tts`.
     pub intel_path: &'a str,
+    /// JSON pointers to raw strings, tried in order when there is no usable
+    /// view; the first non-empty one wins.
     pub fallbacks: &'a [&'a str],
 }
 

@@ -6,25 +6,40 @@ use serde::{de::DeserializeOwned, Deserialize, Serialize};
 use serde_json::Value;
 use thiserror::Error;
 
+/// Largest JSON payload, in bytes, a frame may carry (16 MiB). Writers and
+/// readers both reject anything bigger.
 pub const MAX_FRAME_BYTES: usize = 16 * 1024 * 1024;
+/// Method of a host-to-plugin request that runs an action or enrichment; the
+/// payload is the call description.
 pub const METHOD_CALL: &str = "call";
+/// Method of a plugin-to-host request for a declared capability; the payload
+/// is a [`CapabilityRequest`].
 pub const METHOD_CAPABILITY_REQUEST: &str = "capability.request";
+/// Method of the host's reply to a [`METHOD_CAPABILITY_REQUEST`]; the payload
+/// is a [`CapabilityResponse`].
 pub const METHOD_CAPABILITY_RESPONSE: &str = "capability.response";
 /// Plugin → host reverse call. The plugin asks the host to execute one
 /// allowlisted operation on its behalf; the host answers with a
 /// `PluginResponse` carrying the same id. No bearer token crosses the pipe.
 pub const METHOD_HOST_CALL: &str = "host.call";
 
+/// One request frame. The same shape is used host to plugin and, for
+/// [`METHOD_HOST_CALL`], plugin to host.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginRequest {
+    /// Must equal [`crate::TIKTOOLS_PLUGIN_PROTOCOL_VERSION`].
     pub protocol_version: u32,
+    /// Correlation id; the matching [`PluginResponse`] repeats it.
     pub id: String,
+    /// Operation name, such as [`METHOD_CALL`].
     pub method: String,
+    /// Method-specific JSON arguments.
     pub payload: Value,
 }
 
 impl PluginRequest {
+    /// Builds a request stamped with the current protocol version.
     pub fn new(id: impl Into<String>, method: impl Into<String>, payload: Value) -> Self {
         Self {
             protocol_version: crate::TIKTOOLS_PLUGIN_PROTOCOL_VERSION,
@@ -35,14 +50,20 @@ impl PluginRequest {
     }
 }
 
+/// The reply to a [`PluginRequest`], carrying either a result or an error.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct PluginResponse {
+    /// Must equal [`crate::TIKTOOLS_PLUGIN_PROTOCOL_VERSION`].
     pub protocol_version: u32,
+    /// Id of the request being answered.
     pub id: String,
+    /// True when the call succeeded and `result` is meaningful.
     pub ok: bool,
+    /// Method-specific JSON result on success.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<Value>,
+    /// Human-readable failure message when `ok` is false.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
@@ -52,7 +73,10 @@ pub struct PluginResponse {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct HostCallRequest {
+    /// Name of the host operation to run; it must be on the host's
+    /// capability-gated allowlist.
     pub method: String,
+    /// JSON arguments for that operation.
     pub params: Value,
 }
 
@@ -62,7 +86,9 @@ pub struct HostCallRequest {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(untagged)]
 pub enum PluginFrame {
+    /// A request frame.
     Request(PluginRequest),
+    /// A response frame.
     Response(PluginResponse),
 }
 
@@ -72,32 +98,49 @@ pub enum PluginFrame {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityRequest {
+    /// Id chosen by the plugin; the response repeats it.
     pub request_id: String,
+    /// Capability being invoked, for example `audio.play`; it must have been
+    /// declared in the manifest.
     pub capability: String,
+    /// Capability-specific JSON arguments.
     pub params: Value,
 }
 
+/// The host's answer to a [`CapabilityRequest`].
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CapabilityResponse {
+    /// The `request_id` of the request being answered.
     pub request_id: String,
+    /// True when the capability call succeeded.
     pub ok: bool,
+    /// Capability-specific JSON result on success.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub result: Option<Value>,
+    /// Human-readable failure message when `ok` is false.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub error: Option<String>,
 }
 
+/// Why reading or writing a length-delimited plugin frame failed.
 #[derive(Debug, Error)]
 pub enum FrameError {
+    /// Reading or writing the stream failed, including an early end of input.
     #[error("could not read plugin frame: {0}")]
     Io(#[from] io::Error),
+    /// The payload exceeds [`MAX_FRAME_BYTES`].
     #[error("plugin frame is larger than {MAX_FRAME_BYTES} bytes")]
     TooLarge,
+    /// The payload is not valid JSON for the expected type.
     #[error("plugin frame is not valid JSON: {0}")]
     Json(#[from] serde_json::Error),
 }
 
+/// Writes `value` as one frame: a 4-byte little-endian length followed by
+/// that many bytes of JSON, then flushes. Fails with
+/// [`FrameError::TooLarge`] before writing when the JSON exceeds
+/// [`MAX_FRAME_BYTES`].
 pub fn write_frame<W: Write, T: Serialize>(writer: &mut W, value: &T) -> Result<(), FrameError> {
     let payload = serde_json::to_vec(value)?;
     if payload.len() > MAX_FRAME_BYTES {
@@ -110,6 +153,8 @@ pub fn write_frame<W: Write, T: Serialize>(writer: &mut W, value: &T) -> Result<
     Ok(())
 }
 
+/// Reads one frame written by [`write_frame`]. A declared length over
+/// [`MAX_FRAME_BYTES`] is rejected before any payload is allocated.
 pub fn read_frame<R: Read, T: DeserializeOwned>(reader: &mut R) -> Result<T, FrameError> {
     let mut length_bytes = [0_u8; 4];
     reader.read_exact(&mut length_bytes)?;

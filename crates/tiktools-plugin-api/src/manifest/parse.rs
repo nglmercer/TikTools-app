@@ -22,10 +22,13 @@ use super::{
 use crate::{TIKTOOLS_PLUGIN_ABI_VERSION, TIKTOOLS_PLUGIN_PROTOCOL_VERSION};
 
 impl PluginManifest {
+    /// Shorthand for [`PluginRuntimeKind::security_model`] on this plugin's runtime.
     pub const fn security_model(&self) -> PluginSecurityModel {
         self.runtime.security_model()
     }
 
+    /// Parses and validates manifest JSON. Input over 256 KiB is rejected
+    /// before parsing.
     pub fn from_json_str(input: &str) -> Result<Self, ManifestError> {
         if input.len() > MAX_MANIFEST_BYTES {
             return Err(ManifestError::TooLarge);
@@ -34,6 +37,10 @@ impl PluginManifest {
         Self::from_value(value)
     }
 
+    /// Validates an already-decoded manifest object. Required fields, the
+    /// supported schema range, ids, paths, list sizes and every declarative
+    /// block are checked here; schema 2 manifests silently drop v3-only keys
+    /// (with a warning log).
     pub fn from_value(value: Value) -> Result<Self, ManifestError> {
         let object = value.as_object().ok_or(ManifestError::NotAnObject)?;
         let schema_version =
@@ -270,10 +277,13 @@ impl PluginManifest {
         })
     }
 
+    /// The manifest `version` as a semver version, if it parses.
     pub fn semver(&self) -> Option<semver::Version> {
         parse_version(&self.version)
     }
 
+    /// Re-checks the schema, protocol and ABI versions, action types and event
+    /// subscriptions of an existing manifest against this crate's constants.
     pub fn validate_compatibility(&self) -> Result<(), ManifestError> {
         if !is_supported_schema(self.schema_version) {
             return Err(ManifestError::UnsupportedSchema(self.schema_version));
@@ -301,6 +311,7 @@ impl PluginManifest {
         Ok(())
     }
 
+    /// True when `targets` is empty or names this machine's target or platform.
     pub fn target_matches_current_platform(&self) -> bool {
         if self.targets.is_empty() {
             return true;

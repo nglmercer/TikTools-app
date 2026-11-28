@@ -1,3 +1,9 @@
+//! Host compatibility gate: decides whether a manifest can run on this host.
+//!
+//! Checks the schema, protocol, ABI, `engines.tiktools` range, build target
+//! and runtime availability, in that order, and reports the first mismatch as
+//! an [`Incompatibility`].
+
 use std::{collections::BTreeSet, fmt};
 
 use serde::{Deserialize, Serialize};
@@ -8,35 +14,85 @@ use crate::{
     TIKTOOLS_PLUGIN_PROTOCOL_VERSION,
 };
 
+/// Oldest manifest `schemaVersion` the host still accepts.
 pub const MIN_SUPPORTED_SCHEMA_VERSION: u32 = 2;
+/// Newest manifest `schemaVersion` the host understands. Schema 3 adds the
+/// declarative blocks (`http`, `templates`, `pages`, `guides`, `ui`).
 pub const MAX_SUPPORTED_SCHEMA_VERSION: u32 = 3;
 
+/// What this host offers to plugins: its version, build target and the
+/// plugin runtimes it can execute. Used to vet a manifest before loading.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct HostCompat {
+    /// Running TikTools version, matched against `engines.tiktools`.
     pub host_version: semver::Version,
+    /// Host target in `platform-arch-abi` form (for example `linux-x64-gnu`),
+    /// matched against a manifest's `targets` and artifact targets.
     pub target: String,
+    /// Runtimes this host can execute. Wasm is absent unless added with
+    /// [`HostCompat::with_runtime`]; native is absent on Android.
     pub runtimes: BTreeSet<PluginRuntimeKind>,
 }
 
+/// The manifest fields that decide compatibility, borrowed so a check does
+/// not require a full [`PluginManifest`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CompatRequirements<'a> {
+    /// Manifest `schemaVersion`.
     pub schema_version: u32,
+    /// Manifest `protocolVersion`; must equal [`TIKTOOLS_PLUGIN_PROTOCOL_VERSION`].
     pub protocol_version: u32,
+    /// Manifest `abiVersion`. Only enforced for native plugins; `None` skips
+    /// the check.
     pub abi_version: Option<u32>,
+    /// Runtime the plugin needs.
     pub runtime: PluginRuntimeKind,
+    /// `engines.tiktools` semver range, if the plugin declares one.
     pub engine: Option<&'a str>,
+    /// Targets the plugin ships builds for; empty means portable to any target.
     pub targets: &'a [String],
 }
 
+/// First reason a plugin cannot run on this host. Serialized with a
+/// kebab-case `kind` tag so it can be shown or logged as data.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "kind", rename_all = "kebab-case")]
 pub enum Incompatibility {
-    Schema { version: u32 },
-    Protocol { version: u32 },
-    Abi { version: u32 },
-    HostVersion { required: String, host: String },
-    Target { targets: Vec<String>, host: String },
-    Runtime { runtime: String },
+    /// `schemaVersion` is outside the supported range.
+    Schema {
+        /// The unsupported `schemaVersion` the manifest declared.
+        version: u32,
+    },
+    /// `protocolVersion` differs from the host's.
+    Protocol {
+        /// The `protocolVersion` the manifest declared.
+        version: u32,
+    },
+    /// A native plugin's `abiVersion` differs from the host's.
+    Abi {
+        /// The `abiVersion` the native manifest declared.
+        version: u32,
+    },
+    /// The host version does not satisfy the plugin's `engines.tiktools` range
+    /// (`required`), or the range itself is unparsable.
+    HostVersion {
+        /// The `engines.tiktools` range text from the manifest.
+        required: String,
+        /// The running host version, as a semver string.
+        host: String,
+    },
+    /// None of the plugin's `targets` matches this host's target or platform.
+    Target {
+        /// The targets the manifest lists.
+        targets: Vec<String>,
+        /// This host's target (`platform-arch-abi`).
+        host: String,
+    },
+    /// The host cannot execute this plugin runtime.
+    Runtime {
+        /// Name of the unavailable runtime, as in the manifest (`wasm`, `native`, ...).
+        runtime: String,
+    },
 }
 
 impl fmt::Display for Incompatibility {
@@ -77,6 +133,8 @@ impl fmt::Display for Incompatibility {
 }
 
 impl HostCompat {
+    /// Describes the current machine: its target triple plus the runtimes the
+    /// host ships (process, napi-vm, declarative, and native except on Android).
     pub fn new(host_version: semver::Version) -> Self {
         let mut runtimes = BTreeSet::from([
             PluginRuntimeKind::Process,
@@ -93,16 +151,21 @@ impl HostCompat {
         }
     }
 
+    /// Adds a runtime this host can execute (builder style).
     pub fn with_runtime(mut self, runtime: PluginRuntimeKind) -> Self {
         self.runtimes.insert(runtime);
         self
     }
 
+    /// Overrides the host target (builder style), mainly for tests and
+    /// cross-target checks.
     pub fn with_target(mut self, target: impl Into<String>) -> Self {
         self.target = target.into();
         self
     }
 
+    /// Runs [`HostCompat::check`] against the compatibility fields of a parsed
+    /// manifest.
     pub fn check_manifest(&self, manifest: &PluginManifest) -> Result<(), Incompatibility> {
         self.check(CompatRequirements {
             schema_version: manifest.schema_version,
@@ -114,6 +177,8 @@ impl HostCompat {
         })
     }
 
+    /// Returns the first [`Incompatibility`] found, or `Ok(())` when the plugin
+    /// can run here.
     pub fn check(&self, requirements: CompatRequirements<'_>) -> Result<(), Incompatibility> {
         if !(MIN_SUPPORTED_SCHEMA_VERSION..=MAX_SUPPORTED_SCHEMA_VERSION)
             .contains(&requirements.schema_version)
@@ -159,6 +224,8 @@ impl HostCompat {
         Ok(())
     }
 
+    /// True when `targets` is empty or lists this host's exact target or its
+    /// bare platform (`linux`, `win32`, `darwin`).
     pub fn target_matches(&self, targets: &[String]) -> bool {
         if targets.is_empty() {
             return true;
@@ -174,6 +241,8 @@ impl HostCompat {
             .any(|candidate| candidate == &self.target || candidate == &platform)
     }
 
+    /// True when a packaged artifact built for `target` can be installed here:
+    /// the portable target `any` or this host's exact target.
     pub fn accepts_artifact_target(&self, target: &str) -> bool {
         target == "any" || target == self.target
     }

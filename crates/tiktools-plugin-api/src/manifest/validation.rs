@@ -62,20 +62,28 @@ pub(crate) const MAX_BASE_URL_LEN: usize = 512;
 pub(crate) const MAX_HTTP_PATH_LEN: usize = 1_024;
 pub(crate) const MAX_OPTION_SOURCES: usize = 32;
 pub(crate) const MAX_PAGE_SECTIONS: usize = 16;
+/// Reason a plugin manifest was rejected.
 #[derive(Debug, Error)]
 pub enum ManifestError {
+    /// The text is not valid JSON.
     #[error("plugin manifest is not valid JSON: {0}")]
     Json(#[from] serde_json::Error),
+    /// The top-level JSON value is not an object.
     #[error("plugin manifest must be a JSON object")]
     NotAnObject,
+    /// `schemaVersion` is outside the supported range.
     #[error("plugin manifest has unsupported schema version {0}")]
     UnsupportedSchema(u32),
+    /// A required field is absent or has the wrong type; carries its key.
     #[error("plugin manifest field `{0}` is missing or invalid")]
     MissingField(&'static str),
+    /// A field is present but malformed or out of bounds; carries its key.
     #[error("plugin manifest field `{0}` is invalid")]
     InvalidField(&'static str),
+    /// `entry` is absolute or escapes the package directory.
     #[error("plugin manifest entry must stay inside its package")]
     UnsafeEntry,
+    /// The manifest text exceeds 256 KiB.
     #[error("plugin manifest is larger than {MAX_MANIFEST_BYTES} bytes")]
     TooLarge,
 }

@@ -53,8 +53,11 @@ pub enum PluginUiMode {
 /// One page entry in a `ui` manifest.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct PluginUiManifestPage {
+    /// Page id, validated like a plugin id.
     pub id: String,
+    /// Page title shown in navigation.
     pub title: LocalizedText,
+    /// Host icon-registry name, at most 64 bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub icon: Option<String>,
     /// Declarative page body. Required in `declarative` mode, forbidden
@@ -66,14 +69,18 @@ pub struct PluginUiManifestPage {
 /// The `ui` fragment of a plugin manifest.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct PluginUiManifest {
+    /// UI contract version (serialized `apiVersion`); must equal
+    /// [`PLUGIN_UI_VERSION`], which is also the default.
     #[serde(rename = "apiVersion", default = "default_api_version")]
     pub api_version: u32,
+    /// Declarative or webview rendering; defaults to declarative.
     #[serde(default)]
     pub mode: PluginUiMode,
     /// Webview entry asset, relative to the plugin root and confined to
     /// `ui/` (e.g. `ui/dist/index.html`). Declarative manifests omit it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub entry: Option<String>,
+    /// Pages, 1 to [`MAX_UI_PAGES`].
     #[serde(default)]
     pub pages: Vec<PluginUiManifestPage>,
 }

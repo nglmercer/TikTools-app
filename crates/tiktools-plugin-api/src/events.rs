@@ -11,11 +11,15 @@ use serde_json::Value;
 /// `events.subscribe`.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct DomainEventEnvelope {
+    /// Dotted domain topic such as `live.event` or `points.changed`; compare it
+    /// with manifest `eventSubscriptions` through [`event_subscription_matches`].
     pub topic: String,
+    /// Topic-specific JSON payload.
     pub data: Value,
 }
 
 impl DomainEventEnvelope {
+    /// Builds an envelope for `topic` carrying `data`.
     pub fn new(topic: impl Into<String>, data: Value) -> Self {
         Self {
             topic: topic.into(),

@@ -40,6 +40,8 @@ pub(super) fn is_valid_trigger_name(value: &str) -> bool {
         })
 }
 
+/// A plugin id: 2 to 128 bytes, starting with a lowercase letter, then
+/// lowercase letters, digits, `.`, `_` or `-`.
 pub fn is_valid_plugin_id(value: &str) -> bool {
     let bytes = value.as_bytes();
     (2..=128).contains(&bytes.len())
