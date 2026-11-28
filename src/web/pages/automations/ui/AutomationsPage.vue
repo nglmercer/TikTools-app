@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { useAutomationGuideActions } from '../model/use-automation-guide-actions.ts';
 import { useAutomationLibraryData } from '../model/use-automation-library-data.ts';
 import { useAutomationRecordSession } from '../model/use-automation-record-session.ts';
 import AutomationToggleDialog from '@/features/manage-automations/ui/AutomationToggleDialog.vue';
@@ -19,8 +20,6 @@ import { libraryJournal } from '@/entities/rule-template/model/library-journal.t
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import GuideCatalogButton from '@/features/guided-help/ui/GuideCatalogButton.vue';
-import { registerGuideActions } from '@/features/guided-help/model/guide-actions.ts';
-import { guideAction, guideScope as guideScopeNames } from '@/features/guided-help/model/guide-vocabulary.ts';
 import {
   isRecordSort,
   type RecordSort,
@@ -192,131 +191,18 @@ usePersistentViewState('behavior', () => ({
 }), [tab, selected, eventQuery, eventSort, actionQuery, actionSort]);
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
-let unregisterGuideActions: (() => void) | undefined;
-
-/** Open only an existing action that satisfies the specialized guide's type
- * contract. Returning false when none exists is deliberate: the tour must end
- * as unavailable rather than present an unrelated editor as if it were fetch,
- * media or TTS. */
-function openMatchingGuideAction(matches: (action: LiveAction) => boolean): boolean {
-  if (editor.dirty.value) return false;
-  const current = editing.value;
-  if (current?.kind === 'action' && matches(current.record)) return false;
-  if (editing.value) { closeEditor(); return true; }
-  if (area.value !== 'actions') { libraryTab.value = 'actions'; return true; }
-  const match = actions.value.find(matches);
-  if (!match) return false;
-  if (!editing.value && selected.value === match.id) { closeEditor(); return true; }
-  if (selected.value === match.id) return false;
-  librarySelected.value = match.id;
-  return true;
-}
-
-function guideActionTypeAvailable(typeId: string): boolean {
-  return availableTypes.value.has(typeId);
-}
-
-function guideActionMatchesType(action: LiveAction, typeId: string): boolean {
-  return action.typeId === typeId && guideActionTypeAvailable(typeId);
-}
-
-function guideActionMatchesTag(action: LiveAction, tag: string): boolean {
-  const type = snapshot.value.actionTypes.find((candidate) => candidate.id === action.typeId);
-  if (!type) return false;
-  return type.tag === tag && guideActionTypeAvailable(type.id);
-}
-
-function guideActionTypeId(action: string, prefix: string): string {
-  return action.startsWith(prefix) ? action.slice(prefix.length) : '';
-}
-
-function createGuideActionType(typeId: string): boolean {
-  if (editor.dirty.value || !typeId || !guideActionTypeAvailable(typeId)) return false;
-  const type = snapshot.value.actionTypes.find((candidate) => candidate.id === typeId);
-  if (!type) return false;
-  if (editing.value?.kind === 'action' && editing.value.record.typeId === typeId) return false;
-  if (editing.value) { closeEditor(); return true; }
-  if (area.value !== 'actions') { libraryTab.value = 'actions'; return true; }
-  newAction(type);
-  return true;
-}
-
-function openOrCreateGuideActionType(typeId: string): boolean {
-  if (!typeId || !guideActionTypeAvailable(typeId)) return false;
-  if (actions.value.some((action) => guideActionMatchesType(action, typeId))) {
-    return openMatchingGuideAction((action) => guideActionMatchesType(action, typeId));
-  }
-  return createGuideActionType(typeId);
-}
-
-function revealGuideActionField(target: string, scope: Element | Document): boolean {
-  const key = /^\[data-guide="action-field:([^"]+)"\]$/.exec(target)?.[1];
-  if (!key) return false;
-  const element = [...scope.querySelectorAll('[data-guide^="action-field:"]')]
-    .find((candidate) => candidate.getAttribute('data-guide') === `action-field:${key}`);
-  const toggle = element?.closest('.base-disclosure')?.querySelector('.base-disclosure__toggle');
-  if (!(toggle instanceof HTMLElement) || toggle.getAttribute('aria-expanded') === 'true') return false;
-  toggle.click();
-  return true;
-}
+useAutomationGuideActions({
+  owner: guideScope, editor, editing, closeEditor, newAction, libraryTab, librarySelected, area, selected,
+  events, actions, availableTypes, snapshot,
+});
 
 onMounted(() => {
-  unregisterGuideActions = registerGuideActions(guideScopeNames.automations, {
-    [guideAction.automation.selectEvents]: () => {
-      if (editor.dirty.value || (!editing.value && area.value === 'events')) return false;
-      libraryTab.value = 'events';
-      return true;
-    },
-    [guideAction.automation.selectActions]: () => {
-      if (editor.dirty.value || (!editing.value && area.value === 'actions')) return false;
-      libraryTab.value = 'actions';
-      return true;
-    },
-    [guideAction.automation.selectVariables]: () => {
-      if (editor.dirty.value || (!editing.value && area.value === 'variables')) return false;
-      libraryTab.value = 'variables';
-      return true;
-    },
-    [guideAction.automation.openEvent]: () => {
-      if (editor.dirty.value || editing.value?.kind === 'event') return false;
-      if (editing.value) { closeEditor(); return true; }
-      if (area.value !== 'events') { libraryTab.value = 'events'; return true; }
-      const first = events.value[0];
-      if (!first) return false;
-      if (!editing.value && selected.value === first.id) { closeEditor(); return true; }
-      if (selected.value === first.id) return false;
-      librarySelected.value = first.id;
-      return true;
-    },
-    [guideAction.automation.openAction]: () => {
-      if (editor.dirty.value || editing.value?.kind === 'action') return false;
-      if (editing.value) { closeEditor(); return true; }
-      if (area.value !== 'actions') { libraryTab.value = 'actions'; return true; }
-      const first = actions.value[0];
-      if (!first) return false;
-      if (!editing.value && selected.value === first.id) { closeEditor(); return true; }
-      if (selected.value === first.id) return false;
-      librarySelected.value = first.id;
-      return true;
-    },
-    'automation.openActionType:core.fetch': () => openMatchingGuideAction((action) => guideActionMatchesType(action, 'core.fetch')),
-    'automation.openActionType:audio.play': () => openMatchingGuideAction((action) => guideActionMatchesType(action, 'audio.play')),
-    'automation.openActionTag:tts': () => openMatchingGuideAction((action) => guideActionMatchesTag(action, 'tts')),
-    'automation.openActionType:*': ({ action }) => {
-      const typeId = guideActionTypeId(action, 'automation.openActionType:');
-      return typeId ? openMatchingGuideAction((record) => guideActionMatchesType(record, typeId)) : false;
-    },
-    'automation.createActionType:*': ({ action }) => createGuideActionType(guideActionTypeId(action, 'automation.createActionType:')),
-    'automation.openOrCreateActionType:*': ({ action }) => openOrCreateGuideActionType(guideActionTypeId(action, 'automation.openOrCreateActionType:')),
-    [guideAction.automation.revealActionField]: ({ target, scope }) => revealGuideActionField(target, scope),
-  }, guideScope.value ?? undefined);
   openRequestedTrigger();
   void automation.loadCustomTemplates();
   window.addEventListener('keydown', onSheetKeydown);
 });
 
 onBeforeUnmount(() => {
-  unregisterGuideActions?.();
   window.removeEventListener('keydown', onSheetKeydown);
 });
 </script>
