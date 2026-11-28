@@ -1733,8 +1733,20 @@ impl crate::V2ProductUploadSource for BlockingProductSource {
     }
 }
 
-#[tokio::test(flavor = "current_thread")]
-async fn product_worker_cancellation_does_not_block_executor_or_send_after_source_unblocks() {
+/// A staged product upload (see [`StagedProduct`]) together with a source that
+/// blocks until `release_tx` fires.
+struct HeldProduct {
+    server: Server,
+    session: Arc<Session>,
+    coordinator: Arc<WorkspaceCoordinator>,
+    target: WorkspaceKey,
+    source: Arc<BlockingProductSource>,
+    entered_rx: oneshot::Receiver<()>,
+    finished_rx: oneshot::Receiver<()>,
+    release_tx: std::sync::mpsc::Sender<()>,
+}
+
+async fn held_product() -> HeldProduct {
     let StagedProduct {
         server,
         session,
@@ -1748,8 +1760,23 @@ async fn product_worker_cancellation_does_not_block_executor_or_send_after_sourc
         finished_rx,
         release_tx,
     } = BlockingProductSource::blocked();
-    let task = spawn_product_upload(coordinator.clone(), session, source);
-    tokio::time::timeout(std::time::Duration::from_secs(2), entered_rx)
+    HeldProduct {
+        server,
+        session,
+        coordinator,
+        target,
+        source,
+        entered_rx,
+        finished_rx,
+        release_tx,
+    }
+}
+
+#[tokio::test(flavor = "current_thread")]
+async fn product_worker_cancellation_does_not_block_executor_or_send_after_source_unblocks() {
+    let held = held_product().await;
+    let task = spawn_product_upload(held.coordinator.clone(), held.session, held.source);
+    tokio::time::timeout(std::time::Duration::from_secs(2), held.entered_rx)
         .await
         .unwrap()
         .unwrap();
@@ -1758,27 +1785,36 @@ async fn product_worker_cancellation_does_not_block_executor_or_send_after_sourc
         tokio::time::sleep(std::time::Duration::from_millis(10)),
     )
     .await
-    .expect("slow source must not block the single-threaded executor");
+    .expect("slow held.source must not block the single-threaded executor");
     task.abort();
     let _ = task.await;
-    release_tx.send(()).unwrap();
-    tokio::time::timeout(std::time::Duration::from_secs(2), finished_rx)
+    held.release_tx.send(()).unwrap();
+    tokio::time::timeout(std::time::Duration::from_secs(2), held.finished_rx)
         .await
         .unwrap()
         .unwrap();
     tokio::time::timeout(std::time::Duration::from_secs(2), async {
         loop {
-            if coordinator.store.try_operation_lock().unwrap().is_some() {
+            if held
+                .coordinator
+                .store
+                .try_operation_lock()
+                .unwrap()
+                .is_some()
+            {
                 break;
             }
             tokio::time::sleep(std::time::Duration::from_millis(5)).await;
         }
     })
     .await
-    .expect("workspace lease must be released after source unblocks");
-    assert_eq!(server.remote.lock().unwrap().writes(), 0);
+    .expect("workspace lease must be released after held.source unblocks");
+    assert_eq!(held.server.remote.lock().unwrap().writes(), 0);
     assert_eq!(
-        pending(&coordinator, &target).pending.unwrap().status,
+        pending(&held.coordinator, &held.target)
+            .pending
+            .unwrap()
+            .status,
         WorkspacePendingStatus::Queued
     );
 }
@@ -1786,38 +1822,26 @@ async fn product_worker_cancellation_does_not_block_executor_or_send_after_sourc
 #[tokio::test(flavor = "current_thread")]
 async fn product_worker_deadline_returns_while_source_blocked_without_sending_later() {
     use std::sync::atomic::Ordering;
-    let StagedProduct {
-        server,
-        session,
-        coordinator,
-        target,
-        ..
-    } = staged_product().await;
-    let BlockedSource {
-        source,
-        entered_rx,
-        finished_rx,
-        release_tx,
-    } = BlockingProductSource::blocked();
+    let held = held_product().await;
     let slots = Arc::new(tokio::sync::Semaphore::new(1));
     let available = slots.clone();
-    let other = coordinator.clone();
+    let other = held.coordinator.clone();
     let task = tokio::spawn(async move {
         crate::v2_product_outbox::run_product_worker_with_slots(
             std::time::Duration::from_secs(1),
             slots,
             move |cancelled, deadline| async move {
                 let flag = cancelled.clone();
-                let eligibility = WorkspaceEligibility::new(session.clone(), move || {
+                let eligibility = WorkspaceEligibility::new(held.session.clone(), move || {
                     !flag.load(Ordering::Acquire) && std::time::Instant::now() < deadline
                 })
                 .with_test_publication_guard();
                 other
                     .sync_product_guarded(
-                        &session,
+                        &held.session,
                         &eligibility,
                         &ProductUploadAdmission {
-                            source: source.as_ref(),
+                            source: held.source.as_ref(),
                             config_generation: 42,
                         },
                     )
@@ -1826,7 +1850,7 @@ async fn product_worker_deadline_returns_while_source_blocked_without_sending_la
         )
         .await
     });
-    tokio::time::timeout(std::time::Duration::from_secs(2), entered_rx)
+    tokio::time::timeout(std::time::Duration::from_secs(2), held.entered_rx)
         .await
         .unwrap()
         .unwrap();
@@ -1843,19 +1867,28 @@ async fn product_worker_deadline_returns_while_source_blocked_without_sending_la
         "blocked native worker retains capacity"
     );
     assert!(
-        coordinator.store.try_operation_lock().unwrap().is_none(),
+        held.coordinator
+            .store
+            .try_operation_lock()
+            .unwrap()
+            .is_none(),
         "blocked native worker retains the workspace lease"
     );
-    assert_eq!(server.remote.lock().unwrap().writes(), 0);
-    release_tx.send(()).unwrap();
-    tokio::time::timeout(std::time::Duration::from_secs(2), finished_rx)
+    assert_eq!(held.server.remote.lock().unwrap().writes(), 0);
+    held.release_tx.send(()).unwrap();
+    tokio::time::timeout(std::time::Duration::from_secs(2), held.finished_rx)
         .await
         .unwrap()
         .unwrap();
     tokio::time::timeout(std::time::Duration::from_secs(2), async {
         loop {
             if available.available_permits() > 0
-                && coordinator.store.try_operation_lock().unwrap().is_some()
+                && held
+                    .coordinator
+                    .store
+                    .try_operation_lock()
+                    .unwrap()
+                    .is_some()
             {
                 break;
             }
@@ -1863,10 +1896,13 @@ async fn product_worker_deadline_returns_while_source_blocked_without_sending_la
         }
     })
     .await
-    .expect("worker capacity and workspace lease must return once source unblocks");
-    assert_eq!(server.remote.lock().unwrap().writes(), 0);
+    .expect("worker capacity and workspace lease must return once held.source unblocks");
+    assert_eq!(held.server.remote.lock().unwrap().writes(), 0);
     assert_eq!(
-        pending(&coordinator, &target).pending.unwrap().status,
+        pending(&held.coordinator, &held.target)
+            .pending
+            .unwrap()
+            .status,
         WorkspacePendingStatus::Queued
     );
 }
