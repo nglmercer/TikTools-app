@@ -250,3 +250,44 @@ macro_rules! fixed_token_store {
 fixed_token_store!(FixtureTokenStore, "fixture-token");
 #[cfg(all(test, feature = "cloud-auth"))]
 fixed_token_store!(TestTokenStore, "test-token");
+
+/// `revision` and `count` accessors the adoption and approval fixtures share:
+/// the current revision of an automation record, and a table's row count in
+/// the automation database.
+#[cfg(test)]
+macro_rules! owner_fixture_ledger_methods {
+    () => {
+        fn revision(&self, kind: AutomationKind, id: &str) -> String {
+            self.core()
+                .automation_get_versioned(kind, id)
+                .unwrap()
+                .resource_versions[0]
+                .revision
+                .clone()
+        }
+        fn count(&self, table: &str) -> i64 {
+            self.db()
+                .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+                .unwrap()
+        }
+    };
+}
+#[cfg(test)]
+pub(crate) use owner_fixture_ledger_methods;
+
+/// Row counts of the three control-command tables, in the order
+/// `control_commands`, `control_command_outbox`, `control_resource_outbox`.
+#[cfg(all(test, feature = "persistence"))]
+pub fn control_table_counts(db: &rusqlite::Connection) -> (i64, i64, i64) {
+    let count = |table: &str| -> i64 {
+        db.query_row(&format!("SELECT count(*) FROM {table}"), [], |row| {
+            row.get(0)
+        })
+        .unwrap()
+    };
+    (
+        count("control_commands"),
+        count("control_command_outbox"),
+        count("control_resource_outbox"),
+    )
+}

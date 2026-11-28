@@ -62,19 +62,7 @@ impl Fixture {
     fn authority(&self, kind: AutomationKind, id: &str) -> Value {
         self.core().automation_authority(kind, id).unwrap().value["provenance"].clone()
     }
-    fn revision(&self, kind: AutomationKind, id: &str) -> String {
-        self.core()
-            .automation_get_versioned(kind, id)
-            .unwrap()
-            .resource_versions[0]
-            .revision
-            .clone()
-    }
-    fn count(&self, table: &str) -> i64 {
-        self.db()
-            .query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
-            .unwrap()
-    }
+    crate::control::test_support::owner_fixture_ledger_methods!();
     fn local_commands(&self) -> i64 {
         self.db()
             .query_row(

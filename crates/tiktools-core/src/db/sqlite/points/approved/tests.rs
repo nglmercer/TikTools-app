@@ -39,19 +39,12 @@ impl Fixture {
     }
     fn counts(&self) -> (i64, i64, i64, i64) {
         let db = self.connection();
+        let (commands, command_outbox, resource_outbox) =
+            crate::control::test_support::control_table_counts(&db);
         (
-            db.query_row("SELECT count(*) FROM control_commands", [], |row| {
-                row.get(0)
-            })
-            .unwrap(),
-            db.query_row("SELECT count(*) FROM control_command_outbox", [], |row| {
-                row.get(0)
-            })
-            .unwrap(),
-            db.query_row("SELECT count(*) FROM control_resource_outbox", [], |row| {
-                row.get(0)
-            })
-            .unwrap(),
+            commands,
+            command_outbox,
+            resource_outbox,
             db.query_row(
                 "SELECT count(*) FROM control_command_resources",
                 [],
