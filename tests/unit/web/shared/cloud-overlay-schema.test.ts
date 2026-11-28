@@ -1,6 +1,5 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 
-const t = (key: string): string => testMessage('en', key);
 import { describe, expect, it } from 'vitest';
 import {
   addElement,
@@ -13,6 +12,8 @@ import {
   type OverlayDocument,
 } from '../../../../src/shared/cloud-overlay-schema.ts';
 import { defined } from '../../../shared/index.ts';
+
+const t = translator();
 
 const asset = '3f2c9a1e-8b7d-4c6e-9a0b-1d2e3f4a5b6c';
 

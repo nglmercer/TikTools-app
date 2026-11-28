@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
@@ -6,8 +6,9 @@ import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake
 import SyncSetup from '../../../../../../src/web/features/sync-changes/ui/SyncSetup.vue';
 import { ACCOUNT_STATE, RPC, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 it('retains the migration blocker and never migrates without a successful review', async () => {
   let enabled = false;
   const { client, calls } = createFakeControlClient((method) => {
@@ -33,7 +34,6 @@ it('retains the migration blocker and never migrates without a successful review
   expect(calls.some(call => call.method === 'sync.v2.migrate')).toBe(false);
   expect(wrapper.emitted('ready')).toBeUndefined();
 });
-
 
 it('requires explicit confirmation of the reviewed inventory and rechecks migration afterwards', async () => {
   // Arrange: migration is blocked by a missing plugin; the repair must reuse the reviewed inventory digest

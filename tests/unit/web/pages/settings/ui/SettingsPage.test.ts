@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent } from 'vue';
@@ -10,8 +10,9 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import SettingsPage from '../../../../../../src/web/pages/settings/ui/SettingsPage.vue';
 import { FIXTURE_ID, RPC, STORAGE_KEY } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 /** Every Cloud feature the host can announce; none of them may surface inside Settings. */
 const announced = [RPC.integrationsConnections, RPC.bundlesPackagesPreflight, RPC.bundlesOverlaysCreate, RPC.catalogItems];
@@ -94,7 +95,6 @@ describe('SettingsPage', () => {
     await activateLocale('en');
   });
 });
-
 
 it('keeps synchronization controls out of account settings', async () => {
   const { wrapper } = await mountPage('?section=account');

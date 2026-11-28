@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
@@ -11,7 +11,7 @@ import { createRequest } from '../../../../support/automation.ts';
 import CloudLibrary from '../../../../../../src/web/features/cloud-library/ui/CloudLibrary.vue';
 import { ACCOUNT_STATE, ACTION_TYPE, EVENT_KIND, RPC, defined } from '../../../../../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 const firstId = '00000000-0000-4000-8000-000000000001';
 const nextId = '00000000-0000-4000-8000-000000000002';

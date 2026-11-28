@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
 import type { LiveAction } from '../../../../../../src/automation/behavior/types.ts';
 import {
@@ -21,7 +21,7 @@ import { ACTION_TYPE, EVENT_KIND, defined } from '../../../../../shared/index.ts
 import { propertyOf } from '../../../../support/json.ts';
 import { actionType, behaviorRun, liveEvent, pluginEventType, pluginStatus, text } from '../../../../support/automation.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 const localize = (value: unknown): string => {
   const label = propertyOf(value, 'default');

@@ -49,3 +49,8 @@ export function testMessage(locale: Locale, key: string, params: Record<string, 
       params[name] === undefined ? match : String(params[name]),
     );
 }
+
+/** `t(key)` bound to one locale (English by default) for tests that assert on visible labels. */
+export function translator(locale: Locale = 'en'): (key: string, params?: Record<string, string | number>) => string {
+  return (key, params) => testMessage(locale, key, params);
+}

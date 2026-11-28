@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
@@ -12,8 +12,9 @@ import type { ConnectionStatus } from '@/types.ts';
 import PointsPage from '../../../../../../src/web/pages/points/ui/PointsPage.vue';
 import { RPC, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 beforeEach(() => {
   localStorage.clear();

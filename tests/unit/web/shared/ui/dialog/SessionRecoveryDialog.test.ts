@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { nextTick, type App } from 'vue';
@@ -7,8 +7,9 @@ import { createSessionRecovery, sessionRecoveryKey } from '@/shared/api/session-
 import SessionRecoveryDialog from '../../../../../../src/web/shared/ui/dialog/SessionRecoveryDialog.vue';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 function mountDialog(backoff: readonly number[] = [60_000]) {
   const retry = vi.fn().mockResolvedValue('unavailable');

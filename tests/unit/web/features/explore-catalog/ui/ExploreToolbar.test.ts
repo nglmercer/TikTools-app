@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
@@ -8,8 +8,9 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import ExploreToolbar from '../../../../../../src/web/features/explore-catalog/ui/ExploreToolbar.vue';
 import { FIXTURE_ID, RPC } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 beforeEach(() => { vi.useFakeTimers({ shouldAdvanceTime: true }); });
 afterEach(() => { vi.useRealTimers(); });
 

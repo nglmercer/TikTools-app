@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AccountStatus } from '@/entities/cloud-account/api/account-types.ts';
@@ -10,8 +10,9 @@ import { allCapabilities, fakeAdapter } from '../../../../../../src/web/features
 import SyncButton from '../../../../../../src/web/features/sync-changes/ui/SyncButton.vue';
 import { ACCOUNT_STATE, RPC } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 const account = (state: AccountStatus['state']): AccountStatus => ({ origin: 'http://127.0.0.1:3000', state, accountId: 'tester', persistence: ACCOUNT_STATE.memoryOnly, error: null });
 const status = (enabled: boolean): SyncStatus => ({ enabled, signedIn: true, syncing: false, pending: 0, conflicts: [], lastError: null, lastSyncedAt: null });

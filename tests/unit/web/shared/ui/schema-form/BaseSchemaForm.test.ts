@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
@@ -6,8 +6,9 @@ import type { JsonObject } from '../../../../../../src/automation/types.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import BaseSchemaForm from '../../../../../../src/web/shared/ui/schema-form/BaseSchemaForm.vue';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 const schema: JsonObject = {
   properties: {
@@ -67,7 +68,6 @@ describe('BaseSchemaForm', () => {
     expect(wrapper.text()).toContain('Enter a valid address.');
   });
 });
-
 
 describe('connection settings switches', () => {
   it('opts into switches without changing the default automation controls', () => {

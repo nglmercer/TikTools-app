@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { LiveAction } from '../../../../../../src/automation/behavior/types.ts';
@@ -7,8 +7,9 @@ import { actionType, text } from '../../../../support/automation.ts';
 import ActionEditor from '../../../../../../src/web/features/edit-automation-action/ui/ActionEditor.vue';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 beforeEach(() => {
   localStorage.clear();

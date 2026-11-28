@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
@@ -7,8 +7,9 @@ import type { RankingDefinition } from '@/entities/ranking/types.ts';
 import CompetitionPanel from '../../../../../../src/web/pages/rankings/ui/CompetitionPanel.vue';
 import { EVENT_KIND, RPC, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 const ranking: RankingDefinition = {
   schemaVersion: 1,
   id: 'vote',

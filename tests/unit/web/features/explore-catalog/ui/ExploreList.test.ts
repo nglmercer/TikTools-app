@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ControlCallError } from '@/shared/api/control-client.ts';
@@ -10,8 +10,9 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import ExploreList from '../../../../../../src/web/features/explore-catalog/ui/ExploreList.vue';
 import { FIXTURE_ID, PLUGIN_ID, RPC, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 const imports = vi.hoisted(() => ({ importTemplate: vi.fn(), importProfile: vi.fn() }));
 vi.mock('@/entities/cloud-bundles/model/use-library-import.ts', () => ({ useLibraryImport: () => imports }));

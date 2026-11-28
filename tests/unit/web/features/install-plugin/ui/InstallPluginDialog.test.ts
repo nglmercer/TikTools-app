@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, expect, it } from 'vitest';
 import type { PackagePreview } from '@/entities/plugin-package/api/package-types.ts';
@@ -8,8 +8,9 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import InstallPluginDialog from '../../../../../../src/web/features/install-plugin/ui/InstallPluginDialog.vue';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 const preview: PackagePreview = {
   id: 'demo', name: 'Demo', version: '2.0.0', installedVersion: '1.0.0',

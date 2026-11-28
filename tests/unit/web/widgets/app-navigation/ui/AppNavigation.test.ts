@@ -1,6 +1,5 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 
-const t = (key: string): string => testMessage('en', key);
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import { defineComponent, markRaw } from 'vue';
@@ -11,6 +10,8 @@ import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import type { NavigationSection } from '../../../../../../src/web/widgets/app-navigation/model/navigation-types.ts';
 import AppNavigation from '../../../../../../src/web/widgets/app-navigation/ui/AppNavigation.vue';
 import { defined } from '../../../../../shared/index.ts';
+
+const t = translator();
 
 const Empty = defineComponent({ render: () => null });
 

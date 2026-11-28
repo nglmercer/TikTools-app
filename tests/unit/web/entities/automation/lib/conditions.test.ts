@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
 import type { EventFilter } from '../../../../../../src/automation/behavior/types.ts';
 import {
@@ -13,7 +13,7 @@ import {
 } from '../../../../../../src/web/entities/automation/lib/conditions.ts';
 import { EVENT_KIND } from '../../../../../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 const filter = (patch: Partial<EventFilter>): EventFilter => ({ path: 'event.data.comment', operator: 'eq', value: '', ...patch });
 

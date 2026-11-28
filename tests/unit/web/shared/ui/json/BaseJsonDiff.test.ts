@@ -1,12 +1,13 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import BaseJsonDiff from '../../../../../../src/web/shared/ui/json/BaseJsonDiff.vue';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 const before = { id: 'a', name: 'Old name', enabled: true, tags: ['x'] };
 const after = { id: 'a', name: 'New name', enabled: true, tags: ['x', 'y'] };

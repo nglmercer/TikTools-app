@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
@@ -9,7 +9,7 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import CloudAccountEditor from '../../../../../../src/web/features/cloud-account/ui/CloudAccountEditor.vue';
 import { ACCOUNT_STATE, FIXTURE_ID, RPC, defined } from '../../../../../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 function signedIn(overrides: Partial<AccountStatus> = {}): AccountStatus {
   return {

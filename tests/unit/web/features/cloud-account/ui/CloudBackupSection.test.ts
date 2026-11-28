@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { AccountPlan, StoredBackup } from '@/entities/cloud-account/api/account-types.ts';
@@ -9,7 +9,8 @@ import { toElement } from '../../../../support/dom.ts';
 import CloudBackupSection from '../../../../../../src/web/features/cloud-account/ui/CloudBackupSection.vue';
 import { RPC, defined } from '../../../../../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
+
 afterEach(async () => {
   await activateLocale('en');
 });

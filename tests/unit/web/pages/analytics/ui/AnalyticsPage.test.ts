@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { testMessage, translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -12,8 +12,9 @@ import AnalyticsWeekdayChart from '@/entities/analytics/ui/AnalyticsWeekdayChart
 import AnalyticsPage from '../../../../../../src/web/pages/analytics/ui/AnalyticsPage.vue';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 beforeEach(() => {
   localStorage.clear();
@@ -103,7 +104,6 @@ async function mountPage(
   await flushPromises();
   return { wrapper, calls };
 }
-
 
 async function openTab(
   wrapper: ReturnType<typeof mountWithPlugins>,

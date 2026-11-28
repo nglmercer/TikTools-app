@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, test } from 'vitest';
 import type { LiveAction, LiveEvent } from '../../../../../../src/automation/behavior/types.ts';
@@ -13,8 +13,9 @@ import type { RuleTemplateTab } from '../../../../../../src/web/features/apply-r
 import RuleTemplateDialog from '../../../../../../src/web/features/apply-rule-template/ui/RuleTemplateDialog.vue';
 import { ACTION_TYPE, EVENT_KIND, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 afterEach(() => activateLocale('en'));
 test('oversized expansion reports an error while retaining the configured template and parameters, then allows a bounded correction', async () => {
   await activateLocale('en');

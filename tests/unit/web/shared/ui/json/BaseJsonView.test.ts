@@ -1,12 +1,13 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import BaseJsonView from '../../../../../../src/web/shared/ui/json/BaseJsonView.vue';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 const value = { name: t('overlays.kinds.gift.name'), enabled: true, count: 3, none: null, list: [1, { deep: 'x' }], empty: {} };
 const pretty = JSON.stringify(value, null, 2);

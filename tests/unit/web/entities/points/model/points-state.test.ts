@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
 
 import type { ControlClient, RpcParams } from '@/shared/api/control-client.ts';
@@ -8,7 +8,7 @@ import { createPointsState } from '../../../../../../src/web/entities/points/mod
 import { RPC, TOPIC } from '../../../../../shared/index.ts';
 import { answer } from '../../../../support/answer.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 function viewer(uniqueId: string, points: number): ViewerRecord {
   return {

@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { afterEach, expect, test, vi } from 'vitest';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { createMemoryHistory, createRouter } from 'vue-router';
@@ -6,8 +6,9 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import DiagnosticStatusAction from '../../../../../src/web/shared/diagnostics/DiagnosticStatusAction.vue';
 import { diagnosticLog, diagnosticView } from '../../../../../src/web/shared/diagnostics/log.ts';
 import { mediaQueryList } from '../../../support/media-query.ts';
+
+const t = translator();
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 afterEach(() => {
   diagnosticLog.clear();
   diagnosticView.open.value = false;

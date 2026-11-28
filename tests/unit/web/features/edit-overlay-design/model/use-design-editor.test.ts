@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import type { WidgetStyle } from '../../../../../../src/widgets/sdk/template.ts';
@@ -6,7 +6,7 @@ import type { WidgetKind } from '../../../../../../src/widgets/sdk/templates.ts'
 import { scalarControls, type ControlLabels } from '../../../../../../src/web/features/edit-overlay-design/lib/design-controls.ts';
 import { useDesignEditor } from '../../../../../../src/web/features/edit-overlay-design/model/use-design-editor.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 // Each label is its own control id, so assertions can tell controls apart without a translation catalog.
 const labels: ControlLabels = {
@@ -56,7 +56,6 @@ describe('useDesignEditor', () => {
     editor.undo();
     expect(editor.draft.value.radius).toBeUndefined();
   });
-
 
   it('applies nested motion controls and resets them with the card section', () => {
     const { editor } = setup('follow', { motion: { preset: 'fade', enterMs: 300 } });

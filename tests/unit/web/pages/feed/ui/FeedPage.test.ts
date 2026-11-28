@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, nextTick } from 'vue';
@@ -14,8 +14,9 @@ import { tourRegistry } from '@/features/guided-help/model/registry.ts';
 import FeedPage from '../../../../../../src/web/pages/feed/ui/FeedPage.vue';
 import { RPC, TOPIC, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 beforeEach(() => {
   localStorage.clear();

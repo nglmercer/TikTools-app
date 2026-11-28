@@ -1,5 +1,5 @@
 import {  } from '@/shared/testing/host-messages.ts';
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
@@ -9,8 +9,9 @@ import BaseImportDialog from '../../../../../../src/web/shared/ui/import-dialog/
 import type { ImportTab, StagedImportItem } from '../../../../../../src/web/shared/ui/import-dialog/import-types.ts';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 const tabs: ImportTab[] = [
   { value: 'local', label: 'Local' },

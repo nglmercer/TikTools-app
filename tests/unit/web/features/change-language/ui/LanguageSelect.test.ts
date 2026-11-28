@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
@@ -7,8 +7,9 @@ import { i18n } from '@/shared/i18n/i18n.ts';
 import { expectElement } from '../../../../support/dom.ts';
 import LanguageSelect from '../../../../../../src/web/features/change-language/ui/LanguageSelect.vue';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 afterEach(() => { document.body.innerHTML = ''; });
 
 // More languages than the app ships today: the picker must be driven by the list, not by what exists now.

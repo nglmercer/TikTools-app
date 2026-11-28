@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -9,8 +9,9 @@ import type { SchemaFieldDescriptor } from '../../../../../../src/web/shared/ui/
 import SchemaFieldControl from '../../../../../../src/web/shared/ui/schema-form/SchemaFieldControl.vue';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 const field = (patch: Partial<SchemaFieldDescriptor> = {}): SchemaFieldDescriptor => ({
   key: 'value', kind: 'text', label: 'Value', hint: '', options: [], arrayJson: false,
   monospace: false, template: false, advanced: false, ...patch,

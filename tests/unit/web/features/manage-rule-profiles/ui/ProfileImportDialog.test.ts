@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, expect, test } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
@@ -8,8 +8,9 @@ import BaseFileDrop from '@/shared/ui/file-drop/BaseFileDrop.vue';
 import ProfileImportDialog from '../../../../../../src/web/features/manage-rule-profiles/ui/ProfileImportDialog.vue';
 import { ACTION_TYPE, EVENT_KIND } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 afterEach(() => activateLocale('en'));
 test('profile aggregate failure stays in the import dialog with its staged file and editable parameters', async () => {
   const template = {

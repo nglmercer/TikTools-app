@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ref } from 'vue';
@@ -9,8 +9,9 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import PluginServersPanel from '../../../../../../src/web/widgets/plugin-servers/ui/PluginServersPanel.vue';
 import { FIXTURE_ID, RPC, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 const plugin = (id: string, name: string) => ({
   installed: true,

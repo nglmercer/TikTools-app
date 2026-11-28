@@ -1,12 +1,13 @@
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 
-const t = (key: string): string => testMessage('en', key);
 import { expect, test } from '@playwright/test';
 import { createWriteStream } from 'node:fs';
 import { assertNoUnhandledCalls, installFakeHost, waitForFrontend } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
 import { PAUSE_MS, TEST_BUDGET_MS } from './support/timeouts.ts';
+
+const t = translator();
 
 type FrontendDiagnostics = {
   ownedTimers: number;

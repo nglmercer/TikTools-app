@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
 import type { AccountPlan } from '@/entities/cloud-account/api/account-types.ts';
@@ -9,7 +9,7 @@ import { FakeMediaQuery } from '../../../../support/media.ts';
 import CloudPlanUsage from '../../../../../../src/web/features/cloud-account/ui/CloudPlanUsage.vue';
 import { RPC, defined } from '../../../../../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 const freePlan: AccountPlan = {
   plan: 'free',

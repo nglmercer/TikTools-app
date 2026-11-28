@@ -1,6 +1,5 @@
 import {  } from '../../src/web/shared/testing/host-messages.ts';
-const t = (key: string): string => testMessage('en', key);
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -17,6 +16,8 @@ import {
   textPageState,
   typedDeclarativePageState,
 } from './fixtures/states.ts';
+
+const t = translator();
 
 async function openPluginTab(page: Parameters<typeof installFakeHost>[0], name: string) {
   const tab = page.getByRole('link', { name });

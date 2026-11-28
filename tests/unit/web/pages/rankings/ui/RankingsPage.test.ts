@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
@@ -6,8 +6,9 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import RankingsPage from '../../../../../../src/web/pages/rankings/ui/RankingsPage.vue';
 import { EVENT_KIND, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 const definition = {
   schemaVersion: 1,
   id: 'top',

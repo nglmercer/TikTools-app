@@ -5,11 +5,12 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { AutomationEdit, AutomationReview } from '../../../../../../src/web/features/edit-automation-record/model/automation-editor.ts';
 import { automationEdit, liveEvent } from '../../../../support/automation.ts';
 import AutomationEditorReview from '../../../../../../src/web/features/edit-automation-record/ui/AutomationEditorReview.vue';
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { EVENT_KIND, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 const base = liveEvent({ id: 'same', name: 'Starting event', enabled: true, trigger: EVENT_KIND.tiktokGift });
 const candidate = { ...base, name: 'My retained draft' };

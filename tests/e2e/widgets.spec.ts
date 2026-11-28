@@ -1,6 +1,5 @@
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 
-const t = (key: string): string => testMessage('en', key);
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { assertNoUnhandledCalls, installFakeHost, readHostState, waitForFrontend } from './fixtures/tiktools-host.ts';
@@ -8,6 +7,8 @@ import { emptyState } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
 import { RPC, defined } from '../shared/index.ts';
 import { PAUSE_MS } from './support/timeouts.ts';
+
+const t = translator();
 
 declare global {
   interface Window {

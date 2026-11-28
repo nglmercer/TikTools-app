@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
@@ -9,7 +9,7 @@ import AppUpdater from '../../../../../../src/web/features/app-updater/ui/AppUpd
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import { RPC, defined } from '../../../../../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 function status(overrides: Partial<UpdateStatus> = {}): UpdateStatus {
   return {

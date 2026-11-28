@@ -1,11 +1,12 @@
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 
-const t = (key: string): string => testMessage('en', key);
 import { expect, test } from '@playwright/test';
 import { assertNoUnhandledCalls, emitTopic, installFakeHost, waitForFrontend, writeHostState, readHostState } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
 import { TOPIC } from '../shared/index.ts';
+
+const t = translator();
 
 test('gift identities, hidden-page backfill, metadata search and broken artwork retain rows', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());

@@ -2,10 +2,10 @@ import { expect, test } from '@playwright/test';
 
 import { readHostState, installFakeHost, waitForFrontend } from './fixtures/tiktools-host.ts';
 import { emptyState, sonicboomConnectedState } from './fixtures/states.ts';
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { ROUTE, RPC } from '../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 /**
  * Every area owns its own settings; Settings keeps only the application-level ones. Old

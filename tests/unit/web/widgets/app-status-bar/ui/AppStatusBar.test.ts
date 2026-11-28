@@ -1,10 +1,10 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import AppStatusBar from '../../../../../../src/web/widgets/app-status-bar/ui/AppStatusBar.vue';
 import { defined } from '../../../../../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 type AllProps = InstanceType<typeof AppStatusBar>['$props'];
 type StatusBarProps = Pick<AllProps, 'status'> & Partial<Omit<AllProps, 'status'>>;

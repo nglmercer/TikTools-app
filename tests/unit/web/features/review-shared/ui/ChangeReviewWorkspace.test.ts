@@ -3,14 +3,15 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { activateLocale } from '@/shared/i18n/i18n.ts';
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import ChangeReviewWorkspace from '../../../../../../src/web/features/review-shared/ui/ChangeReviewWorkspace.vue';
 import type { ChangeReviewItem } from '../../../../../../src/web/features/review-shared/model/change-review.ts';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
 beforeEach(() => activateLocale('en'));
-const t = (key: string): string => testMessage('en', key);
 
 const before = { schemaVersion: 2, id: 'act-1', name: 'Invocar Pato', enabled: false, typeId: 'repo.game.spawn-enemy', config: { quantity: 1 } };
 const after = { ...before, enabled: true, config: { quantity: 2 } };

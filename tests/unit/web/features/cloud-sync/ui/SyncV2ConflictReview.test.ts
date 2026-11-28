@@ -1,15 +1,15 @@
 import { computed, ref } from 'vue';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, expect, test } from 'vitest';
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { V2ConflictReview, V2ConflictTarget } from '../../../../../../src/web/features/cloud-sync/model/recovery-contracts.ts';
 import type { SyncV2Conflicts } from '../../../../../../src/web/features/cloud-sync/model/use-sync-v2-conflicts.ts';
 import SyncV2ConflictReview from '../../../../../../src/web/features/cloud-sync/ui/SyncV2ConflictReview.vue';
 
-enableAutoUnmount(afterEach);
+const t = translator();
 
-const t = (key: string): string => testMessage('en', key);
+enableAutoUnmount(afterEach);
 
 function model(targets: V2ConflictTarget[] = []): SyncV2Conflicts {
   return {

@@ -4,12 +4,13 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { allCapabilities, fakeAdapter } from '../../../../../../src/web/features/sync-changes/testing/fake-adapter.ts';
 import { defineSyncAdapter, type SyncAdapter, type SyncCapabilities, type SyncChange } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import SyncPanel from '../../../../../../src/web/features/sync-changes/ui/SyncPanel.vue';
 import { defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 async function open(capabilities: Partial<SyncCapabilities>) {
   const { adapter, spies } = fakeAdapter(capabilities);
@@ -364,7 +365,6 @@ describe('SyncPanel values that never reach the page', () => {
     expect(byText(wrapper, t('syncChanges.allCloud'))).toBeDefined();
   });
 });
-
 
 describe('SyncPanel load failures', () => {
   it('does not claim everything is synced when the initial read fails', async () => {

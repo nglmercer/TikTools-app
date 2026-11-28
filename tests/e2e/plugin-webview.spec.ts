@@ -1,6 +1,5 @@
 import {  } from '../../src/web/shared/testing/host-messages.ts';
-const t = (key: string): string => testMessage('en', key);
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -17,6 +16,8 @@ import { ttsPageState, webviewPageState } from './fixtures/states.ts';
 import { SEL, PLUGIN_TITLE } from './support/selectors.ts';
 import { PAUSE_MS, WAIT_MS } from './support/timeouts.ts';
 import { TOPIC } from '../shared/index.ts';
+
+const t = translator();
 
 async function openTts(page: Parameters<typeof installFakeHost>[0]) {
   const tab = page.getByRole('link', { name: PLUGIN_TITLE.tts });

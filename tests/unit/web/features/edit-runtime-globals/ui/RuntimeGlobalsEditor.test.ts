@@ -1,4 +1,4 @@
-import { testMessage } from '@/shared/i18n/test-message.ts';
+import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
@@ -9,8 +9,9 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import RuntimeGlobalsEditor from '../../../../../../src/web/features/edit-runtime-globals/ui/RuntimeGlobalsEditor.vue';
 import { RPC, defined } from '../../../../../shared/index.ts';
 
+const t = translator();
+
 enableAutoUnmount(afterEach);
-const t = (key: string): string => testMessage('en', key);
 
 async function mountEditor(handler: Parameters<typeof createFakeControlClient>[0], typed = false) {
   const { client, calls } = createFakeControlClient((method, params, options) => method === RPC.rpcDiscover

@@ -1,10 +1,10 @@
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test, type Locator } from '@playwright/test';
 import { countCalls, installFakeHost, readHostState, waitForFrontend } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { ROUTE, RPC } from '../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 test('Variables preserves explicit types and keeps local secrets masked', async ({ page }, testInfo) => {
   const state = emptyState();

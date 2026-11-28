@@ -1,4 +1,4 @@
-import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
+import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
 import {
@@ -10,7 +10,7 @@ import {
 } from './fixtures/tiktools-host.ts';
 import { RPC } from '../shared/index.ts';
 
-const t = (key: string): string => testMessage('en', key);
+const t = translator();
 
 async function openConnections(page: Parameters<typeof installFakeHost>[0]): Promise<void> {
   const tab = page.getByRole('link', { name: t('navigation.connections') });
