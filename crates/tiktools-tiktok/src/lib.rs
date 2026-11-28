@@ -12,6 +12,7 @@
 //!
 //! Bun, Node, and a browser are not part of the live connection path.
 
+#![forbid(unsafe_code)]
 use std::{path::PathBuf, time::Duration};
 
 use serde::{Deserialize, Serialize};

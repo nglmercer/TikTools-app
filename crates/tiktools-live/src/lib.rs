@@ -5,6 +5,7 @@
 //! emit these bounded ingestion messages and the host validates, stamps and
 //! distributes the resulting canonical events.
 
+#![forbid(unsafe_code)]
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use sha2::Digest;

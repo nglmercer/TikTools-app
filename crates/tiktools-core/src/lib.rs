@@ -5,6 +5,7 @@
 //! implementation. The desktop crate supplies a `HostEmitter` and forwards
 //! UI work to this crate from its Tokio runtime.
 
+#![forbid(unsafe_code)]
 #[cfg(feature = "live-benchmark")]
 pub mod benchmark;
 pub mod contracts;

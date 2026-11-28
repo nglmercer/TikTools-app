@@ -1,5 +1,6 @@
 //! Headless competition state machine. The host owns clocks and persistence;
 //! callers must persist a frozen result before publishing or dispatching it.
+#![forbid(unsafe_code)]
 mod actions;
 mod definitions;
 mod lifecycle;

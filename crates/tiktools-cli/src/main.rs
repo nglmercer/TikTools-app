@@ -11,6 +11,7 @@
 //! [`TikToolsClient`]: tiktools_client::TikToolsClient
 //! [`AppCore`]: tiktools_core::AppCore
 
+#![forbid(unsafe_code)]
 mod client;
 mod commands;
 mod host;

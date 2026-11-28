@@ -13,6 +13,7 @@
 //! test pins [`TikToolsClient::covered_methods`] to the registry in both
 //! directions, so a new RPC method without a typed wrapper fails CI.
 
+#![forbid(unsafe_code)]
 pub mod analytics;
 pub mod app;
 pub mod automation;

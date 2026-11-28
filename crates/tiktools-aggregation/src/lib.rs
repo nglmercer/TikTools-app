@@ -3,6 +3,7 @@
 //! Contributions must already be normalized and deduplicated at ingress.
 //! Scores use integer units; multiplication and addition are checked and an
 //! overflowing contribution is rejected atomically.
+#![forbid(unsafe_code)]
 pub mod engine;
 pub mod metrics;
 pub mod model;

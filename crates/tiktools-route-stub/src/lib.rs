@@ -2,6 +2,7 @@
 //! path and answers `404` for everything else. One read per connection,
 //! `connection: close` framing, query strings ignored. Dev-dependency only.
 
+#![forbid(unsafe_code)]
 use std::{
     collections::{BTreeMap, HashMap},
     sync::{Arc, Mutex},

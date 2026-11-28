@@ -4,6 +4,7 @@
 //! [`ensure_default_crypto_provider`] once at startup; the provider it installs
 //! is the one enabled by that application's `aws-lc-rs` or `ring` feature.
 
+#![forbid(unsafe_code)]
 /// Installs the provider compiled into this build, unless one is already
 /// installed. When both features are enabled, `ring` is installed.
 ///

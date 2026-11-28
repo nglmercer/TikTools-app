@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 mod client;
 pub mod cloud;
 mod download;
