@@ -1,4 +1,6 @@
 //! The metadata-aware SDK behaves identically in-process and over local IPC.
+// Shared by several test binaries; each one uses only part of it.
+#[allow(dead_code)]
 mod support;
 use serde_json::{json, Value};
 use std::{sync::Arc, time::Duration};
@@ -6,12 +8,7 @@ use tiktools_client::{RequestMetadata, TikToolsClient};
 use tiktools_control_api::modules::automation::{
     AutomationGetParams, AutomationManifestParams, AutomationReviewAuthority,
 };
-use tiktools_core::{control::AutomationKind, ipc::messages::HostMessage, HostEmitter};
-
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: HostMessage) {}
-}
+use tiktools_core::control::AutomationKind;
 
 #[tokio::test]
 async fn sdk_preserves_versions_for_direct_and_connected_backends() {
