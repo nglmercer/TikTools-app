@@ -239,7 +239,7 @@ test('switch enables the target, disables everything else, prunes deleted rules'
       store[key] = value;
       return { ok: true };
     }
-    if (method === 'automation.set_enablement') {
+    if (method === RPC.automationSetEnablement) {
       const updates = enablementUpdates(params);
       toggled.push(...updates);
       const missing = updates

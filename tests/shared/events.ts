@@ -4,6 +4,7 @@ export const EVENT_KIND = {
   tiktokGift: 'tiktok.gift',
   tiktokLike: 'tiktok.like',
   tiktokShare: 'tiktok.share',
+  tiktokFollow: 'tiktok.follow',
   hotkeyPressed: 'hotkey.pressed',
 } as const;
 export type EventKind = (typeof EVENT_KIND)[keyof typeof EVENT_KIND];

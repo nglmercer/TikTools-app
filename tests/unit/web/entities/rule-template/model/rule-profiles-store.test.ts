@@ -39,7 +39,7 @@ test('a delayed saved action adopts into the originating profile, independently 
       return { ok: true };
     }
     if (method === RPC.automationRuns) return { runs: [] };
-    if (method === 'automation.set_enablement') return { updated: 1, missing: [] };
+    if (method === RPC.automationSetEnablement) return { updated: 1, missing: [] };
     if (method === RPC.automationSnapshot) {
       options?.onMetadata?.({ resourceVersions: [
         { kind: 'automation', scope: 'event', id: 'same', revision: '1' },

@@ -43,7 +43,7 @@ describe('condition fields', () => {
   });
 
   test('every trigger offers at least one field', () => {
-    for (const trigger of [EVENT_KIND.tiktokGift, EVENT_KIND.tiktokChat, EVENT_KIND.tiktokLike, 'points.awarded', 'tiktok.follow'] as const) {
+    for (const trigger of [EVENT_KIND.tiktokGift, EVENT_KIND.tiktokChat, EVENT_KIND.tiktokLike, 'points.awarded', EVENT_KIND.tiktokFollow] as const) {
       expect(fieldsForTrigger(trigger).length).toBeGreaterThan(0);
     }
   });

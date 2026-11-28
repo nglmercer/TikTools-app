@@ -17,7 +17,7 @@ describe('event router', () => {
     const follow = routeLiveEvent(makeTestFollowEnvelope());
     expect(follow?.kind).toBe('follow');
     if (follow?.kind === 'follow') {
-      expect(follow.event.type).toBe('tiktok.follow');
+      expect(follow.event.type).toBe(EVENT_KIND.tiktokFollow);
       expect(follow.event.data.action).toBe(1);
     }
     const gift = routeLiveEvent(makeTestGiftEnvelope());

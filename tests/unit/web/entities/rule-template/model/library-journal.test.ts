@@ -80,7 +80,7 @@ function fixture() {
     }
     if (method === RPC.appStateGet) return { state: {} };
     writes.push(method);
-    if (method === 'automation.set_enablement') {
+    if (method === RPC.automationSetEnablement) {
       const updates = params?.updates;
       if (!Array.isArray(updates) || !updates.every(isEnablementChange)) throw new Error('expected a list of enablement changes');
       const changes: EnablementChange[] = updates;
@@ -350,7 +350,7 @@ describe('atomic Owner library transition gateway', () => {
     await expect(libraryJournal(unknown.client).submit({ operation: 'switch-profile', id: 'a' }, context)).rejects.toMatchObject({
       code: ERROR_CODE.methodNotFound,
     });
-    expect(unknown.calls.some((call) => call.method === 'automation.set_enablement' || call.method === RPC.appStateSet)).toBe(false);
+    expect(unknown.calls.some((call) => call.method === RPC.automationSetEnablement || call.method === RPC.appStateSet)).toBe(false);
   });
 
   test('definition writes cannot proceed through a pending library intent on the same original client', async () => {

@@ -125,7 +125,7 @@ describe('PluginsPage list', () => {
     const { wrapper, calls } = await mountPage();
     expect(wrapper.findAll('.plugin-catalog__row').map((item) => item.text())).toEqual([expect.stringContaining('DECK')]);
     await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
-    expect(calls.map((call) => call.method)).toContain('registry.search');
+    expect(calls.map((call) => call.method)).toContain(RPC.registrySearch);
     const rows = wrapper.findAll('.plugin-catalog__row');
     expect(rows.map((item) => item.text())).toEqual([expect.stringContaining('TTS'), expect.stringContaining('Acme TTS')]);
     expect(defined(rows[0]).find('input[role="switch"]').exists()).toBe(false);

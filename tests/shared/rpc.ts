@@ -17,6 +17,8 @@ export const RPC = {
   rpcDiscover: 'rpc.discover',
   settingsGet: 'settings.get',
   automationCreate: 'automation.create',
+  automationSetEnablement: 'automation.set_enablement',
+  registrySearch: 'registry.search',
   automationUpdate: 'automation.update',
   automationDelete: 'automation.delete',
   automationDisable: 'automation.disable',

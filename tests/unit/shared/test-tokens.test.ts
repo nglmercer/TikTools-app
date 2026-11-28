@@ -26,6 +26,6 @@ describe('shared test tokens', () => {
   });
 
   it('keeps dotted method names lowercase and without spaces', () => {
-    for (const method of Object.values(tokens.RPC)) expect(method).toMatch(/^[a-z][a-z0-9-]*(\.[a-z0-9-]+)+$/);
+    for (const method of Object.values(tokens.RPC)) expect(method).toMatch(/^[a-z][a-z0-9-]*(\.[a-z0-9_-]+)+$/);
   });
 });

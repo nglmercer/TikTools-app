@@ -89,7 +89,7 @@ describe('PluginsPage catalog', () => {
       expect(wrapper.find('.explore-toolbar__filters').exists()).toBe(false);
       expect(calls.filter(call => call.method === RPC.catalogItems).every(call => call.params?.kind === 'plugin')).toBe(true);
       expect(methods(calls)).toContain(RPC.catalogItems);
-      expect(methods(calls)).not.toContain('registry.search');
+      expect(methods(calls)).not.toContain(RPC.registrySearch);
       expect(methods(calls)).not.toContain('registry.list');
       expect(wrapper.text()).not.toMatch(/marketplace/i);
       expect(wrapper.find('.explore-toolbar').exists()).toBe(true);
@@ -98,7 +98,7 @@ describe('PluginsPage catalog', () => {
     it('falls back to the registry search when the host does not announce the catalog', async () => {
       const { wrapper, calls } = await explore(undefined, REGISTRY_HOST);
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
-      expect(methods(calls)).toContain('registry.search');
+      expect(methods(calls)).toContain(RPC.registrySearch);
       expect(methods(calls)).toContain('registry.list');
       expect(methods(calls)).not.toContain(RPC.catalogItems);
       expect(wrapper.find('.explore-toolbar').exists()).toBe(false);
@@ -109,7 +109,7 @@ describe('PluginsPage catalog', () => {
       const { wrapper, calls } = await explore(undefined, []);
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
       expect(methods(calls)).toContain(RPC.catalogItems);
-      expect(methods(calls)).not.toContain('registry.search');
+      expect(methods(calls)).not.toContain(RPC.registrySearch);
       expect(names(wrapper)).toEqual(['Acme TTS']);
       expect(wrapper.find('.explore-toolbar__filters').exists()).toBe(false);
       expect(calls.filter(call => call.method === RPC.catalogItems).every(call => call.params?.kind === 'plugin')).toBe(true);
