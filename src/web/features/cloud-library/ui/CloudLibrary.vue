@@ -8,50 +8,11 @@ import { useCloudContext } from '@/entities/cloud-account/model/cloud-context.ts
 import { useLibraryImport } from '@/entities/cloud-bundles/model/use-library-import.ts';
 import { createRequestScope } from '@/shared/lib/request-scope.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
+import { isDocument, isPage, type Document, type Kind, type Meta, type Page, type Scope } from '@/entities/cloud-library/api/library-wire.ts';
+import { isPlainRecord as record } from '@/shared/api/control-wire.ts';
 import IconCloud from '@/shared/ui/icon/icons/IconCloud.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
-
-type Scope = 'public' | 'mine';
-type Kind = 'template' | 'profile';
-type Status = 'draft' | 'pending' | 'published' | 'rejected' | 'withdrawn';
-interface Meta { id: string; kind: Kind; slug: string; revision: string; title: string; sha256: string; status: Status }
-interface Page { items: Meta[]; nextCursor: string | null }
-interface Document { meta: Meta; document: unknown }
-
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-const decimal = /^[1-9][0-9]*$/;
-const digest = /^[0-9a-f]{64}$/;
-const kinds = new Set(['template', 'profile']);
-const statuses = new Set(['draft', 'pending', 'published', 'rejected', 'withdrawn']);
-function record(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === 'object' && !Array.isArray(value);
-}
-function meta(value: unknown): value is Meta {
-  if (!record(value) || Object.keys(value).sort().join(',') !== 'id,kind,revision,sha256,slug,status,title') return false;
-  return typeof value.id === 'string' && uuid.test(value.id)
-    && typeof value.kind === 'string' && kinds.has(value.kind)
-    && typeof value.slug === 'string' && value.slug.length > 0 && value.slug.length <= 256
-    && typeof value.title === 'string' && value.title.length > 0 && value.title.length <= 1024
-    && typeof value.revision === 'string' && decimal.test(value.revision) && value.revision.length <= 19
-    && (value.revision.length < 19 || value.revision <= '9223372036854775807')
-    && typeof value.sha256 === 'string' && digest.test(value.sha256)
-    && typeof value.status === 'string' && statuses.has(value.status);
-}
-function page(value: unknown, scope: Scope): value is Page {
-  if (!record(value) || Object.keys(value).sort().join(',') !== 'items,nextCursor'
-    || !Array.isArray(value.items) || value.items.length > 50
-    || !value.items.every((item) => meta(item) && (scope !== 'public' || item.status === 'published'))
-    || !(value.nextCursor === null || (typeof value.nextCursor === 'string' && uuid.test(value.nextCursor)))) return false;
-  return new Set(value.items.map((item: Meta) => item.id)).size === value.items.length;
-}
-function document(value: unknown, expected: Meta): value is Document {
-  if (!record(value) || Object.keys(value).sort().join(',') !== 'document,meta' || !meta(value.meta)) return false;
-  return value.meta.id === expected.id && value.meta.revision === expected.revision
-    && value.meta.sha256 === expected.sha256 && value.meta.kind === expected.kind
-    && value.meta.status === expected.status && value.meta.title === expected.title
-    && value.meta.slug === expected.slug && record(value.document);
-}
 
 withDefaults(defineProps<{
   /** Without the group box and its title, for a host (a dialog tab) that already names the area. */
@@ -121,7 +82,7 @@ async function load(next: string | null, previous: (string | null)[]): Promise<v
       scope: requestedScope, kind: requestedKind, query: requestedQuery || null, after: next,
     });
     if (!ticket.isCurrent()) return;
-    if (!page(result, requestedScope)) throw new Error('invalid page');
+    if (!isPage(result, requestedScope)) throw new Error('invalid page');
     shown.value = result; cursor.value = next; history.value = previous;
   } catch {
     if (ticket.isCurrent()) error.value = t('cloudLibrary.unavailable');
@@ -141,7 +102,7 @@ async function open(item: Meta): Promise<void> {
   try {
     const result = await client.call<unknown>('cloudLibrary.read', { scope: requestedScope, id: item.id, revision: item.revision });
     if (!ticket.isCurrent()) return;
-    if (!document(result, item)) throw new Error('invalid document');
+    if (!isDocument(result, item)) throw new Error('invalid document');
     selected.value = result;
   } catch { if (ticket.isCurrent()) detailError.value = t('cloudLibrary.unavailable'); }
   finally { if (ticket.isCurrent()) detailLoading.value = false; }
