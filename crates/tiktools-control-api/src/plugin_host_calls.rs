@@ -124,8 +124,14 @@ impl PluginHostCalls {
     }
 }
 
-impl HostCallHandler for PluginHostCalls {
-    fn call(&self, plugin_id: &str, method: &str, params: Value) -> Result<Value, String> {
+impl PluginHostCalls {
+    /// Catalog lookup, the `host.call` capability and the first-party gate for
+    /// privileged methods, in that order. Returns the cataloged manifest.
+    fn authorize(
+        &self,
+        plugin_id: &str,
+        method: &str,
+    ) -> Result<tiktools_plugin_api::PluginManifest, String> {
         // Trust the host's catalog, never the plugin's own declarations.
         let discovered = self
             .api
@@ -150,336 +156,47 @@ impl HostCallHandler for PluginHostCalls {
                 "host call `{method}` is restricted to first-party plugins"
             ));
         }
+        Ok(discovered.manifest)
+    }
 
-        let params_bytes = serde_json::to_vec(&params)
+    /// Rejects params whose serialized form exceeds the policy limit.
+    fn check_size(&self, params: &Value) -> Result<(), String> {
+        let params_bytes = serde_json::to_vec(params)
             .map(|value| value.len())
             .unwrap_or(usize::MAX);
         if params_bytes > self.policy.max_params_bytes {
             return Err("host call params are too large".to_owned());
         }
+        Ok(())
+    }
 
-        // Native file selection is host UI. A plugin reaches it only through this
-        // narrow branch, gated by the `media.pick` capability, and receives the
-        // chosen path and nothing else.
-        if method == "media.pick" {
-            self.api
-                .core()
-                .capabilities
-                .require_capability(
-                    &discovered.manifest,
-                    tiktools_plugin_api::CAPABILITY_MEDIA_PICK,
-                )
-                .map_err(|error| error.to_string())?;
-            let options: tiktools_plugin_api::MediaPickerOptions =
-                serde_json::from_value(params)
-                    .map_err(|error| format!("invalid media picker options: {error}"))?;
-            let picked = self
-                .handle
-                .block_on(self.api.core().media.open_picker(options))
-                .map_err(|error| error.to_string())?;
-            return Ok(serde_json::json!({
-                "path": picked.map(|path| path.display().to_string()),
-            }));
-        }
+    /// Native file selection is host UI. A plugin reaches it only through this
+    /// narrow branch, gated by the `media.pick` capability, and receives the
+    /// chosen path and nothing else.
+    fn pick_media(
+        &self,
+        manifest: &tiktools_plugin_api::PluginManifest,
+        params: Value,
+    ) -> Result<Value, String> {
+        self.api
+            .core()
+            .capabilities
+            .require_capability(manifest, tiktools_plugin_api::CAPABILITY_MEDIA_PICK)
+            .map_err(|error| error.to_string())?;
+        let options: tiktools_plugin_api::MediaPickerOptions = serde_json::from_value(params)
+            .map_err(|error| format!("invalid media picker options: {error}"))?;
+        let picked = self
+            .handle
+            .block_on(self.api.core().media.open_picker(options))
+            .map_err(|error| error.to_string())?;
+        Ok(serde_json::json!({
+            "path": picked.map(|path| path.display().to_string()),
+        }))
+    }
 
-        // Login-code operations are intentionally NOT exposed through the
-        // generic remote-policy path (all `cloud.login.*` are RemotePolicy::
-        // Deny). A plugin that displays a relayed code needs to hand the code
-        // back to the host; it calls this narrow, direct branch instead. The
-        // host keeps the Cloud session and the code is never stored by the
-        // plugin. No bearer token or ControlApi crosses the boundary.
-        #[cfg(feature = "cloud-auth")]
-        match method {
-            "cloud.login.code.submit" => {
-                let code = params
-                    .get("code")
-                    .and_then(serde_json::Value::as_str)
-                    .ok_or_else(|| "code is required".to_owned())?;
-                if code.is_empty() || code.len() > 16 || !code.bytes().all(|b| b.is_ascii_digit()) {
-                    return Err("invalid login code".to_owned());
-                }
-                let operation = params
-                    .get("operationId")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 256)
-                    .map(str::to_owned);
-                return self
-                    .handle
-                    .block_on(
-                        self.api
-                            .core()
-                            .cloud_redeem_login_code(operation.as_deref(), code),
-                    )
-                    .map(|status| serde_json::to_value(status).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "cloud.login.code.resend" => {
-                let operation = params
-                    .get("operationId")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 256)
-                    .map(str::to_owned);
-                return self
-                    .handle
-                    .block_on(self.api.core().cloud_relay_login_code(operation.as_deref()))
-                    .map(|status| serde_json::to_value(status).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "cloud.status" => {
-                return self
-                    .handle
-                    .block_on(self.api.core().cloud_status())
-                    .map(|status| serde_json::to_value(status).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            // Pairing/grants are host-confirmed: the plugin can only list and
-            // request, never self-approve. Revocation goes through the host's
-            // owner-audited core method with a host-owned reason.
-            // Team operations for the Remote control page. Each one forwards the
-            // plugin's parameters to the same core method the control API uses; the
-            // host keeps every token, and the plugin only sees the answers.
-            "remote.host.status" => {
-                let core = self.api.core();
-                return serde_json::to_value(core.teams_host_status())
-                    .map_err(|error| error.to_string());
-            }
-            "remote.host.start" => {
-                let core = self.api.core();
-                return self
-                    .handle
-                    .block_on(core.teams_host_start())
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.host.stop" => {
-                let core = self.api.core();
-                return serde_json::to_value(core.teams_host_stop())
-                    .map_err(|error| error.to_string());
-            }
-            "remote.teams.list" => {
-                let core = self.api.core();
-                return self
-                    .handle
-                    .block_on(core.teams_hosts())
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.team.create" => {
-                let request: tiktools_core::cloud_teams::TeamCreateParams =
-                    serde_json::from_value(params).map_err(|error| error.to_string())?;
-                let core = self.api.core();
-                return self
-                    .handle
-                    .block_on(core.teams_host_create(request))
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.device.enroll" => {
-                let request: tiktools_core::cloud_teams::TeamEnrollParams =
-                    serde_json::from_value(params).map_err(|error| error.to_string())?;
-                let core = self.api.core();
-                return self
-                    .handle
-                    .block_on(core.teams_device_enroll(request))
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.invitation.create" => {
-                let request: tiktools_core::cloud_teams::TeamInvitationCreateParams =
-                    serde_json::from_value(params).map_err(|error| error.to_string())?;
-                let core = self.api.core();
-                return self
-                    .handle
-                    .block_on(core.teams_invitation_create(request))
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.request.list" => {
-                let host_id = params
-                    .get("hostId")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 128)
-                    .ok_or_else(|| "hostId is required".to_owned())?
-                    .to_owned();
-                let core = self.api.core();
-                return self
-                    .handle
-                    .block_on(core.teams_requests(host_id))
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.request.decide" => {
-                let request: tiktools_core::cloud_teams::TeamDecisionParams =
-                    serde_json::from_value(params).map_err(|error| error.to_string())?;
-                let core = self.api.core();
-                return self
-                    .handle
-                    .block_on(core.teams_request_decide(request))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.command.run" => {
-                let request: tiktools_core::cloud_teams::CommandRunParams =
-                    serde_json::from_value(params).map_err(|error| error.to_string())?;
-                let core = self.api.core();
-                return self
-                    .handle
-                    .block_on(core.teams_command_run(request))
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.pair.list" => {
-                let host_id = params
-                    .get("hostId")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 128)
-                    .ok_or_else(|| "hostId is required".to_owned())?
-                    .to_owned();
-                return self
-                    .handle
-                    .block_on(self.api.core().teams_sessions(host_id))
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.grant.list" => {
-                let host_id = params
-                    .get("hostId")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 128)
-                    .ok_or_else(|| "hostId is required".to_owned())?
-                    .to_owned();
-                return self
-                    .handle
-                    .block_on(self.api.core().teams_grants(host_id))
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            "remote.grant.revoke" => {
-                let grant_id = params
-                    .get("grantId")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 128)
-                    .ok_or_else(|| "grantId is required".to_owned())?
-                    .to_owned();
-                let host_id = params
-                    .get("hostId")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 128)
-                    .ok_or_else(|| "hostId is required".to_owned())?
-                    .to_owned();
-                let expected_revision = params
-                    .get("revision")
-                    .and_then(serde_json::Value::as_i64)
-                    .ok_or_else(|| "revision is required".to_owned())?;
-                return self
-                    .handle
-                    .block_on(self.api.core().teams_grant_revoke(
-                        tiktools_core::cloud_teams::TeamGrantRevokeParams {
-                            host_id,
-                            grant_id,
-                            expected_revision,
-                        },
-                    ))
-                    .map(|value| serde_json::to_value(value).unwrap_or(Value::Null))
-                    .map_err(|error| error.to_string());
-            }
-            // The host mints a short-lived controller relay ticket with its
-            // own Cloud session. The plugin never sees a bearer token; the
-            // ticket alone authenticates its WSS connection to the backend.
-            "remote.controller.ticket" => {
-                let host_id = params
-                    .get("hostId")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 128)
-                    .ok_or_else(|| "hostId is required".to_owned())?
-                    .to_owned();
-                let device_id = params
-                    .get("deviceId")
-                    .and_then(serde_json::Value::as_str)
-                    .filter(|value| !value.is_empty() && value.len() <= 128)
-                    .ok_or_else(|| "deviceId is required".to_owned())?
-                    .to_owned();
-                let core = self.api.core();
-                let issued = self.handle.block_on(core.teams_api().issue_ticket_as(
-                    core.cloud_auth(),
-                    "controller",
-                    &host_id,
-                    &device_id,
-                ));
-                let ticket = issued.map_err(|error| error.to_string())?;
-                return Ok(serde_json::json!({"ticket": ticket}));
-            }
-            "remote.command.dispatch" => {
-                // The plugin supplies only a command id, operation and args.
-                // Expiry, policy revision and identity are host-owned, so a
-                // plugin can never forge a controller's authorization.
-                let command_id = params
-                    .get("commandId")
-                    .and_then(serde_json::Value::as_str)
-                    .ok_or_else(|| "commandId is required".to_owned())?;
-                if command_id.is_empty() || command_id.len() > 128 {
-                    return Err("invalid commandId".to_owned());
-                }
-                let operation = params
-                    .get("operation")
-                    .and_then(serde_json::Value::as_str)
-                    .ok_or_else(|| "operation is required".to_owned())?;
-                if !matches!(
-                    operation,
-                    "live.status"
-                        | "workflow.list"
-                        | "workflow.get"
-                        | "automation.list"
-                        | "automation.get"
-                        | "competition.list"
-                        | "points.info"
-                        | "points.leaderboard"
-                ) {
-                    return Err(format!("remote operation `{operation}` is not allowed"));
-                }
-                let args = params.get("args").cloned().unwrap_or(serde_json::json!({}));
-                if !args.is_object() {
-                    return Err("args must be an object".to_owned());
-                }
-                let raw = json!({
-                    "jsonrpc": "2.0",
-                    "id": command_id,
-                    "method": operation,
-                    "params": args,
-                });
-                let capability = if operation.starts_with("points.") {
-                    RemoteCapability::PointsRead
-                } else if operation.starts_with("workflow.") {
-                    RemoteCapability::WorkflowsRead
-                } else if operation.starts_with("automation.") {
-                    RemoteCapability::AutomationRead
-                } else if operation.starts_with("competition.") {
-                    RemoteCapability::CompetitionsRead
-                } else {
-                    RemoteCapability::LiveRead
-                };
-                let session = RemoteSession::new(
-                    plugin_id.to_owned(),
-                    format!("plugin:{plugin_id}:remote:{command_id}"),
-                    [capability],
-                    SESSION_LIFETIME,
-                )
-                .map_err(|error| error.to_string())?;
-                let response = self.handle.block_on(
-                    self.api
-                        .execute_value_with_context(&RequestContext::Remote(session), &raw),
-                );
-                return match response.error {
-                    Some(error) => Err(format!("{}: {}", error.code, error.message)),
-                    None => Ok(serde_json::json!({
-                        "commandId": command_id,
-                        "status": "ok",
-                        "result": response.result.unwrap_or(Value::Null),
-                    })),
-                };
-            }
-            _ => {}
-        }
-
+    /// Runs one allowlisted method through the control API under a fresh,
+    /// narrow, time-limited session.
+    fn dispatch(&self, plugin_id: &str, method: &str, params: Value) -> Result<Value, String> {
         let capabilities = capabilities_for(method)
             .ok_or_else(|| format!("host call `{method}` is not allowed"))?;
 
@@ -510,6 +227,330 @@ impl HostCallHandler for PluginHostCalls {
             Some(error) => Err(format!("{}: {}", error.code, error.message)),
             None => Ok(response.result.unwrap_or(Value::Null)),
         }
+    }
+}
+
+/// Serializes a successful core answer, or `null` when it cannot be encoded.
+#[cfg(feature = "cloud-auth")]
+fn value_or_null(value: impl serde::Serialize) -> Value {
+    serde_json::to_value(value).unwrap_or(Value::Null)
+}
+
+/// An optional, non-empty string param of at most `max` bytes.
+#[cfg(feature = "cloud-auth")]
+fn optional_text(params: &Value, key: &str, max: usize) -> Option<String> {
+    params
+        .get(key)
+        .and_then(serde_json::Value::as_str)
+        .filter(|value| !value.is_empty() && value.len() <= max)
+        .map(str::to_owned)
+}
+
+/// A required, non-empty id param of at most 128 bytes.
+#[cfg(feature = "cloud-auth")]
+fn required_id(params: &Value, key: &str) -> Result<String, String> {
+    optional_text(params, key, 128).ok_or_else(|| format!("{key} is required"))
+}
+
+/// Host calls that bypass the generic remote-policy path: Cloud login codes
+/// and the first-party Remote control team operations.
+#[cfg(feature = "cloud-auth")]
+impl PluginHostCalls {
+    /// `None` when `method` is not one of the direct operations.
+    fn call_direct(
+        &self,
+        plugin_id: &str,
+        method: &str,
+        params: &Value,
+    ) -> Option<Result<Value, String>> {
+        Some(match method {
+            "cloud.login.code.submit" => self.login_code_submit(params),
+            "cloud.login.code.resend" => self.login_code_resend(params),
+            "cloud.status" => self.cloud_status(),
+            // Pairing/grants are host-confirmed: the plugin can only list and
+            // request, never self-approve. Revocation goes through the host's
+            // owner-audited core method with a host-owned reason.
+            // Team operations for the Remote control page. Each one forwards the
+            // plugin's parameters to the same core method the control API uses; the
+            // host keeps every token, and the plugin only sees the answers.
+            "remote.host.status" => self.team_host_status(),
+            "remote.host.start" => self.team_host_start(),
+            "remote.host.stop" => self.team_host_stop(),
+            "remote.teams.list" => self.team_list(),
+            "remote.team.create" => self.team_create(params),
+            "remote.device.enroll" => self.device_enroll(params),
+            "remote.invitation.create" => self.invitation_create(params),
+            "remote.request.list" => self.request_list(params),
+            "remote.request.decide" => self.request_decide(params),
+            "remote.command.run" => self.command_run(params),
+            "remote.pair.list" => self.pair_list(params),
+            "remote.grant.list" => self.grant_list(params),
+            "remote.grant.revoke" => self.grant_revoke(params),
+            // The host mints a short-lived controller relay ticket with its
+            // own Cloud session. The plugin never sees a bearer token; the
+            // ticket alone authenticates its WSS connection to the backend.
+            "remote.controller.ticket" => self.controller_ticket(params),
+            "remote.command.dispatch" => self.command_dispatch(plugin_id, params),
+            _ => return None,
+        })
+    }
+
+    fn login_code_submit(&self, params: &Value) -> Result<Value, String> {
+        let code = params
+            .get("code")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| "code is required".to_owned())?;
+        if code.is_empty() || code.len() > 16 || !code.bytes().all(|b| b.is_ascii_digit()) {
+            return Err("invalid login code".to_owned());
+        }
+        let operation = optional_text(params, "operationId", 256);
+        self.handle
+            .block_on(
+                self.api
+                    .core()
+                    .cloud_redeem_login_code(operation.as_deref(), code),
+            )
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn login_code_resend(&self, params: &Value) -> Result<Value, String> {
+        let operation = optional_text(params, "operationId", 256);
+        self.handle
+            .block_on(self.api.core().cloud_relay_login_code(operation.as_deref()))
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn cloud_status(&self) -> Result<Value, String> {
+        self.handle
+            .block_on(self.api.core().cloud_status())
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn team_host_status(&self) -> Result<Value, String> {
+        let core = self.api.core();
+        serde_json::to_value(core.teams_host_status()).map_err(|error| error.to_string())
+    }
+
+    fn team_host_start(&self) -> Result<Value, String> {
+        let core = self.api.core();
+        self.handle
+            .block_on(core.teams_host_start())
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn team_host_stop(&self) -> Result<Value, String> {
+        let core = self.api.core();
+        serde_json::to_value(core.teams_host_stop()).map_err(|error| error.to_string())
+    }
+
+    fn team_list(&self) -> Result<Value, String> {
+        let core = self.api.core();
+        self.handle
+            .block_on(core.teams_hosts())
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn team_create(&self, params: &Value) -> Result<Value, String> {
+        let request: tiktools_core::cloud_teams::TeamCreateParams =
+            serde_json::from_value(params.clone()).map_err(|error| error.to_string())?;
+        let core = self.api.core();
+        self.handle
+            .block_on(core.teams_host_create(request))
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn device_enroll(&self, params: &Value) -> Result<Value, String> {
+        let request: tiktools_core::cloud_teams::TeamEnrollParams =
+            serde_json::from_value(params.clone()).map_err(|error| error.to_string())?;
+        let core = self.api.core();
+        self.handle
+            .block_on(core.teams_device_enroll(request))
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn invitation_create(&self, params: &Value) -> Result<Value, String> {
+        let request: tiktools_core::cloud_teams::TeamInvitationCreateParams =
+            serde_json::from_value(params.clone()).map_err(|error| error.to_string())?;
+        let core = self.api.core();
+        self.handle
+            .block_on(core.teams_invitation_create(request))
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn request_list(&self, params: &Value) -> Result<Value, String> {
+        let host_id = required_id(params, "hostId")?;
+        let core = self.api.core();
+        self.handle
+            .block_on(core.teams_requests(host_id))
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn request_decide(&self, params: &Value) -> Result<Value, String> {
+        let request: tiktools_core::cloud_teams::TeamDecisionParams =
+            serde_json::from_value(params.clone()).map_err(|error| error.to_string())?;
+        let core = self.api.core();
+        self.handle
+            .block_on(core.teams_request_decide(request))
+            .map_err(|error| error.to_string())
+    }
+
+    fn command_run(&self, params: &Value) -> Result<Value, String> {
+        let request: tiktools_core::cloud_teams::CommandRunParams =
+            serde_json::from_value(params.clone()).map_err(|error| error.to_string())?;
+        let core = self.api.core();
+        self.handle
+            .block_on(core.teams_command_run(request))
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn pair_list(&self, params: &Value) -> Result<Value, String> {
+        let host_id = required_id(params, "hostId")?;
+        self.handle
+            .block_on(self.api.core().teams_sessions(host_id))
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn grant_list(&self, params: &Value) -> Result<Value, String> {
+        let host_id = required_id(params, "hostId")?;
+        self.handle
+            .block_on(self.api.core().teams_grants(host_id))
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn grant_revoke(&self, params: &Value) -> Result<Value, String> {
+        let grant_id = required_id(params, "grantId")?;
+        let host_id = required_id(params, "hostId")?;
+        let expected_revision = params
+            .get("revision")
+            .and_then(serde_json::Value::as_i64)
+            .ok_or_else(|| "revision is required".to_owned())?;
+        self.handle
+            .block_on(self.api.core().teams_grant_revoke(
+                tiktools_core::cloud_teams::TeamGrantRevokeParams {
+                    host_id,
+                    grant_id,
+                    expected_revision,
+                },
+            ))
+            .map(value_or_null)
+            .map_err(|error| error.to_string())
+    }
+
+    fn controller_ticket(&self, params: &Value) -> Result<Value, String> {
+        let host_id = required_id(params, "hostId")?;
+        let device_id = required_id(params, "deviceId")?;
+        let core = self.api.core();
+        let issued = self.handle.block_on(core.teams_api().issue_ticket_as(
+            core.cloud_auth(),
+            "controller",
+            &host_id,
+            &device_id,
+        ));
+        let ticket = issued.map_err(|error| error.to_string())?;
+        Ok(serde_json::json!({"ticket": ticket}))
+    }
+
+    fn command_dispatch(&self, plugin_id: &str, params: &Value) -> Result<Value, String> {
+        // The plugin supplies only a command id, operation and args.
+        // Expiry, policy revision and identity are host-owned, so a
+        // plugin can never forge a controller's authorization.
+        let command_id = params
+            .get("commandId")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| "commandId is required".to_owned())?;
+        if command_id.is_empty() || command_id.len() > 128 {
+            return Err("invalid commandId".to_owned());
+        }
+        let operation = params
+            .get("operation")
+            .and_then(serde_json::Value::as_str)
+            .ok_or_else(|| "operation is required".to_owned())?;
+        if !matches!(
+            operation,
+            "live.status"
+                | "workflow.list"
+                | "workflow.get"
+                | "automation.list"
+                | "automation.get"
+                | "competition.list"
+                | "points.info"
+                | "points.leaderboard"
+        ) {
+            return Err(format!("remote operation `{operation}` is not allowed"));
+        }
+        let args = params.get("args").cloned().unwrap_or(serde_json::json!({}));
+        if !args.is_object() {
+            return Err("args must be an object".to_owned());
+        }
+        let raw = json!({
+            "jsonrpc": "2.0",
+            "id": command_id,
+            "method": operation,
+            "params": args,
+        });
+        let capability = if operation.starts_with("points.") {
+            RemoteCapability::PointsRead
+        } else if operation.starts_with("workflow.") {
+            RemoteCapability::WorkflowsRead
+        } else if operation.starts_with("automation.") {
+            RemoteCapability::AutomationRead
+        } else if operation.starts_with("competition.") {
+            RemoteCapability::CompetitionsRead
+        } else {
+            RemoteCapability::LiveRead
+        };
+        let session = RemoteSession::new(
+            plugin_id.to_owned(),
+            format!("plugin:{plugin_id}:remote:{command_id}"),
+            [capability],
+            SESSION_LIFETIME,
+        )
+        .map_err(|error| error.to_string())?;
+        let response = self.handle.block_on(
+            self.api
+                .execute_value_with_context(&RequestContext::Remote(session), &raw),
+        );
+        match response.error {
+            Some(error) => Err(format!("{}: {}", error.code, error.message)),
+            None => Ok(serde_json::json!({
+                "commandId": command_id,
+                "status": "ok",
+                "result": response.result.unwrap_or(Value::Null),
+            })),
+        }
+    }
+}
+
+impl HostCallHandler for PluginHostCalls {
+    fn call(&self, plugin_id: &str, method: &str, params: Value) -> Result<Value, String> {
+        let manifest = self.authorize(plugin_id, method)?;
+        self.check_size(&params)?;
+        if method == "media.pick" {
+            return self.pick_media(&manifest, params);
+        }
+        // Login-code operations are intentionally NOT exposed through the
+        // generic remote-policy path (all `cloud.login.*` are RemotePolicy::
+        // Deny). A plugin that displays a relayed code needs to hand the code
+        // back to the host; it calls this narrow, direct branch instead. The
+        // host keeps the Cloud session and the code is never stored by the
+        // plugin. No bearer token or ControlApi crosses the boundary.
+        #[cfg(feature = "cloud-auth")]
+        if let Some(result) = self.call_direct(plugin_id, method, &params) {
+            return result;
+        }
+        self.dispatch(plugin_id, method, params)
     }
 }
 
