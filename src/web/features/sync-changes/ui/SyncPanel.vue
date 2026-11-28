@@ -313,7 +313,7 @@ const showConfirm = (pending: SyncConfirmation | null): boolean => pending !== n
         @click="panel.syncAll()"
       >
         <template #icon>
-          <IconRefresh :class="{ 'sync-panel__spin': panel.busy.value }" />
+          <IconRefresh :class="{ 'motion-spin': panel.busy.value }" />
         </template>
         {{ t('syncChanges.sync') }}
       </BaseButton>

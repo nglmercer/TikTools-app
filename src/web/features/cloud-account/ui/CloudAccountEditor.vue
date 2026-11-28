@@ -140,7 +140,7 @@ onMounted(() => {
           <div class="cloud-account__waiting-head">
             <span class="cloud-account__waiting-spinner">
               <IconRefresh
-                class="cloud-account__spin"
+                class="cloud-account__spin motion-spin"
                 :size="16"
                 aria-hidden="true"
               />
@@ -270,15 +270,6 @@ onMounted(() => {
 .cloud-account__spin {
   flex: none;
   color: var(--color-accent);
-  animation: cloud-account-spin 1s linear infinite;
-}
-
-@keyframes cloud-account-spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cloud-account__spin { animation: none; }
 }
 
 .cloud-account__url {

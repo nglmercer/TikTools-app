@@ -112,7 +112,7 @@
     border-right: var(--border-width) solid var(--color-border-subtle);
     box-shadow: var(--shadow-popup);
     transform: translateX(-105%);
-    transition: transform 160ms ease;
+    transition: transform var(--duration-normal) ease;
   }
 
   .app-layout__navigation--open {

@@ -364,14 +364,6 @@
   margin: var(--space-4) var(--space-5);
 }
 
-.sync-panel__spin {
-  animation: sync-panel-spin 1s linear infinite;
-}
-
-@keyframes sync-panel-spin {
-  to { transform: rotate(360deg); }
-}
-
 @media (width < 800px) {
   .sync-panel__main {
     flex-direction: column;

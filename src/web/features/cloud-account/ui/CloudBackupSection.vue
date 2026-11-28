@@ -200,7 +200,7 @@ async function remove(): Promise<void> {
             <template #icon>
               <IconRefresh
                 v-if="account.backupWorking"
-                class="backup-section__spin"
+                class="motion-spin"
                 :size="14"
               />
               <IconCloudUpload
@@ -382,9 +382,6 @@ async function remove(): Promise<void> {
 .backup-section__message--error { color: var(--color-danger); }
 .backup-section__message--done { color: var(--color-success); }
 .backup-section__note { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-2) var(--space-4); color: var(--color-text-subtle); font-size: var(--font-size-sm); }
-.backup-section__spin { animation: backup-section-spin 1s linear infinite; }
-@keyframes backup-section-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .backup-section__spin { animation: none; } }
 @container (width < 480px) {
   .backup-section__tabs :deep(.base-tabs__list) { display: grid; flex: 1; grid-template-columns: 1fr 1fr; }
   .backup-section__tabs :deep(.base-tabs__tab) { justify-content: center; min-height: 44px; }

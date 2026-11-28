@@ -111,6 +111,8 @@
   --duration-fast: 80ms;
   --duration-normal: 160ms;
   --duration-slow: 240ms;
+  /* One revolution of a spinner; the loop itself stops under reduced motion (see motion.css). */
+  --duration-loop: 1s;
   /* Entrances decelerate (ease-out); exits accelerate (ease-in). Never linear for movement. */
   --ease-out: cubic-bezier(0.2, 0, 0, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);

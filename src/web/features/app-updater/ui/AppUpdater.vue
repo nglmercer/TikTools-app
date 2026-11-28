@@ -89,7 +89,7 @@ function requestInstall(): void {
             @click="updater.check()"
           >
             <template #icon>
-              <IconRefresh :class="{ 'app-updater__spin': checking }" />
+              <IconRefresh :class="{ 'motion-spin': checking }" />
             </template>
             <span class="app-updater__label">{{ checking ? t('appUpdater.checking') : t('appUpdater.check') }}</span>
           </BaseButton>
@@ -226,9 +226,7 @@ function requestInstall(): void {
 .app-updater__progress { width: 100%; max-width: 360px; accent-color: var(--color-accent); }
 .app-updater__notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-updater__url { color: var(--color-text-muted); overflow-wrap: anywhere; user-select: text; }
-.app-updater__spin { animation: app-updater-spin 1s linear infinite; }
 .app-updater__pulse { animation: app-updater-pulse 1.2s ease-in-out infinite; }
-@keyframes app-updater-spin { to { transform: rotate(360deg); } }
 @keyframes app-updater-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @media (width < 600px) {
   .app-updater__channel { max-width: none; }

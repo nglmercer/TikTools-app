@@ -8,7 +8,7 @@
   outline-offset: 2px;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 120ms ease;
+  transition: opacity var(--duration-normal) ease;
 }
 
 .spotlight-overlay--visible {

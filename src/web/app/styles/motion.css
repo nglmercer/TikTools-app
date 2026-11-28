@@ -28,3 +28,17 @@
 .base-notification {
   animation: toast-in var(--duration-normal) var(--ease-out);
 }
+
+/* Continuous loops (spinners). One definition; reduced motion stops them
+ * instead of shortening them, because a 0ms loop would still repaint. */
+@keyframes motion-spin {
+  to { transform: rotate(360deg); }
+}
+
+.motion-spin {
+  animation: motion-spin var(--duration-loop) linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-spin { animation: none; }
+}
