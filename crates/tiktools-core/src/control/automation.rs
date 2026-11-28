@@ -10,9 +10,13 @@ pub use commands::AutomationMutation;
 
 use super::{clean_record_id, fresh_record_id, OperationError};
 use crate::events::DomainEvent;
-use crate::*;
+use crate::helpers::empty_behavior_snapshot;
+use crate::services::builtin_node_catalog;
+use crate::AppCore;
 use serde::Deserialize;
 use serde::Serialize;
+use serde_json::{json, Value};
+use std::sync::Arc;
 
 /// Events followed by actions, preserving the legacy automation list shape.
 pub type AutomationRecords = (Vec<Value>, Vec<Value>);

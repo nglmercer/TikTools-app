@@ -1,5 +1,6 @@
 //! Secret-free widget readiness derived from gateway state and bounded probes.
 use super::*;
+use crate::AppCore;
 
 impl AppCore {
     /// Pure state resolution over already-gathered inputs, so every

@@ -113,12 +113,15 @@ use crate::{
         AutomationRuntimeState, PluginRuntimeState, ProcessorRuntimeState, TransportHealthState,
     },
     services::{
-        builtin_action_types, builtin_node_catalog, builtin_rule_templates, builtin_translations,
+        builtin_action_types, builtin_rule_templates, builtin_translations,
         media_selection_from_path_with_kind, option_sources::OptionSourceService,
-        validate_media_picker_options, AppStateService, AutomationService, AwardOptions,
-        CapabilityBroker, LiveService, PointAction, PointsService,
+        validate_media_picker_options, AppStateService, AutomationService, CapabilityBroker,
+        LiveService, PointsService,
     },
 };
+
+#[cfg(any(test, feature = "native-tiktok", feature = "persistence"))]
+use crate::services::{AwardOptions, PointAction};
 
 pub use services::{
     MediaApiError, MediaError, MediaHost, MediaHostError, MediaHostFuture, NoopMediaHost,

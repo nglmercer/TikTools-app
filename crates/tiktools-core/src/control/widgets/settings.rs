@@ -1,5 +1,7 @@
 //! Host-internal gateway activation, loopback settings and raw credentials.
 use super::*;
+use crate::{recover_rwlock_read, AppCore};
+use serde_json::Value;
 
 impl AppCore {
     pub(super) fn gateway_activation(&self) -> (bool, bool) {

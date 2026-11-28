@@ -2,6 +2,10 @@
 //! separate gate and remains unavailable until manifests are implemented.
 use super::*;
 use crate::collaboration::{ResourceKind, Versioned};
+use crate::AppCore;
+#[cfg(feature = "persistence")]
+use serde_json::json;
+use serde_json::Value;
 
 impl AppCore {
     pub fn automation_list_versioned(

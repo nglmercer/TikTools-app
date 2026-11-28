@@ -1,5 +1,6 @@
 //! Host-only OBS URL construction and clipboard writes.
 use super::*;
+use crate::AppCore;
 
 impl AppCore {
     /// Builds the OBS Browser Source URL and copies it to the OS clipboard.

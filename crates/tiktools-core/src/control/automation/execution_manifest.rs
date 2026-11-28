@@ -1,6 +1,8 @@
 //! Owner-only execution review. A manifest is a description, never an approval
 //! or an executable authority token. Source comes from one trusted DB snapshot.
 use super::*;
+use crate::AppCore;
+use serde_json::Value;
 
 impl AppCore {
     /// Advisory owner-side check of current reusable grants. It does not

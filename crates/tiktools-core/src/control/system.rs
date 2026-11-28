@@ -1,9 +1,12 @@
 //! System health, lifecycle flags, diagnostics, and app-state operations.
 
 use super::OperationError;
-use crate::*;
+use crate::{recover_mutex, recover_rwlock_read, AppCore};
 use serde::Deserialize;
 use serde::Serialize;
+use serde_json::{json, Value};
+use std::collections::BTreeMap;
+use std::sync::atomic::Ordering;
 
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]

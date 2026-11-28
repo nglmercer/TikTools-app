@@ -1,5 +1,7 @@
 use super::*;
 use crate::control::test_support::pair_authorization;
+use crate::services::NoopMediaHost;
+use crate::HostEmitter;
 use crate::{collaboration::*, control::CommandCaller, paths::AppPaths};
 use std::sync::Arc;
 

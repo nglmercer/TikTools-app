@@ -1,11 +1,14 @@
 use super::*;
 use crate::control::test_support::{pair_client, PairedClient};
+use crate::services::NoopMediaHost;
 use crate::{
     collaboration::*,
     control::{CommandCaller, WorkflowMutation},
     paths::AppPaths,
 };
+use crate::{ipc, HostEmitter};
 use serde_json::json;
+use std::sync::Arc;
 
 struct Emitter;
 impl HostEmitter for Emitter {

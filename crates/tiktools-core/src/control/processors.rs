@@ -1,9 +1,10 @@
 //! Event processor testing and status operations.
 
 use super::{clean_plugin_id, OperationError};
-use crate::*;
+use crate::{recover_mutex, AppCore};
 use serde::Deserialize;
 use serde::Serialize;
+use serde_json::Value;
 
 #[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]

@@ -5,7 +5,9 @@ use crate::events::DomainEvent;
 use crate::ipc::messages::PartialPointsConfig;
 use crate::ipc::messages::PointsConfig;
 use crate::services::PointAward;
-use crate::*;
+use crate::services::{AwardOptions, PointAction};
+use crate::{collaboration, services, AppCore};
+use serde_json::Value;
 #[cfg(all(test, feature = "persistence"))]
 mod tests;
 

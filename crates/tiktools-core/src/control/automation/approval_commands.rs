@@ -3,6 +3,8 @@
 use super::*;
 use crate::collaboration::{CommandRequest, Versioned};
 use crate::control::{ApprovalActivateParams, ApprovalRevokeParams};
+use crate::AppCore;
+use serde_json::Value;
 
 impl AppCore {
     pub fn automation_approval_activate(

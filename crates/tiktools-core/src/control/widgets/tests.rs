@@ -52,6 +52,8 @@ fn copied_design_covers_layout_avatar_badge_and_hidden_text() {
     assert!(super::portable_design(r#"{"align":"diagonal"}"#).is_none());
 }
 use super::*;
+use crate::AppCore;
+use serde_json::Value;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use tiktools_plugin_loader::{PluginManager, PluginRoot, PluginSource};

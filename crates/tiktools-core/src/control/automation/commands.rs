@@ -2,7 +2,11 @@
 //! callers may remove/deactivate complete events, author disabled drafts, or
 //! create, edit and activate definitions under a current reusable delegation.
 use super::*;
+use crate::AppCore;
 use crate::{collaboration::*, control::CommandCaller};
+#[cfg(feature = "persistence")]
+use serde_json::json;
+use serde_json::Value;
 
 pub enum AutomationMutation {
     Adopt {
