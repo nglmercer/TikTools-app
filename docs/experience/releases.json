@@ -1,7 +1,51 @@
 {
   "source": "https://api.github.com/repos/nglmercer/TikTools-app/releases?per_page=5",
-  "checkedAt": "2026-11-26T22:02:25.801Z",
+  "checkedAt": "2026-11-28T18:44:28.146Z",
   "releases": [
+    {
+      "tag": "v4.5.3",
+      "name": "v4.5.3",
+      "url": "https://github.com/nglmercer/TikTools-app/releases/tag/v4.5.3",
+      "publishedAt": "2026-11-26T23:16:04Z",
+      "prerelease": false,
+      "highlights": [
+        "Bundle the appindicator chain and automate the release path",
+        "chore: release v4.5.3",
+        "Drop the conflicting legacy appindicator dev package"
+      ],
+      "assets": [
+        {
+          "name": "SHA256SUMS.txt",
+          "size": 526,
+          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.5.3/SHA256SUMS.txt"
+        },
+        {
+          "name": "TikTools-4.5.3-linux-x86_64-installer.deb",
+          "size": 22952424,
+          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.5.3/TikTools-4.5.3-linux-x86_64-installer.deb"
+        },
+        {
+          "name": "TikTools-4.5.3-linux-x86_64.tar.gz",
+          "size": 22958928,
+          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.5.3/TikTools-4.5.3-linux-x86_64.tar.gz"
+        },
+        {
+          "name": "TikTools-4.5.3-windows-x86_64-installer.exe",
+          "size": 16006366,
+          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.5.3/TikTools-4.5.3-windows-x86_64-installer.exe"
+        },
+        {
+          "name": "TikTools-4.5.3-windows-x86_64.zip",
+          "size": 21905754,
+          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.5.3/TikTools-4.5.3-windows-x86_64.zip"
+        },
+        {
+          "name": "TikTools-4.5.3-x86_64-installer.AppImage",
+          "size": 148322808,
+          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.5.3/TikTools-4.5.3-x86_64-installer.AppImage"
+        }
+      ]
+    },
     {
       "tag": "v4.5.2",
       "name": "v4.5.2",
@@ -175,48 +219,6 @@
           "name": "TikTools-4.4.0-x86_64-installer.AppImage",
           "size": 161724920,
           "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.4.0/TikTools-4.4.0-x86_64-installer.AppImage"
-        }
-      ]
-    },
-    {
-      "tag": "v4.2.3",
-      "name": "v4.2.3",
-      "url": "https://github.com/nglmercer/TikTools-app/releases/tag/v4.2.3",
-      "publishedAt": "2026-11-19T04:11:43Z",
-      "prerelease": false,
-      "highlights": [
-        "docs: bilingual site, real Vue demo and scoped CI"
-      ],
-      "assets": [
-        {
-          "name": "SHA256SUMS.txt",
-          "size": 532,
-          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.2.3/SHA256SUMS.txt"
-        },
-        {
-          "name": "TikTools-4.2.3-linux-x86_64-installer.AppImage",
-          "size": 168614392,
-          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.2.3/TikTools-4.2.3-linux-x86_64-installer.AppImage"
-        },
-        {
-          "name": "TikTools-4.2.3-linux-x86_64-installer.deb",
-          "size": 32325364,
-          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.2.3/TikTools-4.2.3-linux-x86_64-installer.deb"
-        },
-        {
-          "name": "TikTools-4.2.3-linux-x86_64.tar.gz",
-          "size": 32383993,
-          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.2.3/TikTools-4.2.3-linux-x86_64.tar.gz"
-        },
-        {
-          "name": "TikTools-4.2.3-windows-x86_64-installer.exe",
-          "size": 20806018,
-          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.2.3/TikTools-4.2.3-windows-x86_64-installer.exe"
-        },
-        {
-          "name": "TikTools-4.2.3-windows-x86_64.zip",
-          "size": 29208954,
-          "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.2.3/TikTools-4.2.3-windows-x86_64.zip"
         }
       ]
     }
