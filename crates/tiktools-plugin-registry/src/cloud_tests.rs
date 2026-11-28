@@ -52,6 +52,24 @@ async fn download_release(
         .unwrap()
 }
 
+/// Two signed releases of `acme.tts` (1.0.0, 1.1.0) and an origin serving
+/// generation one, which holds only 1.0.0.
+async fn origin_with_generation_one(directory: &TempDir) -> (Keys, PathBuf, PathBuf, StaticServer) {
+    let keys = keys();
+    let v1 = package(&directory, "acme.tts", "1.0.0");
+    sign_archive(&v1, &keys.publisher).unwrap();
+    let v2 = package(&directory, "acme.tts", "1.1.0");
+    sign_archive(&v2, &keys.publisher).unwrap();
+    let mock = StaticServer::start(directory.join("origin")).await;
+    signed_tree(
+        gen_files(&mock, 1),
+        &keys,
+        std::slice::from_ref(&v1),
+        "gen one",
+    );
+    (keys, v1, v2, mock)
+}
+
 fn gen_files(mock: &StaticServer, generation: u64) -> PathBuf {
     mock.root
         .join(format!("api/v1/registry/generations/{generation}/files"))
@@ -281,18 +299,7 @@ async fn cloud_signed_download_verifies_and_updates_across_generations() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cloud_pinned_operations_survive_generation_changes() {
     let directory = TempDir::new("pinning");
-    let keys = keys();
-    let v1 = package(&directory, "acme.tts", "1.0.0");
-    sign_archive(&v1, &keys.publisher).unwrap();
-    let v2 = package(&directory, "acme.tts", "1.1.0");
-    sign_archive(&v2, &keys.publisher).unwrap();
-    let mock = StaticServer::start(directory.join("origin")).await;
-    signed_tree(
-        gen_files(&mock, 1),
-        &keys,
-        std::slice::from_ref(&v1),
-        "gen one",
-    );
+    let (keys, v1, v2, mock) = origin_with_generation_one(&directory).await;
     signed_tree(
         gen_files(&mock, 2),
         &keys,
@@ -451,18 +458,7 @@ async fn cloud_rejects_wrong_roots_tampering_and_digest_mismatch() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn cloud_enforces_yanks_revocations_and_reports_no_generation() {
     let directory = TempDir::new("yank");
-    let keys = keys();
-    let v1 = package(&directory, "acme.tts", "1.0.0");
-    sign_archive(&v1, &keys.publisher).unwrap();
-    let v2 = package(&directory, "acme.tts", "1.1.0");
-    sign_archive(&v2, &keys.publisher).unwrap();
-    let mock = StaticServer::start(directory.join("origin")).await;
-    signed_tree(
-        gen_files(&mock, 1),
-        &keys,
-        std::slice::from_ref(&v1),
-        "gen one",
-    );
+    let (keys, v1, v2, mock) = origin_with_generation_one(&directory).await;
     let writer2 = signed_tree(
         gen_files(&mock, 2),
         &keys,

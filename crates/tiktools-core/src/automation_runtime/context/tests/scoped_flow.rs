@@ -87,6 +87,21 @@ fn emitted(context: &ExecutionContext) -> AutomationEvent {
     )
 }
 
+/// The execution context the first scoped record matching `payload()` gets as
+/// a child of `context`.
+async fn child_context(f: &Fixture, context: &ExecutionContext) -> ExecutionContext {
+    let matched = f
+        .core()
+        .automation
+        .matching_records_scoped(&payload())
+        .pop()
+        .unwrap();
+    f.core()
+        .record_execution_context(&matched, context)
+        .await
+        .unwrap()
+}
+
 #[tokio::test]
 async fn unverified_native_owner_event_runs_owner_rule_but_cannot_promote_delegation() {
     let f = Fixture::new();
@@ -199,17 +214,7 @@ async fn approved_emit_runs_owner_child_under_inherited_fences_without_owner_obs
     );
     assert!(f.core().automation_context().0.is_none());
     assert!(f.core().last_event_for("custom.child").is_none());
-    let matched = f
-        .core()
-        .automation
-        .matching_records_scoped(&payload())
-        .pop()
-        .unwrap();
-    let child = f
-        .core()
-        .record_execution_context(&matched, &context)
-        .await
-        .unwrap();
+    let child = child_context(&f, &context).await;
     assert!(child.has_script_flow());
     assert!(child.child().unwrap().has_script_flow());
     let body = f
@@ -353,17 +358,7 @@ async fn custom_trigger_approval_requires_scoped_input_and_conjoins_parent_and_c
         .run_automation_event(AutomationEvent::owner(payload()))
         .await;
     assert!(f.core().automation_runs().is_empty());
-    let matched = f
-        .core()
-        .automation
-        .matching_records_scoped(&payload())
-        .pop()
-        .unwrap();
-    let child = f
-        .core()
-        .record_execution_context(&matched, &context)
-        .await
-        .unwrap();
+    let child = child_context(&f, &context).await;
     let action = f
         .core()
         .automation_get(AutomationKind::Action, "approved-child")
