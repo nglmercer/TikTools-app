@@ -1,4 +1,5 @@
 //! Trusted native dynamic-library runtime.
+#![deny(clippy::undocumented_unsafe_blocks)]
 
 use std::path::Path;
 
@@ -49,19 +50,28 @@ impl PluginRuntime for NativePluginRuntime {
         }
         let entry = manifest.entry.as_str();
         let path = directory.join(entry);
+        // SAFETY: loading a native plugin runs its initialisers. Native plugins
+        // are trusted by definition (see the module docs); the path comes from
+        // the validated manifest entry inside the plugin directory.
         let library = unsafe { Library::new(&path) }
             .map_err(|error| PluginLoaderError::Runtime(format!("{}: {error}", path.display())))?;
+        // SAFETY: the symbol is looked up by the ABI-defined name and copied out
+        // as the ABI-defined `PluginInit` signature; `library` is kept alive in
+        // the returned instance for as long as the pointer can be called.
         let init: PluginInit = unsafe {
             *library.get(TIKTOOLS_PLUGIN_INIT_SYMBOL).map_err(|error| {
                 PluginLoaderError::Runtime(format!("missing plugin init symbol: {error}"))
             })?
         };
+        // SAFETY: `init` is the plugin's ABI entry point and takes no arguments.
         let api = unsafe { init() };
         if api.is_null() {
             return Err(PluginLoaderError::Runtime(
                 "plugin returned a null API table".to_owned(),
             ));
         }
+        // SAFETY: checked non-null above; the table is owned by the plugin and
+        // valid while `library` stays loaded.
         let api_ref = unsafe { &*api };
         if !api_ref.is_compatible() {
             return Err(PluginLoaderError::Runtime(format!(
@@ -71,6 +81,7 @@ impl PluginRuntime for NativePluginRuntime {
         }
         let context = api_ref
             .create
+            // SAFETY: `create` is the plugin's ABI constructor and takes no arguments.
             .map(|create| unsafe { create() })
             .unwrap_or(std::ptr::null_mut());
         Ok(Box::new(NativePluginInstance {
@@ -78,6 +89,7 @@ impl PluginRuntime for NativePluginRuntime {
             _library: library,
             api,
             context,
+            shut_down: false,
         }))
     }
 }
@@ -89,11 +101,15 @@ struct NativePluginInstance {
     _library: Library,
     api: *const TikToolsPluginApi,
     context: *mut c_void,
+    // Set once `destroy` has run so a late call or the drop glue cannot reach
+    // the plugin with a dangling or nulled context.
+    shut_down: bool,
 }
 
 #[cfg(all(feature = "native-plugins", not(target_os = "android")))]
-// Native plugin code is trusted by definition. The host serializes calls and
-// keeps the library alive for the whole instance lifetime.
+// SAFETY: native plugin code is trusted by definition. The host serializes
+// calls (every entry point takes `&mut self`) and keeps the library alive for
+// the whole instance lifetime, so the raw pointers are never used concurrently.
 unsafe impl Send for NativePluginInstance {}
 
 #[cfg(all(feature = "native-plugins", not(target_os = "android")))]
@@ -103,6 +119,12 @@ impl PluginInstance for NativePluginInstance {
     }
 
     fn handle_message(&mut self, request: &[u8]) -> Result<Vec<u8>, PluginLoaderError> {
+        if self.shut_down {
+            return Err(PluginLoaderError::Runtime(
+                "plugin instance is shut down".to_owned(),
+            ));
+        }
+        // SAFETY: `api` was checked non-null at load and the library outlives it.
         let api = unsafe { &*self.api };
         let handle_message = api.handle_message.ok_or_else(|| {
             PluginLoaderError::Runtime("plugin has no message handler".to_owned())
@@ -111,12 +133,16 @@ impl PluginInstance for NativePluginInstance {
             PluginLoaderError::Runtime("plugin has no buffer destructor".to_owned())
         })?;
         let mut response = tiktools_plugin_api::PluginBuffer::empty();
+        // SAFETY: `context` came from this plugin's `create` and has not been
+        // destroyed (`shut_down` is false); the request slice and `response`
+        // outlive the call.
         let status =
             unsafe { handle_message(self.context, request.as_ptr(), request.len(), &mut response) };
         let bytes = if status == PluginStatus::Ok {
             match copy_plugin_response(&response) {
                 Ok(bytes) => bytes,
                 Err(error) => {
+                    // SAFETY: `response` was filled by this plugin's `handle_message`.
                     unsafe { free_buffer(&mut response) };
                     return Err(error);
                 }
@@ -124,6 +150,7 @@ impl PluginInstance for NativePluginInstance {
         } else {
             Vec::new()
         };
+        // SAFETY: `response` was filled by this plugin's `handle_message`.
         unsafe { free_buffer(&mut response) };
         if status != PluginStatus::Ok {
             return Err(PluginLoaderError::Runtime(format!(
@@ -134,12 +161,36 @@ impl PluginInstance for NativePluginInstance {
     }
 
     fn shutdown(&mut self) -> Result<(), PluginLoaderError> {
+        self.destroy_context();
+        Ok(())
+    }
+}
+
+#[cfg(all(feature = "native-plugins", not(target_os = "android")))]
+impl NativePluginInstance {
+    /// Calls the plugin's `destroy` exactly once; later calls are no-ops.
+    fn destroy_context(&mut self) {
+        if self.shut_down {
+            return;
+        }
+        self.shut_down = true;
+        // SAFETY: `api` was checked non-null at load and the library outlives it.
         let api = unsafe { &*self.api };
         if let Some(destroy) = api.destroy {
+            // SAFETY: `context` came from this plugin's `create` and this is
+            // the only place it is destroyed (guarded by `shut_down`).
             unsafe { destroy(self.context) };
         }
         self.context = std::ptr::null_mut();
-        Ok(())
+    }
+}
+
+#[cfg(all(feature = "native-plugins", not(target_os = "android")))]
+impl Drop for NativePluginInstance {
+    fn drop(&mut self) {
+        // A dropped instance that was never shut down must still release the
+        // plugin's state before `_library` unloads.
+        self.destroy_context();
     }
 }
 
