@@ -1,4 +1,4 @@
-use rusqlite::params;
+use rusqlite::{params, Connection};
 
 use super::super::sqlite::DatabaseError;
 use super::super::DatabaseManager;
@@ -42,32 +42,7 @@ impl DatabaseManager {
         // Exclusive upper bound, rounded up.
         let hour_hi_excl = ((end_day + 1) * 86_400 - offset + 3_599).div_euclid(3_600);
 
-        let mut hourly_statement = connection.prepare(
-            "SELECT hour, chats, gift_events, gifts, diamonds, like_events, likes,
-                    joins, follows, shares, peak_viewers
-             FROM analytics_hourly
-             WHERE creator_unique_id = ?1 AND hour >= ?2 AND hour < ?3
-             ORDER BY hour ASC",
-        )?;
-        let samples = hourly_statement
-            .query_map(params![creator_unique_id, hour_lo, hour_hi_excl], |row| {
-                Ok((
-                    row.get::<_, i64>(0)?,
-                    AnalyticsTotals {
-                        chats: row.get(1)?,
-                        gift_events: row.get(2)?,
-                        gifts: row.get(3)?,
-                        diamonds: row.get(4)?,
-                        like_events: row.get(5)?,
-                        likes: row.get(6)?,
-                        joins: row.get(7)?,
-                        follows: row.get(8)?,
-                        shares: row.get(9)?,
-                        peak_viewers: row.get(10)?,
-                    },
-                ))
-            })?
-            .collect::<Result<Vec<_>, _>>()?;
+        let samples = hourly_samples(&connection, creator_unique_id, hour_lo, hour_hi_excl)?;
 
         // Local-frame aggregation from hourly rows (exact once data flows).
         // The gate is creator-wide, not window-wide: with any hourly rows on
@@ -82,40 +57,10 @@ impl DatabaseManager {
         let mut days: Option<Vec<AnalyticsDayRow>> = None;
         let mut hours: Vec<AnalyticsHourRow> = Vec::new();
         if offset != 0 && has_hourly {
-            use std::collections::BTreeMap;
-            let mut by_day: BTreeMap<i64, AnalyticsTotals> = BTreeMap::new();
-            let mut by_hour: BTreeMap<i64, AnalyticsTotals> = BTreeMap::new();
-            for (hour, sample) in &samples {
-                let local = hour * 3_600 + offset;
-                let day = local.div_euclid(86_400);
-                // Edge UTC hours overlapping the span boundary (non-hour
-                // offsets) fall outside and are skipped rather than split.
-                if day < start_day || day > end_day {
-                    continue;
-                }
-                add_hour_totals(by_day.entry(day).or_default(), sample);
-                // Multi-day spans aggregate into the hour-of-day pattern:
-                // same 24 buckets, totals summed across every day in range.
-                let wall_hour = local.rem_euclid(86_400) / 3_600;
-                add_hour_totals(by_hour.entry(wall_hour).or_default(), sample);
-            }
-            let mut local_totals = AnalyticsTotals::default();
-            let mut local_days = Vec::new();
-            for (day, day_totals) in &by_day {
-                add_hour_totals(&mut local_totals, day_totals);
-                local_days.push(AnalyticsDayRow {
-                    day: *day,
-                    totals: day_totals.clone(),
-                });
-            }
-            for hour in 0..24 {
-                hours.push(AnalyticsHourRow {
-                    hour,
-                    totals: by_hour.get(&hour).cloned().unwrap_or_default(),
-                });
-            }
-            totals = Some(local_totals);
-            days = Some(local_days);
+            let local = local_frame_aggregate(&samples, start_day, end_day, offset);
+            hours = local.hours;
+            totals = Some(local.totals);
+            days = Some(local.days);
         }
 
         // UTC day bounds for the legacy daily-table path: the requested span
@@ -131,118 +76,18 @@ impl DatabaseManager {
         };
         let totals = match totals {
             Some(totals) => totals,
-            None => connection.query_row(
-                "SELECT
-                    COALESCE(SUM(chats), 0), COALESCE(SUM(gift_events), 0),
-                    COALESCE(SUM(gifts), 0), COALESCE(SUM(diamonds), 0),
-                    COALESCE(SUM(like_events), 0), COALESCE(SUM(likes), 0),
-                    COALESCE(SUM(joins), 0), COALESCE(SUM(follows), 0),
-                    COALESCE(SUM(shares), 0), COALESCE(MAX(peak_viewers), 0)
-                 FROM analytics_daily
-                 WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3",
-                params![creator_unique_id, query_lo, query_hi],
-                |row| {
-                    Ok(AnalyticsTotals {
-                        chats: row.get(0)?,
-                        gift_events: row.get(1)?,
-                        gifts: row.get(2)?,
-                        diamonds: row.get(3)?,
-                        like_events: row.get(4)?,
-                        likes: row.get(5)?,
-                        joins: row.get(6)?,
-                        follows: row.get(7)?,
-                        shares: row.get(8)?,
-                        peak_viewers: row.get(9)?,
-                    })
-                },
-            )?,
+            None => daily_totals(&connection, creator_unique_id, query_lo, query_hi)?,
         };
         let days = match days {
             Some(days) => days,
-            None => {
-                let mut days_statement = connection.prepare(
-                    "SELECT day, chats, gift_events, gifts, diamonds, like_events, likes,
-                            joins, follows, shares, peak_viewers
-                     FROM analytics_daily
-                     WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3
-                     ORDER BY day ASC",
-                )?;
-                let rows = days_statement
-                    .query_map(params![creator_unique_id, query_lo, query_hi], |row| {
-                        Ok(AnalyticsDayRow {
-                            day: row.get(0)?,
-                            totals: AnalyticsTotals {
-                                chats: row.get(1)?,
-                                gift_events: row.get(2)?,
-                                gifts: row.get(3)?,
-                                diamonds: row.get(4)?,
-                                like_events: row.get(5)?,
-                                likes: row.get(6)?,
-                                joins: row.get(7)?,
-                                follows: row.get(8)?,
-                                shares: row.get(9)?,
-                                peak_viewers: row.get(10)?,
-                            },
-                        })
-                    })?
-                    .collect::<Result<Vec<_>, _>>()?;
-                rows
-            }
+            None => daily_rows(&connection, creator_unique_id, query_lo, query_hi)?,
         };
         let limit = top_limit.clamp(1, 100);
-        let mut viewers_statement = connection.prepare(
-            "SELECT unique_id,
-                    SUM(chats), SUM(gifts), SUM(diamonds), SUM(likes), SUM(shares),
-                    SUM(chats + gifts + likes + shares), MAX(last_seen)
-             FROM viewer_daily
-             WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3
-             GROUP BY unique_id
-             ORDER BY SUM(chats + gifts + likes + shares) DESC, MAX(last_seen) DESC
-             LIMIT ?4",
-        )?;
-        let mut top_viewers = viewers_statement
-            .query_map(
-                params![creator_unique_id, window_lo, window_hi, limit],
-                |row| {
-                    Ok(AnalyticsTopViewer {
-                        unique_id: row.get(0)?,
-                        chats: row.get(1)?,
-                        gifts: row.get(2)?,
-                        diamonds: row.get(3)?,
-                        likes: row.get(4)?,
-                        shares: row.get(5)?,
-                        interactions: row.get(6)?,
-                        last_seen: row.get(7)?,
-                        avatar_url: None,
-                    })
-                },
-            )?
-            .collect::<Result<Vec<_>, _>>()?;
+        let mut top_viewers =
+            top_viewers(&connection, creator_unique_id, window_lo, window_hi, limit)?;
         self.attach_viewer_avatars(&mut top_viewers);
 
-        // Retention split over the same window as the contributors ranking.
-        // "New" means no viewer_daily row before the range start: their
-        // first-ever interaction happened inside the requested span.
-        let active_viewers: i64 = connection.query_row(
-            "SELECT COUNT(DISTINCT unique_id) FROM viewer_daily
-             WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3",
-            params![creator_unique_id, window_lo, window_hi],
-            |row| row.get(0),
-        )?;
-        let new_viewers: i64 = connection.query_row(
-            "SELECT COUNT(DISTINCT unique_id) FROM viewer_daily
-             WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3
-               AND unique_id NOT IN (
-                 SELECT unique_id FROM viewer_daily
-                 WHERE creator_unique_id = ?1 AND day < ?4
-               )",
-            params![creator_unique_id, window_lo, window_hi, window_lo],
-            |row| row.get(0),
-        )?;
-        let audience = AnalyticsAudience {
-            active_viewers,
-            new_viewers,
-        };
+        let audience = audience(&connection, creator_unique_id, window_lo, window_hi)?;
         // Session instants are exact, so the frame shift applies cleanly here
         // (identical to the legacy expression when offset == 0).
         let sessions: i64 = connection.query_row(
@@ -252,68 +97,19 @@ impl DatabaseManager {
             params![creator_unique_id, offset, start_day, end_day],
             |row| row.get(0),
         )?;
-
-        // Broadcast rows overlapping the span. Counter totals reuse the
-        // in-memory hourly samples: an hour overlapping the session window
-        // attributes its whole count, exact when the creator is offline
-        // outside sessions and approximate at the edges otherwise.
-        let now_secs = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|elapsed| elapsed.as_secs() as i64)
-            .unwrap_or(0);
-        let mut sessions_statement = connection.prepare(
-            "SELECT started_at, ended_at, peak_viewers FROM live_sessions
-             WHERE creator_unique_id = ?1
-               AND CAST((started_at + ?2) / 86400 AS INTEGER) BETWEEN ?3 AND ?4
-             ORDER BY started_at DESC
-             LIMIT 200",
+        let session_list = session_rows(
+            &connection,
+            creator_unique_id,
+            offset,
+            start_day,
+            end_day,
+            &samples,
         )?;
-        let session_list = sessions_statement
-            .query_map(
-                params![creator_unique_id, offset, start_day, end_day],
-                |row| {
-                    Ok((
-                        row.get::<_, i64>(0)?,
-                        row.get::<_, Option<i64>>(1)?,
-                        row.get::<_, i64>(2)?,
-                    ))
-                },
-            )?
-            .collect::<Result<Vec<_>, _>>()?
-            .into_iter()
-            .map(|(started_at, ended_at, peak_viewers)| {
-                let end = ended_at.unwrap_or(now_secs);
-                let mut totals = AnalyticsTotals::default();
-                for (hour, sample) in &samples {
-                    let hour_start = hour * 3_600;
-                    if hour_start < end && hour_start + 3_600 > started_at {
-                        add_hour_totals(&mut totals, sample);
-                    }
-                }
-                AnalyticsSessionRow {
-                    started_at,
-                    ended_at,
-                    peak_viewers,
-                    totals,
-                }
-            })
-            .collect();
 
         // Hour-of-day totals across the span, exact for single days and the
         // audience-pattern aggregate for longer ranges.
         if offset == 0 && !samples.is_empty() {
-            use std::collections::BTreeMap;
-            let mut by_hour: BTreeMap<i64, AnalyticsTotals> = BTreeMap::new();
-            for (hour, sample) in &samples {
-                let wall_hour = hour.rem_euclid(24);
-                add_hour_totals(by_hour.entry(wall_hour).or_default(), sample);
-            }
-            for wall_hour in 0..24 {
-                hours.push(AnalyticsHourRow {
-                    hour: wall_hour,
-                    totals: by_hour.get(&wall_hour).cloned().unwrap_or_default(),
-                });
-            }
+            hours.extend(utc_hour_pattern(&samples));
         }
 
         Ok(AnalyticsSummaryData {
@@ -361,4 +157,306 @@ impl DatabaseManager {
             viewer.avatar_url = by_unique_id.get(&viewer.unique_id).cloned();
         }
     }
+}
+
+/// Hourly counters of the UTC hours `[hour_lo, hour_hi_excl)`, oldest first.
+fn hourly_samples(
+    connection: &Connection,
+    creator_unique_id: &str,
+    hour_lo: i64,
+    hour_hi_excl: i64,
+) -> Result<Vec<(i64, AnalyticsTotals)>, DatabaseError> {
+    let mut hourly_statement = connection.prepare(
+        "SELECT hour, chats, gift_events, gifts, diamonds, like_events, likes,
+                joins, follows, shares, peak_viewers
+         FROM analytics_hourly
+         WHERE creator_unique_id = ?1 AND hour >= ?2 AND hour < ?3
+         ORDER BY hour ASC",
+    )?;
+    let samples = hourly_statement
+        .query_map(params![creator_unique_id, hour_lo, hour_hi_excl], |row| {
+            Ok((
+                row.get::<_, i64>(0)?,
+                AnalyticsTotals {
+                    chats: row.get(1)?,
+                    gift_events: row.get(2)?,
+                    gifts: row.get(3)?,
+                    diamonds: row.get(4)?,
+                    like_events: row.get(5)?,
+                    likes: row.get(6)?,
+                    joins: row.get(7)?,
+                    follows: row.get(8)?,
+                    shares: row.get(9)?,
+                    peak_viewers: row.get(10)?,
+                },
+            ))
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(samples)
+}
+
+/// Totals, day rows and the hour-of-day pattern rebuilt from hourly samples
+/// in a non-UTC frame.
+struct LocalFrame {
+    totals: AnalyticsTotals,
+    days: Vec<AnalyticsDayRow>,
+    hours: Vec<AnalyticsHourRow>,
+}
+
+fn local_frame_aggregate(
+    samples: &[(i64, AnalyticsTotals)],
+    start_day: i64,
+    end_day: i64,
+    offset: i64,
+) -> LocalFrame {
+    use std::collections::BTreeMap;
+    let mut by_day: BTreeMap<i64, AnalyticsTotals> = BTreeMap::new();
+    let mut by_hour: BTreeMap<i64, AnalyticsTotals> = BTreeMap::new();
+    for (hour, sample) in samples {
+        let local = hour * 3_600 + offset;
+        let day = local.div_euclid(86_400);
+        // Edge UTC hours overlapping the span boundary (non-hour
+        // offsets) fall outside and are skipped rather than split.
+        if day < start_day || day > end_day {
+            continue;
+        }
+        add_hour_totals(by_day.entry(day).or_default(), sample);
+        // Multi-day spans aggregate into the hour-of-day pattern:
+        // same 24 buckets, totals summed across every day in range.
+        let wall_hour = local.rem_euclid(86_400) / 3_600;
+        add_hour_totals(by_hour.entry(wall_hour).or_default(), sample);
+    }
+    let mut local_totals = AnalyticsTotals::default();
+    let mut local_days = Vec::new();
+    for (day, day_totals) in &by_day {
+        add_hour_totals(&mut local_totals, day_totals);
+        local_days.push(AnalyticsDayRow {
+            day: *day,
+            totals: day_totals.clone(),
+        });
+    }
+    let mut hours = Vec::new();
+    for hour in 0..24 {
+        hours.push(AnalyticsHourRow {
+            hour,
+            totals: by_hour.get(&hour).cloned().unwrap_or_default(),
+        });
+    }
+    LocalFrame {
+        totals: local_totals,
+        days: local_days,
+        hours,
+    }
+}
+
+/// Legacy UTC totals from the daily table over `[query_lo, query_hi]`.
+fn daily_totals(
+    connection: &Connection,
+    creator_unique_id: &str,
+    query_lo: i64,
+    query_hi: i64,
+) -> Result<AnalyticsTotals, DatabaseError> {
+    Ok(connection.query_row(
+        "SELECT
+            COALESCE(SUM(chats), 0), COALESCE(SUM(gift_events), 0),
+            COALESCE(SUM(gifts), 0), COALESCE(SUM(diamonds), 0),
+            COALESCE(SUM(like_events), 0), COALESCE(SUM(likes), 0),
+            COALESCE(SUM(joins), 0), COALESCE(SUM(follows), 0),
+            COALESCE(SUM(shares), 0), COALESCE(MAX(peak_viewers), 0)
+         FROM analytics_daily
+         WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3",
+        params![creator_unique_id, query_lo, query_hi],
+        |row| {
+            Ok(AnalyticsTotals {
+                chats: row.get(0)?,
+                gift_events: row.get(1)?,
+                gifts: row.get(2)?,
+                diamonds: row.get(3)?,
+                like_events: row.get(4)?,
+                likes: row.get(5)?,
+                joins: row.get(6)?,
+                follows: row.get(7)?,
+                shares: row.get(8)?,
+                peak_viewers: row.get(9)?,
+            })
+        },
+    )?)
+}
+
+/// Legacy UTC day rows from the daily table over `[query_lo, query_hi]`.
+fn daily_rows(
+    connection: &Connection,
+    creator_unique_id: &str,
+    query_lo: i64,
+    query_hi: i64,
+) -> Result<Vec<AnalyticsDayRow>, DatabaseError> {
+    let mut days_statement = connection.prepare(
+        "SELECT day, chats, gift_events, gifts, diamonds, like_events, likes,
+                joins, follows, shares, peak_viewers
+         FROM analytics_daily
+         WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3
+         ORDER BY day ASC",
+    )?;
+    let rows = days_statement
+        .query_map(params![creator_unique_id, query_lo, query_hi], |row| {
+            Ok(AnalyticsDayRow {
+                day: row.get(0)?,
+                totals: AnalyticsTotals {
+                    chats: row.get(1)?,
+                    gift_events: row.get(2)?,
+                    gifts: row.get(3)?,
+                    diamonds: row.get(4)?,
+                    like_events: row.get(5)?,
+                    likes: row.get(6)?,
+                    joins: row.get(7)?,
+                    follows: row.get(8)?,
+                    shares: row.get(9)?,
+                    peak_viewers: row.get(10)?,
+                },
+            })
+        })?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(rows)
+}
+
+/// The most active viewers of the UTC day window, without avatars.
+fn top_viewers(
+    connection: &Connection,
+    creator_unique_id: &str,
+    window_lo: i64,
+    window_hi: i64,
+    limit: i64,
+) -> Result<Vec<AnalyticsTopViewer>, DatabaseError> {
+    let mut viewers_statement = connection.prepare(
+        "SELECT unique_id,
+                SUM(chats), SUM(gifts), SUM(diamonds), SUM(likes), SUM(shares),
+                SUM(chats + gifts + likes + shares), MAX(last_seen)
+         FROM viewer_daily
+         WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3
+         GROUP BY unique_id
+         ORDER BY SUM(chats + gifts + likes + shares) DESC, MAX(last_seen) DESC
+         LIMIT ?4",
+    )?;
+    let top_viewers = viewers_statement
+        .query_map(
+            params![creator_unique_id, window_lo, window_hi, limit],
+            |row| {
+                Ok(AnalyticsTopViewer {
+                    unique_id: row.get(0)?,
+                    chats: row.get(1)?,
+                    gifts: row.get(2)?,
+                    diamonds: row.get(3)?,
+                    likes: row.get(4)?,
+                    shares: row.get(5)?,
+                    interactions: row.get(6)?,
+                    last_seen: row.get(7)?,
+                    avatar_url: None,
+                })
+            },
+        )?
+        .collect::<Result<Vec<_>, _>>()?;
+    Ok(top_viewers)
+}
+
+/// Retention split over the same window as the contributors ranking.
+/// "New" means no viewer_daily row before the range start: their
+/// first-ever interaction happened inside the requested span.
+fn audience(
+    connection: &Connection,
+    creator_unique_id: &str,
+    window_lo: i64,
+    window_hi: i64,
+) -> Result<AnalyticsAudience, DatabaseError> {
+    let active_viewers: i64 = connection.query_row(
+        "SELECT COUNT(DISTINCT unique_id) FROM viewer_daily
+         WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3",
+        params![creator_unique_id, window_lo, window_hi],
+        |row| row.get(0),
+    )?;
+    let new_viewers: i64 = connection.query_row(
+        "SELECT COUNT(DISTINCT unique_id) FROM viewer_daily
+         WHERE creator_unique_id = ?1 AND day BETWEEN ?2 AND ?3
+           AND unique_id NOT IN (
+             SELECT unique_id FROM viewer_daily
+             WHERE creator_unique_id = ?1 AND day < ?4
+           )",
+        params![creator_unique_id, window_lo, window_hi, window_lo],
+        |row| row.get(0),
+    )?;
+    Ok(AnalyticsAudience {
+        active_viewers,
+        new_viewers,
+    })
+}
+
+/// Broadcast rows overlapping the span. Counter totals reuse the
+/// in-memory hourly samples: an hour overlapping the session window
+/// attributes its whole count, exact when the creator is offline
+/// outside sessions and approximate at the edges otherwise.
+fn session_rows(
+    connection: &Connection,
+    creator_unique_id: &str,
+    offset: i64,
+    start_day: i64,
+    end_day: i64,
+    samples: &[(i64, AnalyticsTotals)],
+) -> Result<Vec<AnalyticsSessionRow>, DatabaseError> {
+    let now_secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|elapsed| elapsed.as_secs() as i64)
+        .unwrap_or(0);
+    let mut sessions_statement = connection.prepare(
+        "SELECT started_at, ended_at, peak_viewers FROM live_sessions
+         WHERE creator_unique_id = ?1
+           AND CAST((started_at + ?2) / 86400 AS INTEGER) BETWEEN ?3 AND ?4
+         ORDER BY started_at DESC
+         LIMIT 200",
+    )?;
+    let session_list = sessions_statement
+        .query_map(
+            params![creator_unique_id, offset, start_day, end_day],
+            |row| {
+                Ok((
+                    row.get::<_, i64>(0)?,
+                    row.get::<_, Option<i64>>(1)?,
+                    row.get::<_, i64>(2)?,
+                ))
+            },
+        )?
+        .collect::<Result<Vec<_>, _>>()?
+        .into_iter()
+        .map(|(started_at, ended_at, peak_viewers)| {
+            let end = ended_at.unwrap_or(now_secs);
+            let mut totals = AnalyticsTotals::default();
+            for (hour, sample) in samples {
+                let hour_start = hour * 3_600;
+                if hour_start < end && hour_start + 3_600 > started_at {
+                    add_hour_totals(&mut totals, sample);
+                }
+            }
+            AnalyticsSessionRow {
+                started_at,
+                ended_at,
+                peak_viewers,
+                totals,
+            }
+        })
+        .collect();
+    Ok(session_list)
+}
+
+/// Hour-of-day totals of UTC hourly samples, always 24 buckets.
+fn utc_hour_pattern(samples: &[(i64, AnalyticsTotals)]) -> Vec<AnalyticsHourRow> {
+    use std::collections::BTreeMap;
+    let mut by_hour: BTreeMap<i64, AnalyticsTotals> = BTreeMap::new();
+    for (hour, sample) in samples {
+        let wall_hour = hour.rem_euclid(24);
+        add_hour_totals(by_hour.entry(wall_hour).or_default(), sample);
+    }
+    (0..24)
+        .map(|wall_hour| AnalyticsHourRow {
+            hour: wall_hour,
+            totals: by_hour.get(&wall_hour).cloned().unwrap_or_default(),
+        })
+        .collect()
 }
