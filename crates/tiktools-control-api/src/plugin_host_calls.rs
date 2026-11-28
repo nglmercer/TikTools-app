@@ -583,6 +583,245 @@ mod tests {
         assert!(capabilities_for("plugins.list").is_none());
     }
 
+    /// A throwaway data directory with one process plugin per entry of
+    /// `plugins` (`id`, extra manifest fields), already scanned into the host
+    /// catalog, plus a runtime to drive the blocking `call` from outside.
+    struct HostCallFixture {
+        calls: PluginHostCalls,
+        runtime: tokio::runtime::Runtime,
+        root: std::path::PathBuf,
+    }
+
+    impl HostCallFixture {
+        fn new(prefix: &str, plugins: &[(&str, Value)]) -> Self {
+            struct Emitter;
+            impl tiktools_core::HostEmitter for Emitter {
+                fn emit(&self, _: tiktools_core::ipc::messages::HostMessage) {}
+            }
+            let root = std::env::temp_dir().join(format!(
+                "{prefix}-{}-{}",
+                std::process::id(),
+                std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .unwrap()
+                    .as_nanos()
+            ));
+            let paths = tiktools_core::paths::AppPaths {
+                data: root.join("data"),
+                plugins: root.join("plugins"),
+                plugin_data: root.join("plugin-data"),
+                builtin_plugins: root.join("builtins"),
+                development_plugins: None,
+                logs: root.join("logs"),
+                temp: root.join("temp"),
+                root: root.clone(),
+            };
+            paths.ensure_directories().unwrap();
+            for (id, extra) in plugins {
+                let directory = paths.plugins.join(id);
+                std::fs::create_dir_all(&directory).unwrap();
+                let mut manifest = json!({
+                    "schemaVersion": 2,
+                    "id": id,
+                    "name": id,
+                    "version": "1.0.0",
+                    "runtime": "process",
+                    "entry": "entry.js",
+                });
+                for (key, value) in extra.as_object().unwrap() {
+                    manifest[key] = value.clone();
+                }
+                std::fs::write(directory.join("plugin.json"), manifest.to_string()).unwrap();
+                std::fs::write(directory.join("entry.js"), b"").unwrap();
+            }
+            tiktools_tls::ensure_default_crypto_provider();
+            let core = Arc::new(tiktools_core::AppCore::with_paths(
+                Arc::new(Emitter),
+                Arc::new(tiktools_core::NoopMediaHost),
+                paths,
+            ));
+            core.plugins.scan().unwrap();
+            for (id, _) in plugins {
+                assert!(core.plugins.get(id).is_some(), "{id} must be cataloged");
+            }
+            let runtime = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap();
+            let calls = PluginHostCalls {
+                api: Arc::new(ControlApi::new(core)),
+                handle: runtime.handle().clone(),
+                next: AtomicU64::new(1),
+                policy: HostCallPolicy::default(),
+            };
+            Self {
+                calls,
+                runtime,
+                root,
+            }
+        }
+
+        fn call(&self, plugin_id: &str, method: &str, params: Value) -> Result<Value, String> {
+            self.calls.call(plugin_id, method, params)
+        }
+    }
+
+    impl Drop for HostCallFixture {
+        fn drop(&mut self) {
+            let _ = &self.runtime;
+            let _ = std::fs::remove_dir_all(&self.root);
+        }
+    }
+
+    fn host_call_plugins() -> Vec<(&'static str, Value)> {
+        vec![
+            // Declares `host.call` but is not first-party.
+            ("third.party", json!({"capabilities": ["host.call"]})),
+            // Same manifest, explicitly named by the host policy and published as tiktools.
+            (
+                "tiktools.remote-control",
+                json!({
+                    "capabilities": ["host.call"],
+                    "publisher": "tiktools",
+                    "trust": "trusted",
+                }),
+            ),
+            // Never declared `host.call`.
+            ("no.host.call", json!({"capabilities": []})),
+        ]
+    }
+
+    fn oversized_params() -> Value {
+        json!({"blob": "x".repeat(16 * 1024 + 1)})
+    }
+
+    const NOT_IN_CATALOG: &str = "plugin is not in the host catalog";
+    const TOO_LARGE: &str = "host call params are too large";
+
+    #[test]
+    fn host_call_rejects_a_plugin_missing_from_the_catalog_before_anything_else() {
+        let fixture = HostCallFixture::new("host-call-catalog", &host_call_plugins());
+        // The method is privileged, unknown and oversized at once: the catalog
+        // lookup is the first check, so it is the one that is reported.
+        let result = fixture.call("ghost.plugin", "remote.nope", oversized_params());
+        assert_eq!(result, Err(NOT_IN_CATALOG.to_owned()));
+    }
+
+    #[test]
+    fn host_call_requires_the_host_call_capability_before_the_privilege_check() {
+        let fixture = HostCallFixture::new("host-call-capability", &host_call_plugins());
+        // Privileged and oversized as well, but `host.call` is checked first.
+        let result = fixture.call("no.host.call", "remote.host.status", oversized_params());
+        let error = result.unwrap_err();
+        assert!(error.contains("host.call"), "unexpected error: {error}");
+        assert_ne!(error, TOO_LARGE);
+        assert!(!error.contains("first-party"), "unexpected error: {error}");
+    }
+
+    #[test]
+    fn host_call_restricts_privileged_methods_before_the_size_limit() {
+        let fixture = HostCallFixture::new("host-call-privilege", &host_call_plugins());
+        for method in [
+            "remote.host.status",
+            "cloud.login.code.submit",
+            "cloud.status",
+        ] {
+            let expected = Err(format!(
+                "host call `{method}` is restricted to first-party plugins"
+            ));
+            assert_eq!(
+                fixture.call("third.party", method, json!({})),
+                expected,
+                "small params, {method}"
+            );
+            // Two violations at once: the privilege check wins over the size limit.
+            assert_eq!(
+                fixture.call("third.party", method, oversized_params()),
+                expected,
+                "oversized params, {method}"
+            );
+        }
+    }
+
+    #[test]
+    fn host_call_enforces_the_params_size_limit_before_method_routing() {
+        let fixture = HostCallFixture::new("host-call-size", &host_call_plugins());
+        for plugin in ["third.party", "tiktools.remote-control"] {
+            for method in ["live.status", "media.pick", "not.a.method"] {
+                assert_eq!(
+                    fixture.call(plugin, method, oversized_params()),
+                    Err(TOO_LARGE.to_owned()),
+                    "{plugin} calling {method}"
+                );
+            }
+        }
+        assert_eq!(
+            fixture.call("tiktools.remote-control", "remote.nope", oversized_params()),
+            Err(TOO_LARGE.to_owned()),
+            "first-party passes the privilege check, then hits the size limit"
+        );
+        // A request exactly at the limit is not oversized.
+        let limit = HostCallPolicy::default().max_params_bytes;
+        let overhead = serde_json::to_vec(&json!({"blob": ""})).unwrap().len();
+        let at_limit = json!({"blob": "x".repeat(limit - overhead)});
+        assert_eq!(serde_json::to_vec(&at_limit).unwrap().len(), limit);
+        assert_eq!(
+            fixture.call("third.party", "not.a.method", at_limit),
+            Err("host call `not.a.method` is not allowed".to_owned())
+        );
+    }
+
+    #[test]
+    fn host_call_gates_media_pick_on_its_own_capability_before_the_allowlist() {
+        let fixture = HostCallFixture::new("host-call-media", &host_call_plugins());
+        // `media.pick` is not in the allowlist; the dedicated branch answers
+        // it, and without the capability the error is the capability error,
+        // not "not allowed".
+        let error = fixture
+            .call("third.party", "media.pick", json!({}))
+            .unwrap_err();
+        assert!(error.contains("media.pick"), "unexpected error: {error}");
+        assert!(
+            !error.contains("is not allowed"),
+            "unexpected error: {error}"
+        );
+    }
+
+    #[test]
+    fn host_call_rejects_methods_outside_the_allowlist_and_first_party_status_is_not_enough() {
+        let fixture = HostCallFixture::new("host-call-allowlist", &host_call_plugins());
+        for method in [
+            "rpc.discover",
+            "plugins.list",
+            "collaboration.hello",
+            "remote.nope",
+        ] {
+            assert_eq!(
+                fixture.call("tiktools.remote-control", method, json!({})),
+                Err(format!("host call `{method}` is not allowed")),
+                "{method}"
+            );
+        }
+        assert_eq!(
+            fixture.call("third.party", "rpc.discover", json!({})),
+            Err("host call `rpc.discover` is not allowed".to_owned())
+        );
+    }
+
+    #[test]
+    fn host_call_dispatches_an_allowlisted_method_through_a_narrow_session() {
+        let fixture = HostCallFixture::new("host-call-dispatch", &host_call_plugins());
+        let status = fixture
+            .call("third.party", "live.status", json!({}))
+            .expect("live.status is allowlisted for every plugin that declares host.call");
+        assert!(status.is_object(), "unexpected status: {status}");
+        // Each call uses a fresh session; the sequence advances once per dispatch.
+        fixture
+            .call("third.party", "live.status", json!({}))
+            .unwrap();
+        assert_eq!(fixture.calls.next.load(Ordering::Relaxed), 3);
+    }
+
     #[test]
     fn default_policy_names_the_first_party_plugin() {
         let policy = HostCallPolicy::default();
