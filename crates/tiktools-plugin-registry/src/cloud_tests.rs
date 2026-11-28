@@ -30,6 +30,28 @@ fn signed_tree(tree: PathBuf, keys: &Keys, archives: &[PathBuf], description: &s
     writer
 }
 
+/// Downloads the artifact of `resolved` from `source`, checking the digest and
+/// size the index promised.
+async fn download_release(
+    downloader: &Downloader,
+    source: &RegistrySource,
+    resolved: &crate::ResolvedRelease,
+) -> crate::Downloaded {
+    let url = join_url(&source.url, &resolved.artifact.url).unwrap();
+    downloader
+        .fetch(
+            DownloadRequest {
+                url: &url,
+                expected_digest: Some(&resolved.artifact.sha256),
+                expected_size: Some(resolved.artifact.size),
+            },
+            &|_, _| {},
+            &std::sync::atomic::AtomicBool::new(false),
+        )
+        .await
+        .unwrap()
+}
+
 fn gen_files(mock: &StaticServer, generation: u64) -> PathBuf {
     mock.root
         .join(format!("api/v1/registry/generations/{generation}/files"))
@@ -229,19 +251,7 @@ async fn cloud_signed_download_verifies_and_updates_across_generations() {
     assert_eq!(resolved.release.version, "1.0.0");
 
     let downloader = Downloader::new(directory.join("downloads")).unwrap();
-    let url = join_url(&source.url, &resolved.artifact.url).unwrap();
-    let downloaded = downloader
-        .fetch(
-            DownloadRequest {
-                url: &url,
-                expected_digest: Some(&resolved.artifact.sha256),
-                expected_size: Some(resolved.artifact.size),
-            },
-            &|_, _| {},
-            &std::sync::atomic::AtomicBool::new(false),
-        )
-        .await
-        .unwrap();
+    let downloaded = download_release(&downloader, &source, &resolved).await;
     let verified = verify_downloaded(&client, &downloaded.path);
     assert_eq!(verified.publisher, "acme");
 
@@ -263,19 +273,7 @@ async fn cloud_signed_download_verifies_and_updates_across_generations() {
             .message,
         "security fix"
     );
-    let url = join_url(&source.url, &resolved.artifact.url).unwrap();
-    let downloaded = downloader
-        .fetch(
-            DownloadRequest {
-                url: &url,
-                expected_digest: Some(&resolved.artifact.sha256),
-                expected_size: Some(resolved.artifact.size),
-            },
-            &|_, _| {},
-            &std::sync::atomic::AtomicBool::new(false),
-        )
-        .await
-        .unwrap();
+    let downloaded = download_release(&downloader, &source, &resolved).await;
     assert_eq!(downloaded.digest, resolved.artifact.sha256);
     mock.stop();
 }

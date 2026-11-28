@@ -3306,8 +3306,6 @@ fn enable_cloud_sync_as_alice(core: &mut Arc<AppCore>, sidecar: &str) {
 /// `alice` and switched on, for the tests of durable local plugin edits.
 #[cfg(all(feature = "cloud-sync", feature = "persistence"))]
 fn durable_sync_core() -> (Arc<AppCore>, Arc<FakePluginState>, PathBuf) {
-    use tiktools_cloud_auth::{CloudAuth, MemoryTokenStore};
-
     let runtime = Arc::new(FakePluginState::default());
     let (mut core, _, root) = core_with_fake_plugins(Arc::clone(&runtime), &["acme.hotkeys"]);
     enable_cloud_sync_as_alice(&mut core, "durable-account");
@@ -3392,7 +3390,6 @@ async fn durable_local_enable_requires_runtime_success_before_outbox_confirmatio
 #[tokio::test]
 async fn runtime_outbox_requires_matching_live_selection() {
     use crate::cloud_sync::product_outbox::RuntimeProductOutbox;
-    use tiktools_cloud_auth::{CloudAuth, MemoryTokenStore};
     use tiktools_cloud_sync::{V1LocalEditContext, V1ProductOutbox};
 
     let (mut core, _, root) =

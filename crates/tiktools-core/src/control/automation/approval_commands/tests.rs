@@ -179,19 +179,7 @@ async fn competition_activation_transaction_retains_operators_and_replays_origin
         }
     };
     let start = command(&first, "1");
-    let (started, fresh) = f
-        .core()
-        .db
-        .execute_competition_activation(
-            "shared",
-            0,
-            CompetitionActivation::Start,
-            &start,
-            &service,
-            "host-owner",
-            false,
-        )
-        .unwrap();
+    let (started, fresh) = start_shared_competition(&f, &start, &service);
     assert!(fresh);
     assert_eq!(started.value["generation"], "1");
     let mut presentation = f.core().events.subscribe_domain();
@@ -245,19 +233,7 @@ async fn competition_activation_transaction_retains_operators_and_replays_origin
         .db
         .with_competition_execution_fence(&service, &first_fence, |_, _| Ok(()))
         .is_ok());
-    let (replayed, fresh) = f
-        .core()
-        .db
-        .execute_competition_activation(
-            "shared",
-            0,
-            CompetitionActivation::Start,
-            &start,
-            &service,
-            "host-owner",
-            false,
-        )
-        .unwrap();
+    let (replayed, fresh) = start_shared_competition(&f, &start, &service);
     assert!(!fresh);
     assert_eq!(replayed.value, started.value);
     f.core()
@@ -1333,6 +1309,26 @@ async fn wait_done(core: &Arc<AppCore>, before: u64) {
     })
     .await
     .expect("native event dispatch did not finish");
+}
+
+/// Starts competition `shared` at generation 0 on behalf of `host-owner`.
+fn start_shared_competition(
+    f: &Fixture,
+    start: &crate::db::CommandTransaction,
+    service: &std::sync::Arc<crate::collaboration::CollaborationService>,
+) -> (crate::collaboration::Versioned<Value>, bool) {
+    f.core()
+        .db
+        .execute_competition_activation(
+            "shared",
+            0,
+            crate::db::CompetitionActivation::Start,
+            start,
+            service,
+            "host-owner",
+            false,
+        )
+        .unwrap()
 }
 
 /// A grant that may toggle automations, emit on `overlay.alert` and award up to
