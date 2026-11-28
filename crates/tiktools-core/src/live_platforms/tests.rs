@@ -1,5 +1,6 @@
 use super::*;
 use std::path::PathBuf;
+use tiktools_live::identity_key;
 
 use crate::control::test_support::Emitter;
 
