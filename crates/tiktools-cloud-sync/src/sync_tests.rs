@@ -559,6 +559,24 @@ async fn assert_pushed_disabled_and_stop(
     mock.stop();
 }
 
+/// The `a-sync` workspace holds a conflicted pending `acme.plugin` selection,
+/// which cannot be prepared for push.
+fn assert_selection_conflict_blocks_push(dir: &TempDir, mock: &MockSync) {
+    let workspace = crate::WorkspaceCoordinator::open(
+        dir.join("a-sync"),
+        mock.origin.clone(),
+        "cutover-user".into(),
+    )
+    .unwrap();
+    let mut state = workspace.snapshot().unwrap().state;
+    let key = cloud_client::WorkspaceKey::new("plugin-selections", "acme.plugin").unwrap();
+    assert_eq!(
+        state.entry(&key).unwrap().pending.as_ref().unwrap().status,
+        cloud_client::WorkspacePendingStatus::Conflict
+    );
+    assert!(state.prepare_push(&key).is_err());
+}
+
 /// Records a local change to `acme.held`, arms the mock to hold the next pull
 /// and starts a sync that stops inside it. Returns the running sync.
 async fn start_held_pull(
@@ -2712,19 +2730,7 @@ async fn marked_cutover_binds_receipts_and_resumes_as_conflicts_after_restart() 
             .unwrap(),
         crate::ProductLocalEditContext::V2(Some(_))
     ));
-    let workspace = crate::WorkspaceCoordinator::open(
-        dir.join("a-sync"),
-        mock.origin.clone(),
-        "cutover-user".into(),
-    )
-    .unwrap();
-    let mut state = workspace.snapshot().unwrap().state;
-    let key = cloud_client::WorkspaceKey::new("plugin-selections", "acme.plugin").unwrap();
-    assert_eq!(
-        state.entry(&key).unwrap().pending.as_ref().unwrap().status,
-        cloud_client::WorkspacePendingStatus::Conflict
-    );
-    assert!(state.prepare_push(&key).is_err());
+    assert_selection_conflict_blocks_push(&dir, &mock);
     let after = restarted
         .protocol
         .legacy_snapshot(&mock.origin, "cutover-user")

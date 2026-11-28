@@ -1095,19 +1095,7 @@ async fn marked_v2_resume_requires_exact_native_receipts_and_fresh_consent() {
             sync.execute_cutover_with_source(&review, &source).unwrap(),
             crate::CutoverExecution::Completed
         );
-        let workspace = crate::WorkspaceCoordinator::open(
-            dir.join("a-sync"),
-            mock.origin.clone(),
-            "cutover-user".into(),
-        )
-        .unwrap();
-        let mut state = workspace.snapshot().unwrap().state;
-        let key = cloud_client::WorkspaceKey::new("plugin-selections", "acme.plugin").unwrap();
-        assert_eq!(
-            state.entry(&key).unwrap().pending.as_ref().unwrap().status,
-            cloud_client::WorkspacePendingStatus::Conflict
-        );
-        assert!(state.prepare_push(&key).is_err());
+        assert_selection_conflict_blocks_push(&dir, &mock);
         assert!(mock.inner.lock().unwrap().records.is_empty());
         mock.stop();
     }

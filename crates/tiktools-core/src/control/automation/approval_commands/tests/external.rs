@@ -122,6 +122,29 @@ mod http {
     fn config(origin: &str) -> Value {
         json!({"url":format!("{origin}/hook"),"method":"POST","headers":{"content-type":"application/json"},"body":"{\"comment\":\"{{event.data.comment}}\"}","allowPrivateNetwork":true,"maxResponseBytes":64})
     }
+    /// A fixture with an approved `http` action pointed at a fresh loopback
+    /// listener, and the two gates (`accepted`, `release`) a test uses to hold
+    /// the server's answer.
+    async fn gated_http_fixture() -> (
+        Fixture,
+        Authorization,
+        TcpListener,
+        Arc<Notify>,
+        Arc<Notify>,
+    ) {
+        let f = Fixture::new();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let origin = format!("http://{}", listener.local_addr().unwrap());
+        let auth = f.pair(http_grant(origin.clone()));
+        activate(&f, &auth, "http", "core.fetch", config(&origin));
+        (
+            f,
+            auth,
+            listener,
+            Arc::new(Notify::new()),
+            Arc::new(Notify::new()),
+        )
+    }
     async fn request(listener: &TcpListener) -> tokio::net::TcpStream {
         let (socket, request) = super::super::accept_request(listener).await;
         assert!(request.starts_with("POST /hook HTTP/1.1"));
@@ -208,11 +231,7 @@ mod http {
     }
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn approved_http_pins_destination_projects_input_and_retains_changed_semantics() {
-        let f = Fixture::new();
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let origin = format!("http://{}", listener.local_addr().unwrap());
-        let auth = f.pair(http_grant(origin.clone()));
-        activate(&f, &auth, "http", "core.fetch", config(&origin));
+        let (f, _, listener, ..) = gated_http_fixture().await;
         let server = tokio::spawn(async move {
             let mut socket = request(&listener).await;
             socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 22\r\nConnection: close\r\n\r\nprivate-response-token").await.unwrap();
@@ -246,13 +265,7 @@ mod http {
     }
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn cancelled_http_is_unknown_and_the_same_root_cannot_dispatch_again() {
-        let f = Fixture::new();
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let origin = format!("http://{}", listener.local_addr().unwrap());
-        let auth = f.pair(http_grant(origin.clone()));
-        activate(&f, &auth, "http", "core.fetch", config(&origin));
-        let accepted = Arc::new(Notify::new());
-        let release = Arc::new(Notify::new());
+        let (f, _, listener, accepted, release) = gated_http_fixture().await;
         let server = {
             let accepted = accepted.clone();
             let release = release.clone();
@@ -297,13 +310,7 @@ mod http {
     }
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     async fn revoked_subject_after_dispatch_blocks_result_work_without_replaying_sink() {
-        let f = Fixture::new();
-        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let origin = format!("http://{}", listener.local_addr().unwrap());
-        let auth = f.pair(http_grant(origin.clone()));
-        activate(&f, &auth, "http", "core.fetch", config(&origin));
-        let accepted = Arc::new(Notify::new());
-        let release = Arc::new(Notify::new());
+        let (f, auth, listener, accepted, release) = gated_http_fixture().await;
         let server = {
             let accepted = accepted.clone();
             let release = release.clone();
