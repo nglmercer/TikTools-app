@@ -670,18 +670,7 @@ fn rollback_restores_previous_version_and_pins_it() {
     let root = TempDir::new("rollback");
     let installer = installer(&root);
     let hooks = RecordingHooks::default();
-    for version in ["1.0.0", "1.1.0"] {
-        let prepared = installer
-            .prepare(
-                &demo_package(&root, "demo", version, serde_json::json!({})),
-                PackageOrigin::File,
-                SignaturePolicy::AllowWithConsent,
-            )
-            .unwrap();
-        installer
-            .commit(&prepared, &implicit(true), &hooks, &NoopReporter)
-            .unwrap();
-    }
+    install_demo_from_files(&installer, &root, &hooks, ["1.0.0", "1.1.0"]);
     let outcome = installer
         .rollback("demo", None, &hooks, &NoopReporter)
         .unwrap();
@@ -740,6 +729,28 @@ fn product_local_rollback_preserves_reviewed_tree_and_can_restore_again() {
         .rollback_local("demo", Some("1.1.0"), &NoopHooks, &NoopReporter)
         .unwrap();
     assert_eq!(restored.receipt.version, "1.1.0");
+}
+
+/// Installs `demo` from a local file at each of `versions`, in order, with the
+/// implicit consent a product install gives.
+fn install_demo_from_files<H: ActivationHooks>(
+    installer: &Installer,
+    root: &TempDir,
+    hooks: &H,
+    versions: impl IntoIterator<Item = &'static str>,
+) {
+    for version in versions {
+        let prepared = installer
+            .prepare(
+                &demo_package(root, "demo", version, serde_json::json!({})),
+                PackageOrigin::File,
+                SignaturePolicy::AllowWithConsent,
+            )
+            .unwrap();
+        installer
+            .commit(&prepared, &implicit(true), hooks, &NoopReporter)
+            .unwrap();
+    }
 }
 
 /// Installs `demo` at `version` as if it came from the official registry,
@@ -1461,18 +1472,7 @@ fn failed_rollback_activation_keeps_the_retained_version() {
     let root = TempDir::new("rollback-failure");
     let installer = installer(&root);
     let hooks = RecordingHooks::default();
-    for version in ["1.0.0", "1.1.0"] {
-        let prepared = installer
-            .prepare(
-                &demo_package(&root, "demo", version, serde_json::json!({})),
-                PackageOrigin::File,
-                SignaturePolicy::AllowWithConsent,
-            )
-            .unwrap();
-        installer
-            .commit(&prepared, &implicit(true), &hooks, &NoopReporter)
-            .unwrap();
-    }
+    install_demo_from_files(&installer, &root, &hooks, ["1.0.0", "1.1.0"]);
     hooks.fail_activation.store(true, Ordering::Release);
     let error = installer
         .rollback("demo", Some("1.0.0"), &hooks, &NoopReporter)
