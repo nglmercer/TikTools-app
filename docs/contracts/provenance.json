@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "c6a1172efe16c1a1a065c55ee00d31b3522834d1",
+  "sourceCommit": "4986e39b96faeb4e99d972bb283a68b64aeb3a92",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "7f328131f5a03b1414c191f458bd73e7600146c0365353b4157e8900f1d4b387",
   "cliHelpSha256": "2d370a5077149c5bfdf4b7f0d2010bfbcb2ebc5ab9d203405e7dc7172081b860",
@@ -1063,7 +1063,7 @@
     "crates/tiktools-plugin-registry/src/client/packages.rs": "633dc726c4e5ade3fa2cec23ca2acbce3bf80ae4bc822d0d0b4e43297d32dece",
     "crates/tiktools-plugin-registry/src/client/status.rs": "98da22e3f49c81aec726f91cc46d64855d589db2f72da85402e27f0fa84b5cf1",
     "crates/tiktools-plugin-registry/src/cloud.rs": "cb88001449f85af7b2514ee95ad4fe00cc49d0a6ad1c2ed3912b6a0b152faf53",
-    "crates/tiktools-plugin-registry/src/cloud_tests.rs": "7fa34bf53ba128edd47e554c3895f91b176d902f34c9d3107170d2cdc302f423",
+    "crates/tiktools-plugin-registry/src/cloud_tests.rs": "147864381874e4796fd1bf760a2ed8c2f6e3d2902d4c27259d9ca55b595777e5",
     "crates/tiktools-plugin-registry/src/download.rs": "a4a229e0913670fb53db437025d052110fc6aa6c80a3e643afd73eaa6f65eac1",
     "crates/tiktools-plugin-registry/src/error.rs": "849639cbc700afd3004783945c9b0f3b9c14613a582eddaeca44c4fe1c9e0a92",
     "crates/tiktools-plugin-registry/src/index.rs": "5a5e6458055c39f38a21d4ea849486f7b9f26324cebbc84706155ecd96117573",
