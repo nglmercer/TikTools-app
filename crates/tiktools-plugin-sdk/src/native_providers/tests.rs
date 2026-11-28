@@ -86,6 +86,31 @@ fn github_declaration() -> NativeLibDeclaration {
     }
 }
 
+/// Fetches the `linux-x64-gnu` build of `locked` into `source/` of a fresh
+/// scratch directory named after `label`. Returns the scratch root, the
+/// destination and the staged file names.
+async fn fetch_gnu_into_scratch(
+    label: &str,
+    client: &Client,
+    endpoints: &ProviderEndpoints,
+    declaration: &NativeLibDeclaration,
+    locked: &LockedNativeLib,
+) -> (PathBuf, PathBuf, Vec<String>) {
+    let root = scratch(label);
+    let dest = root.join("source");
+    let staged = fetch_native_lib(
+        client,
+        endpoints,
+        declaration,
+        locked,
+        "linux-x64-gnu",
+        &dest,
+    )
+    .await
+    .unwrap();
+    (root, dest, staged)
+}
+
 #[test]
 fn target_matcher_requires_dot_boundary_and_top_level() {
     assert!(node_serves_target(
@@ -254,18 +279,8 @@ async fn npm_pin_then_fetch_roundtrip() {
         &sha256_pin(b"gnu-bytes")
     );
 
-    let root = scratch("npm-fetch");
-    let dest = root.join("source");
-    let staged = fetch_native_lib(
-        &client,
-        &endpoints,
-        &declaration,
-        &locked,
-        "linux-x64-gnu",
-        &dest,
-    )
-    .await
-    .unwrap();
+    let (root, dest, staged) =
+        fetch_gnu_into_scratch("npm-fetch", &client, &endpoints, &declaration, &locked).await;
     assert!(staged.contains(&"package.json".to_owned()));
     assert!(staged.contains(&"node-stem.linux-x64-gnu.node".to_owned()));
     assert!(!staged.iter().any(|file| file.contains("musl")));
@@ -340,18 +355,8 @@ async fn github_pin_then_fetch_roundtrip() {
         &sha256_pin(b"module.exports = {};")
     );
 
-    let root = scratch("gh-fetch");
-    let dest = root.join("source");
-    let staged = fetch_native_lib(
-        &client,
-        &endpoints,
-        &declaration,
-        &locked,
-        "linux-x64-gnu",
-        &dest,
-    )
-    .await
-    .unwrap();
+    let (root, dest, staged) =
+        fetch_gnu_into_scratch("gh-fetch", &client, &endpoints, &declaration, &locked).await;
     assert_eq!(staged.len(), 4);
     assert!(dest.join("node-stem.linux-x64-gnu.node").is_file());
     assert!(!dest.join("node-stem.win32-x64-msvc.node").exists());

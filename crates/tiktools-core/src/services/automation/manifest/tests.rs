@@ -32,6 +32,39 @@ fn action_review(record: Value, author: Option<(&str, &str)>) -> Versioned<Value
         vec![version(AutomationFamily::Action, &id, "1")],
     )
 }
+/// Builds the manifest of `review` for principal `a` (grant `a_grant`, revision
+/// 1) and principal `b` (grant `b_grant` at `b_revision`).
+fn build_for_a_and_b(
+    review: &Versioned<Value>,
+    a_grant: &Grant,
+    b_grant: &Grant,
+    b_revision: &str,
+) -> ExecutionManifest {
+    let subjects = [
+        ManifestSubject {
+            principal_id: "a",
+            session_id: "s-a",
+            grant_revision: "1",
+            configuration_revision: "1",
+            grant: a_grant,
+        },
+        ManifestSubject {
+            principal_id: "b",
+            session_id: "s-b",
+            grant_revision: b_revision,
+            configuration_revision: "1",
+            grant: b_grant,
+        },
+    ];
+    build(
+        review,
+        ManifestSubjects {
+            host_id: "host",
+            subjects: &subjects,
+        },
+    )
+    .unwrap()
+}
 fn event_review(actions: &[Value]) -> Versioned<Value> {
     let ids: Vec<_> = actions.iter().map(|a| a["id"].clone()).collect();
     let dependencies: Vec<_> = actions
@@ -584,30 +617,7 @@ fn every_subject_constrains_the_whole_effect_closure_and_points_limits() {
     let g = grant();
     let mut narrow = grant();
     narrow.max_points_delta = Some(5.0);
-    let subjects = [
-        ManifestSubject {
-            principal_id: "a",
-            session_id: "s-a",
-            grant_revision: "1",
-            configuration_revision: "1",
-            grant: &g,
-        },
-        ManifestSubject {
-            principal_id: "b",
-            session_id: "s-b",
-            grant_revision: "1",
-            configuration_revision: "1",
-            grant: &narrow,
-        },
-    ];
-    let manifest = build(
-        &review,
-        ManifestSubjects {
-            host_id: "host",
-            subjects: &subjects,
-        },
-    )
-    .unwrap();
+    let manifest = build_for_a_and_b(&review, &g, &narrow, "1");
     assert_eq!(manifest.effects[0].decision, EffectDecision::Unsupported);
     assert!(manifest.effects[0]
         .reasons
@@ -620,30 +630,7 @@ fn every_subject_constrains_the_whole_effect_closure_and_points_limits() {
     narrow
         .resources
         .insert(ResourceKind::Live, ["creator".into()].into());
-    let subjects = [
-        ManifestSubject {
-            principal_id: "a",
-            session_id: "s-a",
-            grant_revision: "1",
-            configuration_revision: "1",
-            grant: &g,
-        },
-        ManifestSubject {
-            principal_id: "b",
-            session_id: "s-b",
-            grant_revision: "2",
-            configuration_revision: "1",
-            grant: &narrow,
-        },
-    ];
-    let manifest = build(
-        &review,
-        ManifestSubjects {
-            host_id: "host",
-            subjects: &subjects,
-        },
-    )
-    .unwrap();
+    let manifest = build_for_a_and_b(&review, &g, &narrow, "2");
     for reason in [
         ManifestReason::MissingCapability,
         ManifestReason::ResourceForbidden,
