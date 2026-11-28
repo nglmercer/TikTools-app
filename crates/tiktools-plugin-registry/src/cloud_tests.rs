@@ -56,9 +56,9 @@ async fn download_release(
 /// generation one, which holds only 1.0.0.
 async fn origin_with_generation_one(directory: &TempDir) -> (Keys, PathBuf, PathBuf, StaticServer) {
     let keys = keys();
-    let v1 = package(&directory, "acme.tts", "1.0.0");
+    let v1 = package(directory, "acme.tts", "1.0.0");
     sign_archive(&v1, &keys.publisher).unwrap();
-    let v2 = package(&directory, "acme.tts", "1.1.0");
+    let v2 = package(directory, "acme.tts", "1.1.0");
     sign_archive(&v2, &keys.publisher).unwrap();
     let mock = StaticServer::start(directory.join("origin")).await;
     signed_tree(
