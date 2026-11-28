@@ -5,7 +5,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-use tiktools_plugin_api::HostCompat;
+use tiktools_plugin_api::{sync::recover_mutex, HostCompat};
 use tiktools_plugin_installer::{
     ActivationHooks, InstallError, InstallErrorCode, Installer, InstallerConfig, JobRegistry,
     PackageSources, PreparedPackage, UpdateReport, DEFAULT_RETAINED_VERSIONS,
@@ -118,10 +118,7 @@ impl PluginPackages {
     }
 
     pub(crate) fn remember_review(&self, token: &str, spec: &str, prepared: PreparedPackage) {
-        let mut reviews = self
-            .reviews
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut reviews = recover_mutex(&self.reviews, "plugin package reviews");
         reviews.retain(|_, review| review.created.elapsed() < REVIEW_TTL);
         while reviews.len() >= MAX_REVIEWS {
             let Some(oldest) = reviews
@@ -144,10 +141,7 @@ impl PluginPackages {
     }
 
     pub(crate) fn take_review(&self, token: &str, spec: &str) -> Option<PreparedPackage> {
-        let mut reviews = self
-            .reviews
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut reviews = recover_mutex(&self.reviews, "plugin package reviews");
         let review = reviews.remove(token)?;
         (review.spec == spec && review.created.elapsed() < REVIEW_TTL).then_some(review.prepared)
     }

@@ -4,6 +4,7 @@ use super::{
     PluginDomainSubscription, PublishedEvent,
 };
 use std::sync::Arc;
+use tiktools_plugin_api::sync::recover_mutex;
 use tokio::sync::broadcast;
 
 impl EventBus {
@@ -27,7 +28,7 @@ impl EventBus {
     /// rings keep presentation-only traffic outside both plugin calls and the
     /// executable reliable-gap recovery path.
     pub(crate) fn subscribe_plugin_domain(&self) -> PluginDomainSubscription {
-        let sequence = self.ui_sequence.lock().unwrap_or_else(|e| e.into_inner());
+        let sequence = recover_mutex(&self.ui_sequence, "live feed sequence");
         PluginDomainSubscription {
             inner: DomainSubscription {
                 history_owner: None,
@@ -45,7 +46,7 @@ impl EventBus {
     }
 
     pub(super) fn subscribe(&self, history: bool) -> DomainSubscription {
-        let sequence = self.ui_sequence.lock().unwrap_or_else(|e| e.into_inner());
+        let sequence = recover_mutex(&self.ui_sequence, "live feed sequence");
         if history {
             self.history_subscribers
                 .fetch_add(1, std::sync::atomic::Ordering::AcqRel);

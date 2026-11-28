@@ -5,6 +5,7 @@ use super::{
 };
 use serde_json::Value;
 use std::sync::Arc;
+use tiktools_plugin_api::sync::recover_mutex;
 
 impl EventBus {
     /// Publishes to the reliable or lossy lane by event class. Like
@@ -36,7 +37,7 @@ impl EventBus {
         if matches!(event, DomainEvent::LiveUiEvent { .. }) {
             // Serialize sequence assignment with publication, so concurrent
             // producers cannot reverse feed sequence order. No wire changes.
-            let mut sequence = self.ui_sequence.lock().unwrap_or_else(|e| e.into_inner());
+            let mut sequence = recover_mutex(&self.ui_sequence, "live feed sequence");
             *sequence += 1;
             // Preserve the authoritative cursor through typed IPC clients and
             // browser adapters, which reserialize DomainEvent and retain only
@@ -54,10 +55,7 @@ impl EventBus {
                 _ => None,
             };
             {
-                let mut history = self
-                    .feed_history
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner());
+                let mut history = recover_mutex(&self.feed_history, "live feed history");
                 let creator = projection
                     .as_ref()
                     .and_then(|_| creator.filter(|id| valid_creator_id(id)));

@@ -7,6 +7,7 @@ use crate::{
     platform,
 };
 use std::{sync::atomic::Ordering, time::Instant};
+use tiktools_plugin_api::sync::recover_mutex;
 
 impl DesktopApp {
     pub(super) fn acknowledge_host_batch(&mut self) {
@@ -40,11 +41,7 @@ impl DesktopApp {
     pub(super) fn poll_desktop_diagnostics(&mut self) {
         if self.diagnostics_at.elapsed() >= std::time::Duration::from_secs(10) {
             self.diagnostics_at = Instant::now();
-            *self
-                .emitter
-                .ui_snapshot
-                .lock()
-                .unwrap_or_else(|e| e.into_inner()) = serde_json::json!({
+            *recover_mutex(&self.emitter.ui_snapshot, "desktop ui snapshot") = serde_json::json!({
                 "outbox": self.pending_host_messages.diagnostics(),
                 "retainedBatchCount": self.pending_batch.as_ref().map(|batch| batch.messages.len()).unwrap_or(0),
                 "plugins": self.plugin_ui.diagnostics(),
@@ -65,10 +62,7 @@ impl DesktopApp {
     }
     pub(super) fn drain_domain_mailbox(&mut self) {
         let (messages, failed, wake, dropped) = {
-            let mut mailbox = self
-                .domain_mailbox
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
+            let mut mailbox = recover_mutex(&self.domain_mailbox, "desktop domain mailbox");
             let (messages, failed, wake) = mailbox.drain();
             (messages, failed, wake, mailbox.take_lossy_drops())
         };

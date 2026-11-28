@@ -10,6 +10,7 @@ use std::{
 };
 
 use rquickjs::qjs;
+use tiktools_plugin_api::sync::recover_mutex;
 
 use super::super::{
     env::{put, run, run_js, Env},
@@ -168,10 +169,7 @@ pub(in super::super) unsafe extern "C" fn api_call_threadsafe_function(
     }
     let ptr = tsfn as *mut Tsfn;
     let t = unsafe { &*ptr };
-    let mut state = t
-        .state
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut state = recover_mutex(&t.state, "threadsafe function state");
     loop {
         if state.closing {
             return CLOSING;
@@ -201,10 +199,7 @@ pub(in super::super) unsafe extern "C" fn api_acquire_threadsafe_function(tsfn: 
         return INVALID_ARG;
     }
     let t = unsafe { &*(tsfn as *mut Tsfn) };
-    let mut state = t
-        .state
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut state = recover_mutex(&t.state, "threadsafe function state");
     if state.closing {
         return CLOSING;
     }
@@ -221,10 +216,7 @@ pub(in super::super) unsafe extern "C" fn api_release_threadsafe_function(
     }
     let ptr = tsfn as *mut Tsfn;
     let t = unsafe { &*ptr };
-    let mut state = t
-        .state
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut state = recover_mutex(&t.state, "threadsafe function state");
     if state.threads == 0 {
         return INVALID_ARG;
     }

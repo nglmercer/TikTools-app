@@ -23,8 +23,8 @@ use std::{
 
 use serde_json::Value;
 use tiktools_plugin_api::{
-    read_frame, write_frame, FrameError, HostCallRequest, PluginFrame, PluginResponse,
-    METHOD_HOST_CALL, TIKTOOLS_PLUGIN_PROTOCOL_VERSION,
+    read_frame, sync::recover_mutex, write_frame, FrameError, HostCallRequest, PluginFrame,
+    PluginResponse, METHOD_HOST_CALL, TIKTOOLS_PLUGIN_PROTOCOL_VERSION,
 };
 
 use crate::HostCallHandler;
@@ -152,21 +152,15 @@ pub struct HostCallGate {
 
 impl HostCallGate {
     pub fn set_handler(&self, handler: Arc<dyn HostCallHandler>) {
-        *self
-            .handler
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = Some(handler);
+        *recover_mutex(&self.handler, "host call handler") = Some(handler);
     }
 
     fn handler(&self) -> Option<Arc<dyn HostCallHandler>> {
-        self.handler
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone()
+        recover_mutex(&self.handler, "host call handler").clone()
     }
 
     fn acquire(&self) -> bool {
-        let mut count = self.inflight.lock().unwrap_or_else(|e| e.into_inner());
+        let mut count = recover_mutex(&self.inflight, "host call inflight");
         if *count >= MAX_INFLIGHT {
             return false;
         }
@@ -175,7 +169,7 @@ impl HostCallGate {
     }
 
     fn release(&self) {
-        let mut count = self.inflight.lock().unwrap_or_else(|e| e.into_inner());
+        let mut count = recover_mutex(&self.inflight, "host call inflight");
         *count = count.saturating_sub(1);
     }
 }

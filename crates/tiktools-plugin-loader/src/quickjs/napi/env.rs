@@ -17,6 +17,7 @@ use std::{
 };
 
 use rquickjs::qjs;
+use tiktools_plugin_api::sync::recover_mutex;
 
 use super::{super::runtime::WakeNotifier, types::*};
 
@@ -57,30 +58,19 @@ impl HostEvents {
     }
 
     pub(super) fn post(&self, event: HostEvent) {
-        self.queue
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .push_back(event);
+        recover_mutex(&self.queue, "napi host event queue").push_back(event);
         self.cv.notify_all();
         (self.wake)();
     }
 
     pub(super) fn take(&self) -> VecDeque<HostEvent> {
-        std::mem::take(
-            &mut *self
-                .queue
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner),
-        )
+        std::mem::take(&mut *recover_mutex(&self.queue, "napi host event queue"))
     }
 
     /// Blocks until an event arrives or the timeout passes. Returns whether
     /// events are waiting.
     pub(super) fn wait(&self, timeout: Duration) -> bool {
-        let guard = self
-            .queue
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let guard = recover_mutex(&self.queue, "napi host event queue");
         if !guard.is_empty() {
             return true;
         }
@@ -400,17 +390,11 @@ fn new_private_atom(ctx: *mut qjs::JSContext, description: &str) -> qjs::JSAtom 
 static REMOVED_ASYNC_HOOKS: Mutex<Vec<usize>> = Mutex::new(Vec::new());
 
 pub(super) fn mark_async_hook_removed(handle: usize) {
-    REMOVED_ASYNC_HOOKS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .push(handle);
+    recover_mutex(&REMOVED_ASYNC_HOOKS, "napi removed async hooks").push(handle);
 }
 
 fn async_hook_removed(handle: usize) -> bool {
-    REMOVED_ASYNC_HOOKS
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .contains(&handle)
+    recover_mutex(&REMOVED_ASYNC_HOOKS, "napi removed async hooks").contains(&handle)
 }
 
 /// Runs an API body: validates the env, converts panics into

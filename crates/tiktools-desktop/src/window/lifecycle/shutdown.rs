@@ -7,6 +7,7 @@ use crate::{
     platform,
 };
 use std::sync::{atomic::Ordering, Arc};
+use tiktools_plugin_api::sync::recover_mutex;
 use winit::event_loop::ActiveEventLoop;
 
 impl DesktopApp {
@@ -18,10 +19,7 @@ impl DesktopApp {
         self.shutting_down = true;
         self.emitter.ipc_slots.close();
         self.emitter.generation.fetch_add(1, Ordering::AcqRel);
-        self.domain_mailbox
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .shutdown();
+        recover_mutex(&self.domain_mailbox, "desktop domain mailbox").shutdown();
         self.startup_state = StartupState::ShuttingDown;
         self.startup_deadline = None;
         let core = Arc::clone(&self.core);
@@ -53,10 +51,7 @@ impl DesktopApp {
 impl Drop for DesktopApp {
     fn drop(&mut self) {
         self.emitter.ipc_slots.close();
-        self.domain_mailbox
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .shutdown();
+        recover_mutex(&self.domain_mailbox, "desktop domain mailbox").shutdown();
         if let Some(webview) = self.webview.take() {
             platform::prepare_webview_teardown(&webview);
             drop(webview);

@@ -17,6 +17,7 @@ use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tiktools_cloud_auth::CloudAuth;
+use tiktools_plugin_api::sync::recover_mutex;
 use tokio::time::{sleep, timeout};
 use tokio_tungstenite::tungstenite::Message;
 use tokio_util::sync::CancellationToken;
@@ -96,10 +97,7 @@ pub struct RemoteHostLink {
 
 impl LinkInner {
     fn set(&self, state: &str, host_id: Option<&str>, error: Option<String>) {
-        let mut status = self
-            .status
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let mut status = recover_mutex(&self.status, "cloud remote host status");
         *status = Some(RemoteHostStatus {
             state: state.to_owned(),
             host_id: host_id.map(str::to_owned),
@@ -110,10 +108,7 @@ impl LinkInner {
 
 impl RemoteHostLink {
     pub fn status(&self) -> RemoteHostStatus {
-        self.inner
-            .status
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        recover_mutex(&self.inner.status, "cloud remote host status")
             .clone()
             .unwrap_or(RemoteHostStatus {
                 state: "stopped".into(),
@@ -133,6 +128,8 @@ impl RemoteHostLink {
         let binding = teams.host_binding()?.ok_or_else(|| {
             OperationError::invalid("enroll this PC as a team host before serving a team")
         })?;
+        // Ownership of the single link: not on the recoverable-lock helpers,
+        // so a torn start is not reported as healthy by a cleared flag.
         let mut cancel_slot = self
             .inner
             .cancel

@@ -1,5 +1,6 @@
 //! Trusted native generation bindings and scoped ingress-loss evidence.
 use super::{valid_creator_id, EventBus, FeedHistoryState};
+use tiktools_plugin_api::sync::recover_mutex;
 
 impl FeedHistoryState {
     pub(super) fn rejects_generation(&self, generation: u64) -> bool {
@@ -33,8 +34,8 @@ impl EventBus {
             return;
         }
         // Match the publication lock order: sequence, then history.
-        let sequence = *self.ui_sequence.lock().unwrap_or_else(|e| e.into_inner());
-        let mut history = self.feed_history.lock().unwrap_or_else(|e| e.into_inner());
+        let sequence = *recover_mutex(&self.ui_sequence, "live feed sequence");
+        let mut history = recover_mutex(&self.feed_history, "live feed history");
         if history.rejects_generation(generation) {
             return;
         }
@@ -68,7 +69,7 @@ impl EventBus {
     /// Mark a native generation as lacking a verified room/creator binding.
     /// A later event must not turn its caller-supplied label into authority.
     pub(crate) fn reject_unverified_live_generation(&self, generation: u64) {
-        let mut history = self.feed_history.lock().unwrap_or_else(|e| e.into_inner());
+        let mut history = recover_mutex(&self.feed_history, "live feed history");
         if history.live_generations.contains_key(&generation) {
             // A conflicting lifecycle for one generation makes previous
             // attribution ambiguous; do not serve a potentially mixed feed.
@@ -79,7 +80,7 @@ impl EventBus {
 
     /// Only native Connected evidence may authorize a creator-scoped path.
     pub(crate) fn is_verified_live_generation(&self, generation: u64, creator: &str) -> bool {
-        let history = self.feed_history.lock().unwrap_or_else(|e| e.into_inner());
+        let history = recover_mutex(&self.feed_history, "live feed history");
         !history.rejects_generation(generation)
             && history
                 .live_generations
@@ -90,8 +91,8 @@ impl EventBus {
     /// Record loss for its stamped native generation without exposing counts.
     /// Unknown generations stay pending until a trusted identity is observed.
     pub(crate) fn record_live_ingress_gap(&self, generation: u64) {
-        let sequence = *self.ui_sequence.lock().unwrap_or_else(|e| e.into_inner());
-        let mut history = self.feed_history.lock().unwrap_or_else(|e| e.into_inner());
+        let sequence = *recover_mutex(&self.ui_sequence, "live feed sequence");
+        let mut history = recover_mutex(&self.feed_history, "live feed history");
         if history.scoped_unavailable || history.rejects_generation(generation) {
             return;
         }

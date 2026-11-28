@@ -282,17 +282,11 @@ impl PluginManager {
     /// Install the host-call sink. Called once at host startup before any
     /// plugin is started; the handler is cloned into each new instance.
     pub fn set_host_call_handler(&self, handler: Arc<dyn crate::HostCallHandler>) {
-        *self
-            .host_call_handler
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = Some(handler);
+        *recover_mutex(&self.host_call_handler, "plugin host call handler") = Some(handler);
     }
 
     fn host_call_handler(&self) -> Option<Arc<dyn crate::HostCallHandler>> {
-        self.host_call_handler
-            .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .clone()
+        recover_mutex(&self.host_call_handler, "plugin host call handler").clone()
     }
 
     /// Lifecycle join bounds in force.

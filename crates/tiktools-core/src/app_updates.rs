@@ -27,14 +27,12 @@ impl AppCore {
                 }
             },
         );
-        *self.app_updater.write().unwrap_or_else(|e| e.into_inner()) = Some(service);
+        *tiktools_plugin_api::sync::recover_rwlock_write(&self.app_updater, "app updater") =
+            Some(service);
     }
 
     #[cfg(feature = "app-update")]
     pub fn app_updater(&self) -> Option<Arc<tiktools_app_update::AppUpdater>> {
-        self.app_updater
-            .read()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone()
+        tiktools_plugin_api::sync::recover_rwlock_read(&self.app_updater, "app updater").clone()
     }
 }

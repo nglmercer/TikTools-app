@@ -68,6 +68,8 @@ fn connect() -> PluginResult<()> {
             .map_err(|error| PluginError::other(error.to_string()))?,
     );
     let writer = BufWriter::new(inner);
+    // The slot holds a live framed connection: a panic mid-frame can leave it
+    // desynchronized, so it stays off the recoverable-lock helpers.
     *channel().lock().unwrap_or_else(|error| error.into_inner()) = Some(ReverseChannel {
         writer,
         reader,

@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use tiktools_core::{ipc::messages::HostMessage, HostEmitter};
+use tiktools_plugin_api::sync::recover_mutex;
 use winit::event_loop::EventLoopProxy;
 
 // Muda uses one process-global flat menu-event namespace. Reserve explicit
@@ -260,7 +261,7 @@ impl EventLoopEmitter {
     }
 
     pub(crate) fn advance_generation(&self) {
-        let mut mailbox = self.mailbox.lock().unwrap_or_else(|e| e.into_inner());
+        let mut mailbox = recover_mutex(&self.mailbox, "desktop webview mailbox");
         let generation = self.generation.fetch_add(1, Ordering::AcqRel) + 1;
         self.projection.retire(generation);
         self.clear_batch();
@@ -273,7 +274,7 @@ impl EventLoopEmitter {
 
     pub(crate) fn send_generation(&self, payload: String, generation: Option<u64>) {
         let wake = {
-            let mut mailbox = self.mailbox.lock().unwrap_or_else(|e| e.into_inner());
+            let mut mailbox = recover_mutex(&self.mailbox, "desktop webview mailbox");
             if generation
                 .is_some_and(|expected| expected != self.generation.load(Ordering::Acquire))
             {
@@ -286,7 +287,7 @@ impl EventLoopEmitter {
 
     pub(crate) fn send_value_generation(&self, value: &serde_json::Value, generation: u64) {
         let wake = {
-            let mut mailbox = self.mailbox.lock().unwrap_or_else(|e| e.into_inner());
+            let mut mailbox = recover_mutex(&self.mailbox, "desktop webview mailbox");
             if generation != self.generation.load(Ordering::Acquire) {
                 return;
             }
@@ -296,11 +297,7 @@ impl EventLoopEmitter {
     }
 
     pub(crate) fn fail(&self) {
-        let wake = self
-            .mailbox
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .fail();
+        let wake = recover_mutex(&self.mailbox, "desktop webview mailbox").fail();
         self.wake(wake);
     }
 
@@ -311,10 +308,7 @@ impl EventLoopEmitter {
                 .send_coalesced(DesktopEvent::Command(DesktopCommand::FlushWebviewBatch))
                 .is_err()
         {
-            self.mailbox
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .shutdown();
+            recover_mutex(&self.mailbox, "desktop webview mailbox").shutdown();
         }
     }
 }
@@ -331,7 +325,7 @@ impl HostEmitter for EventLoopEmitter {
     }
     fn diagnostics(&self) -> serde_json::Value {
         serde_json::json!({
-            "mailbox": self.mailbox.lock().unwrap_or_else(|e| e.into_inner()).diagnostics(),
+            "mailbox": recover_mutex(&self.mailbox, "desktop webview mailbox").diagnostics(),
             "inboundCapacity": 128,
             "inboundInFlight": 128usize.saturating_sub(self.ipc_slots.available_permits()),
             "inboundRejected": self.inbound_rejected.load(Ordering::Relaxed),
@@ -347,7 +341,7 @@ impl HostEmitter for EventLoopEmitter {
             "ackLatencyTotalUs": self.ack_latency_total_us.load(Ordering::Relaxed),
             "evaluateErrors": self.evaluation_errors.load(Ordering::Relaxed),
             "projection": self.projection.diagnostics(),
-            "ui": self.ui_snapshot.lock().unwrap_or_else(|e| e.into_inner()).clone(),
+            "ui": recover_mutex(&self.ui_snapshot, "desktop ui snapshot").clone(),
         })
     }
 

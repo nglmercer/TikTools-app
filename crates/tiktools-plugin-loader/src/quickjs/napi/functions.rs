@@ -11,6 +11,7 @@ use std::{
 };
 
 use rquickjs::qjs::{self, JSContext, JSValue};
+use tiktools_plugin_api::sync::recover_mutex;
 
 use super::{
     env::{Env, HostEvent, HostEvents, SendPtr},
@@ -125,9 +126,7 @@ unsafe extern "C" fn ctor_call(
     magic: c_int,
 ) -> JSValue {
     let rec = {
-        let table = CONSTRUCTORS
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let table = recover_mutex(&CONSTRUCTORS, "napi constructors");
         match table.get(magic as usize) {
             Some(rec) => *rec as *const FnRecord,
             None => return qjs::JS_UNDEFINED,
@@ -164,9 +163,7 @@ pub(super) fn new_constructor(env: &Env, name: &str, cb: Callback, data: *mut c_
         data,
     }));
     let index = {
-        let mut table = CONSTRUCTORS
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut table = recover_mutex(&CONSTRUCTORS, "napi constructors");
         table.push(rec as usize);
         table.len() - 1
     };
@@ -383,16 +380,11 @@ pub(super) struct Tsfn {
 static LIVE_TSFN: Mutex<Vec<usize>> = Mutex::new(Vec::new());
 
 pub(super) fn register_tsfn(tsfn: *mut Tsfn) {
-    LIVE_TSFN
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .push(tsfn as usize);
+    recover_mutex(&LIVE_TSFN, "napi live threadsafe functions").push(tsfn as usize);
 }
 
 fn unregister_tsfn(tsfn: *mut Tsfn) -> bool {
-    let mut live = LIVE_TSFN
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut live = recover_mutex(&LIVE_TSFN, "napi live threadsafe functions");
     match live.iter().position(|entry| *entry == tsfn as usize) {
         Some(position) => {
             live.swap_remove(position);
@@ -403,10 +395,7 @@ fn unregister_tsfn(tsfn: *mut Tsfn) -> bool {
 }
 
 fn is_live_tsfn(tsfn: *mut Tsfn) -> bool {
-    LIVE_TSFN
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
-        .contains(&(tsfn as usize))
+    recover_mutex(&LIVE_TSFN, "napi live threadsafe functions").contains(&(tsfn as usize))
 }
 
 pub(super) unsafe fn tsfn_post(tsfn: *mut Tsfn) {
@@ -424,10 +413,7 @@ pub(super) unsafe fn dispatch_tsfn(ptr: *mut c_void) {
     let env = unsafe { &*t.env };
     loop {
         let (item, aborted) = {
-            let mut state = t
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut state = recover_mutex(&t.state, "threadsafe function state");
             match state.queue.pop_front() {
                 Some(item) => {
                     t.cv.notify_all();
@@ -476,10 +462,7 @@ pub(super) unsafe fn dispatch_tsfn(ptr: *mut c_void) {
         report_uncaught(env);
     }
     let finishing = {
-        let state = t
-            .state
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let state = recover_mutex(&t.state, "threadsafe function state");
         state.closing && state.queue.is_empty()
     };
     if finishing {
@@ -510,18 +493,12 @@ pub(super) unsafe fn shutdown_env(env: &Env) {
     for tsfn in live {
         let t = unsafe { &*(tsfn as *mut Tsfn) };
         {
-            let mut state = t
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mut state = recover_mutex(&t.state, "threadsafe function state");
             state.closing = true;
             state.aborted = true;
         }
         if let Some(call_js) = t.call_js {
-            let items: Vec<usize> = t
-                .state
-                .lock()
-                .unwrap_or_else(std::sync::PoisonError::into_inner)
+            let items: Vec<usize> = recover_mutex(&t.state, "threadsafe function state")
                 .queue
                 .drain(..)
                 .collect();

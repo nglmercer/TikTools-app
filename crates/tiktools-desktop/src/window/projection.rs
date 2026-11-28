@@ -3,6 +3,7 @@ use std::collections::VecDeque;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use tiktools_core::events::DomainEvent;
+use tiktools_plugin_api::sync::recover_mutex;
 
 /// Bounded diagnostic mirror of events observed by the desktop subscriber.
 /// Recovery reads the core EventBus journal through the Control API; this
@@ -117,15 +118,13 @@ impl MainPageProjection {
     #[cfg(test)]
     pub(crate) fn with_feed_capacity(capacity: usize) -> Self {
         let projection = Self::default();
-        *projection
-            .feed_journal
-            .lock()
-            .unwrap_or_else(|error| error.into_inner()) = FeedJournal::new(capacity);
+        *recover_mutex(&projection.feed_journal, "desktop feed journal") =
+            FeedJournal::new(capacity);
         projection
     }
 
     pub fn view(&self) -> PageView {
-        let view = *self.view.lock().unwrap_or_else(|e| e.into_inner());
+        let view = *recover_mutex(&self.view, "desktop page view");
         // Host visibility no longer suspends forwarding: users expect the
         // feed complete and live when they return to a hidden window, not a
         // backfill gap. The presentation handshake is the sole authority and
@@ -139,7 +138,7 @@ impl MainPageProjection {
         view
     }
     pub fn retire(&self, generation: u64) {
-        *self.view.lock().unwrap_or_else(|e| e.into_inner()) = PageView {
+        *recover_mutex(&self.view, "desktop page view") = PageView {
             generation,
             revision: 0,
             feed: false,
@@ -156,10 +155,7 @@ impl MainPageProjection {
     /// read-only backfill. Called for every feed event the forwarder observes,
     /// hidden or visible, before the visibility filter.
     pub fn record_feed(&self, cursor: u64, event: Arc<DomainEvent>) {
-        let mut journal = self
-            .feed_journal
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let mut journal = recover_mutex(&self.feed_journal, "desktop feed journal");
         journal.record(cursor, event);
     }
 
@@ -170,10 +166,7 @@ impl MainPageProjection {
     /// key pretends the returned set is complete.
     #[cfg(test)]
     pub fn feed_backfill(&self, after: u64, limit: usize) -> serde_json::Value {
-        let journal = self
-            .feed_journal
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let journal = recover_mutex(&self.feed_journal, "desktop feed journal");
         let oldest = journal.oldest();
         let latest = journal.latest();
         let selected = journal.select(after, limit.max(1));
@@ -210,7 +203,7 @@ impl MainPageProjection {
         points: bool,
         visible: bool,
     ) -> bool {
-        let mut view = self.view.lock().unwrap_or_else(|e| e.into_inner());
+        let mut view = recover_mutex(&self.view, "desktop page view");
         if generation != view.generation || revision <= view.revision {
             return false;
         }
@@ -227,10 +220,7 @@ impl MainPageProjection {
     pub fn diagnostics(&self) -> serde_json::Value {
         let view = self.view();
         let (oldest_cursor, latest_cursor, journal_depth) = {
-            let journal = self
-                .feed_journal
-                .lock()
-                .unwrap_or_else(|error| error.into_inner());
+            let journal = recover_mutex(&self.feed_journal, "desktop feed journal");
             (journal.oldest(), journal.latest(), journal.depth())
         };
         serde_json::json!({"generation": view.generation, "revision": view.revision,

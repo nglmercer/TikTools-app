@@ -9,6 +9,7 @@ use std::{
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use tiktools_plugin_api::sync::recover_mutex;
 
 use crate::{layout::now, InstallError};
 
@@ -247,9 +248,7 @@ impl JobRegistry {
     }
 
     fn lock(&self) -> std::sync::MutexGuard<'_, JobState> {
-        self.state
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner())
+        recover_mutex(&self.state, "installer job registry")
     }
 }
 
@@ -326,10 +325,7 @@ impl JobReporter for JobHandle {
     fn progress(&self, done: u64, total: Option<u64>) {
         let finished = total.is_some_and(|total| done >= total);
         {
-            let mut last = self
-                .last_progress
-                .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let mut last = recover_mutex(&self.last_progress, "installer job progress");
             if !finished && last.is_some_and(|instant| instant.elapsed() < PROGRESS_INTERVAL) {
                 return;
             }

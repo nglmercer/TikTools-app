@@ -21,6 +21,8 @@ use libloading::os::windows::{
     LOAD_LIBRARY_SEARCH_USER_DIRS,
 };
 
+use tiktools_plugin_api::sync::recover_mutex;
+
 use super::table::{ApiTable, TABLE};
 
 #[cfg(target_os = "windows")]
@@ -43,9 +45,7 @@ pub(super) struct NodeApiShim {
 impl NodeApiShim {
     pub(super) fn load() -> Result<Arc<Self>, String> {
         let slot = SHIM.get_or_init(|| Mutex::new(None));
-        let mut slot = slot
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut slot = recover_mutex(slot, "napi shim");
         if let Some(shim) = slot.as_ref() {
             return Ok(Arc::clone(shim));
         }
@@ -162,9 +162,7 @@ impl NodeApiShim {
     /// Opens (once per path) an addon library. Libraries are never unloaded.
     pub(super) fn open_addon(&self, filename: &Path) -> Result<Arc<Library>, String> {
         let cache = ADDONS.get_or_init(|| Mutex::new(HashMap::new()));
-        let mut cache = cache
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let mut cache = recover_mutex(cache, "napi addon cache");
         if let Some(library) = cache.get(filename) {
             return Ok(Arc::clone(library));
         }

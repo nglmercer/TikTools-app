@@ -9,6 +9,7 @@ use crate::platform;
 #[cfg(target_os = "linux")]
 use gtk::prelude::*;
 use std::{sync::atomic::Ordering, time::Instant};
+use tiktools_plugin_api::sync::recover_mutex;
 use winit::event_loop::ActiveEventLoop;
 
 impl DesktopApp {
@@ -106,10 +107,7 @@ impl DesktopApp {
         if self.reload_pending && !self.shutting_down {
             self.reload_pending = false;
             self.pending_host_messages.recover_transport();
-            self.domain_mailbox
-                .lock()
-                .unwrap_or_else(|error| error.into_inner())
-                .recover();
+            recover_mutex(&self.domain_mailbox, "desktop domain mailbox").recover();
             self.webview_failed.store(false, Ordering::SeqCst);
             self.core.set_webview_error(None);
             tracing::info!(

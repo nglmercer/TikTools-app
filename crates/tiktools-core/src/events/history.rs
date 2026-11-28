@@ -3,6 +3,7 @@ use super::{
     CreatorFeedPage, CreatorFeedStream, CreatorFeedUnavailable, DomainEvent, EventBus,
     FeedBackfill, FeedEntry, FeedHistoryState,
 };
+use tiktools_plugin_api::sync::recover_mutex;
 
 impl FeedHistoryState {
     pub(super) fn creator_stream<F>(
@@ -53,10 +54,7 @@ impl EventBus {
     /// Read-only bounded recovery shared by headless and browser clients.
     /// Recording occurs synchronously on the existing bus, without another task.
     pub fn feed_backfill(&self, after: u64, limit: usize) -> FeedBackfill {
-        let history = self
-            .feed_history
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
+        let history = recover_mutex(&self.feed_history, "live feed history");
         let oldest = history
             .entries
             .front()
@@ -110,7 +108,7 @@ impl EventBus {
         limit: usize,
         byte_limit: usize,
     ) -> Result<CreatorFeedPage, CreatorFeedUnavailable> {
-        let history = self.feed_history.lock().unwrap_or_else(|e| e.into_inner());
+        let history = recover_mutex(&self.feed_history, "live feed history");
         if history.scoped_unavailable {
             return Err(CreatorFeedUnavailable);
         }

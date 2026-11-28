@@ -30,6 +30,7 @@ use serde_json::Value;
 use std::collections::BTreeMap;
 #[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
 use std::collections::BTreeSet;
+use tiktools_plugin_api::sync::recover_mutex;
 
 /// App state key holding the JSON-encoded [`LibrarySyncBase`].
 pub const LIBRARY_SYNC_BASE_KEY: &str = "sync.automationLibrary.base";
@@ -508,12 +509,12 @@ impl AppCore {
     /// desktop calls this with `"ui"` once at startup.
     pub fn set_sync_origin(&self, origin: &str) {
         let value = if origin == "ui" { "ui" } else { "agent" };
-        let mut current = self.sync_origin.lock().unwrap_or_else(|e| e.into_inner());
+        let mut current = recover_mutex(&self.sync_origin, "automation sync origin");
         *current = value.to_owned();
     }
 
     pub fn sync_origin(&self) -> &'static str {
-        let current = self.sync_origin.lock().unwrap_or_else(|e| e.into_inner());
+        let current = recover_mutex(&self.sync_origin, "automation sync origin");
         if current.as_str() == "ui" {
             "ui"
         } else {

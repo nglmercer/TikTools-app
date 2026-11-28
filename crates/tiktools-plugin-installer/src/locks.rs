@@ -82,6 +82,9 @@ pub(crate) struct KeyedGuard {
 
 impl KeyedLocks {
     pub(crate) fn try_lock(&self, key: &str) -> Result<KeyedGuard, InstallError> {
+        // Key ownership state: not on the recoverable-lock helpers, because
+        // clearing the poison flag would hide a key `KeyedGuard::drop` could
+        // not release.
         let mut held = self
             .held
             .lock()
