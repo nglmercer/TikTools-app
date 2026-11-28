@@ -114,7 +114,10 @@ mod tests {
         let _listener = bind_private(&path).await.expect("bind");
 
         // Assert
-        let mode = std::fs::metadata(&path).expect("socket").permissions().mode();
+        let mode = std::fs::metadata(&path)
+            .expect("socket")
+            .permissions()
+            .mode();
         assert_eq!(mode & 0o777, 0o600);
         let leftovers = std::fs::read_dir(&dir).expect("dir").count();
         assert_eq!(leftovers, 1, "only the final socket remains");

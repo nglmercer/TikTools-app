@@ -222,22 +222,31 @@ fn project_view_tts(view: &tiktools_plugin_sdk::TextView) -> Option<Value> {
 /// values. The `intel` namespace is host-reserved, so replacement there is
 /// always safe.
 fn ensure_child_object<'a>(parent: &'a mut Value, key: &str) -> &'a mut Value {
-    if !parent.is_object() {
-        *parent = Value::Object(Default::default());
+    let object = ensure_object(parent);
+    let child = object
+        .entry(key.to_owned())
+        .or_insert_with(|| Value::Object(Default::default()));
+    if !child.is_object() {
+        *child = Value::Object(Default::default());
     }
-    let object = parent.as_object_mut().expect("parent must be an object");
-    if !object.get(key).is_some_and(Value::is_object) {
-        object.insert(key.to_owned(), Value::Object(Default::default()));
-    }
-    object.get_mut(key).expect("child object must exist")
+    child
 }
 
 fn ensure_child_value<'a>(parent: &'a mut Value, key: &str) -> &'a mut Value {
-    if !parent.is_object() {
-        *parent = Value::Object(Default::default());
+    ensure_object(parent)
+        .entry(key.to_owned())
+        .or_insert(Value::Null)
+}
+
+/// Replaces a non-object value with an empty object and returns its map.
+fn ensure_object(value: &mut Value) -> &mut serde_json::Map<String, Value> {
+    if !value.is_object() {
+        *value = Value::Object(Default::default());
     }
-    let object = parent.as_object_mut().expect("parent must be an object");
-    object.entry(key.to_owned()).or_insert(Value::Null)
+    match value {
+        Value::Object(map) => map,
+        _ => unreachable!("value was just made an object"),
+    }
 }
 
 fn deep_merge(target: &mut Value, source: &Value) {
