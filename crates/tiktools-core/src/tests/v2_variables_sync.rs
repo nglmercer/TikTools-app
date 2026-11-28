@@ -6,27 +6,13 @@ use crate::control::{SyncV2StageVariablesParams, VariableInput, VariableKind};
 use cloud_client::WorkspaceKey;
 use serde_json::{json, Value};
 use std::sync::Mutex;
-use tiktools_cloud_auth::{CloudAuth, Persistence, TokenStore, TokenStoreError};
+use tiktools_cloud_auth::CloudAuth;
 use tiktools_cloud_sync::WorkspaceCoordinator;
 use tokio::{io::AsyncWriteExt, net::TcpListener};
 
 const SECRET: &str = "hunter2-top-secret-value";
 
-struct Store;
-impl TokenStore for Store {
-    fn persistence(&self) -> Persistence {
-        Persistence::MemoryOnly
-    }
-    fn load(&self, _: &str, _: &str) -> Result<Option<secrecy::SecretString>, TokenStoreError> {
-        Ok(Some(secrecy::SecretString::from("test-token".to_owned())))
-    }
-    fn store(&self, _: &str, _: &str, _: &cloud_client::Session) -> Result<(), TokenStoreError> {
-        Ok(())
-    }
-    fn delete(&self, _: &str, _: &str) -> Result<(), TokenStoreError> {
-        Ok(())
-    }
-}
+use crate::control::test_support::TestTokenStore as Store;
 
 fn capability_document(announce_variables: bool) -> Value {
     let mut document = json!({

@@ -71,24 +71,9 @@ fn overlay_package_and_library_failures_never_mention_teams() {
 // ---- Capability gating and lifecycle, against a recording server ----------
 
 use std::sync::{Arc, Mutex};
-use tiktools_cloud_auth::{Persistence, TokenStore, TokenStoreError};
 use tokio::{io::AsyncWriteExt, net::TcpListener};
 
-struct Store;
-impl TokenStore for Store {
-    fn persistence(&self) -> Persistence {
-        Persistence::MemoryOnly
-    }
-    fn load(&self, _: &str, _: &str) -> Result<Option<secrecy::SecretString>, TokenStoreError> {
-        Ok(Some(secrecy::SecretString::from("test-token".to_owned())))
-    }
-    fn store(&self, _: &str, _: &str, _: &cloud_client::Session) -> Result<(), TokenStoreError> {
-        Ok(())
-    }
-    fn delete(&self, _: &str, _: &str) -> Result<(), TokenStoreError> {
-        Ok(())
-    }
-}
+use crate::control::test_support::TestTokenStore as Store;
 
 type Seen = Arc<Mutex<Vec<(String, String, String)>>>;
 

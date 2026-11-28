@@ -417,9 +417,9 @@ impl AppCore {
 mod tests {
     use super::*;
     use crate::{db::LocalPluginSyncIntent, paths::AppPaths};
-    use secrecy::SecretString;
+
     use std::{path::PathBuf, sync::Arc};
-    use tiktools_cloud_auth::{CloudAuth, Persistence, TokenStore, TokenStoreError};
+    use tiktools_cloud_auth::CloudAuth;
     use tiktools_cloud_sync::SyncCoordinator;
     use tokio::{
         io::{AsyncReadExt, AsyncWriteExt},
@@ -427,26 +427,7 @@ mod tests {
         sync::{Mutex, Notify},
     };
 
-    struct Store;
-    impl TokenStore for Store {
-        fn persistence(&self) -> Persistence {
-            Persistence::MemoryOnly
-        }
-        fn load(&self, _: &str, _: &str) -> Result<Option<SecretString>, TokenStoreError> {
-            Ok(Some(SecretString::from("fixture-token".to_owned())))
-        }
-        fn store(
-            &self,
-            _: &str,
-            _: &str,
-            _: &cloud_client::Session,
-        ) -> Result<(), TokenStoreError> {
-            Ok(())
-        }
-        fn delete(&self, _: &str, _: &str) -> Result<(), TokenStoreError> {
-            Ok(())
-        }
-    }
+    use crate::control::test_support::FixtureTokenStore as Store;
 
     struct FixtureDir(PathBuf);
     impl Drop for FixtureDir {

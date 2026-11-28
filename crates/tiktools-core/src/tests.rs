@@ -3490,33 +3490,13 @@ async fn durable_local_enable_does_not_confirm_a_newer_concurrent_source() {
 #[cfg(all(feature = "cloud-sync", feature = "persistence"))]
 #[tokio::test]
 async fn cloud_sync_defers_remote_selection_and_preserves_local_conflict_choices() {
-    use secrecy::SecretString;
-    use tiktools_cloud_auth::{CloudAuth, Persistence, TokenStore, TokenStoreError};
+    use tiktools_cloud_auth::CloudAuth;
     use tokio::{
         io::{AsyncReadExt, AsyncWriteExt},
         net::TcpListener,
     };
 
-    struct Store;
-    impl TokenStore for Store {
-        fn persistence(&self) -> Persistence {
-            Persistence::MemoryOnly
-        }
-        fn load(&self, _: &str, _: &str) -> Result<Option<SecretString>, TokenStoreError> {
-            Ok(Some(SecretString::from("fixture-token".to_owned())))
-        }
-        fn store(
-            &self,
-            _: &str,
-            _: &str,
-            _: &cloud_client::Session,
-        ) -> Result<(), TokenStoreError> {
-            Ok(())
-        }
-        fn delete(&self, _: &str, _: &str) -> Result<(), TokenStoreError> {
-            Ok(())
-        }
-    }
+    use crate::control::test_support::FixtureTokenStore as Store;
 
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let origin = format!("http://{}", listener.local_addr().unwrap());

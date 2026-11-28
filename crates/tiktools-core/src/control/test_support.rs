@@ -214,3 +214,39 @@ pub async fn read_http_request(socket: &mut tokio::net::TcpStream) -> Option<Htt
         body: String::from_utf8_lossy(&bytes[head_end..]).into_owned(),
     })
 }
+
+/// Token stores for tests: memory-only, always holding one fixed token, and
+/// accepting (and ignoring) writes.
+#[cfg(all(test, feature = "cloud-auth"))]
+macro_rules! fixed_token_store {
+    ($name:ident, $token:literal) => {
+        pub struct $name;
+        impl tiktools_cloud_auth::TokenStore for $name {
+            fn persistence(&self) -> tiktools_cloud_auth::Persistence {
+                tiktools_cloud_auth::Persistence::MemoryOnly
+            }
+            fn load(
+                &self,
+                _: &str,
+                _: &str,
+            ) -> Result<Option<secrecy::SecretString>, tiktools_cloud_auth::TokenStoreError> {
+                Ok(Some(secrecy::SecretString::from($token.to_owned())))
+            }
+            fn store(
+                &self,
+                _: &str,
+                _: &str,
+                _: &cloud_client::Session,
+            ) -> Result<(), tiktools_cloud_auth::TokenStoreError> {
+                Ok(())
+            }
+            fn delete(&self, _: &str, _: &str) -> Result<(), tiktools_cloud_auth::TokenStoreError> {
+                Ok(())
+            }
+        }
+    };
+}
+#[cfg(all(test, feature = "cloud-auth"))]
+fixed_token_store!(FixtureTokenStore, "fixture-token");
+#[cfg(all(test, feature = "cloud-auth"))]
+fixed_token_store!(TestTokenStore, "test-token");
