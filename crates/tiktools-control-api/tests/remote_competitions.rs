@@ -1,7 +1,6 @@
 #![cfg(feature = "persistence")]
 use serde_json::{json, Value};
 use std::sync::Arc;
-use tiktools_aggregation::model::{Definition as Ranking, SourceRule};
 use tiktools_competitions::{CompetitionKind, Definition, SelectionMode, TiePolicy, WinnerAction};
 use tiktools_control_api::{ControlApi, RemoteSession, RequestContext};
 use tiktools_core::control::test_support::{pair_client, PairedClient};
@@ -40,24 +39,11 @@ async fn scoped_competition_summary_is_bounded_redacted_and_reauthorized() {
         Arc::new(NoopMediaHost),
         paths,
     ));
-    core.ranking_create(Ranking {
-        schema_version: 1,
-        id: "private-ranking".into(),
-        creator_id: "owner".into(),
-        room_id: "private-room".into(),
-        group_by: Default::default(),
-        window: Default::default(),
-        user_limits: None,
-        capacity: 10,
-        limit: 10,
-        sources: vec![SourceRule {
-            source: "custom.score".into(),
-            metric: "value".into(),
-            weight: 1,
-            enabled: true,
-            gift_multipliers: Default::default(),
-        }],
-    })
+    core.ranking_create(tiktools_core::control::test_support::score_ranking(
+        "private-ranking".into(),
+        "owner",
+        "private-room",
+    ))
     .unwrap();
     for id in ["alpha", "bravo", "charlie"] {
         core.competition_create(Definition {

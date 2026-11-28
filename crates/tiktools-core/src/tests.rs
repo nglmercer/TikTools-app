@@ -2912,25 +2912,7 @@ async fn external_ranking_contribution_is_idempotent_and_grouped_by_team() {
 /// `room`, the leaderboard the challenge tests are won by.
 #[cfg(feature = "persistence")]
 fn score_ranking(id: String) -> tiktools_aggregation::model::Definition {
-    use tiktools_aggregation::model::{Definition, SourceRule};
-    Definition {
-        schema_version: 1,
-        id,
-        creator_id: "creator".into(),
-        room_id: "room".into(),
-        group_by: Default::default(),
-        window: Default::default(),
-        user_limits: None,
-        capacity: 10,
-        limit: 10,
-        sources: vec![SourceRule {
-            source: "custom.score".into(),
-            metric: "value".into(),
-            weight: 1,
-            enabled: true,
-            gift_multipliers: Default::default(),
-        }],
-    }
+    crate::control::test_support::score_ranking(id, "creator", "room")
 }
 
 #[cfg(feature = "persistence")]

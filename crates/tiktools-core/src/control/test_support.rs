@@ -291,3 +291,31 @@ pub fn control_table_counts(db: &rusqlite::Connection) -> (i64, i64, i64) {
         count("control_resource_outbox"),
     )
 }
+
+/// A ranking over `custom.score` values (weight 1, top 10) for `creator` in
+/// `room`.
+pub fn score_ranking(
+    id: String,
+    creator: &str,
+    room: &str,
+) -> tiktools_aggregation::model::Definition {
+    use tiktools_aggregation::model::{Definition, SourceRule};
+    Definition {
+        schema_version: 1,
+        id,
+        creator_id: creator.into(),
+        room_id: room.into(),
+        group_by: Default::default(),
+        window: Default::default(),
+        user_limits: None,
+        capacity: 10,
+        limit: 10,
+        sources: vec![SourceRule {
+            source: "custom.score".into(),
+            metric: "value".into(),
+            weight: 1,
+            enabled: true,
+            gift_multipliers: Default::default(),
+        }],
+    }
+}
