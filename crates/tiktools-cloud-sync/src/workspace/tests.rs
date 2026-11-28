@@ -1568,6 +1568,35 @@ struct BlockingProductSource {
     finished: Mutex<Option<oneshot::Sender<()>>>,
 }
 
+/// A [`BlockingProductSource`] with the other ends of its signals: `entered_rx`
+/// fires when the worker reaches the source, `release_tx` lets it go on and
+/// `finished_rx` fires when it returns.
+struct BlockedSource {
+    source: Arc<BlockingProductSource>,
+    entered_rx: oneshot::Receiver<()>,
+    finished_rx: oneshot::Receiver<()>,
+    release_tx: std::sync::mpsc::Sender<()>,
+}
+
+impl BlockingProductSource {
+    fn blocked() -> BlockedSource {
+        let (entered_tx, entered_rx) = oneshot::channel();
+        let (finished_tx, finished_rx) = oneshot::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let source = Arc::new(Self {
+            entered: Mutex::new(Some(entered_tx)),
+            release: Mutex::new(release_rx),
+            finished: Mutex::new(Some(finished_tx)),
+        });
+        BlockedSource {
+            source,
+            entered_rx,
+            finished_rx,
+            release_tx,
+        }
+    }
+}
+
 #[tokio::test(flavor = "current_thread")]
 async fn cancelled_while_last_eligibility_check_is_blocked_does_not_send() {
     use std::sync::atomic::{AtomicBool, Ordering};
@@ -1716,14 +1745,12 @@ async fn product_worker_cancellation_does_not_block_executor_or_send_after_sourc
         decision: _,
         temp: _temp,
     } = staged_product().await;
-    let (entered_tx, entered_rx) = oneshot::channel();
-    let (finished_tx, finished_rx) = oneshot::channel();
-    let (release_tx, release_rx) = std::sync::mpsc::channel();
-    let source = Arc::new(BlockingProductSource {
-        entered: Mutex::new(Some(entered_tx)),
-        release: Mutex::new(release_rx),
-        finished: Mutex::new(Some(finished_tx)),
-    });
+    let BlockedSource {
+        source,
+        entered_rx,
+        finished_rx,
+        release_tx,
+    } = BlockingProductSource::blocked();
     let task = spawn_product_upload(coordinator.clone(), session, source);
     tokio::time::timeout(std::time::Duration::from_secs(2), entered_rx)
         .await
@@ -1770,14 +1797,12 @@ async fn product_worker_deadline_returns_while_source_blocked_without_sending_la
         decision: _,
         temp: _temp,
     } = staged_product().await;
-    let (entered_tx, entered_rx) = oneshot::channel();
-    let (finished_tx, finished_rx) = oneshot::channel();
-    let (release_tx, release_rx) = std::sync::mpsc::channel();
-    let source = Arc::new(BlockingProductSource {
-        entered: Mutex::new(Some(entered_tx)),
-        release: Mutex::new(release_rx),
-        finished: Mutex::new(Some(finished_tx)),
-    });
+    let BlockedSource {
+        source,
+        entered_rx,
+        finished_rx,
+        release_tx,
+    } = BlockingProductSource::blocked();
     let slots = Arc::new(tokio::sync::Semaphore::new(1));
     let available = slots.clone();
     let other = coordinator.clone();
