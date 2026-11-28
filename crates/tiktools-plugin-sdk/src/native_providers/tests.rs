@@ -3,10 +3,7 @@ use std::sync::{
     atomic::{AtomicU64, Ordering},
     Arc,
 };
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    task::JoinHandle,
-};
+use tokio::task::JoinHandle;
 
 static STUB_COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -22,52 +19,14 @@ fn scratch(label: &str) -> PathBuf {
 }
 
 /// Minimal stub origin. Routes are filled after binding (metadata
-/// documents embed the base URL); absent paths 404. Mirrors the
-/// declarative-HTTP test stub: one read per connection,
-/// `connection: close` framing.
+/// documents embed the base URL); absent paths 404.
 async fn stub_origin() -> (
     String,
     Arc<std::sync::Mutex<BTreeMap<String, Vec<u8>>>>,
     JoinHandle<()>,
 ) {
-    let routes = Arc::new(std::sync::Mutex::new(BTreeMap::new()));
-    let serving = routes.clone();
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-    let base = format!("http://{}", listener.local_addr().unwrap());
-    let task = tokio::spawn(async move {
-        loop {
-            let Ok((mut socket, _)) = listener.accept().await else {
-                break;
-            };
-            let routes = serving.clone();
-            tokio::spawn(async move {
-                let mut buffer = vec![0u8; 8192];
-                let Ok(read) = socket.read(&mut buffer).await else {
-                    return;
-                };
-                let request = String::from_utf8_lossy(&buffer[..read]);
-                let path = request
-                    .lines()
-                    .next()
-                    .and_then(|line| line.split_whitespace().nth(1))
-                    .unwrap_or("/");
-                let path = path.split('?').next().unwrap_or(path);
-                let (status, body) = routes
-                    .lock()
-                    .ok()
-                    .and_then(|routes| routes.get(path).cloned())
-                    .map_or_else(|| (404, b"not found".to_vec()), |body| (200, body));
-                let reason = if status == 200 { "OK" } else { "Not Found" };
-                let header = format!(
-                    "HTTP/1.1 {status} {reason}\r\ncontent-type: application/octet-stream\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
-                    body.len()
-                );
-                let _ = socket.write_all(header.as_bytes()).await;
-                let _ = socket.write_all(&body).await;
-            });
-        }
-    });
-    (base, routes, task)
+    let stub = tiktools_route_stub::RouteStub::start().await;
+    (stub.base, stub.routes, stub.task)
 }
 
 /// Build a gzip tarball from `(archive_path, bytes)` entries.

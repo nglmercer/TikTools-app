@@ -4899,6 +4899,7 @@ dependencies = [
  "tiktools-plugin-package",
  "tiktools-plugin-registry",
  "tiktools-plugin-sdk",
+ "tiktools-route-stub",
  "tiktools-tls",
  "tokio",
  "tracing",
@@ -4974,6 +4975,7 @@ dependencies = [
  "tiktools-plugin-api",
  "tiktools-plugin-macros",
  "tiktools-plugin-store",
+ "tiktools-route-stub",
  "tokio",
 ]
 
@@ -4984,6 +4986,13 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+]
+
+[[package]]
+name = "tiktools-route-stub"
+version = "4.5.3"
+dependencies = [
+ "tokio",
 ]
 
 [[package]]

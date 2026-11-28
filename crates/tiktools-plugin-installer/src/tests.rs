@@ -3025,49 +3025,12 @@ mod native_backfill {
                 "package/node-stem.win32-x64-msvc.node"
             };
             let tarball = Self::tarball(host_node, host_bytes, foreign_node);
-            let routes: Arc<Mutex<BTreeMap<String, Vec<u8>>>> = Arc::default();
-            let serving = routes.clone();
-            let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
-            let base = format!("http://{}", listener.local_addr().unwrap());
-            let task = tokio::spawn(async move {
-                loop {
-                    let Ok((mut socket, _)) = listener.accept().await else {
-                        break;
-                    };
-                    let routes = serving.clone();
-                    tokio::spawn(async move {
-                        let mut buffer = vec![0u8; 8192];
-                        let Ok(read) = socket.read(&mut buffer).await else {
-                            return;
-                        };
-                        let request = String::from_utf8_lossy(&buffer[..read]);
-                        let path = request
-                            .lines()
-                            .next()
-                            .and_then(|line| line.split_whitespace().nth(1))
-                            .unwrap_or("/");
-                        let body = routes
-                            .lock()
-                            .ok()
-                            .and_then(|routes| routes.get(path).cloned());
-                        let (status, body) = body.map_or_else(
-                            || ("404 Not Found", b"not found".to_vec()),
-                            |body| ("200 OK", body),
-                        );
-                        let header = format!(
-                            "HTTP/1.1 {status}\r\ncontent-length: {}\r\nconnection: close\r\n\r\n",
-                            body.len()
-                        );
-                        let _ = socket.write_all(header.as_bytes()).await;
-                        let _ = socket.write_all(&body).await;
-                    });
-                }
-            });
+            let stub = tiktools_route_stub::RouteStub::start().await;
             Self {
-                base,
+                base: stub.base,
                 tarball,
-                routes,
-                _task: task,
+                routes: stub.routes,
+                _task: stub.task,
             }
         }
 
