@@ -98,9 +98,9 @@
 - The fake host defines `window.ipc`, so the app renders in native-chrome mode: the in-page menu bar is
   hidden and menu actions arrive as pushes. Drive them with
   `emitPush(page, { type: 'shell-menu-action', id: 'locale:es' | 'toggle-sidebar' | ... })`.
-- Edit `INIT_SCRIPT` in `fixtures/tiktools-host.ts` carefully: it is a template string run in the page,
-  so a stray brace breaks every spec at once (the symptom is a 30 s `waitForFrontend` timeout). Check it
-  with `node --check` on the extracted script.
+- The fake host script that runs in the page lives in `fixtures/host-init.js` (loaded with
+  `page.addInitScript({ path })`), so oxlint and the editor see it. A stray brace still breaks every spec at once
+  (the symptom is a 30 s `waitForFrontend` timeout): check it with `node --check tests/e2e/fixtures/host-init.js`.
 - Run the suite with `bunx playwright test` (about 2.5 minutes, one worker, shared dev server).
 
 ## Shared test tokens
@@ -113,7 +113,7 @@
   Add a new token to its group in `tests/shared` first; `tests/unit/shared/test-tokens.test.ts` pins values
   that mirror production (storage keys) and rejects duplicates.
 - E2E specs share `tests/e2e/support/selectors.ts` (`SEL`, `PLUGIN_TITLE`) and `timeouts.ts` (`WAIT_MS`).
-  Code that runs inside the page (`page.evaluate`, `addInitScript`, the fake host `INIT_SCRIPT`) cannot see
+  Code that runs inside the page (`page.evaluate`, `addInitScript`, the fake host `host-init.js`) cannot see
   imports, so literals stay there.
 - Typing: the tokens are `as const`. When a test needs a wider type (a mutable id, `.includes(method)` on a
   `string`), widen at the use site (`typeId: string = ...`, `[...] as string[]`), not in the token.
