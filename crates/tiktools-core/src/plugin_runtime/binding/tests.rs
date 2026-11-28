@@ -1,10 +1,7 @@
 use super::*;
 use std::path::PathBuf;
 
-struct Emitter;
-impl HostEmitter for Emitter {
-    fn emit(&self, _: HostMessage) {}
-}
+use crate::control::test_support::Emitter;
 
 fn fixture() -> (AppCore, PathBuf) {
     let root = std::env::temp_dir().join(format!("tiktools-plugin-binding-{}", fastrand::u128(..)));
@@ -26,16 +23,7 @@ fn fixture() -> (AppCore, PathBuf) {
         .to_string(),
     )
     .unwrap();
-    let paths = AppPaths {
-        root: root.clone(),
-        data: root.join("data"),
-        plugins: root.join("packages"),
-        plugin_data: root.join("plugin-data"),
-        builtin_plugins: root.join("builtin"),
-        development_plugins: None,
-        logs: root.join("logs"),
-        temp: root.join("temp"),
-    };
+    let paths = crate::control::test_support::paths_with_dirs(&root, "packages", "builtin");
     let core = AppCore::with_paths(Arc::new(Emitter), Arc::new(NoopMediaHost), paths);
     (core, root)
 }

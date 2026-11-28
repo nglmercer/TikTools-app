@@ -17,11 +17,17 @@ impl HostEmitter for Emitter {
 
 /// App paths for a throwaway root, with an absent built-in plugin directory.
 pub fn paths(root: &Path) -> AppPaths {
+    paths_with_dirs(root, "plugins", "absent")
+}
+
+/// App paths for a throwaway root with the installed plugins under `plugins`
+/// and the built-in ones under `builtin`.
+pub fn paths_with_dirs(root: &Path, plugins: &str, builtin: &str) -> AppPaths {
     AppPaths {
         data: root.join("data"),
-        plugins: root.join("plugins"),
+        plugins: root.join(plugins),
         plugin_data: root.join("plugin-data"),
-        builtin_plugins: root.join("absent"),
+        builtin_plugins: root.join(builtin),
         development_plugins: None,
         logs: root.join("logs"),
         temp: root.join("temp"),
