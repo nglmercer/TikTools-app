@@ -52,6 +52,24 @@ where
         .unwrap_or_else(|_| panic!("{what} timed out"))
 }
 
+/// Asks the server to shut down through `client` and waits for its task to end
+/// cleanly.
+async fn shut_down<E: std::fmt::Debug>(
+    client: &ControlClient,
+    server: tokio::task::JoinHandle<Result<(), E>>,
+) {
+    let _shutdown: Value = within(
+        "system.shutdown",
+        client.call_value("system.shutdown", json!({})),
+    )
+    .await
+    .expect("system.shutdown works");
+    within("server exit", server)
+        .await
+        .expect("server task panicked")
+        .expect("server task failed");
+}
+
 async fn connect_retry() -> ControlClient {
     for _ in 0..100 {
         if let Ok(client) = ControlClient::connect().await {
@@ -292,16 +310,7 @@ async fn two_clients_share_one_runtime_state() {
         );
     }
 
-    let _shutdown: Value = within(
-        "system.shutdown",
-        first.call_value("system.shutdown", json!({})),
-    )
-    .await
-    .expect("system.shutdown works");
-    within("server exit", server)
-        .await
-        .expect("server task panicked")
-        .expect("server task failed");
+    shut_down(&first, server).await;
 
     let _ = std::fs::remove_dir_all(&home);
 }
@@ -348,16 +357,7 @@ async fn concurrent_calls_share_one_connection() {
     seen.sort();
     assert_eq!(seen.len(), 10, "every concurrent call resolves: {seen:?}");
 
-    let _shutdown: Value = within(
-        "system.shutdown",
-        client.call_value("system.shutdown", json!({})),
-    )
-    .await
-    .expect("system.shutdown works");
-    within("server exit", server)
-        .await
-        .expect("server task panicked")
-        .expect("server task failed");
+    shut_down(&client, server).await;
 
     let _ = std::fs::remove_dir_all(&home);
 }
@@ -413,16 +413,7 @@ async fn event_subscription_receives_domain_events_without_blocking_rpc() {
         .expect("ping after events works");
     assert_eq!(ping.get("ok"), Some(&Value::Bool(true)));
 
-    let _shutdown: Value = within(
-        "system.shutdown",
-        client.call_value("system.shutdown", json!({})),
-    )
-    .await
-    .expect("system.shutdown works");
-    within("server exit", server)
-        .await
-        .expect("server task panicked")
-        .expect("server task failed");
+    shut_down(&client, server).await;
 
     let _ = std::fs::remove_dir_all(&home);
 }
@@ -487,16 +478,7 @@ async fn event_subscription_continues_after_burst() {
         }
     }
 
-    let _shutdown: Value = within(
-        "system.shutdown",
-        client.call_value("system.shutdown", json!({})),
-    )
-    .await
-    .expect("system.shutdown works");
-    within("server exit", server)
-        .await
-        .expect("server task panicked")
-        .expect("server task failed");
+    shut_down(&client, server).await;
 
     let _ = std::fs::remove_dir_all(&home);
 }
@@ -525,16 +507,7 @@ async fn processors_status_returns_typed_shape() {
         "processors.status must be {{ processors: [...] }}: {status}"
     );
 
-    let _shutdown: Value = within(
-        "system.shutdown",
-        client.call_value("system.shutdown", json!({})),
-    )
-    .await
-    .expect("system.shutdown works");
-    within("server exit", server)
-        .await
-        .expect("server task panicked")
-        .expect("server task failed");
+    shut_down(&client, server).await;
 
     let _ = std::fs::remove_dir_all(&home);
 }
@@ -608,16 +581,7 @@ async fn ready_signal_fires_on_listen_and_not_on_conflict() {
         "ready must not fire on ownership conflict"
     );
 
-    let _shutdown: Value = within(
-        "system.shutdown",
-        client.call_value("system.shutdown", json!({})),
-    )
-    .await
-    .expect("system.shutdown works");
-    within("server exit", server)
-        .await
-        .expect("server task panicked")
-        .expect("server task failed");
+    shut_down(&client, server).await;
 
     let _ = std::fs::remove_dir_all(&home);
 }
@@ -671,16 +635,7 @@ async fn stale_socket_file_is_replaced_on_startup() {
         "stale file must be replaced by a socket"
     );
 
-    let _shutdown: Value = within(
-        "system.shutdown",
-        client.call_value("system.shutdown", json!({})),
-    )
-    .await
-    .expect("system.shutdown works");
-    within("server exit", server)
-        .await
-        .expect("server task panicked")
-        .expect("server task failed");
+    shut_down(&client, server).await;
 
     let _ = std::fs::remove_dir_all(&home);
 }
