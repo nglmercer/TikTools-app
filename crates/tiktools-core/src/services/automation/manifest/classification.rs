@@ -168,6 +168,310 @@ fn needed(
     }
 }
 
+fn classify_log(
+    result: &mut ManifestEffect,
+    config: &Map<String, Value>,
+    fields: &mut BTreeSet<String>,
+    reasons: &mut BTreeSet<ManifestReason>,
+) {
+    result.kind = EffectKind::Log;
+    if let Some(message) = config.get("message") {
+        if let Some(message) = message.as_str() {
+            spans(message, fields, reasons);
+        } else {
+            reasons.insert(ManifestReason::InvalidConfiguration);
+        }
+    }
+}
+
+fn classify_emit(
+    result: &mut ManifestEffect,
+    config: &Map<String, Value>,
+    subjects: &[ManifestSubject<'_>],
+    fields: &mut BTreeSet<String>,
+    reasons: &mut BTreeSet<ManifestReason>,
+) {
+    result.kind = EffectKind::Emit;
+    result.required_capabilities = vec![Capability::EventsEmit];
+    if config
+        .get("type")
+        .is_some_and(|v| !v.as_str().is_some_and(|v| canonical_id(v, 128)))
+    {
+        reasons.insert(ManifestReason::InvalidConfiguration);
+    }
+    if let Some(data) = config.get("data") {
+        if let Some(data) = data.as_object() {
+            if serde_json::to_vec(data).is_ok_and(|bytes| bytes.len() > 64 * 1024) {
+                reasons.insert(ManifestReason::InvalidConfiguration);
+            }
+            // Approved emit rendering walks nested objects and arrays;
+            // inventory every value before permitting that execution.
+            render_fields(&Value::Object(data.clone()), fields, reasons, 0);
+        } else {
+            reasons.insert(ManifestReason::InvalidConfiguration);
+        }
+    }
+    let topic = config
+        .get("type")
+        .and_then(Value::as_str)
+        .unwrap_or("overlay.alert");
+    match crate::helpers::normalize_emit_type(topic) {
+        Ok(topic) => {
+            if subjects
+                .iter()
+                .any(|subject| !subject.grant.allows_emit_topic(&topic))
+            {
+                reasons.insert(ManifestReason::ResourceForbidden);
+            }
+        }
+        Err(_) => {
+            reasons.insert(ManifestReason::InvalidConfiguration);
+        }
+    }
+    if subjects.is_empty() {
+        reasons.insert(ManifestReason::EffectPolicyUnavailable);
+    }
+}
+
+fn classify_points(
+    result: &mut ManifestEffect,
+    config: &Map<String, Value>,
+    subtract: bool,
+    subjects: &[ManifestSubject<'_>],
+    fields: &mut BTreeSet<String>,
+    reasons: &mut BTreeSet<ManifestReason>,
+) {
+    result.kind = EffectKind::Points;
+    result.required_capabilities = vec![Capability::PointsRead, Capability::PointsAdjust];
+    let viewer = config.get("uniqueId").and_then(Value::as_str);
+    result.dynamic_target = dynamic(config.get("uniqueId"));
+    if let Some(viewer) = viewer {
+        spans(viewer, fields, reasons);
+    }
+    let delta = if subtract {
+        crate::helpers::number_value(config.get("amount")).map(|n| -n.abs())
+    } else {
+        crate::helpers::number_value(config.get("delta"))
+    };
+    if viewer.is_none_or(|id| id.trim().is_empty())
+        || delta.is_none_or(|n| !n.is_finite() || n == 0.0 || n.abs() > 1_000_000_000.0)
+    {
+        reasons.insert(ManifestReason::InvalidConfiguration);
+    }
+    if result.dynamic_target {
+        reasons.insert(ManifestReason::DynamicTarget);
+    } else if let Some(viewer) = viewer {
+        if !canonical_id(viewer, 128) || viewer.starts_with('@') {
+            reasons.insert(ManifestReason::InvalidConfiguration);
+        }
+        for subject in subjects {
+            if !subject.grant.allows_resource(ResourceKind::Viewer, viewer) {
+                reasons.insert(ManifestReason::ResourceForbidden);
+            }
+        }
+    }
+    for subject in subjects {
+        if let Some(limit) = subject.grant.max_points_delta {
+            if delta.is_some_and(|n| n.abs() > limit) {
+                reasons.insert(ManifestReason::ResourceForbidden);
+            }
+        }
+    }
+}
+
+fn classify_delay(
+    result: &mut ManifestEffect,
+    config: &Map<String, Value>,
+    reasons: &mut BTreeSet<ManifestReason>,
+) {
+    result.kind = EffectKind::Delay;
+    if config.get("ms").is_some()
+        && crate::helpers::number_value(config.get("ms"))
+            .is_none_or(|n| !n.is_finite() || !(0.0..=60_000.0).contains(&n))
+    {
+        reasons.insert(ManifestReason::InvalidConfiguration);
+    }
+}
+
+fn classify_script(
+    result: &mut ManifestEffect,
+    config: &Map<String, Value>,
+    reasons: &mut BTreeSet<ManifestReason>,
+) {
+    result.kind = EffectKind::Script;
+    result.required_capabilities = vec![Capability::ScriptsExecute, Capability::LiveRead];
+    result.dynamic_target = true;
+    if config
+        .get("source")
+        .and_then(Value::as_str)
+        .is_none_or(|source| {
+            source.is_empty() || source.len() > crate::services::SCOPED_SCRIPT_LIMITS.source_bytes
+        })
+    {
+        reasons.insert(ManifestReason::InvalidConfiguration);
+    }
+    // Scripts inspect dynamic event input and may return several effect
+    // classes. Regex/source matching cannot establish their authority.
+    reasons.insert(ManifestReason::OpaqueScript);
+}
+
+fn classify_http(
+    result: &mut ManifestEffect,
+    config: &Map<String, Value>,
+    subjects: &[ManifestSubject<'_>],
+    fields: &mut BTreeSet<String>,
+    reasons: &mut BTreeSet<ManifestReason>,
+) {
+    result.kind = EffectKind::Http;
+    result.required_capabilities = vec![Capability::HttpRequest];
+    render_fields(&Value::Object(config.clone()), fields, reasons, 0);
+    result.dynamic_target = dynamic(config.get("url"));
+    if config
+        .get("url")
+        .and_then(Value::as_str)
+        .is_none_or(str::is_empty)
+    {
+        reasons.insert(ManifestReason::InvalidConfiguration);
+    }
+    if result.dynamic_target {
+        reasons.insert(ManifestReason::DynamicTarget);
+    }
+    if subjects.iter().any(|subject| {
+        subject.grant.effects.http.is_empty() || subject.grant.effects.validate().is_err()
+    }) {
+        reasons.insert(ManifestReason::ResourceForbidden);
+    }
+    // Static arguments can be checked now. Dynamic bodies/targets keep
+    // exact-source review and their authoritative rendered sink check;
+    // template syntax is not mistaken for a forbidden literal request.
+    let body = config.get("body").filter(|v| !v.is_null()).map(|v| {
+        v.as_str()
+            .map(str::to_owned)
+            .unwrap_or_else(|| v.to_string())
+    });
+    if !result.dynamic_target && !body.as_deref().is_some_and(|s| s.contains("{{")) {
+        if let Some(raw_url) = config.get("url").and_then(Value::as_str) {
+            match url::Url::parse(raw_url) {
+                Ok(url) => {
+                    let method = config
+                        .get("method")
+                        .and_then(Value::as_str)
+                        .unwrap_or("POST")
+                        .trim()
+                        .to_ascii_uppercase();
+                    let headers = config
+                        .get("headers")
+                        .and_then(Value::as_object)
+                        .map(|h| h.keys().cloned().collect::<Vec<_>>())
+                        .unwrap_or_default();
+                    let render_fields = fields.iter().cloned().collect::<Vec<_>>();
+                    let response_limit = match config.get("maxResponseBytes") {
+                        None => crate::collaboration::MAX_EFFECT_RESPONSE_BYTES,
+                        Some(value) => value
+                            .as_u64()
+                            .and_then(|n| usize::try_from(n).ok())
+                            .unwrap_or(0),
+                    };
+                    if response_limit == 0
+                        || response_limit > crate::collaboration::MAX_EFFECT_RESPONSE_BYTES
+                    {
+                        reasons.insert(ManifestReason::InvalidConfiguration);
+                    }
+                    let request = crate::collaboration::HttpEffectRequest {
+                        method: &method,
+                        url: url.as_str(),
+                        header_names: &headers,
+                        render_fields: &render_fields,
+                        body: body.as_deref(),
+                        response_limit,
+                        allow_private_network: config
+                            .get("allowPrivateNetwork")
+                            .and_then(Value::as_bool)
+                            .unwrap_or(false),
+                    };
+                    if subjects
+                        .iter()
+                        .any(|subject| !subject.grant.allows_http_effect(&request))
+                    {
+                        reasons.insert(ManifestReason::ResourceForbidden);
+                    }
+                }
+                Err(_) => {
+                    reasons.insert(ManifestReason::InvalidConfiguration);
+                }
+            }
+        }
+    }
+    // Response-derived event delivery has a separate provenance sink.
+    if subjects.is_empty()
+        || config
+            .get("emitResponseAs")
+            .and_then(Value::as_str)
+            .is_some_and(|s| !s.trim().is_empty())
+    {
+        reasons.insert(ManifestReason::EffectPolicyUnavailable);
+    }
+}
+
+fn classify_audio(
+    result: &mut ManifestEffect,
+    config: &Map<String, Value>,
+    subjects: &[ManifestSubject<'_>],
+    fields: &mut BTreeSet<String>,
+    reasons: &mut BTreeSet<ManifestReason>,
+) {
+    result.kind = EffectKind::Audio;
+    result.required_capabilities = vec![Capability::AudioPlay];
+    render_fields(&Value::Object(config.clone()), fields, reasons, 0);
+    let configured = config
+        .get("fileRef")
+        .or_else(|| config.get("file"))
+        .or_else(|| config.get("filePath"))
+        .or_else(|| config.get("path"));
+    let path = configured.and_then(|value| {
+        value
+            .get("path")
+            .or_else(|| value.is_string().then_some(value))
+    });
+    result.dynamic_target = dynamic(path);
+    if path.and_then(Value::as_str).is_none_or(str::is_empty) {
+        reasons.insert(ManifestReason::InvalidConfiguration);
+    }
+    if result.dynamic_target {
+        reasons.insert(ManifestReason::DynamicTarget);
+    }
+    if subjects.iter().any(|subject| {
+        subject.grant.effects.audio.is_empty() || subject.grant.effects.validate().is_err()
+    }) {
+        reasons.insert(ManifestReason::ResourceForbidden);
+    }
+    // Canonical paths are resolved by the media service at the final
+    // sink. This pure manifest builder does not inspect the host FS.
+    if subjects.is_empty() {
+        reasons.insert(ManifestReason::EffectPolicyUnavailable);
+    }
+}
+
+fn classify_plugin(
+    result: &mut ManifestEffect,
+    config: &Map<String, Value>,
+    fields: &mut BTreeSet<String>,
+    reasons: &mut BTreeSet<ManifestReason>,
+) {
+    result.kind = EffectKind::Plugin;
+    result.required_capabilities = vec![Capability::PluginActionExecute];
+    result.dynamic_target = true;
+    render_fields(&Value::Object(config.clone()), fields, reasons, 0);
+    // No descriptor/artifact/permissions/settings-generation binding was
+    // supplied to this builder. A typeId is never proof of a plugin.
+    reasons.insert(ManifestReason::PluginBindingUnavailable);
+}
+
+fn classify_unknown(result: &mut ManifestEffect, reasons: &mut BTreeSet<ManifestReason>) {
+    result.kind = EffectKind::Unknown;
+    reasons.insert(ManifestReason::UnknownActionType);
+}
+
 pub(super) fn classify(entry: &Entry<'_>, subjects: &[ManifestSubject<'_>]) -> ManifestEffect {
     let mut result = ManifestEffect {
         family: AutomationFamily::Action,
@@ -206,259 +510,30 @@ pub(super) fn classify(entry: &Entry<'_>, subjects: &[ManifestSubject<'_>]) -> M
     }
     let mut fields = BTreeSet::new();
     match type_id {
-        Some("core.log") => {
-            result.kind = EffectKind::Log;
-            if let Some(message) = config.get("message") {
-                if let Some(message) = message.as_str() {
-                    spans(message, &mut fields, &mut reasons);
-                } else {
-                    reasons.insert(ManifestReason::InvalidConfiguration);
-                }
-            }
-        }
+        Some("core.log") => classify_log(&mut result, config, &mut fields, &mut reasons),
         Some("core.emit") => {
-            result.kind = EffectKind::Emit;
-            result.required_capabilities = vec![Capability::EventsEmit];
-            if config
-                .get("type")
-                .is_some_and(|v| !v.as_str().is_some_and(|v| canonical_id(v, 128)))
-            {
-                reasons.insert(ManifestReason::InvalidConfiguration);
-            }
-            if let Some(data) = config.get("data") {
-                if let Some(data) = data.as_object() {
-                    if serde_json::to_vec(data).is_ok_and(|bytes| bytes.len() > 64 * 1024) {
-                        reasons.insert(ManifestReason::InvalidConfiguration);
-                    }
-                    // Approved emit rendering walks nested objects and arrays;
-                    // inventory every value before permitting that execution.
-                    render_fields(&Value::Object(data.clone()), &mut fields, &mut reasons, 0);
-                } else {
-                    reasons.insert(ManifestReason::InvalidConfiguration);
-                }
-            }
-            let topic = config
-                .get("type")
-                .and_then(Value::as_str)
-                .unwrap_or("overlay.alert");
-            match crate::helpers::normalize_emit_type(topic) {
-                Ok(topic) => {
-                    if subjects
-                        .iter()
-                        .any(|subject| !subject.grant.allows_emit_topic(&topic))
-                    {
-                        reasons.insert(ManifestReason::ResourceForbidden);
-                    }
-                }
-                Err(_) => {
-                    reasons.insert(ManifestReason::InvalidConfiguration);
-                }
-            }
-            if subjects.is_empty() {
-                reasons.insert(ManifestReason::EffectPolicyUnavailable);
-            }
+            classify_emit(&mut result, config, subjects, &mut fields, &mut reasons)
         }
-        Some("core.points" | "core.points.subtract") => {
-            result.kind = EffectKind::Points;
-            result.required_capabilities = vec![Capability::PointsRead, Capability::PointsAdjust];
-            let viewer = config.get("uniqueId").and_then(Value::as_str);
-            result.dynamic_target = dynamic(config.get("uniqueId"));
-            if let Some(viewer) = viewer {
-                spans(viewer, &mut fields, &mut reasons);
-            }
-            let delta = if type_id == Some("core.points.subtract") {
-                crate::helpers::number_value(config.get("amount")).map(|n| -n.abs())
-            } else {
-                crate::helpers::number_value(config.get("delta"))
-            };
-            if viewer.is_none_or(|id| id.trim().is_empty())
-                || delta.is_none_or(|n| !n.is_finite() || n == 0.0 || n.abs() > 1_000_000_000.0)
-            {
-                reasons.insert(ManifestReason::InvalidConfiguration);
-            }
-            if result.dynamic_target {
-                reasons.insert(ManifestReason::DynamicTarget);
-            } else if let Some(viewer) = viewer {
-                if !canonical_id(viewer, 128) || viewer.starts_with('@') {
-                    reasons.insert(ManifestReason::InvalidConfiguration);
-                }
-                for subject in subjects {
-                    if !subject.grant.allows_resource(ResourceKind::Viewer, viewer) {
-                        reasons.insert(ManifestReason::ResourceForbidden);
-                    }
-                }
-            }
-            for subject in subjects {
-                if let Some(limit) = subject.grant.max_points_delta {
-                    if delta.is_some_and(|n| n.abs() > limit) {
-                        reasons.insert(ManifestReason::ResourceForbidden);
-                    }
-                }
-            }
-        }
-        Some("core.delay") => {
-            result.kind = EffectKind::Delay;
-            if config.get("ms").is_some()
-                && crate::helpers::number_value(config.get("ms"))
-                    .is_none_or(|n| !n.is_finite() || !(0.0..=60_000.0).contains(&n))
-            {
-                reasons.insert(ManifestReason::InvalidConfiguration);
-            }
-        }
-        Some("core.code") => {
-            result.kind = EffectKind::Script;
-            result.required_capabilities = vec![Capability::ScriptsExecute, Capability::LiveRead];
-            result.dynamic_target = true;
-            if config
-                .get("source")
-                .and_then(Value::as_str)
-                .is_none_or(|source| {
-                    source.is_empty()
-                        || source.len() > crate::services::SCOPED_SCRIPT_LIMITS.source_bytes
-                })
-            {
-                reasons.insert(ManifestReason::InvalidConfiguration);
-            }
-            // Scripts inspect dynamic event input and may return several effect
-            // classes. Regex/source matching cannot establish their authority.
-            reasons.insert(ManifestReason::OpaqueScript);
-        }
+        Some("core.points" | "core.points.subtract") => classify_points(
+            &mut result,
+            config,
+            type_id == Some("core.points.subtract"),
+            subjects,
+            &mut fields,
+            &mut reasons,
+        ),
+        Some("core.delay") => classify_delay(&mut result, config, &mut reasons),
+        Some("core.code") => classify_script(&mut result, config, &mut reasons),
         Some("core.fetch") => {
-            result.kind = EffectKind::Http;
-            result.required_capabilities = vec![Capability::HttpRequest];
-            render_fields(&Value::Object(config.clone()), &mut fields, &mut reasons, 0);
-            result.dynamic_target = dynamic(config.get("url"));
-            if config
-                .get("url")
-                .and_then(Value::as_str)
-                .is_none_or(str::is_empty)
-            {
-                reasons.insert(ManifestReason::InvalidConfiguration);
-            }
-            if result.dynamic_target {
-                reasons.insert(ManifestReason::DynamicTarget);
-            }
-            if subjects.iter().any(|subject| {
-                subject.grant.effects.http.is_empty() || subject.grant.effects.validate().is_err()
-            }) {
-                reasons.insert(ManifestReason::ResourceForbidden);
-            }
-            // Static arguments can be checked now. Dynamic bodies/targets keep
-            // exact-source review and their authoritative rendered sink check;
-            // template syntax is not mistaken for a forbidden literal request.
-            let body = config.get("body").filter(|v| !v.is_null()).map(|v| {
-                v.as_str()
-                    .map(str::to_owned)
-                    .unwrap_or_else(|| v.to_string())
-            });
-            if !result.dynamic_target && !body.as_deref().is_some_and(|s| s.contains("{{")) {
-                if let Some(raw_url) = config.get("url").and_then(Value::as_str) {
-                    match url::Url::parse(raw_url) {
-                        Ok(url) => {
-                            let method = config
-                                .get("method")
-                                .and_then(Value::as_str)
-                                .unwrap_or("POST")
-                                .trim()
-                                .to_ascii_uppercase();
-                            let headers = config
-                                .get("headers")
-                                .and_then(Value::as_object)
-                                .map(|h| h.keys().cloned().collect::<Vec<_>>())
-                                .unwrap_or_default();
-                            let render_fields = fields.iter().cloned().collect::<Vec<_>>();
-                            let response_limit = match config.get("maxResponseBytes") {
-                                None => crate::collaboration::MAX_EFFECT_RESPONSE_BYTES,
-                                Some(value) => value
-                                    .as_u64()
-                                    .and_then(|n| usize::try_from(n).ok())
-                                    .unwrap_or(0),
-                            };
-                            if response_limit == 0
-                                || response_limit > crate::collaboration::MAX_EFFECT_RESPONSE_BYTES
-                            {
-                                reasons.insert(ManifestReason::InvalidConfiguration);
-                            }
-                            let request = crate::collaboration::HttpEffectRequest {
-                                method: &method,
-                                url: url.as_str(),
-                                header_names: &headers,
-                                render_fields: &render_fields,
-                                body: body.as_deref(),
-                                response_limit,
-                                allow_private_network: config
-                                    .get("allowPrivateNetwork")
-                                    .and_then(Value::as_bool)
-                                    .unwrap_or(false),
-                            };
-                            if subjects
-                                .iter()
-                                .any(|subject| !subject.grant.allows_http_effect(&request))
-                            {
-                                reasons.insert(ManifestReason::ResourceForbidden);
-                            }
-                        }
-                        Err(_) => {
-                            reasons.insert(ManifestReason::InvalidConfiguration);
-                        }
-                    }
-                }
-            }
-            // Response-derived event delivery has a separate provenance sink.
-            if subjects.is_empty()
-                || config
-                    .get("emitResponseAs")
-                    .and_then(Value::as_str)
-                    .is_some_and(|s| !s.trim().is_empty())
-            {
-                reasons.insert(ManifestReason::EffectPolicyUnavailable);
-            }
+            classify_http(&mut result, config, subjects, &mut fields, &mut reasons)
         }
         Some("audio.play" | "core.audio.play") => {
-            result.kind = EffectKind::Audio;
-            result.required_capabilities = vec![Capability::AudioPlay];
-            render_fields(&Value::Object(config.clone()), &mut fields, &mut reasons, 0);
-            let configured = config
-                .get("fileRef")
-                .or_else(|| config.get("file"))
-                .or_else(|| config.get("filePath"))
-                .or_else(|| config.get("path"));
-            let path = configured.and_then(|value| {
-                value
-                    .get("path")
-                    .or_else(|| value.is_string().then_some(value))
-            });
-            result.dynamic_target = dynamic(path);
-            if path.and_then(Value::as_str).is_none_or(str::is_empty) {
-                reasons.insert(ManifestReason::InvalidConfiguration);
-            }
-            if result.dynamic_target {
-                reasons.insert(ManifestReason::DynamicTarget);
-            }
-            if subjects.iter().any(|subject| {
-                subject.grant.effects.audio.is_empty() || subject.grant.effects.validate().is_err()
-            }) {
-                reasons.insert(ManifestReason::ResourceForbidden);
-            }
-            // Canonical paths are resolved by the media service at the final
-            // sink. This pure manifest builder does not inspect the host FS.
-            if subjects.is_empty() {
-                reasons.insert(ManifestReason::EffectPolicyUnavailable);
-            }
+            classify_audio(&mut result, config, subjects, &mut fields, &mut reasons)
         }
         Some(type_id) if !type_id.starts_with("core.") => {
-            result.kind = EffectKind::Plugin;
-            result.required_capabilities = vec![Capability::PluginActionExecute];
-            result.dynamic_target = true;
-            render_fields(&Value::Object(config.clone()), &mut fields, &mut reasons, 0);
-            // No descriptor/artifact/permissions/settings-generation binding was
-            // supplied to this builder. A typeId is never proof of a plugin.
-            reasons.insert(ManifestReason::PluginBindingUnavailable);
+            classify_plugin(&mut result, config, &mut fields, &mut reasons)
         }
-        _ => {
-            result.kind = EffectKind::Unknown;
-            reasons.insert(ManifestReason::UnknownActionType);
-        }
+        _ => classify_unknown(&mut result, &mut reasons),
     }
     if !fields.is_empty() {
         result.required_capabilities.push(Capability::LiveRead);
