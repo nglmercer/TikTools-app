@@ -1,4 +1,5 @@
 use super::*;
+use crate::control::test_support::{pair_client, PairedClient};
 use crate::{
     collaboration::AdditiveCommandRequest,
     control::PointsAdjustment,
@@ -147,37 +148,10 @@ fn authorization_is_rechecked_after_the_sqlite_writer_has_actually_admitted_the_
         resources: [(ResourceKind::Viewer, ["alice".into()].into())].into(),
         ..Grant::default()
     };
-    let invite = authority
-        .create_invitation(InviteCreate {
-            grant: grant.clone(),
-        })
-        .unwrap();
-    let secret = "a".repeat(64);
-    let pending = authority
-        .redeem(
-            Redeem {
-                invite_id: invite.invite_id,
-                secret: invite.secret,
-                client_label: "Queued agent".into(),
-                client_kind: ClientKind::Agent,
-                exchange_secret_hash: hash_secret(&secret),
-            },
-            "fixture",
-        )
-        .unwrap();
-    authority.decide_request(&pending.request_id, true).unwrap();
-    let credentials = authority
-        .collect(
-            Collect {
-                request_id: pending.request_id,
-                exchange_secret: secret,
-            },
-            "fixture",
-        )
-        .unwrap();
-    let auth = authority
-        .authenticate_live(&credentials.access_token, false, false)
-        .unwrap();
+    let PairedClient {
+        authorization: auth,
+        credentials,
+    } = pair_client(&authority, grant.clone(), "Queued agent", 'a', "fixture");
     let identity = auth.snapshot().unwrap();
     let command = CommandTransaction {
         principal_id: identity.principal_id,

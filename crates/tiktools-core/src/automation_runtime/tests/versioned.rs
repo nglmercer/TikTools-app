@@ -1,4 +1,5 @@
 use super::*;
+use crate::control::test_support::{pair_client, PairedClient};
 use crate::{
     control::AutomationKind,
     services::{AwardOptions, PointAction},
@@ -396,43 +397,22 @@ fn remote_event_auth(core: &AppCore) -> crate::collaboration::Authorization {
     config.enabled = true;
     config.advertised_origin = Some("http://127.0.0.1:8788".into());
     s.configure(config).unwrap();
-    let invite = s
-        .create_invitation(InviteCreate {
-            grant: Grant {
-                capabilities: [
-                    Capability::AutomationRead,
-                    Capability::AutomationToggle,
-                    Capability::AutomationEdit,
-                ]
-                .into(),
-                resources: [(ResourceKind::Automation, ["event:event".into()].into())].into(),
-                ..Grant::default()
-            },
-        })
-        .unwrap();
-    let exchange = "a".repeat(64);
-    let request = s
-        .redeem(
-            Redeem {
-                invite_id: invite.invite_id,
-                secret: invite.secret,
-                client_label: "Moderation test".into(),
-                client_kind: ClientKind::Agent,
-                exchange_secret_hash: hash_secret(&exchange),
-            },
-            "fixture",
-        )
-        .unwrap();
-    s.decide_request(&request.request_id, true).unwrap();
-    let credentials = s
-        .collect(
-            Collect {
-                request_id: request.request_id,
-                exchange_secret: exchange,
-            },
-            "fixture",
-        )
-        .unwrap();
+    let PairedClient { credentials, .. } = pair_client(
+        &s,
+        Grant {
+            capabilities: [
+                Capability::AutomationRead,
+                Capability::AutomationToggle,
+                Capability::AutomationEdit,
+            ]
+            .into(),
+            resources: [(ResourceKind::Automation, ["event:event".into()].into())].into(),
+            ..Grant::default()
+        },
+        "Moderation test",
+        'a',
+        "fixture",
+    );
     s.authenticate_live(&credentials.access_token, false, false)
         .unwrap()
 }

@@ -4,6 +4,7 @@ use std::sync::Arc;
 use tiktools_aggregation::model::{Definition as Ranking, SourceRule};
 use tiktools_competitions::{CompetitionKind, Definition, SelectionMode, TiePolicy, WinnerAction};
 use tiktools_control_api::{ControlApi, RemoteSession, RequestContext};
+use tiktools_core::control::test_support::{pair_client, PairedClient};
 use tiktools_core::{
     collaboration::*, ipc::messages::HostMessage, paths::AppPaths, AppCore, HostEmitter,
     NoopMediaHost,
@@ -100,34 +101,8 @@ async fn scoped_competition_summary_is_bounded_redacted_and_reauthorized() {
         .into(),
         ..Grant::default()
     };
-    let invite = service
-        .create_invitation(InviteCreate {
-            grant: grant.clone(),
-        })
-        .unwrap();
-    let secret = "a".repeat(64);
-    let pending = service
-        .redeem(
-            Redeem {
-                invite_id: invite.invite_id,
-                secret: invite.secret,
-                client_label: "moderator".into(),
-                client_kind: ClientKind::Agent,
-                exchange_secret_hash: hash_secret(&secret),
-            },
-            "test",
-        )
-        .unwrap();
-    service.decide_request(&pending.request_id, true).unwrap();
-    let credentials = service
-        .collect(
-            Collect {
-                request_id: pending.request_id,
-                exchange_secret: secret,
-            },
-            "test",
-        )
-        .unwrap();
+    let PairedClient { credentials, .. } =
+        pair_client(&service, grant.clone(), "moderator", 'a', "test");
     let session = RemoteSession::from_authorization(
         service
             .authenticate_live(&credentials.access_token, false, false)

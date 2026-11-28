@@ -7,6 +7,8 @@ rust-version.workspace = true
 description = "Framework-independent TikTools application core"
 
 [features]
+# Exposes `control::test_support` (fixtures for tests in other crates). Never enabled by an application build.
+test-support = []
 default = ["native-plugins", "napi-vm-node-api"]
 native-plugins = ["tiktools-plugin-loader/native-plugins"]
 # In-process `.node` addons for napi-vm plugins. The loader dependency

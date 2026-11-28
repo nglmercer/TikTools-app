@@ -2,6 +2,7 @@
 use serde_json::{json, Value};
 use std::sync::Arc;
 use tiktools_control_api::{ControlApi, RemoteSession, RequestContext};
+use tiktools_core::control::test_support::{pair_client, PairedClient};
 use tiktools_core::{ipc::messages::HostMessage, AppCore, HostEmitter};
 
 struct Emitter;
@@ -142,44 +143,21 @@ async fn commands_survive_lost_ack_restart_and_metadata_transport_without_wideni
 
     // An authenticated controller with read permissions still cannot select
     // the local owner's principal, including when it knows a valid command ID.
-    use tiktools_core::collaboration::{
-        hash_secret, Capability, ClientKind, Collect, Grant, InviteCreate, Redeem,
-    };
+    use tiktools_core::collaboration::{Capability, Grant};
     let mut enabled = service.configuration().unwrap();
     enabled.enabled = true;
     enabled.advertised_origin = Some("http://127.0.0.1:8788".into());
     service.configure(enabled).unwrap();
-    let invite = service
-        .create_invitation(InviteCreate {
-            grant: Grant {
-                capabilities: [Capability::CommandsRead, Capability::WorkflowsRead].into(),
-                ..Grant::default()
-            },
-        })
-        .unwrap();
-    let exchange = "a".repeat(64);
-    let pending = service
-        .redeem(
-            Redeem {
-                invite_id: invite.invite_id,
-                secret: invite.secret,
-                client_label: "Moderator".into(),
-                client_kind: ClientKind::Agent,
-                exchange_secret_hash: hash_secret(&exchange),
-            },
-            "test-peer",
-        )
-        .unwrap();
-    service.decide_request(&pending.request_id, true).unwrap();
-    let credentials = service
-        .collect(
-            Collect {
-                request_id: pending.request_id,
-                exchange_secret: exchange,
-            },
-            "test-peer",
-        )
-        .unwrap();
+    let PairedClient { credentials, .. } = pair_client(
+        &service,
+        Grant {
+            capabilities: [Capability::CommandsRead, Capability::WorkflowsRead].into(),
+            ..Grant::default()
+        },
+        "Moderator",
+        'a',
+        "test-peer",
+    );
     let remote = RemoteSession::from_authorization(
         service
             .authenticate_live(&credentials.access_token, false, false)

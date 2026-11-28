@@ -1,4 +1,5 @@
 use super::*;
+use crate::control::test_support::{pair_client, PairedClient};
 use crate::{AppCore, HostEmitter, NoopMediaHost};
 use serde_json::json;
 use std::{
@@ -232,34 +233,13 @@ async fn a_real_saved_subject_survives_payload_replacement_and_cannot_publish_as
     config.enabled = true;
     config.advertised_origin = Some("http://127.0.0.1:8788".into());
     service.configure(config).unwrap();
-    let invite = service
-        .create_invitation(InviteCreate {
-            grant: Grant::viewer(),
-        })
-        .unwrap();
-    let exchange = "a".repeat(64);
-    let pending = service
-        .redeem(
-            Redeem {
-                invite_id: invite.invite_id,
-                secret: invite.secret,
-                client_label: "Pipeline subject".into(),
-                client_kind: ClientKind::Agent,
-                exchange_secret_hash: hash_secret(&exchange),
-            },
-            "fixture",
-        )
-        .unwrap();
-    service.decide_request(&pending.request_id, true).unwrap();
-    let credentials = service
-        .collect(
-            Collect {
-                request_id: pending.request_id,
-                exchange_secret: exchange,
-            },
-            "fixture",
-        )
-        .unwrap();
+    let PairedClient { credentials, .. } = pair_client(
+        &service,
+        Grant::viewer(),
+        "Pipeline subject",
+        'a',
+        "fixture",
+    );
     let subjects = service
         .execution_authorizations(&[(
             credentials.principal_id.clone(),

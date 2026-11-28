@@ -1,5 +1,6 @@
 use super::super::DatabaseManager;
 use super::*;
+use crate::control::test_support::{pair_client, PairedClient};
 use crate::{control::WorkflowMutation, paths::AppPaths};
 use std::{
     fs,
@@ -368,8 +369,7 @@ async fn core_queries_use_live_identity_grants_and_resource_scope() {
     ));
     let service = core.collaboration().unwrap();
     use crate::collaboration::{
-        Capability, ClientKind, Collect, CommandGet, Configuration, Grant, GrantSet, InviteCreate,
-        Redeem, ResourceKind,
+        Capability, CommandGet, Configuration, Grant, GrantSet, ResourceKind,
     };
     service
         .configure(Configuration {
@@ -383,37 +383,10 @@ async fn core_queries_use_live_identity_grants_and_resource_scope() {
         resources: [(ResourceKind::Workflow, ["welcome".into()].into())].into(),
         ..Grant::default()
     };
-    let invite = service
-        .create_invitation(InviteCreate {
-            grant: grant.clone(),
-        })
-        .unwrap();
-    let exchange = "b".repeat(64);
-    let pending = service
-        .redeem(
-            Redeem {
-                invite_id: invite.invite_id,
-                secret: invite.secret,
-                client_label: "Read only".into(),
-                client_kind: ClientKind::Agent,
-                exchange_secret_hash: hash_secret(&exchange),
-            },
-            "test-peer",
-        )
-        .unwrap();
-    service.decide_request(&pending.request_id, true).unwrap();
-    let credentials = service
-        .collect(
-            Collect {
-                request_id: pending.request_id,
-                exchange_secret: exchange,
-            },
-            "test-peer",
-        )
-        .unwrap();
-    let authorization = service
-        .authenticate_live(&credentials.access_token, false, false)
-        .unwrap();
+    let PairedClient {
+        authorization,
+        credentials,
+    } = pair_client(&service, grant.clone(), "Read only", 'b', "test-peer");
     // A historical command fixture, inserted by trusted store code. The public
     // core still rejects creating remote workflows until effect policy exists.
     let mut tx = command("historical", "0");
@@ -591,10 +564,7 @@ async fn shutdown_drains_command_coordination_and_rejects_new_work_without_openi
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn queued_remote_deactivation_rechecks_the_live_grant_and_session_at_the_writer_gate() {
-    use crate::collaboration::{
-        Capability, ClientKind, Collect, Configuration, Grant, GrantSet, InviteCreate, Redeem,
-        ResourceKind,
-    };
+    use crate::collaboration::{Capability, Configuration, Grant, GrantSet, ResourceKind};
     struct Emitter;
     impl crate::HostEmitter for Emitter {
         fn emit(&self, _: crate::ipc::messages::HostMessage) {}
@@ -625,37 +595,16 @@ async fn queued_remote_deactivation_rechecks_the_live_grant_and_session_at_the_w
         resources: [(ResourceKind::Workflow, ["welcome".into()].into())].into(),
         ..Grant::default()
     };
-    let invite = service
-        .create_invitation(InviteCreate {
-            grant: grant.clone(),
-        })
-        .unwrap();
-    let exchange = "c".repeat(64);
-    let pending = service
-        .redeem(
-            Redeem {
-                invite_id: invite.invite_id,
-                secret: invite.secret,
-                client_label: "Queued moderator".into(),
-                client_kind: ClientKind::Agent,
-                exchange_secret_hash: hash_secret(&exchange),
-            },
-            "test-peer",
-        )
-        .unwrap();
-    service.decide_request(&pending.request_id, true).unwrap();
-    let credentials = service
-        .collect(
-            Collect {
-                request_id: pending.request_id,
-                exchange_secret: exchange,
-            },
-            "test-peer",
-        )
-        .unwrap();
-    let authorization = service
-        .authenticate_live(&credentials.access_token, false, false)
-        .unwrap();
+    let PairedClient {
+        authorization,
+        credentials,
+    } = pair_client(
+        &service,
+        grant.clone(),
+        "Queued moderator",
+        'c',
+        "test-peer",
+    );
     let mut grant_revision = 1;
     let db = f.db.open(&f.db.automation_path()).unwrap();
     db.execute_batch("CREATE TRIGGER fail_remote_audit BEFORE INSERT ON control_command_outbox BEGIN SELECT RAISE(ABORT,'private-trigger-diagnostic'); END").unwrap();
