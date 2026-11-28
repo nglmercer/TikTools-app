@@ -106,13 +106,7 @@ fn revision(core: &AppCore, kind: AutomationKind, id: &str) -> String {
 fn delegated_retained(
     event_id: &str,
     kind: AutomationKind,
-) -> (
-    Arc<AppCore>,
-    std::path::PathBuf,
-    Authorization,
-    Value,
-    Value,
-) {
+) -> (Arc<AppCore>, std::path::PathBuf, Value, Value) {
     let (core, root) = fixture();
     let auth = auth(&core);
     core.automation_create(AutomationKind::Action, penalty("owner-step"))
