@@ -96,6 +96,24 @@ impl Drop for Fixture {
         let _ = std::fs::remove_dir_all(&self.root);
     }
 }
+/// Every coordination row was delivered, no further domain event is queued and
+/// the `welcome` workflow is still at revision 1.
+fn assert_coordination_drained(f: &Fixture, domains: &mut crate::events::DomainSubscription) {
+    assert!(f.core().db.pending_coordination().unwrap().is_empty());
+    assert!(matches!(
+        domains.try_recv(),
+        Err(crate::events::DomainTryRecvError::Empty)
+    ));
+    assert_eq!(
+        f.core()
+            .workflow_get_versioned("welcome")
+            .unwrap()
+            .resource_versions[0]
+            .revision,
+        "1"
+    );
+}
+
 fn graph() -> serde_json::Value {
     json!({"id":"welcome","name":"Private graph body must never enter audit or notifications","enabled":false,"nodes":[],"edges":[]})
 }
@@ -171,19 +189,7 @@ fn audit_import_failure_prevents_publication_and_source_acknowledgement() {
     drop(audit_db);
     assert_eq!(f.core().deliver_coordination().unwrap(), 2);
     assert_eq!(f.audit().len(), 1);
-    assert!(f.core().db.pending_coordination().unwrap().is_empty());
-    assert!(matches!(
-        domains.try_recv(),
-        Err(crate::events::DomainTryRecvError::Empty)
-    ));
-    assert_eq!(
-        f.core()
-            .workflow_get_versioned("welcome")
-            .unwrap()
-            .resource_versions[0]
-            .revision,
-        "1"
-    );
+    assert_coordination_drained(&f, &mut domains);
     drop(service);
 }
 
@@ -689,18 +695,6 @@ fn process_death_after_audit_or_publication_replays_metadata_without_reapplying_
             assert_eq!(*stream.try_recv().unwrap(), event);
         }
         assert_eq!(f.audit().len(), 1);
-        assert!(f.core().db.pending_coordination().unwrap().is_empty());
-        assert!(matches!(
-            domains.try_recv(),
-            Err(crate::events::DomainTryRecvError::Empty)
-        ));
-        assert_eq!(
-            f.core()
-                .workflow_get_versioned("welcome")
-                .unwrap()
-                .resource_versions[0]
-                .revision,
-            "1"
-        );
+        assert_coordination_drained(&f, &mut domains);
     }
 }

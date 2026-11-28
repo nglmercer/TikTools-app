@@ -57,6 +57,18 @@ impl Fixture {
     ) -> RpcResponse {
         self.call(&c.context, method, params, meta).await
     }
+    /// The result of `automation.source.get` for `request` as `author`.
+    async fn source_get(&self, author: &Controller, request: &Value) -> Value {
+        self.remote(
+            author,
+            "automation.source.get",
+            request.clone(),
+            Value::Null,
+        )
+        .await
+        .result
+        .unwrap()
+    }
     async fn authority(&self, kind: &str, id: &str) -> Value {
         let response = self
             .owner(
@@ -1524,16 +1536,7 @@ async fn shared_source_requires_explicit_scoped_grant_and_current_identity() {
         .api
         .authorize_remote_response(session, "automation.source.get", &body)
         .is_err());
-    let body = f
-        .remote(
-            &author,
-            "automation.source.get",
-            request.clone(),
-            Value::Null,
-        )
-        .await
-        .result
-        .unwrap();
+    let body = f.source_get(&author, &request).await;
     assert_eq!(body["revision"], "2");
     assert_eq!(body["record"]["config"]["message"], "updated-owner-value");
     assert!(f
@@ -1589,16 +1592,7 @@ async fn shared_source_requires_explicit_scoped_grant_and_current_identity() {
         .api
         .authorize_remote_response(session, "automation.source.get", &body)
         .is_err());
-    let body = f
-        .remote(
-            &author,
-            "automation.source.get",
-            request.clone(),
-            Value::Null,
-        )
-        .await
-        .result
-        .unwrap();
+    let body = f.source_get(&author, &request).await;
     assert_eq!(body["record"]["config"]["message"], "new-owner-value");
     assert!(f
         .api
