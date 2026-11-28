@@ -384,6 +384,25 @@ fn coordinator(root: &Path, server: &Server, account: &str) -> WorkspaceCoordina
 }
 // These low-level tests supply a trusted product fixture directly, without
 // running the separate protocol cutover transaction.
+/// One guarded product upload of `source` at config generation 42.
+async fn upload_guarded_at_42(
+    coordinator: &WorkspaceCoordinator,
+    session: &Session,
+    eligibility: &WorkspaceEligibility,
+    source: &dyn crate::V2ProductUploadSource,
+) -> Result<WorkspaceOutcome, WorkspaceCoordError> {
+    coordinator
+        .sync_product_guarded(
+            session,
+            eligibility,
+            &ProductUploadAdmission {
+                source,
+                config_generation: 42,
+            },
+        )
+        .await
+}
+
 /// Runs one guarded product upload on the product worker, the way the app does:
 /// it is cancelled when the worker is, and gives up at the worker's deadline.
 fn spawn_product_upload<S>(
@@ -402,16 +421,7 @@ where
                     && std::time::Instant::now() < deadline
             })
             .with_test_publication_guard();
-            coordinator
-                .sync_product_guarded(
-                    &session,
-                    &eligibility,
-                    &ProductUploadAdmission {
-                        source: source.as_ref(),
-                        config_generation: 42,
-                    },
-                )
-                .await
+            upload_guarded_at_42(&coordinator, &session, &eligibility, source.as_ref()).await
         })
         .await
     })
@@ -1658,16 +1668,7 @@ async fn cancelled_while_last_eligibility_check_is_blocked_does_not_send() {
                 allowed
             })
             .with_test_publication_guard();
-            worker
-                .sync_product_guarded(
-                    &session,
-                    &eligibility,
-                    &ProductUploadAdmission {
-                        source: source.as_ref(),
-                        config_generation: 42,
-                    },
-                )
-                .await
+            upload_guarded_at_42(&worker, &session, &eligibility, source.as_ref()).await
         })
         .await
     });

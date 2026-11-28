@@ -863,11 +863,7 @@ async fn product_keep_local_rebases_only_after_review_and_fresh_cloud_read() {
         .await
         .unwrap();
     assert!(outbox.0.lock().unwrap().rebase.is_none());
-    let snapshot = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let snapshot = legacy_state(&sync, &mock);
     let pending = snapshot.state.entries["acme.one"].pending.as_ref().unwrap();
     assert_eq!(pending.base_revision, Some(1));
     assert!(!pending.conflict);
@@ -919,11 +915,7 @@ async fn product_keep_local_absent_tombstone_finishes_without_a_write() {
     sync.keep_local_product_conflict(&review, &mut outbox)
         .await
         .unwrap();
-    let snapshot = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let snapshot = legacy_state(&sync, &mock);
     assert!(snapshot.state.entries["acme.one"].pending.is_none());
     assert!(!outbox.0.lock().unwrap().receipts.contains_key("acme.one"));
     assert_eq!(
@@ -969,11 +961,7 @@ async fn previous_consent_rebase_abandon_recovers_after_interrupted_restore() {
     login(&auth, "previous-consent-rebase").await;
     let mut outbox = ProductOutbox::default();
     prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let original = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let original = legacy_state(&sync, &mock);
     interrupt_keep_local(&sync, &mut outbox).await;
     sync.set_enabled(false).unwrap();
     sync.set_enabled(true).unwrap();
@@ -1099,11 +1087,7 @@ async fn product_abandon_restores_original_conflict_before_draining_newer_candid
     login(&auth, "product-abandon-before").await;
     let mut outbox = ProductOutbox::default();
     prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let original = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let original = legacy_state(&sync, &mock);
     let review = sync
         .review_product_conflict("acme.one", &mut outbox)
         .await
@@ -1122,22 +1106,14 @@ async fn product_abandon_restores_original_conflict_before_draining_newer_candid
     assert_eq!(review.candidate().generation, 2);
     sync.abandon_keep_local_recovery(&review, &mut outbox)
         .unwrap();
-    let restored = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let restored = legacy_state(&sync, &mock);
     assert_eq!(restored.generation, original.generation);
     assert_eq!(restored.state, original.state);
     assert!(outbox.0.lock().unwrap().rebase.is_none());
     let result = sync.sync_now_with_outbox(&mut outbox).await.unwrap();
     assert_eq!(result.pushed, 0);
     assert_eq!(result.conflicts, vec!["acme.one"]);
-    let staged = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let staged = legacy_state(&sync, &mock);
     let pending = staged.state.entries["acme.one"].pending.as_ref().unwrap();
     assert!(pending.conflict);
     assert_eq!(
@@ -1161,11 +1137,7 @@ async fn product_abandon_recovers_after_restoring_json_and_retains_newer_edit() 
     login(&auth, "product-abandon-restored").await;
     let mut outbox = ProductOutbox::default();
     prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let original = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let original = legacy_state(&sync, &mock);
     interrupt_keep_local(&sync, &mut outbox).await;
     sync.with_v1_local_edit(|_| outbox.stage("acme.one", 2, false))
         .unwrap();
@@ -1178,11 +1150,7 @@ async fn product_abandon_recovers_after_restoring_json_and_retains_newer_edit() 
         sync.abandon_keep_local_recovery(&review, &mut outbox),
         Err(SyncCoordError::StaleReview)
     ));
-    let restored = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let restored = legacy_state(&sync, &mock);
     assert_eq!(restored.generation, original.generation + 2);
     assert_eq!(restored.state, original.state);
     assert!(outbox.0.lock().unwrap().rebase.is_some());
@@ -1258,11 +1226,7 @@ async fn superseded_rebase_local_only_source_restores_conflict_without_runtime_c
     login(&auth, "superseded-rebase-local-only").await;
     let mut outbox = ProductOutbox::default();
     prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let original = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let original = legacy_state(&sync, &mock);
     let reviewed = sync
         .review_product_conflict("acme.one", &mut outbox)
         .await
@@ -1290,11 +1254,7 @@ async fn superseded_rebase_local_only_source_restores_conflict_without_runtime_c
     assert_eq!(review.intent().account_id(), "user-a");
     sync.abandon_superseded_rebase(&review, &mut outbox)
         .unwrap();
-    let restored = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let restored = legacy_state(&sync, &mock);
     assert_eq!(restored.generation, original.generation);
     assert_eq!(restored.state, original.state);
     assert!(outbox.0.lock().unwrap().rebase.is_none());
@@ -1320,11 +1280,7 @@ async fn superseded_rebase_keeps_foreign_candidate_and_recovers_after_restoring_
     login(&auth, "superseded-rebase-foreign-crash").await;
     let mut outbox = ProductOutbox::default();
     prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let original = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let original = legacy_state(&sync, &mock);
     let reviewed = sync
         .review_product_conflict("acme.one", &mut outbox)
         .await
@@ -1349,11 +1305,7 @@ async fn superseded_rebase_keeps_foreign_candidate_and_recovers_after_restoring_
         sync.abandon_superseded_rebase(&review, &mut outbox),
         Err(SyncCoordError::StaleReview)
     ));
-    let restored = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let restored = legacy_state(&sync, &mock);
     assert_eq!(restored.generation, original.generation + 2);
     assert_eq!(restored.state, original.state);
     {
@@ -1497,21 +1449,13 @@ async fn product_keep_local_journal_blocks_a_concurrent_sync_checkpoint() {
         sync.keep_local_product_conflict(&review, &mut outbox).await,
         Err(SyncCoordError::StaleReview)
     ));
-    let saved = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let saved = legacy_state(&sync, &mock);
     mock.held_pull.release.notify_one();
     assert!(matches!(
         running.await.unwrap(),
         Err(SyncCoordError::Local(_))
     ));
-    let after = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let after = legacy_state(&sync, &mock);
     assert_eq!(saved.generation, after.generation);
     assert_eq!(saved.state, after.state);
     assert!(outbox.0.lock().unwrap().rebase.is_some());
@@ -1673,11 +1617,7 @@ async fn marked_product_drain_requires_marker_and_rechecks_it_after_network() {
     assert_eq!(inner.0.lock().unwrap().entries.len(), 1);
     assert!(inner.0.lock().unwrap().receipts.is_empty());
     assert!(mock.inner.lock().unwrap().records.is_empty());
-    let snapshot = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let snapshot = legacy_state(&sync, &mock);
     assert!(!snapshot.state.entries.contains_key("acme.one"));
     let migration = sync.protocol.try_cutover().unwrap();
     migration
@@ -1731,11 +1671,7 @@ async fn marked_product_drain_requires_marker_and_rechecks_it_after_network() {
     let gate = sync.protocol.try_cutover().unwrap();
     assert_eq!(gate.uncertain_uploads(&mock.origin, "user-a").unwrap(), 1);
     drop(gate);
-    let snapshot = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let snapshot = legacy_state(&sync, &mock);
     assert!(snapshot.state.entries["acme.one"].pending.is_some());
     mock.stop();
 }
