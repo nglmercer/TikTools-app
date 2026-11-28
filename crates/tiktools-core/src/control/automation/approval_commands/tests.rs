@@ -626,6 +626,16 @@ fn enable(kind: AutomationKind, id: &str) -> ApprovalEnablement {
     }
 }
 
+/// Drafts the `points` action (2 points to alice) and approves enabling it.
+fn draft_and_approve_two_point_grant(f: &Fixture, auth: &Authorization) {
+    f.draft(auth, AutomationKind::Action, points("points", "alice", 2.0));
+    f.approve(
+        AutomationKind::Action,
+        "points",
+        vec![enable(AutomationKind::Action, "points")],
+    );
+}
+
 /// Drafts the `event` rule and its `begin` (log), `delay` (500 ms) and `points`
 /// (5 to alice) actions, all disabled.
 fn draft_begin_delay_points(f: &Fixture, auth: &Authorization) {
@@ -987,16 +997,7 @@ async fn grant_and_configuration_changes_away_and_back_do_not_revive_old_approva
     let original = grant();
     let auth = f.pair(original.clone());
     let identity = auth.snapshot().unwrap();
-    f.draft(
-        &auth,
-        AutomationKind::Action,
-        points("points", "alice", 2.0),
-    );
-    f.approve(
-        AutomationKind::Action,
-        "points",
-        vec![enable(AutomationKind::Action, "points")],
-    );
+    draft_and_approve_two_point_grant(&f, &auth);
     let service = f.core().collaboration().unwrap();
     let mut reduced = original.clone();
     reduced.capabilities.remove(&Capability::PointsAdjust);
@@ -1143,16 +1144,7 @@ async fn queued_action_rechecks_revoked_grant_when_automation_admission_opens() 
     let f = Fixture::new();
     let auth = f.pair(grant());
     let identity = auth.snapshot().unwrap();
-    f.draft(
-        &auth,
-        AutomationKind::Action,
-        points("points", "alice", 2.0),
-    );
-    f.approve(
-        AutomationKind::Action,
-        "points",
-        vec![enable(AutomationKind::Action, "points")],
-    );
+    draft_and_approve_two_point_grant(&f, &auth);
     let body = f.body(AutomationKind::Action, "points");
     let gate = f.core().automation_gate().unwrap();
     let core = f.core().clone();

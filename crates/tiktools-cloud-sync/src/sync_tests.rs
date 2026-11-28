@@ -457,14 +457,7 @@ async fn prepare_product_conflict(
         sync.sync_now_with_outbox(outbox).await,
         Err(SyncCoordError::Local(_))
     ));
-    {
-        let mut server = mock.inner.lock().unwrap();
-        server.cursor = 1;
-        server.records.insert("acme.one".into(), Stored {
-            revision: 1, deleted: false,
-            value: Some(serde_json::json!({"schemaVersion":1,"pluginId":"acme.one","version":"1.0.0","enabled":false})),
-        });
-    }
+    seed_disabled_acme_one(&mock);
     outbox.0.lock().unwrap().block_authorization = false;
     assert_eq!(
         sync.sync_now_with_outbox(outbox).await.unwrap().conflicts,
@@ -575,6 +568,16 @@ fn assert_selection_conflict_blocks_push(dir: &TempDir, mock: &MockSync) {
         cloud_client::WorkspacePendingStatus::Conflict
     );
     assert!(state.prepare_push(&key).is_err());
+}
+
+/// The cloud already holds `acme.one` at revision 1, disabled.
+fn seed_disabled_acme_one(mock: &MockSync) {
+    let mut server = mock.inner.lock().unwrap();
+    server.cursor = 1;
+    server.records.insert("acme.one".into(), Stored {
+        revision: 1, deleted: false,
+        value: Some(serde_json::json!({"schemaVersion":1,"pluginId":"acme.one","version":"1.0.0","enabled":false})),
+    });
 }
 
 /// Records a local change to `acme.held`, arms the mock to hold the next pull
@@ -1856,14 +1859,7 @@ async fn product_outbox_receipt_rejects_unreviewed_conflict_rebase() {
         sync.sync_now_with_outbox(&mut outbox).await,
         Err(SyncCoordError::Local(_))
     ));
-    {
-        let mut server = mock.inner.lock().unwrap();
-        server.cursor = 1;
-        server.records.insert("acme.one".into(), Stored {
-            revision: 1, deleted: false,
-            value: Some(serde_json::json!({"schemaVersion":1,"pluginId":"acme.one","version":"1.0.0","enabled":false})),
-        });
-    }
+    seed_disabled_acme_one(&mock);
     outbox.0.lock().unwrap().block_authorization = false;
     let conflict = sync.sync_now_with_outbox(&mut outbox).await.unwrap();
     assert_eq!(conflict.conflicts, vec!["acme.one"]);
@@ -3093,16 +3089,10 @@ impl MockSync {
                         let Ok(read) = socket.read(&mut buffer).await else {
                             return;
                         };
-                        let tiktools_route_stub::ParsedRequest {
-                            method,
-                            path,
-                            query,
-                            headers,
-                            body,
-                        } = tiktools_route_stub::parse_request(&String::from_utf8_lossy(
+                        let request = tiktools_route_stub::parse_request(&String::from_utf8_lossy(
                             &buffer[..read],
                         ));
-                        let (path, query) = (path.as_str(), query.as_str());
+                        let (method, path, query, headers, body) = request.parts();
                         if method == "PUT"
                             && path.starts_with("/api/v2/sync/collections/")
                             && held_v2_before_route

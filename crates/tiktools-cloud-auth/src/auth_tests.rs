@@ -96,16 +96,10 @@ impl MockCloud {
                         let Ok(read) = socket.read(&mut buffer).await else {
                             return;
                         };
-                        let tiktools_route_stub::ParsedRequest {
-                            method,
-                            path,
-                            query,
-                            headers,
-                            body,
-                        } = tiktools_route_stub::parse_request(&String::from_utf8_lossy(
+                        let request = tiktools_route_stub::parse_request(&String::from_utf8_lossy(
                             &buffer[..read],
                         ));
-                        let (path, query) = (path.as_str(), query.as_str());
+                        let (method, path, query, headers, body) = request.parts();
                         let (status, payload) =
                             route(&method, path, query, &headers, &body, &state);
                         let should_hold = {

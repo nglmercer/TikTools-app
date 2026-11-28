@@ -806,6 +806,17 @@ fn install_demo_from_files<H: ActivationHooks>(
     }
 }
 
+/// A local rollback of `demo` is refused as unsupported.
+fn assert_local_rollback_unsupported(installer: &Installer) {
+    assert_eq!(
+        installer
+            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
+            .unwrap_err()
+            .code,
+        InstallErrorCode::Unsupported
+    );
+}
+
 /// Installs `demo` 1.1.0 from a file, then expects a local rollback of it to be
 /// refused as unsupported.
 fn install_then_assert_local_rollback_unsupported(installer: &Installer, root: &TempDir) {
@@ -815,13 +826,7 @@ fn install_then_assert_local_rollback_unsupported(installer: &Installer, root: &
         true,
     )
     .unwrap();
-    assert_eq!(
-        installer
-            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
-            .unwrap_err()
-            .code,
-        InstallErrorCode::Unsupported
-    );
+    assert_local_rollback_unsupported(&installer);
 }
 
 /// Installs `demo` at `version` as if it came from the official registry,
@@ -854,13 +859,7 @@ fn product_rollback_rejects_cloud_target_even_when_current_is_local() {
         serde_json::from_slice(&fs::read(&receipt_path).unwrap()).unwrap();
     receipt["origin"] = serde_json::json!({ "kind": "file" });
     fs::write(&receipt_path, serde_json::to_vec(&receipt).unwrap()).unwrap();
-    assert_eq!(
-        installer
-            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
-            .unwrap_err()
-            .code,
-        InstallErrorCode::Unsupported
-    );
+    assert_local_rollback_unsupported(&installer);
     assert_eq!(installer.receipt("demo").unwrap().unwrap().version, "1.1.0");
 }
 
@@ -882,33 +881,15 @@ fn product_rollback_rejects_missing_or_changed_provenance_and_tree() {
     let receipt = fs::read(&receipt_path).unwrap();
     let proof = fs::read(&proof_path).unwrap();
     fs::remove_file(&receipt_path).unwrap();
-    assert_eq!(
-        installer
-            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
-            .unwrap_err()
-            .code,
-        InstallErrorCode::Unsupported
-    );
+    assert_local_rollback_unsupported(&installer);
     fs::write(&receipt_path, &receipt).unwrap();
     fs::remove_file(&proof_path).unwrap();
-    assert_eq!(
-        installer
-            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
-            .unwrap_err()
-            .code,
-        InstallErrorCode::Unsupported
-    );
+    assert_local_rollback_unsupported(&installer);
     fs::write(&proof_path, &proof).unwrap();
     let mut altered: serde_json::Value = serde_json::from_slice(&receipt).unwrap();
     altered["archiveDigest"] = serde_json::json!("0".repeat(64));
     fs::write(&receipt_path, serde_json::to_vec(&altered).unwrap()).unwrap();
-    assert_eq!(
-        installer
-            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
-            .unwrap_err()
-            .code,
-        InstallErrorCode::Unsupported
-    );
+    assert_local_rollback_unsupported(&installer);
     fs::write(&receipt_path, &receipt).unwrap();
     let retained = layout.retained("demo", "1.0.0");
     fs::write(retained.join("demo-host"), b"tampered").unwrap();
@@ -919,13 +900,7 @@ fn product_rollback_rejects_missing_or_changed_provenance_and_tree() {
         serde_json::from_slice(&fs::read(&checksums_path).unwrap()).unwrap();
     checksums["demo-host"] = serde_json::json!(digest_bytes(b"tampered"));
     fs::write(checksums_path, serde_json::to_vec(&checksums).unwrap()).unwrap();
-    assert_eq!(
-        installer
-            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
-            .unwrap_err()
-            .code,
-        InstallErrorCode::Unsupported
-    );
+    assert_local_rollback_unsupported(&installer);
     assert_eq!(installer.receipt("demo").unwrap().unwrap().version, "1.1.0");
 }
 
@@ -1126,13 +1101,7 @@ fn retained_legacy_directory_is_migrated_only_for_matching_manifest() {
     fs::remove_file(layout.retained_local_proof("demo", "1.0.0")).unwrap();
     assert_eq!(installer.versions("demo").unwrap().retained.len(), 1);
     // Legacy installs have no new trusted proof and cannot bypass product review.
-    assert_eq!(
-        installer
-            .rollback_local("demo", None, &NoopHooks, &NoopReporter)
-            .unwrap_err()
-            .code,
-        InstallErrorCode::Unsupported
-    );
+    assert_local_rollback_unsupported(&installer);
     assert!(!old_dir.exists());
     assert!(layout.retained("demo", "1.0.0").exists());
     assert_eq!(

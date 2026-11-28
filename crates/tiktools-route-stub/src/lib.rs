@@ -26,6 +26,19 @@ pub struct ParsedRequest {
     pub body: String,
 }
 
+impl ParsedRequest {
+    /// `(method, path, query, headers, body)` borrowed, for `let` destructuring.
+    pub fn parts(&self) -> (&str, &str, &str, &HashMap<String, String>, &str) {
+        (
+            &self.method,
+            &self.path,
+            &self.query,
+            &self.headers,
+            &self.body,
+        )
+    }
+}
+
 /// Splits the raw text of one request into [`ParsedRequest`] (the target's
 /// query is left out of `path`; a missing target is `/`).
 pub fn parse_request(raw: &str) -> ParsedRequest {
