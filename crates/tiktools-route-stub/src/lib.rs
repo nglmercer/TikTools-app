@@ -3,7 +3,7 @@
 //! `connection: close` framing, query strings ignored. Dev-dependency only.
 
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, HashMap},
     sync::{Arc, Mutex},
 };
 use tokio::{
@@ -14,6 +14,41 @@ use tokio::{
 
 /// Path (as sent by the client, without the query) to response body.
 pub type Routes = Arc<Mutex<BTreeMap<String, Vec<u8>>>>;
+
+/// One HTTP/1.1 request as a mock Cloud server reads it from its single socket
+/// read: request line, lower-cased header names and the text after the blank line.
+#[derive(Debug, Clone, Default)]
+pub struct ParsedRequest {
+    pub method: String,
+    pub path: String,
+    pub query: String,
+    pub headers: HashMap<String, String>,
+    pub body: String,
+}
+
+/// Splits the raw text of one request into [`ParsedRequest`] (the target's
+/// query is left out of `path`; a missing target is `/`).
+pub fn parse_request(raw: &str) -> ParsedRequest {
+    let mut lines = raw.lines();
+    let head = lines.next().unwrap_or_default();
+    let mut parts = head.split_whitespace();
+    let method = parts.next().unwrap_or_default().to_owned();
+    let target = parts.next().unwrap_or("/");
+    let (path, query) = target.split_once('?').unwrap_or((target, ""));
+    let headers = lines
+        .take_while(|line| !line.is_empty())
+        .filter_map(|line| line.split_once(':'))
+        .map(|(key, value)| (key.trim().to_ascii_lowercase(), value.trim().to_owned()))
+        .collect();
+    let body_start = raw.find("\r\n\r\n").map_or(0, |index| index + 4);
+    ParsedRequest {
+        method,
+        path: path.to_owned(),
+        query: query.to_owned(),
+        headers,
+        body: raw[body_start.min(raw.len())..].to_owned(),
+    }
+}
 
 /// A running stub. Routes can be added while it serves; stop it with
 /// [`RouteStub::task`] (`abort`) or by dropping the runtime.

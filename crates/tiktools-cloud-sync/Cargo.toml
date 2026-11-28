@@ -22,6 +22,7 @@ getrandom.workspace = true
 libc = "0.2"
 
 [dev-dependencies]
+tiktools-route-stub = { path = "../tiktools-route-stub" }
 
 tokio = { workspace = true }
 reqwest = { workspace = true, features = ["rustls"] }

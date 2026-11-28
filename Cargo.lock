@@ -4681,6 +4681,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "tiktools-route-stub",
  "tokio",
  "url",
 ]
@@ -4701,6 +4702,7 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "tiktools-cloud-auth",
+ "tiktools-route-stub",
  "tokio",
  "url",
 ]

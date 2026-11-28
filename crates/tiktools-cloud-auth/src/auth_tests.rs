@@ -96,25 +96,16 @@ impl MockCloud {
                         let Ok(read) = socket.read(&mut buffer).await else {
                             return;
                         };
-                        let request = String::from_utf8_lossy(&buffer[..read]).to_string();
-                        let mut lines = request.lines();
-                        let head = lines.next().unwrap_or_default().to_owned();
-                        let mut parts = head.split_whitespace();
-                        let method = parts.next().unwrap_or_default().to_owned();
-                        let target = parts.next().unwrap_or("/").to_owned();
-                        let (path, query) = target
-                            .split_once('?')
-                            .map_or_else(|| (target.as_str(), ""), |(path, query)| (path, query));
-                        let headers: HashMap<String, String> = lines
-                            .take_while(|line| !line.is_empty())
-                            .filter_map(|line| line.split_once(':'))
-                            .map(|(key, value)| {
-                                (key.trim().to_ascii_lowercase(), value.trim().to_owned())
-                            })
-                            .collect();
-                        let body_start =
-                            request.find("\r\n\r\n").map(|index| index + 4).unwrap_or(0);
-                        let body = request[body_start.min(request.len())..].to_owned();
+                        let tiktools_route_stub::ParsedRequest {
+                            method,
+                            path,
+                            query,
+                            headers,
+                            body,
+                        } = tiktools_route_stub::parse_request(&String::from_utf8_lossy(
+                            &buffer[..read],
+                        ));
+                        let (path, query) = (path.as_str(), query.as_str());
                         let (status, payload) =
                             route(&method, path, query, &headers, &body, &state);
                         let should_hold = {
