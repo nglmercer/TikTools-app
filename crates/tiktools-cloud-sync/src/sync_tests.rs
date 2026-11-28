@@ -602,6 +602,17 @@ fn product_outbox_marker(sync: &SyncCoordinator) -> PathBuf {
         .unwrap()
 }
 
+/// Records `acme.recovery` 1.0.0 locally and aborts its write while the mock
+/// holds it, so the outcome of the write is uncertain.
+async fn lose_first_write_of_recovery(mock: &MockSync, sync: &SyncCoordinator) {
+    sync.record_local_change("acme.recovery", "1.0.0", false)
+        .unwrap();
+    let run = hold_write(mock, sync).await;
+    run.abort();
+    assert!(run.await.unwrap_err().is_cancelled());
+    mock.held_write.release.notify_one();
+}
+
 /// The v1 (legacy) local state `user-a` has against the mock's origin.
 fn legacy_state(sync: &SyncCoordinator, mock: &MockSync) -> cloud_client::StateSnapshot {
     sync.protocol
@@ -4244,12 +4255,7 @@ async fn uncertain_review_and_resolution_do_not_block_local_staging_during_cloud
     let mock = MockSync::start("user-recovery-held").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-recovery-held").await;
-    sync.record_local_change("acme.recovery", "1.0.0", false)
-        .unwrap();
-    let run = hold_write(&mock, &sync).await;
-    run.abort();
-    assert!(run.await.unwrap_err().is_cancelled());
-    mock.held_write.release.notify_one();
+    lose_first_write_of_recovery(&mock, &sync).await;
 
     let pending_review = hold_export(&mock, {
         let sync = sync.clone();
@@ -4307,12 +4313,7 @@ async fn uncertain_review_discards_cloud_response_after_logout() {
     let mock = MockSync::start("user-recovery-logout").await;
     let (auth, sync) = coordinator(&dir, &mock, "a", Arc::new(MemoryTokenStore::new()));
     login(&auth, "code-recovery-logout").await;
-    sync.record_local_change("acme.recovery", "1.0.0", false)
-        .unwrap();
-    let run = hold_write(&mock, &sync).await;
-    run.abort();
-    assert!(run.await.unwrap_err().is_cancelled());
-    mock.held_write.release.notify_one();
+    lose_first_write_of_recovery(&mock, &sync).await;
     let pending_review = hold_export(&mock, {
         let sync = sync.clone();
         async move { sync.review_uncertain_v1("acme.recovery").await }
