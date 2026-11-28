@@ -18,6 +18,16 @@ export const guideAction = {
     showEvent: 'feed.showEvent',
     showViewer: 'feed.showViewer',
   },
+  analytics: {
+    selectOverview: 'analytics.selectOverview',
+    selectContributors: 'analytics.selectContributors',
+    selectSessions: 'analytics.selectSessions',
+  },
+  plugins: {
+    openInstalled: 'plugins.openInstalled',
+    showSettings: 'plugins.showSettings',
+    showConnection: 'plugins.showConnection',
+  },
   automation: {
     selectEvents: 'automation.selectEvents',
     selectActions: 'automation.selectActions',

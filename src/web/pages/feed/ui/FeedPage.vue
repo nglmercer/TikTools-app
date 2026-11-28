@@ -4,7 +4,7 @@ import { computed, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, 
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
 import { usePointsStore } from '@/entities/points/model/points-store.ts';
-import { registerGuideActions } from '@/features/guided-help/model/guide-actions.ts';
+import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import { guideAction, guideScope as guideScopeNames } from '@/features/guided-help/model/guide-vocabulary.ts';
 import { enrichViewer, sameHandle, type ViewerIdentity } from '@/entities/viewer/lib/viewer-profile.ts';
 import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
@@ -78,9 +78,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
-let unregisterGuideActions: (() => void) | undefined;
-onMounted(() => {
-  unregisterGuideActions = registerGuideActions(guideScopeNames.feed, {
+useGuideActions(guideScopeNames.feed, {
     [guideAction.feed.openInspector]: () => {
       if (inspectorOpen.value) return false;
       inspectorOpen.value = true;
@@ -120,13 +118,9 @@ onMounted(() => {
       tab.value = 'user';
       return true;
     },
-  }, guideScope.value ?? undefined);
-  window.addEventListener('keydown', onKeydown);
-});
-onBeforeUnmount(() => {
-  unregisterGuideActions?.();
-  window.removeEventListener('keydown', onKeydown);
-});
+}, guideScope);
+onMounted(() => window.addEventListener('keydown', onKeydown));
+onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown));
 </script>
 
 <template>

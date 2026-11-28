@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, inject, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { computed, inject, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { routeLocationKey, routerKey } from 'vue-router';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
@@ -16,7 +16,8 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { usePluginSyncAdapter } from '@/features/manage-plugins/model/use-plugin-sync-adapter.ts';
-import { registerGuideActions } from '@/features/guided-help/model/guide-actions.ts';
+import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
+import { guideAction, guideScope as guideScopeNames } from '@/features/guided-help/model/guide-vocabulary.ts';
 import SyncButton from '@/features/sync-changes/ui/SyncButton.vue';
 import PluginCatalog from '@/widgets/plugin-catalog/ui/PluginCatalog.vue';
 import type { PluginDetailsRequest, PluginDetailsTab } from '@/widgets/plugin-details/model/details-tab.ts';
@@ -167,10 +168,8 @@ function loadRegistryExplore(): void {
 }
 
 const guideScope = useTemplateRef<HTMLElement>('guideScope');
-let unregisterGuideActions: (() => void) | undefined;
-onMounted(() => {
-  unregisterGuideActions = registerGuideActions('plugins', {
-    'plugins.openInstalled': () => {
+useGuideActions(guideScopeNames.plugins, {
+    [guideAction.plugins.openInstalled]: () => {
       if (selectedPlugin.value?.installed) return false;
       if (view.value !== 'plugins') { view.value = 'plugins'; return true; }
       if (catalog.value !== 'installed') { catalog.value = 'installed'; return true; }
@@ -179,19 +178,20 @@ onMounted(() => {
       openPlugin(first.descriptor.id);
       return true;
     },
-    'plugins.showSettings': () => {
+    [guideAction.plugins.showSettings]: () => {
       const plugin = selectedPlugin.value;
       if (!plugin?.installed || plugin.descriptor.hasSettings !== true || detailsTab.value === 'settings') return false;
       detailsTab.value = 'settings';
       return true;
     },
-    'plugins.showConnection': () => {
+    [guideAction.plugins.showConnection]: () => {
       const plugin = selectedPlugin.value;
       if (!plugin?.installed || !plugin.enabled || plugin.descriptor.hasConnectionProbe !== true || detailsTab.value === 'connection') return false;
       detailsTab.value = 'connection';
       return true;
     },
-  }, guideScope.value ?? undefined);
+}, guideScope);
+onMounted(() => {
   void packages.initialize();
   if (!exploreCatalog.value) loadRegistryExplore();
 });
@@ -219,9 +219,6 @@ usePersistentViewState('plugins', () => ({
   selected: selected.value ?? undefined,
   details: detailsTab.value,
 }), [view, catalog, query, selected, detailsTab]);
-onBeforeUnmount(() => {
-  unregisterGuideActions?.();
-});
 // The list the processor was opened from may no longer hold it.
 watch(activeView, () => { processorSelected.value = null; });
 </script>
