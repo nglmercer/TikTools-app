@@ -673,6 +673,26 @@ fn enable(kind: AutomationKind, id: &str) -> ApprovalEnablement {
         enabled: true,
     }
 }
+
+/// Enables the `event` rule and its three actions: `begin`, `delay`, `points`.
+fn enable_event_with_begin_delay_points() -> Vec<ApprovalEnablement> {
+    vec![
+        enable(AutomationKind::Event, "event"),
+        enable(AutomationKind::Action, "begin"),
+        enable(AutomationKind::Action, "delay"),
+        enable(AutomationKind::Action, "points"),
+    ]
+}
+
+/// Runs the owner's `alice` chat event through automation in the background.
+fn spawn_alice_chat(f: &Fixture) -> tokio::task::JoinHandle<()> {
+    let core = f.core().clone();
+    tokio::spawn(async move {
+        core.run_automation_event(AutomationEvent::owner(input("alice")))
+            .await;
+    })
+}
+
 fn log(id: &str, message: &str) -> Value {
     json!({"id":id,"name":"Log","enabled":false,"typeId":"core.log","config":{"message":message}})
 }
@@ -1144,18 +1164,9 @@ async fn revocation_during_delay_prevents_later_points_in_the_same_live_event() 
     f.approve(
         AutomationKind::Event,
         "event",
-        vec![
-            enable(AutomationKind::Event, "event"),
-            enable(AutomationKind::Action, "begin"),
-            enable(AutomationKind::Action, "delay"),
-            enable(AutomationKind::Action, "points"),
-        ],
+        enable_event_with_begin_delay_points(),
     );
-    let core = f.core().clone();
-    let worker = tokio::spawn(async move {
-        core.run_automation_event(AutomationEvent::owner(input("alice")))
-            .await;
-    });
+    let worker = spawn_alice_chat(&f);
     f.wait_for_ok_run("begin", "event never started approved log action")
         .await;
     tokio::time::sleep(std::time::Duration::from_millis(40)).await;
@@ -1231,18 +1242,9 @@ async fn revoke_and_reapprove_during_delay_never_revives_the_captured_old_run() 
     let first = f.approve(
         AutomationKind::Event,
         "event",
-        vec![
-            enable(AutomationKind::Event, "event"),
-            enable(AutomationKind::Action, "begin"),
-            enable(AutomationKind::Action, "delay"),
-            enable(AutomationKind::Action, "points"),
-        ],
+        enable_event_with_begin_delay_points(),
     );
-    let core = f.core().clone();
-    let worker = tokio::spawn(async move {
-        core.run_automation_event(AutomationEvent::owner(input("alice")))
-            .await;
-    });
+    let worker = spawn_alice_chat(&f);
     f.wait_for_ok_run("begin", "event never entered approved sequence")
         .await;
     tokio::time::sleep(std::time::Duration::from_millis(40)).await;
@@ -1998,11 +2000,7 @@ async fn reusable_grant_revocation_during_delay_stops_later_effects() {
             )
             .unwrap();
     }
-    let core = f.core().clone();
-    let worker = tokio::spawn(async move {
-        core.run_automation_event(AutomationEvent::owner(input("alice")))
-            .await;
-    });
+    let worker = spawn_alice_chat(&f);
     f.wait_for_ok_run("reusable-begin", "reusable event did not start")
         .await;
     f.core()
