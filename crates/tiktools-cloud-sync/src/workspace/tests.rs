@@ -90,6 +90,8 @@ struct Server {
     origin: String,
     remote: Arc<Mutex<Remote>>,
     task: JoinHandle<()>,
+    /// Directories that must outlive the test body; removed when the server drops.
+    retained: Mutex<Vec<tempfile::TempDir>>,
 }
 impl Drop for Server {
     fn drop(&mut self) {
@@ -369,6 +371,7 @@ async fn start_server() -> Server {
         origin,
         remote,
         task,
+        retained: Mutex::default(),
     }
 }
 async fn connect(server: &Server, token: &str) -> Session {
@@ -427,16 +430,15 @@ fn standard_decision(server: &Server) -> crate::V2ProductDecision {
     }
 }
 
-/// Everything a product upload test needs: a server, a signed-in session, a
-/// bootstrapped coordinator with the standard decision staged, and the directory
-/// that keeps its state alive.
+/// Everything a product upload test needs: a server (which also keeps the
+/// state directory alive), a signed-in session, a bootstrapped coordinator
+/// with the standard decision staged, and that decision.
 struct StagedProduct {
     server: Server,
     session: Arc<Session>,
     coordinator: Arc<WorkspaceCoordinator>,
     target: WorkspaceKey,
     decision: crate::V2ProductDecision,
-    temp: tempfile::TempDir,
 }
 
 async fn staged_product() -> StagedProduct {
@@ -448,6 +450,7 @@ async fn staged_product() -> StagedProduct {
         &server,
         "account-a",
     ));
+    server.retained.lock().unwrap().push(temp);
     let (target, decision) = stage_product_fixture(&coordinator, &server);
     StagedProduct {
         server,
@@ -455,7 +458,6 @@ async fn staged_product() -> StagedProduct {
         coordinator,
         target,
         decision,
-        temp,
     }
 }
 
@@ -888,7 +890,6 @@ async fn product_review_barrier_rejects_a_cancelled_write_that_arrives_late() {
         coordinator,
         target,
         decision,
-        temp: _temp,
     } = staged_product().await;
     let source = Arc::new(ProductUploadFixture::standard());
     let eligibility =
@@ -1606,8 +1607,7 @@ async fn cancelled_while_last_eligibility_check_is_blocked_does_not_send() {
         session,
         coordinator,
         target,
-        decision: _,
-        temp: _temp,
+        ..
     } = staged_product().await;
     let source = Arc::new(ProductUploadFixture::standard());
     let (entered_tx, entered_rx) = oneshot::channel();
@@ -1742,8 +1742,7 @@ async fn product_worker_cancellation_does_not_block_executor_or_send_after_sourc
         session,
         coordinator,
         target,
-        decision: _,
-        temp: _temp,
+        ..
     } = staged_product().await;
     let BlockedSource {
         source,
@@ -1794,8 +1793,7 @@ async fn product_worker_deadline_returns_while_source_blocked_without_sending_la
         session,
         coordinator,
         target,
-        decision: _,
-        temp: _temp,
+        ..
     } = staged_product().await;
     let BlockedSource {
         source,
@@ -1882,8 +1880,7 @@ async fn cancelled_product_worker_releases_http_lease_and_retains_unknown_result
         session,
         coordinator,
         target,
-        decision: _,
-        temp: _temp,
+        ..
     } = staged_product().await;
     let source = Arc::new(ProductUploadFixture::standard());
     let (entered_tx, entered_rx) = oneshot::channel();
