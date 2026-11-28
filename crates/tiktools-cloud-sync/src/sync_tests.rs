@@ -588,6 +588,20 @@ async fn interrupt_keep_local_rebase(
     ));
 }
 
+/// The `v1-product-outbox-*` marker file next to the sync config.
+fn product_outbox_marker(sync: &SyncCoordinator) -> PathBuf {
+    fs::read_dir(sync.config_path.parent().unwrap())
+        .unwrap()
+        .map(|entry| entry.unwrap().path())
+        .find(|path| {
+            path.file_name()
+                .unwrap()
+                .to_string_lossy()
+                .starts_with("v1-product-outbox-")
+        })
+        .unwrap()
+}
+
 /// The v1 (legacy) local state `user-a` has against the mock's origin.
 fn legacy_state(sync: &SyncCoordinator, mock: &MockSync) -> cloud_client::StateSnapshot {
     sync.protocol
@@ -1601,16 +1615,7 @@ async fn marked_product_drain_requires_marker_and_rechecks_it_after_network() {
 
     // Losing the marker while a candidate is inspected must prevent both
     // the staging checkpoint and the durable outbox acknowledgement.
-    let marker = fs::read_dir(sync.config_path.parent().unwrap())
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .find(|path| {
-            path.file_name()
-                .unwrap()
-                .to_string_lossy()
-                .starts_with("v1-product-outbox-")
-        })
-        .unwrap();
+    let marker = product_outbox_marker(&sync);
     let mut interrupted = GuardedOutbox {
         inner: inner.clone(),
         held: held.clone(),
@@ -1660,16 +1665,7 @@ async fn marked_product_drain_requires_marker_and_rechecks_it_after_network() {
     // Simulate loss of the migration marker after the server has committed.
     // The uncertain original must survive and the JSON state must not be
     // acknowledged when the response arrives.
-    let marker = fs::read_dir(sync.config_path.parent().unwrap())
-        .unwrap()
-        .map(|entry| entry.unwrap().path())
-        .find(|path| {
-            path.file_name()
-                .unwrap()
-                .to_string_lossy()
-                .starts_with("v1-product-outbox-")
-        })
-        .unwrap();
+    let marker = product_outbox_marker(&sync);
     fs::remove_file(marker).unwrap();
     mock.held_write.release.notify_one();
     assert!(matches!(
