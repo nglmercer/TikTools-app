@@ -1125,18 +1125,7 @@ async fn revocation_during_delay_prevents_later_points_in_the_same_live_event() 
     f.wait_for_ok_run("begin", "event never started approved log action")
         .await;
     tokio::time::sleep(std::time::Duration::from_millis(40)).await;
-    f.core()
-        .collaboration()
-        .unwrap()
-        .revoke_session(&identity.session_id, "local-owner")
-        .unwrap();
-    worker.await.unwrap();
-    assert_eq!(f.points("alice"), 0.0);
-    assert!(!f
-        .core()
-        .automation_runs()
-        .iter()
-        .any(|r| r["actionId"] == "points" && r["status"] == "ok"));
+    revoke_and_assert_no_award(&f, &identity, worker, "points").await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -1325,6 +1314,28 @@ fn resume_shared_competition(
 
 /// A grant that may toggle automations, emit on `overlay.alert` and award up to
 /// 5 points, delegated for `emit` and `points` effects only.
+/// Revokes the session behind `identity`, lets the running chat worker finish
+/// and expects that alice got no points and `award` never ran successfully.
+async fn revoke_and_assert_no_award(
+    f: &Fixture,
+    identity: &tiktools_collaboration::Authenticated,
+    worker: tokio::task::JoinHandle<()>,
+    award: &str,
+) {
+    f.core()
+        .collaboration()
+        .unwrap()
+        .revoke_session(&identity.session_id, "local-owner")
+        .unwrap();
+    worker.await.unwrap();
+    assert_eq!(f.points("alice"), 0.0);
+    assert!(!f
+        .core()
+        .automation_runs()
+        .iter()
+        .any(|run| run["actionId"] == award && run["status"] == "ok"));
+}
+
 /// Replaces the grant of the principal behind `identity`, then runs one owner
 /// event for alice.
 async fn set_grant_then_run_alice_event(
@@ -1988,18 +1999,7 @@ async fn reusable_grant_revocation_during_delay_stops_later_effects() {
     let worker = spawn_alice_chat(&f);
     f.wait_for_ok_run("reusable-begin", "reusable event did not start")
         .await;
-    f.core()
-        .collaboration()
-        .unwrap()
-        .revoke_session(&identity.session_id, "local-owner")
-        .unwrap();
-    worker.await.unwrap();
-    assert_eq!(f.points("alice"), 0.0);
-    assert!(!f
-        .core()
-        .automation_runs()
-        .iter()
-        .any(|run| run["actionId"] == "reusable-award" && run["status"] == "ok"));
+    revoke_and_assert_no_award(&f, &identity, worker, "reusable-award").await;
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

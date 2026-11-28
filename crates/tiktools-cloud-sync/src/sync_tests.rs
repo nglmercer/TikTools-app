@@ -457,7 +457,7 @@ async fn prepare_product_conflict(
         sync.sync_now_with_outbox(outbox).await,
         Err(SyncCoordError::Local(_))
     ));
-    seed_disabled_acme_one(&mock);
+    seed_disabled_acme_one(mock);
     outbox.0.lock().unwrap().block_authorization = false;
     assert_eq!(
         sync.sync_now_with_outbox(outbox).await.unwrap().conflicts,
@@ -570,6 +570,25 @@ fn assert_selection_conflict_blocks_push(dir: &TempDir, mock: &MockSync) {
     assert!(state.prepare_push(&key).is_err());
 }
 
+/// The v1 (legacy) local state `user-a` has against the mock's origin.
+fn legacy_state(sync: &SyncCoordinator, mock: &MockSync) -> cloud_client::StateSnapshot {
+    sync.protocol
+        .legacy_snapshot(&mock.origin, "user-a")
+        .unwrap()
+        .unwrap()
+}
+
+/// The v1 local state still equals `before` (same generation and entries).
+fn assert_legacy_state_unchanged(
+    sync: &SyncCoordinator,
+    mock: &MockSync,
+    before: &cloud_client::StateSnapshot,
+) {
+    let after = legacy_state(sync, mock);
+    assert_eq!(before.generation, after.generation);
+    assert_eq!(before.state, after.state);
+}
+
 /// The cloud already holds `acme.one` at revision 1, disabled.
 fn seed_disabled_acme_one(mock: &MockSync) {
     let mut server = mock.inner.lock().unwrap();
@@ -649,11 +668,7 @@ async fn product_conflict_review_is_read_only_and_rejects_source_aba() {
     login(&auth, "product-conflict-review").await;
     let mut outbox = ProductOutbox::default();
     prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let before = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let before = legacy_state(&sync, &mock);
     let review = sync
         .review_product_conflict("acme.one", &mut outbox)
         .await
@@ -670,13 +685,7 @@ async fn product_conflict_review_is_read_only_and_rejects_source_aba() {
     assert!(!other
         .product_conflict_review_is_current(&review, &mut outbox)
         .unwrap());
-    let after = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
-    assert_eq!(before.generation, after.generation);
-    assert_eq!(before.state, after.state);
+    assert_legacy_state_unchanged(&sync, &mock, &before);
     outbox.0.lock().unwrap().proof_epoch_override = Some("b".repeat(64));
     assert!(!sync
         .product_conflict_review_is_current(&review, &mut outbox)
@@ -707,11 +716,7 @@ async fn product_conflict_review_rejects_new_edit_during_cloud_read() {
     login(&auth, "product-conflict-concurrent").await;
     let mut outbox = ProductOutbox::default();
     prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let before = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let before = legacy_state(&sync, &mock);
     let running = hold_export(&mock, {
         let sync = sync.clone();
         let mut outbox = outbox.clone();
@@ -725,13 +730,7 @@ async fn product_conflict_review_rejects_new_edit_during_cloud_read() {
         running.await.unwrap(),
         Err(SyncCoordError::StaleReview)
     ));
-    let after = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
-    assert_eq!(before.generation, after.generation);
-    assert_eq!(before.state, after.state);
+    assert_legacy_state_unchanged(&sync, &mock, &before);
     assert_eq!(outbox.0.lock().unwrap().entries["acme.one"].generation, 2);
     mock.stop();
 }
@@ -792,11 +791,7 @@ async fn product_conflict_review_rejects_cloud_rewind_without_mutation() {
     login(&auth, "product-conflict-rewind").await;
     let mut outbox = ProductOutbox::default();
     prepare_product_conflict(&sync, &mock, &mut outbox).await;
-    let before = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let before = legacy_state(&sync, &mock);
     {
         let mut server = mock.inner.lock().unwrap();
         server.records.clear();
@@ -806,13 +801,7 @@ async fn product_conflict_review_rejects_cloud_rewind_without_mutation() {
         sync.review_product_conflict("acme.one", &mut outbox).await,
         Err(SyncCoordError::Engine(crate::SyncError::Protocol))
     ));
-    let after = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
-    assert_eq!(before.generation, after.generation);
-    assert_eq!(before.state, after.state);
+    assert_legacy_state_unchanged(&sync, &mock, &before);
     mock.stop();
 }
 
@@ -938,11 +927,7 @@ async fn product_keep_local_rejects_changed_cloud_without_journal_or_mutation() 
         .review_product_conflict("acme.one", &mut outbox)
         .await
         .unwrap();
-    let before = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let before = legacy_state(&sync, &mock);
     {
         let mut server = mock.inner.lock().unwrap();
         server.cursor = 2;
@@ -953,13 +938,7 @@ async fn product_keep_local_rejects_changed_cloud_without_journal_or_mutation() 
         Err(SyncCoordError::StaleReview)
     ));
     assert!(outbox.0.lock().unwrap().rebase.is_none());
-    let after = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
-    assert_eq!(before.generation, after.generation);
-    assert_eq!(before.state, after.state);
+    assert_legacy_state_unchanged(&sync, &mock, &before);
     mock.stop();
 }
 
@@ -1247,24 +1226,14 @@ async fn product_abandon_rejects_review_if_candidate_or_consent_changes() {
         .review_keep_local_abandon("acme.one", &mut outbox)
         .await
         .unwrap();
-    let before = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let before = legacy_state(&sync, &mock);
     sync.with_v1_local_edit(|_| outbox.stage("acme.one", 3, true))
         .unwrap();
     assert!(matches!(
         sync.abandon_keep_local_recovery(&review, &mut outbox),
         Err(SyncCoordError::StaleReview)
     ));
-    let after = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
-    assert_eq!(before.generation, after.generation);
-    assert_eq!(before.state, after.state);
+    assert_legacy_state_unchanged(&sync, &mock, &before);
     let current = sync
         .review_keep_local_abandon("acme.one", &mut outbox)
         .await
@@ -1445,24 +1414,14 @@ async fn product_keep_local_recovers_after_lost_prepare_outcome() {
         .review_product_conflict("acme.one", &mut outbox)
         .await
         .unwrap();
-    let before = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let before = legacy_state(&sync, &mock);
     outbox.0.lock().unwrap().fail_rebase_prepare_after_persist = true;
     assert!(matches!(
         sync.keep_local_product_conflict(&review, &mut outbox).await,
         Err(SyncCoordError::Local(_))
     ));
     assert!(outbox.0.lock().unwrap().rebase.is_some());
-    let after = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
-    assert_eq!(before.generation, after.generation);
-    assert_eq!(before.state, after.state);
+    assert_legacy_state_unchanged(&sync, &mock, &before);
     let restarted = SyncCoordinator::new(auth.clone(), dir.join("a-sync")).unwrap();
     let recovery = restarted
         .review_keep_local_recovery("acme.one", &mut outbox)
@@ -3102,8 +3061,7 @@ impl MockSync {
                             held_v2_before_route.started.notify_one();
                             held_v2_before_route.release.notified().await;
                         }
-                        let (status, payload) =
-                            route(&method, path, query, &headers, &body, &inner);
+                        let (status, payload) = route(method, path, query, headers, body, &inner);
                         if method == "POST"
                             && path == "/api/v2/sync/write-barrier"
                             && held_v2_barrier
@@ -3608,17 +3566,7 @@ impl Drop for TempDir {
 /// Drive the loopback callback while `complete_login` is parked, mirroring
 /// the real browser flow.
 async fn deliver(browser_url: &str, code: &str) {
-    let parsed = url::Url::parse(browser_url).unwrap();
-    let redirect = parsed
-        .query_pairs()
-        .find(|(key, _)| key == "redirectUri")
-        .map(|(_, value)| value.to_string())
-        .unwrap();
-    let expected = parsed
-        .query_pairs()
-        .find(|(key, _)| key == "state")
-        .map(|(_, value)| value.to_string())
-        .unwrap();
+    let (redirect, expected) = tiktools_route_stub::callback_parts(browser_url);
     let response = reqwest::get(format!("{redirect}?code={code}&state={expected}"))
         .await
         .unwrap();
@@ -3642,11 +3590,7 @@ async fn v2_cutover_preview_is_read_only_and_requires_the_exact_current_session(
     sync.record_local_change("acme.plugin", "1.0.0", false)
         .unwrap();
     let session = auth.session().await.unwrap();
-    let before = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
+    let before = legacy_state(&sync, &mock);
     let selections = [PluginSelection {
         schema_version: 1,
         plugin_id: "acme.plugin".into(),
@@ -3657,13 +3601,7 @@ async fn v2_cutover_preview_is_read_only_and_requires_the_exact_current_session(
     assert_eq!(preview.entries().len(), 1);
     assert!(preview.entries()[0].pending.is_some());
     assert!(preview.entries()[0].next.is_some());
-    let after = sync
-        .protocol
-        .legacy_snapshot(&mock.origin, "user-a")
-        .unwrap()
-        .unwrap();
-    assert_eq!(before.generation, after.generation);
-    assert_eq!(before.state, after.state);
+    assert_legacy_state_unchanged(&sync, &mock, &before);
     assert!(matches!(
         sync.protocol.try_v2(&mock.origin, "user-a"),
         Err(ProtocolFenceError::StaleCutover)

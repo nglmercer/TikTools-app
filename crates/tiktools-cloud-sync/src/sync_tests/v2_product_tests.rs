@@ -527,7 +527,7 @@ fn stage_exact_upload(
     dir: &TempDir,
     account: &str,
 ) -> Arc<ExactUpload> {
-    let decision = stage_plugin_decision(&sync, &mock, account, 1);
+    let decision = stage_plugin_decision(sync, mock, account, 1);
     Arc::new(ExactUpload {
         fence: crate::ProductEmissionFence::open(dir.join("product-emission")).unwrap(),
         digest: decision.digest().unwrap(),

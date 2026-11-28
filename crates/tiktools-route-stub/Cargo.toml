@@ -9,3 +9,4 @@ publish = false
 
 [dependencies]
 tokio.workspace = true
+url.workspace = true

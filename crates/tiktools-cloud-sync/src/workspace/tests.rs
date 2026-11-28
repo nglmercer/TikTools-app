@@ -1733,6 +1733,27 @@ impl crate::V2ProductUploadSource for BlockingProductSource {
     }
 }
 
+/// Waits (up to two seconds) until the workspace lease is free again and, when
+/// `slots` is given, a worker slot is available; panics with `message` otherwise.
+async fn wait_until_lease_returns(
+    coordinator: &WorkspaceCoordinator,
+    slots: Option<&Arc<tokio::sync::Semaphore>>,
+    message: &str,
+) {
+    tokio::time::timeout(std::time::Duration::from_secs(2), async {
+        loop {
+            if slots.is_none_or(|slots| slots.available_permits() > 0)
+                && coordinator.store.try_operation_lock().unwrap().is_some()
+            {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
+        }
+    })
+    .await
+    .expect(message);
+}
+
 /// A staged product upload (see [`StagedProduct`]) together with a source that
 /// blocks until `release_tx` fires.
 struct HeldProduct {
@@ -1785,7 +1806,7 @@ async fn product_worker_cancellation_does_not_block_executor_or_send_after_sourc
         tokio::time::sleep(std::time::Duration::from_millis(10)),
     )
     .await
-    .expect("slow held.source must not block the single-threaded executor");
+    .expect("slow source must not block the single-threaded executor");
     task.abort();
     let _ = task.await;
     held.release_tx.send(()).unwrap();
@@ -1793,22 +1814,12 @@ async fn product_worker_cancellation_does_not_block_executor_or_send_after_sourc
         .await
         .unwrap()
         .unwrap();
-    tokio::time::timeout(std::time::Duration::from_secs(2), async {
-        loop {
-            if held
-                .coordinator
-                .store
-                .try_operation_lock()
-                .unwrap()
-                .is_some()
-            {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .expect("workspace lease must be released after held.source unblocks");
+    wait_until_lease_returns(
+        &held.coordinator,
+        None,
+        "workspace lease must be released after source unblocks",
+    )
+    .await;
     assert_eq!(held.server.remote.lock().unwrap().writes(), 0);
     assert_eq!(
         pending(&held.coordinator, &held.target)
@@ -1880,23 +1891,12 @@ async fn product_worker_deadline_returns_while_source_blocked_without_sending_la
         .await
         .unwrap()
         .unwrap();
-    tokio::time::timeout(std::time::Duration::from_secs(2), async {
-        loop {
-            if available.available_permits() > 0
-                && held
-                    .coordinator
-                    .store
-                    .try_operation_lock()
-                    .unwrap()
-                    .is_some()
-            {
-                break;
-            }
-            tokio::time::sleep(std::time::Duration::from_millis(5)).await;
-        }
-    })
-    .await
-    .expect("worker capacity and workspace lease must return once held.source unblocks");
+    wait_until_lease_returns(
+        &held.coordinator,
+        Some(&available),
+        "worker capacity and workspace lease must return once source unblocks",
+    )
+    .await;
     assert_eq!(held.server.remote.lock().unwrap().writes(), 0);
     assert_eq!(
         pending(&held.coordinator, &held.target)

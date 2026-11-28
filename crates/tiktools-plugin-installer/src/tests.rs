@@ -67,6 +67,17 @@ fn installer(root: &TempDir) -> Installer {
     installer_with(root, Arc::new(RwLock::new(TrustStore::new())))
 }
 
+/// Prepares `demo` 1.0.0 from a local file under the consent-allowing policy.
+fn prepare_demo_file(installer: &Installer, root: &TempDir) -> crate::PreparedPackage {
+    installer
+        .prepare(
+            &demo_package(root, "demo", "1.0.0", serde_json::json!({})),
+            PackageOrigin::File,
+            SignaturePolicy::AllowWithConsent,
+        )
+        .unwrap()
+}
+
 /// A static origin serving the `official` cloud registry, with the trust store,
 /// registry client and package sources an installer fetches through.
 async fn official_cloud_sources(
@@ -924,13 +935,7 @@ fn product_rollback_does_not_trust_changes_made_during_activation() {
     }
     let root = TempDir::new("product-activation-change");
     let installer = installer(&root);
-    let prepared = installer
-        .prepare(
-            &demo_package(&root, "demo", "1.0.0", serde_json::json!({})),
-            PackageOrigin::File,
-            SignaturePolicy::AllowWithConsent,
-        )
-        .unwrap();
+    let prepared = prepare_demo_file(&installer, &root);
     installer
         .commit(
             &prepared,
@@ -1288,13 +1293,7 @@ fn activation_cannot_redirect_metadata_writes_through_symlinks() {
     let installer = installer(&root);
     let sentinel = root.join("external");
     fs::write(&sentinel, b"preserve").unwrap();
-    let prepared = installer
-        .prepare(
-            &demo_package(&root, "demo", "1.0.0", serde_json::json!({})),
-            PackageOrigin::File,
-            SignaturePolicy::AllowWithConsent,
-        )
-        .unwrap();
+    let prepared = prepare_demo_file(&installer, &root);
     installer
         .commit(
             &prepared,
@@ -1342,13 +1341,7 @@ fn activation_cannot_redirect_receipt_parent_to_external_directory() {
     let external = root.join("external");
     fs::create_dir_all(&external).unwrap();
     fs::write(external.join("sentinel"), b"preserve").unwrap();
-    let prepared = installer
-        .prepare(
-            &demo_package(&root, "demo", "1.0.0", serde_json::json!({})),
-            PackageOrigin::File,
-            SignaturePolicy::AllowWithConsent,
-        )
-        .unwrap();
+    let prepared = prepare_demo_file(&installer, &root);
     assert!(installer
         .commit(
             &prepared,
@@ -1608,13 +1601,7 @@ fn cross_process_package_lease_blocks_cleanup_and_mutation() {
     }
     let root = TempDir::new("cross-process-package-lease");
     let installer = Arc::new(installer(&root));
-    let prepared = installer
-        .prepare(
-            &demo_package(&root, "demo", "1.0.0", serde_json::json!({})),
-            PackageOrigin::File,
-            SignaturePolicy::AllowWithConsent,
-        )
-        .unwrap();
+    let prepared = prepare_demo_file(&installer, &root);
     let (entered, seen) = std::sync::mpsc::channel();
     let (release, wait) = std::sync::mpsc::channel();
     let worker = {

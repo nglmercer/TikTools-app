@@ -100,8 +100,7 @@ impl MockCloud {
                             &buffer[..read],
                         ));
                         let (method, path, query, headers, body) = request.parts();
-                        let (status, payload) =
-                            route(&method, path, query, &headers, &body, &state);
+                        let (status, payload) = route(method, path, query, headers, body, &state);
                         let should_hold = {
                             let mut wanted = hold.path.lock().unwrap();
                             if wanted.as_deref() == Some(path) {
@@ -293,19 +292,7 @@ fn route(
 
 /// Split the loopback redirect and expected state out of the browser URL.
 fn callback_parts(browser_url: &str) -> (String, String) {
-    let parsed = url::Url::parse(browser_url).unwrap();
-    let redirect = parsed
-        .query_pairs()
-        .find(|(key, _)| key == "redirectUri")
-        .map(|(_, value)| value.to_string())
-        .unwrap();
-    let expected = parsed
-        .query_pairs()
-        .find(|(key, _)| key == "state")
-        .map(|(_, value)| value.to_string())
-        .unwrap();
-    assert!(!expected.is_empty());
-    (redirect, expected)
+    tiktools_route_stub::callback_parts(browser_url)
 }
 
 /// Park `complete_login` in the background, mirroring the real flow where the

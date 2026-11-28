@@ -4996,6 +4996,7 @@ name = "tiktools-route-stub"
 version = "4.5.3"
 dependencies = [
  "tokio",
+ "url",
 ]
 
 [[package]]

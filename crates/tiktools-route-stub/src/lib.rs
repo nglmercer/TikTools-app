@@ -63,6 +63,22 @@ pub fn parse_request(raw: &str) -> ParsedRequest {
     }
 }
 
+/// The loopback `redirectUri` and the expected `state` carried by the browser
+/// URL of a Cloud login (the state is never empty).
+pub fn callback_parts(browser_url: &str) -> (String, String) {
+    let parsed = url::Url::parse(browser_url).unwrap();
+    let param = |name: &str| {
+        parsed
+            .query_pairs()
+            .find(|(key, _)| key == name)
+            .map(|(_, value)| value.to_string())
+            .unwrap()
+    };
+    let (redirect, expected) = (param("redirectUri"), param("state"));
+    assert!(!expected.is_empty());
+    (redirect, expected)
+}
+
 /// A running stub. Routes can be added while it serves; stop it with
 /// [`RouteStub::task`] (`abort`) or by dropping the runtime.
 pub struct RouteStub {
