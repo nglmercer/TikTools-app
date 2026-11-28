@@ -29,6 +29,26 @@ fn manifest(http: Value) -> PluginManifest {
 fn broker() -> CapabilityBroker {
     CapabilityBroker::new(std::env::temp_dir())
 }
+/// Builds the plain `GET` request of `path` for `manifest` under `scope`.
+fn get(
+    manifest: &PluginManifest,
+    path: &str,
+    scope: &Value,
+    broker: &CapabilityBroker,
+) -> Result<DeclarativeEndpoint, String> {
+    build_declarative_request(&DeclarativeBuild {
+        manifest,
+        http: manifest.http.as_ref().unwrap(),
+        method: "GET",
+        path_template: path,
+        extra_headers: None,
+        body_template: None,
+        timeout_override_ms: None,
+        timeout_by_field: None,
+        scope,
+        broker,
+    })
+}
 
 #[test]
 fn auth_failures_name_the_plugin_setting_and_attachment() {
@@ -194,34 +214,10 @@ fn remote_hosts_require_permission_and_token() {
     let broker = broker();
     // Missing token is rejected even with the permission declared.
     let scope = json!({"settings": {}});
-    assert!(build_declarative_request(&DeclarativeBuild {
-        manifest: &manifest,
-        http: manifest.http.as_ref().unwrap(),
-        method: "GET",
-        path_template: "/v1/voices",
-        extra_headers: None,
-        body_template: None,
-        timeout_override_ms: None,
-        timeout_by_field: None,
-        scope: &scope,
-        broker: &broker,
-    })
-    .is_err());
+    assert!(get(&manifest, "/v1/voices", &scope, &broker).is_err());
     // A present token authorizes with a Bearer header.
     let scope = json!({"settings": {"apiToken": "tok-123"}});
-    let endpoint = build_declarative_request(&DeclarativeBuild {
-        manifest: &manifest,
-        http: manifest.http.as_ref().unwrap(),
-        method: "GET",
-        path_template: "/v1/voices",
-        extra_headers: None,
-        body_template: None,
-        timeout_override_ms: None,
-        timeout_by_field: None,
-        scope: &scope,
-        broker: &broker,
-    })
-    .unwrap();
+    let endpoint = get(&manifest, "/v1/voices", &scope, &broker).unwrap();
     assert_eq!(endpoint.url, "https://tts.example.com/v1/voices");
     assert_eq!(
         endpoint.headers,
@@ -256,19 +252,7 @@ fn remote_hosts_without_permission_are_rejected() {
     .unwrap();
     let broker = broker();
     let scope = json!({"settings": {"apiToken": "tok-123"}});
-    let error = build_declarative_request(&DeclarativeBuild {
-        manifest: &manifest,
-        http: manifest.http.as_ref().unwrap(),
-        method: "GET",
-        path_template: "/v1/voices",
-        extra_headers: None,
-        body_template: None,
-        timeout_override_ms: None,
-        timeout_by_field: None,
-        scope: &scope,
-        broker: &broker,
-    })
-    .unwrap_err();
+    let error = get(&manifest, "/v1/voices", &scope, &broker).unwrap_err();
     assert!(error.contains("network.bind"), "unexpected error: {error}");
 }
 
@@ -277,19 +261,7 @@ fn lan_hosts_require_the_manifest_opt_in() {
     let manifest = manifest(json!({"baseUrl": "http://192.168.1.10:3000"}));
     let broker = broker();
     let scope = json!({"settings": {}});
-    let error = build_declarative_request(&DeclarativeBuild {
-        manifest: &manifest,
-        http: manifest.http.as_ref().unwrap(),
-        method: "GET",
-        path_template: "/ready",
-        extra_headers: None,
-        body_template: None,
-        timeout_override_ms: None,
-        timeout_by_field: None,
-        scope: &scope,
-        broker: &broker,
-    })
-    .unwrap_err();
+    let error = get(&manifest, "/ready", &scope, &broker).unwrap_err();
     assert!(
         error.contains("allowPrivateNetwork"),
         "unexpected error: {error}"
@@ -301,19 +273,7 @@ fn rendered_paths_cannot_change_the_host() {
     let manifest = manifest(json!({"baseUrl": "http://localhost:17842"}));
     let broker = broker();
     let scope = json!({"config": {"next": "https://evil.example/"}});
-    assert!(build_declarative_request(&DeclarativeBuild {
-        manifest: &manifest,
-        http: manifest.http.as_ref().unwrap(),
-        method: "GET",
-        path_template: "{{ config.next }}",
-        extra_headers: None,
-        body_template: None,
-        timeout_override_ms: None,
-        timeout_by_field: None,
-        scope: &scope,
-        broker: &broker,
-    })
-    .is_err());
+    assert!(get(&manifest, "{{ config.next }}", &scope, &broker).is_err());
 }
 
 /// Minimal canned HTTP/1.1 stub on loopback. Serves one response per
