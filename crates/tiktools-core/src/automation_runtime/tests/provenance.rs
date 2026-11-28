@@ -98,6 +98,39 @@ fn revision(core: &AppCore, kind: AutomationKind, id: &str) -> String {
         .revision
         .clone()
 }
+/// A fixture with an enabled owner action `owner-step` and a delegated
+/// `retained` definition of `kind` (the action itself, or an event that runs
+/// it). Returns the core, its root, the record
+/// that triggers it (an owner event named `event_id` when `kind` is an action)
+/// and the action the owner keeps.
+fn delegated_retained(
+    event_id: &str,
+    kind: AutomationKind,
+) -> (
+    Arc<AppCore>,
+    std::path::PathBuf,
+    Authorization,
+    Value,
+    Value,
+) {
+    let (core, root) = fixture();
+    let auth = auth(&core);
+    core.automation_create(AutomationKind::Action, penalty("owner-step"))
+        .unwrap();
+    let (body, record, action) = if kind == AutomationKind::Event {
+        let body = event("retained", &["owner-step"]);
+        (body.clone(), body, penalty("owner-step"))
+    } else {
+        let body = penalty("retained");
+        (
+            body.clone(),
+            event(event_id, &["retained", "owner-step"]),
+            body,
+        )
+    };
+    delegated(&core, &auth, kind, body);
+    (core, root, record, action)
+}
 fn authority(core: &AppCore, kind: AutomationKind, id: &str) -> Value {
     core.automation_authority(kind, id).unwrap().value["provenance"]["authority"].clone()
 }
@@ -437,22 +470,7 @@ async fn assert_corrupt_runtime_quarantined(core: &Arc<AppCore>, record: &Value,
 async fn corrupt_live_versions_never_reclassify_delegated_definitions_as_new_owner_inline_work() {
     for corruption in ["missing-version", "deleted-version"] {
         for kind in [AutomationKind::Action, AutomationKind::Event] {
-            let (core, root) = fixture();
-            let auth = auth(&core);
-            core.automation_create(AutomationKind::Action, penalty("owner-step"))
-                .unwrap();
-            let (body, record, action) = if kind == AutomationKind::Event {
-                let body = event("retained", &["owner-step"]);
-                (body.clone(), body, penalty("owner-step"))
-            } else {
-                let body = penalty("retained");
-                (
-                    body.clone(),
-                    event("owner-event", &["retained", "owner-step"]),
-                    body,
-                )
-            };
-            delegated(&core, &auth, kind, body);
+            let (core, root, record, action) = delegated_retained("owner-event", kind);
             // Enabled owner writes preserve delegated authority. This remains
             // a quarantined remote identity before metadata is damaged.
             core.automation_set_enabled(kind, "retained", true).unwrap();
@@ -500,22 +518,7 @@ async fn corrupt_live_versions_never_reclassify_delegated_definitions_as_new_own
 #[tokio::test]
 async fn missing_tombstone_authority_never_turns_deleted_delegated_ids_into_owner_inline_work() {
     for kind in [AutomationKind::Action, AutomationKind::Event] {
-        let (core, root) = fixture();
-        let auth = auth(&core);
-        core.automation_create(AutomationKind::Action, penalty("owner-step"))
-            .unwrap();
-        let (body, record, action) = if kind == AutomationKind::Event {
-            let body = event("retained", &["owner-step"]);
-            (body.clone(), body, penalty("owner-step"))
-        } else {
-            let body = penalty("retained");
-            (
-                body.clone(),
-                event("inline-event", &["retained", "owner-step"]),
-                body,
-            )
-        };
-        delegated(&core, &auth, kind, body);
+        let (core, root, record, action) = delegated_retained("inline-event", kind);
         core.automation_delete(kind, "retained").unwrap();
         assert_eq!(authority(&core, kind, "retained")["kind"], "delegated");
         let paths = core.db.paths().clone();
