@@ -1214,30 +1214,14 @@ async fn product_recovery_rebases_only_latest_staged_decision_without_replaying(
 
 #[tokio::test]
 async fn product_uncertain_keep_local_requires_fresh_review_source_and_publication_permit() {
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::Ordering;
 
     let server = start_server().await;
     let session = Arc::new(connect(&server, "device-a").await);
     let temp = tempfile::tempdir().unwrap();
     let coordinator = coordinator(&temp.path().join("private"), &server, "account-a");
     let (target, _) = stage_product_fixture(&coordinator, &server);
-    let current = Arc::new(AtomicBool::new(true));
-    let deny_publication = Arc::new(AtomicBool::new(false));
-    let check = current.clone();
-    let guard_current = current.clone();
-    let deny = deny_publication.clone();
-    let eligibility =
-        WorkspaceEligibility::new(session.clone(), move || check.load(Ordering::SeqCst))
-            .with_publication_guard(move |publish| {
-                if deny.swap(false, Ordering::SeqCst) {
-                    guard_current.store(false, Ordering::SeqCst);
-                }
-                if !guard_current.load(Ordering::SeqCst) {
-                    return Err(WorkspaceCoordError::Ineligible);
-                }
-                publish()
-            })
-            .with_test_emission_guard();
+    let (eligibility, current, deny_publication) = revocable_eligibility(&session);
     let source = ProductUploadFixture::standard();
     let admission = ProductUploadAdmission {
         source: &source,
@@ -1453,7 +1437,7 @@ async fn product_upload_requires_exact_receipt_source_and_current_eligibility() 
 
 #[tokio::test]
 async fn product_response_publication_requires_captured_session_and_consent() {
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::Ordering;
 
     // Exercise both the acknowledged and conflict response. The first mode
     // simulates logout while HTTP is in flight. The second invalidates the
@@ -1484,24 +1468,7 @@ async fn product_response_publication_requires_captured_session_and_consent() {
                     &decision.digest().unwrap(),
                 )
                 .unwrap();
-            let current = Arc::new(AtomicBool::new(true));
-            let boundary = Arc::new(AtomicBool::new(false));
-            let current_check = current.clone();
-            let guard_current = current.clone();
-            let guard_boundary = boundary.clone();
-            let eligibility = WorkspaceEligibility::new(session.clone(), move || {
-                current_check.load(Ordering::SeqCst)
-            })
-            .with_publication_guard(move |publish| {
-                if guard_boundary.swap(false, Ordering::SeqCst) {
-                    guard_current.store(false, Ordering::SeqCst);
-                }
-                if !guard_current.load(Ordering::SeqCst) {
-                    return Err(WorkspaceCoordError::Ineligible);
-                }
-                publish()
-            })
-            .with_test_emission_guard();
+            let (eligibility, current, boundary) = revocable_eligibility(&session);
             let source = ProductUploadFixture::standard();
             let admission = ProductUploadAdmission {
                 source: &source,
@@ -1569,6 +1536,37 @@ struct BlockingProductSource {
     finished: Mutex<Option<oneshot::Sender<()>>>,
 }
 
+/// Eligibility for `session` that tests can revoke: `current` (starts true) is
+/// the live check, and setting `boundary` makes the next publication revoke it
+/// at the publication boundary and fail as ineligible.
+fn revocable_eligibility(
+    session: &Arc<Session>,
+) -> (
+    WorkspaceEligibility,
+    Arc<std::sync::atomic::AtomicBool>,
+    Arc<std::sync::atomic::AtomicBool>,
+) {
+    use std::sync::atomic::Ordering;
+    let current = Arc::new(AtomicBool::new(true));
+    let boundary = Arc::new(AtomicBool::new(false));
+    let check = current.clone();
+    let guard_current = current.clone();
+    let guard_boundary = boundary.clone();
+    let eligibility =
+        WorkspaceEligibility::new(session.clone(), move || check.load(Ordering::SeqCst))
+            .with_publication_guard(move |publish| {
+                if guard_boundary.swap(false, Ordering::SeqCst) {
+                    guard_current.store(false, Ordering::SeqCst);
+                }
+                if !guard_current.load(Ordering::SeqCst) {
+                    return Err(WorkspaceCoordError::Ineligible);
+                }
+                publish()
+            })
+            .with_test_emission_guard();
+    (eligibility, current, boundary)
+}
+
 /// A [`BlockingProductSource`] with the other ends of its signals: `entered_rx`
 /// fires when the worker reaches the source, `release_tx` lets it go on and
 /// `finished_rx` fires when it returns.
@@ -1600,7 +1598,7 @@ impl BlockingProductSource {
 
 #[tokio::test(flavor = "current_thread")]
 async fn cancelled_while_last_eligibility_check_is_blocked_does_not_send() {
-    use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::atomic::Ordering;
 
     let StagedProduct {
         server,
