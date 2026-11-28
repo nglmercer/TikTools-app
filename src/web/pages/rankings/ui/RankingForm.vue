@@ -10,6 +10,7 @@ import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import { metricLabel, presetMetrics } from '../lib/metric-labels.ts';
+import { sourceKey, toRankingDefinition, validateRanking, type RankingDraft } from '../lib/ranking-draft.ts';
 import FormField from './FormField.vue';
 import FormSection from './FormSection.vue';
 import RankingSourceRow, { type GiftRule } from './RankingSourceRow.vue';
@@ -52,8 +53,6 @@ const windowOptions = computed(() => (['session', 'daily', 'rolling'] as const).
 const presets = computed(() => presetMetrics.filter((key) => props.metrics.some((metric) => `${metric.source}|${metric.metric}` === key)));
 
 function metricKey(metric: MetricDescriptor): string { return JSON.stringify([metric.source, metric.metric]); }
-function sourceKey(source: RankingSource): string { return JSON.stringify([source.source, source.metric]); }
-function validInteger(value: number, max: number): boolean { return Number.isSafeInteger(value) && value > 0 && value <= max; }
 function hasSource(key: string): boolean { return sources.value.some((source) => `${source.source}|${source.metric}` === key); }
 
 function pushSource(source: string, metric: string): void {
@@ -82,40 +81,20 @@ async function useLive(): Promise<void> {
   } catch { /* Not connected: the fields stay editable. */ }
 }
 
-function validationError(): string {
-  if (!id.value.trim() || !creator.value.trim() || !room.value.trim() || !sources.value.length
-    || !validInteger(limit.value, 100000) || sources.value.some((source) => !Number.isSafeInteger(source.weight) || source.weight < 0 || source.weight > 1_000_000_000)
-    || (limitUsers.value && (!validInteger(maxUsers.value, 100000) || !Number.isSafeInteger(maxContributions.value) || maxContributions.value < 0 || !Number.isSafeInteger(cooldownMs.value) || cooldownMs.value < 0 || (maxContributions.value === 0 && cooldownMs.value === 0)))
-    || (windowType.value === 'rolling' && (!validInteger(duration.value * 1000, 86_400_000_000) || !validInteger(maxEvents.value, 100000)))
-    || (windowType.value === 'daily' && (!Number.isSafeInteger(utcOffset.value) || Math.abs(utcOffset.value) > 840))) return t('rankingsPage.form.invalid');
-  for (const source of sources.value.filter((item) => item.source === 'tiktok.gift')) {
-    const rules = giftOverrides.value[sourceKey(source)] ?? [];
-    const ids = rules.map((rule) => rule.giftId.trim());
-    if (rules.length > 512 || ids.some((value) => !value || value.length > 128) || new Set(ids).size !== ids.length || rules.some((rule) => !Number.isSafeInteger(rule.multiplier) || rule.multiplier < 0 || rule.multiplier > 1_000_000_000)) return t('rankingsPage.form.invalidGift');
-  }
-  const voteSource = sources.value.some((source) => source.source === 'competition.vote');
-  const external = (source: RankingSource) => /^(plugin|custom)\./.test(source.source);
-  if ((voteSource && (group.value !== 'option' || windowType.value !== 'session' || limitUsers.value || sources.value.some((source) => !['competition.vote', 'tiktok.like', 'tiktok.share', 'tiktok.gift'].includes(source.source))))
-    || (!voteSource && group.value === 'option' && !sources.value.every(external))
-    || (['team', 'custom_key'].includes(group.value) && !sources.value.every(external))
-    || (group.value === 'gift' && sources.value.some((source) => source.source !== 'tiktok.gift'))) return t('rankingsPage.form.invalidGroup');
-  return '';
+function draft(): RankingDraft {
+  return {
+    id: id.value, creator: creator.value, room: room.value, group: group.value, limit: limit.value,
+    windowType: windowType.value, duration: duration.value, maxEvents: maxEvents.value, utcOffset: utcOffset.value,
+    sources: sources.value, giftOverrides: giftOverrides.value, limitUsers: limitUsers.value,
+    maxContributions: maxContributions.value, cooldownMs: cooldownMs.value, maxUsers: maxUsers.value,
+  };
 }
 
 async function submit(): Promise<void> {
-  error.value = validationError();
+  const problem = validateRanking(draft());
+  error.value = problem ? t(`rankingsPage.form.${problem}`) : '';
   if (error.value) return;
-  const definition: RankingDefinition = { ...initial, schemaVersion: 1, id: id.value.trim(), creatorId: creator.value.trim(), roomId: room.value.trim(), groupBy: group.value,
-    window: windowType.value === 'session' ? { type: 'session' } : windowType.value === 'daily' ? { type: 'daily', utcOffsetMinutes: utcOffset.value } : { type: 'rolling', durationMs: duration.value * 1000, maxEvents: maxEvents.value },
-    sources: sources.value.map((source) => {
-      const result = { ...source };
-      const rules = source.source === 'tiktok.gift' ? giftOverrides.value[sourceKey(source)] ?? [] : [];
-      if (rules.length) result.giftMultipliers = Object.fromEntries(rules.map((rule) => [rule.giftId.trim(), rule.multiplier]));
-      else delete result.giftMultipliers;
-      return result;
-    }), limit: limit.value, capacity: initial?.capacity ?? 100000 };
-  if (limitUsers.value) definition.userLimits = { maxContributions: maxContributions.value || null, cooldownMs: cooldownMs.value || null, maxUsers: maxUsers.value };
-  else delete definition.userLimits;
+  const definition = toRankingDefinition(draft(), initial);
   busy.value = true;
   try {
     if (initial) await client.call('rankings.update', { definition, reset: resetOnUpdate.value });
