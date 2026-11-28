@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2182472a23e41229c1665cfa2b621c39b05cd0c899ae8e81889ba59fda126525"
-translationRevision: "515aecc2267adb9d189edc100930e5e2055b24075f7665ae7106a3cd7109ef72"
+sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
+translationRevision: "cea4efc61f76ab9d86e591979a2b28b0da19c3c30b0837231bbec5e2f21782fd"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ Identifique o componente com falha e colete um relatório útil sem disparar efe
 
 ## Inspecione a evidência mais próxima {#inspect-the-nearest-evidence}
 
-1. Leia o erro na área onde a falha ocorreu. Use sua ação de status de diagnóstico ou abra **Diagnostics** para inspecionar entradas relacionadas.
+1. Leia o erro na área onde a falha ocorreu. Selecione **Ver logs** em seu status (exibido em erros de conexão LIVE, de servidor de plugin, de conta e de atualização) para abrir **Diagnostics** com as entradas relacionadas. O aplicativo desktop não tem um item Diagnostics na barra lateral: o painel só abre a partir dessas ações e, em uma janela estreita (menos de 768 px), abre como uma página inteira que leva você de volta ao ponto de origem. A demo interativa lista Diagnostics na barra lateral.
 2. Filtre por origem, nível ou texto. Origens úteis incluem LIVE, monitoramento, plugins, conta, sincronização, atualizações, transporte, catálogo, instalação e colaboração.
 3. Selecione a entrada relevante e guarde horário, código, identificadores de solicitação/entidade e descrição curta. Expanda os detalhes quando disponíveis.
 4. Copie os diagnósticos filtrados ou exporte o relatório de texto. Se a cópia/exportação falhar, use o texto alternativo exibido. Revise antes de compartilhar; remova tokens privados, cookies, links de convite e conteúdo pessoal.
@@ -48,7 +48,7 @@ Tente novamente após corrigir a causa específica. Para conflitos de revisão, 
 
 Diagnostics é um registro da interface em memória, limitado a 2.000 entradas ou 2 MiB. Agrupa repetições em cinco segundos. Mostra inicialmente 100; exportar inclui todas as entradas filtradas, enquanto **Limpar** apaga o registro inteiro. Copie/exporte antes de fechar, reiniciar, limpar ou trocar/sair de uma conta Cloud conhecida: essas mudanças esvaziam o histórico.
 
-Sem janela, procure o `tiktools.log` nativo (`controller.log` no modo controlador) em `%LOCALAPPDATA%/TikTools/logs` no Windows ou `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` no Linux. `TIKTOOLS_HOME` altera a raiz e `TIKTOOLS_LOG_DIR` substitui o diretório dos logs. Se o próprio registro falhar, o arquivo pode não existir; preserve o erro de terminal/inicialização disponível. Logs nativos não garantem a redação da interface: revise tudo antes de compartilhar.
+Sem janela, procure o `tiktools.log` nativo em `%LOCALAPPDATA%/TikTools/logs` no Windows ou `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` no Linux. `TIKTOOLS_HOME` altera a raiz e `TIKTOOLS_LOG_DIR` substitui o diretório dos logs. Se o próprio registro falhar, o arquivo pode não existir; preserve o erro de terminal/inicialização disponível. Logs nativos não garantem a redação da interface: revise tudo antes de compartilhar.
 
 ## Operações de linha de comando {#command-line-operations}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2182472a23e41229c1665cfa2b621c39b05cd0c899ae8e81889ba59fda126525"
-translationRevision: "9e169a7b82c38b2dd79bebca21119b5e84fb87dfd4d278310ed114549273f21e"
+sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
+translationRevision: "828c91fb74b0935eb2c5f74ec48e9ef440816e026af21c467673fb9ed26f1823"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ order: 30
 
 ## 近くの証拠を確認する {#inspect-the-nearest-evidence}
 
-1. 失敗箇所のエラーを読みます。診断状態の操作か **診断** から関連項目を調べます。
+1. 失敗箇所のエラーを読みます。そのステータスにある **ログを表示** を選ぶと（LIVE 接続、プラグインサーバー、アカウント、更新のエラーで表示されます）、**診断** が関連項目の位置で開きます。デスクトップアプリのサイドバーには診断の項目がありません。パネルはこの操作からのみ開き、幅の狭いウィンドウ（768 px 未満）では全画面ページとして開いて、元の画面に戻れます。インタラクティブデモのサイドバーには診断が表示されます。
 2. 発生元、レベル、文字列で絞ります。LIVE、監視、プラグイン、アカウント、同期、更新、通信、カタログ、インストール、共同操作が有用な発生元です。
 3. 対象を選び、時刻、コード、要求・エンティティ識別子、短い説明を保持します。詳細があれば展開します。
 4. 絞った診断をコピーするかテキスト報告を書き出します。失敗したら表示される代替テキストを使います。共有前にトークン、Cookie、招待リンク、個人的内容を除きます。
@@ -48,7 +48,7 @@ order: 30
 
 Diagnostics は UI のメモリ内ログで、上限は 2,000 件または 2 MiB です。5 秒以内の重複をまとめ、初期表示は 100 件ですが、書き出しはフィルターに一致する全件を含みます。**クリア**はログ全体を消します。終了・再起動・消去・既知 Cloud アカウントの切り替えやログアウト前に証拠を書き出してください。アカウント変更でもこの履歴は消えます。
 
-ウィンドウが開かない場合、ネイティブの `tiktools.log`（コントローラーモードは `controller.log`）を確認します。Windows は `%LOCALAPPDATA%/TikTools/logs`、Linux は `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` が既定です。`TIKTOOLS_HOME` はルート、`TIKTOOLS_LOG_DIR` はログ先を変更します。ログ自体の初期化失敗ではファイルがない場合もあるため、得られる端末・起動エラーを残します。ネイティブログに UI と同じ秘匿処理は保証されません。共有前に確認してください。
+ウィンドウが開かない場合、ネイティブの `tiktools.log`を確認します。Windows は `%LOCALAPPDATA%/TikTools/logs`、Linux は `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` が既定です。`TIKTOOLS_HOME` はルート、`TIKTOOLS_LOG_DIR` はログ先を変更します。ログ自体の初期化失敗ではファイルがない場合もあるため、得られる端末・起動エラーを残します。ネイティブログに UI と同じ秘匿処理は保証されません。共有前に確認してください。
 
 ## コマンドライン操作 {#command-line-operations}
 

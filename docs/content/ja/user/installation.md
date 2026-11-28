@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "ed9e7c1bcb88d991ed3d8ea8a399aa5b5e9ca8cfa58de580f8ca757344d26ca2"
-translationRevision: "1de85ad61053bb9109fd85b0ece0b2b925ec7745ebf6a7617d143ac89d37160b"
+sourceRevision: "41bb4792147aece133bf0ee93e61edcb79e9566172c34762598dace6654b1fb3"
+translationRevision: "5e6837e057415236f9b9a0e69062a527f4dcee9d5cf9953988f0a09c8fe35433"
 order: 20
 ---
 
@@ -87,4 +87,4 @@ TikTools がオフライン状態で開きます。データはインストー�
 
 ## 運用の詳細 {#operational-details}
 
-ウィンドウが開かない場合はネイティブの `tiktools.log`（コントローラーモードは `controller.log`）を確認します。Windows は `%LOCALAPPDATA%/TikTools/logs`、Linux は `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` ですが、`TIKTOOLS_HOME` または `TIKTOOLS_LOG_DIR` で変わります。ファイル作成前にログ初期化が失敗する場合もあります。端末のエラーを残し、共有前に[診断の保持とプライバシー](preferences/troubleshooting.md#operational-details)を確認してください。
+ウィンドウが開かない場合はネイティブの `tiktools.log`を確認します。Windows は `%LOCALAPPDATA%/TikTools/logs`、Linux は `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` ですが、`TIKTOOLS_HOME` または `TIKTOOLS_LOG_DIR` で変わります。ファイル作成前にログ初期化が失敗する場合もあります。端末のエラーを残し、共有前に[診断の保持とプライバシー](preferences/troubleshooting.md#operational-details)を確認してください。

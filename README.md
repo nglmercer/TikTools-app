@@ -40,13 +40,15 @@ Released binaries do not need Rust, Cargo or Bun. The path:
 | [Automations](docs/content/en/user/automations/index.md) | Events, actions, variables and templates |
 | [Overlays](docs/content/en/user/overlays/index.md) | Widgets and Browser Sources for OBS |
 | [Plugins](docs/content/en/user/plugins/index.md) | Install optional integrations |
-| [Cloud](docs/content/en/user/cloud/account.md) | Account, backups and shared library |
-| [Settings](docs/content/en/user/preferences/index.md) | Preferences, backups and restores |
+| [Cloud](docs/content/en/user/cloud/account.md) | Account, cloud backups with restore review, plan usage and shared library |
+| [Settings](docs/content/en/user/preferences/index.md) | Preferences, local backups and restores |
 | [Termux](docs/content/en/user/termux.md) | Native CLI workflow on Android |
 | [Updates](docs/content/en/user/updates.md) | Manual updates and their limits |
 
-Something broken? Open **Diagnostics** in the app and start with the recovery
-section of the matching guide.
+Something broken? In the desktop app, Diagnostics has no sidebar entry: select
+**View logs** on the failing status (LIVE connection, plugin server, account or
+update) to open it on the related entries, then start with the recovery section
+of the matching guide.
 
 <span id="documentation"></span><span id="documentation-"></span>
 
@@ -93,7 +95,10 @@ bun run start   # desktop host + Vite dev server
 
 Example plugins live in the separate
 [`plugins-example-tiktools`](https://github.com/nglmercer/plugins-example-tiktools)
-repository; the app and its CI work without it.
+repository; the app and its CI work without it. Two reference plugins also live
+here: [`examples/plugin-remote`](examples/plugin-remote) (the remote-control
+gateway, not packaged) and [`examples/plugin-twitch`](examples/plugin-twitch)
+(a plugin-first live platform).
 
 ## License
 

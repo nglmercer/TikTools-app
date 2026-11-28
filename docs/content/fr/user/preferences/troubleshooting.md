@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2182472a23e41229c1665cfa2b621c39b05cd0c899ae8e81889ba59fda126525"
-translationRevision: "164da88918108c8c94811362c60532eba100603e01edb0624748a065fb912029"
+sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
+translationRevision: "9bb8620a69418fefbc3cbf3a28ec303e5a20506fa8d93b3262510a052183cbfd"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ Identifier le composant en échec et recueillir un rapport utile sans déclenche
 
 ## Examiner les éléments les plus proches {#inspect-the-nearest-evidence}
 
-1. Lisez l’erreur affichée à l’endroit de l’échec. Utilisez son action d’état diagnostique ou ouvrez **Diagnostics** pour consulter les entrées associées.
+1. Lisez l’erreur affichée à l’endroit de l’échec. Choisissez **Voir les journaux** sur son état (affiché pour les erreurs de connexion LIVE, de serveur de plugin, de compte et de mise à jour) pour ouvrir **Diagnostics** sur les entrées associées. L’application de bureau n’a pas d’entrée Diagnostics dans la barre latérale : le panneau ne s’ouvre que depuis ces actions et, dans une fenêtre étroite (moins de 768 px), il s’ouvre en pleine page et vous ramène à l’endroit d’où vous veniez. La démo interactive, elle, liste Diagnostics dans sa barre latérale.
 2. Filtrez par source, niveau ou texte. Les sources utiles incluent LIVE, surveillance, plugins, compte, synchronisation, mises à jour, transport, catalogue, installation et collaboration.
 3. Sélectionnez l’entrée concernée et conservez son heure, son code, les identifiants de requête/entité et une courte description. Développez les détails lorsqu’ils sont disponibles.
 4. Copiez les diagnostics filtrés ou exportez le rapport texte. Si le presse-papiers ou l’exportation échoue, utilisez le texte de repli affiché. Examinez-le avant partage ; retirez les jetons privés, cookies, liens d’invitation et contenus personnels.
@@ -48,7 +48,7 @@ Réessayez après correction de la cause précise. Pour les conflits de révisio
 
 Diagnostics est un journal UI en mémoire, limité à 2 000 entrées ou 2 MiB. Les répétitions en cinq secondes sont regroupées. La vue montre d’abord 100 entrées ; l’export contient toutes les entrées filtrées, mais **Effacer** supprime le journal entier. Exportez avant de fermer, redémarrer, effacer, changer de compte Cloud connu ou vous déconnecter : ces changements vident cet historique.
 
-Sans fenêtre, cherchez le journal natif `tiktools.log` (`controller.log` en mode contrôleur) dans `%LOCALAPPDATA%/TikTools/logs` sous Windows ou `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` sous Linux. `TIKTOOLS_HOME` change la racine et `TIKTOOLS_LOG_DIR` remplace le répertoire des journaux. Si leur initialisation échoue, aucun fichier n’est garanti ; conservez l’erreur du terminal/démarrage disponible. La rédaction UI n’est pas garantie pour les journaux natifs : relisez avant partage.
+Sans fenêtre, cherchez le journal natif `tiktools.log` dans `%LOCALAPPDATA%/TikTools/logs` sous Windows ou `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` sous Linux. `TIKTOOLS_HOME` change la racine et `TIKTOOLS_LOG_DIR` remplace le répertoire des journaux. Si leur initialisation échoue, aucun fichier n’est garanti ; conservez l’erreur du terminal/démarrage disponible. La rédaction UI n’est pas garantie pour les journaux natifs : relisez avant partage.
 
 ## Opérations en ligne de commande {#command-line-operations}
 

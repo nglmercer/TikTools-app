@@ -8,7 +8,7 @@ featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
 sourceRevision: "fff247a8ec59baa1ebf6f4ad0019f456f1f48cfdd95ab624007bda0f7f208c96"
-translationRevision: "3d6c85904c001b4b8187be7d6593c55514dd3cf068237ce640bdbc7f67549e2d"
+translationRevision: "80a5b96c9714fca835643daf55e5a103e8049dad8816dbdcc878b005c4dca9f4"
 order: 30
 ---
 
@@ -16,11 +16,11 @@ order: 30
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-El objetivo es recibir los primeros eventos de un creador y reconocer una conexión correcta antes de activar automatizaciones. Puedes practicar primero con los ejemplos de esta página y después repetir los pasos en la aplicación instalada.
+Conecta a un creador, recibe un evento e inspecciona sus detalles antes de activar automatizaciones. Para un LIVE real necesitas una instalación de escritorio funcional, acceso a internet y un creador que esté transmitiendo en ese momento.
 
-<DocCallout title="Antes de conectar" tone="info">
+<DocCallout title="Practica antes de tu transmisión" tone="tip">
 
-Para una conexión real necesitas TikTools funcionando, acceso a internet y un creador que esté transmitiendo. Iniciar sesión en Cloud es una conexión distinta y no autentica TikTok. Los ejemplos utilizan datos ficticios y no necesitan una sesión de TikTok.
+Los ejemplos siguientes usan los controles reales con datos ficticios. Puedes conectar `demo_creator` sin una cuenta de TikTok. Que la demo funcione no valida una sesión real de TikTok. Iniciar sesión en Cloud es una conexión distinta y no autentica TikTok.
 
 </DocCallout>
 
@@ -28,10 +28,9 @@ Para una conexión real necesitas TikTools funcionando, acceso a internet y un c
 
 <DocSteps>
 
-1. **Abre Conexiones.** También puedes utilizar **Conectar** en la barra inferior.
-2. **Introduce el usuario del creador.** El `@` inicial es opcional. Usa su identificador, no su nombre visible. En el ejemplo puedes escribir `demo_creator`.
-3. **Empieza con las opciones desactivadas.** Deja **Usar una cookie de sesión** apagado si puedes entrar como invitado. Si la sala requiere una sesión autorizada, activa el control e introduce la cookie solo en su campo enmascarado.
-4. **Conecta directamente.** Mantén **Vigilar y conectar automáticamente** desactivado durante esta primera prueba. Pulsa **Conectar** y espera a que se estabilice el estado.
+1. **Elige el creador.** Abre **Conexiones** o usa **Conectar** en la barra de estado inferior. Introduce el identificador del creador; el `@` inicial es opcional. Usa el identificador, no el nombre visible.
+2. **Elige las opciones de conexión.** Deja **Usar una cookie de sesión** apagado cuando el acceso como invitado sea posible. Si la sala requiere tu sesión autorizada, activa el control e introduce la cookie solo en su campo enmascarado. Deja **Vigilar y conectar automáticamente** desactivado en esta primera conexión directa.
+3. **Establece la conexión.** Pulsa **Conectar** y espera a que se estabilice el estado. Prueba el panel siguiente con `demo_creator` y observa el indicador de conexión.
 
 </DocSteps>
 
@@ -39,26 +38,22 @@ Para una conexión real necesitas TikTools funcionando, acceso a internet y un c
 
 ## Resultado esperado {#expected-result}
 
-Una conexión correcta pasa al estado **En vivo**. Para comprobar la recepción, abre **Feed en vivo**, espera un evento real o pide un mensaje de chat inocuo y verifica su creador y hora. Selecciona un evento para ver sus detalles; el nombre o avatar de un espectador abre su perfil registrado.
+El estado cambia a conectado. Abre **Feed en vivo** y espera un evento o pide un mensaje de chat inocuo. Comprueba el creador y la hora y selecciona el evento para inspeccionar sus detalles. Selecciona el nombre o el avatar de un espectador para inspeccionar su perfil registrado.
 
 <DemoFrame scenario="feed" locale="es" panel="feed" title="Reconoce los primeros eventos en el feed" />
 
-<DocCallout title="Conexión y actividad son comprobaciones distintas" tone="tip">
-
-Una sala conectada pero sin actividad puede no producir eventos nuevos. Los puntos dependen de las reglas habilitadas; los resultados de automatización, de las acciones y eventos configurados. La demo permite reconocer estos resultados con eventos ficticios, pero no valida una sesión real de TikTok.
-
-</DocCallout>
+Una sala inactiva puede legítimamente no producir eventos nuevos. Los puntos dependen de las reglas de puntos habilitadas y los resultados de automatización, de las acciones y eventos configurados. Recibir un evento es la primera comprobación; no activa esas funciones automáticamente.
 
 ## Monitoreo y reconexión {#monitoring-and-reconnecting}
 
-Tras comprobar la conexión directa, activa **Vigilar y conectar automáticamente** si quieres esperar a que el creador inicie su LIVE. El monitor distingue espera, comprobación y conexión. Detén el monitor para editar un creador bloqueado. Reconectar al mismo creador conserva el feed actual; cambiar de creador inicia otro contexto.
+Tras una conexión directa correcta, **Vigilar y conectar automáticamente** puede esperar a que el creador inicie su LIVE. Su estado distingue espera, comprobación y actividad de conexión. Detén el monitor para editar un campo de creador bloqueado. Reconectar al mismo creador conserva el feed actual; cambiar de creador inicia otro contexto de feed.
 
 ## Recuperación {#recovery}
 
-Si el creador está desconectado, confirma que transmite y revisa el identificador antes de reintentar. Ante errores de autenticación o límites del servicio, abre los diagnósticos y sigue la condición indicada; repetir clics no corrige una sesión caducada.
+Si el creador está desconectado, confirma que la sala está en directo antes de reintentar. Ante errores de autenticación o de límite de solicitudes, revisa **Diagnostics** y sigue la condición de reintento indicada; repetir clics no repara una sesión caducada en el servicio.
 
-<DocCallout title="La cookie permanece privada" tone="warning">
+<DocCallout title="Mantén privadas las cookies de sesión" tone="warning">
 
-Si necesitas una cookie, obtén una sesión autorizada reciente. No incluyas su valor en capturas, registros ni solicitudes de soporte. Permanece en memoria y no es una credencial reutilizable de Cloud. Desconecta antes de probar otro creador.
+Si necesitas una cookie, obtén una sesión autorizada reciente y mantén su valor fuera de capturas, registros y solicitudes de soporte. Permanece en memoria y no es una credencial reutilizable de Cloud. Desconecta antes de probar otro creador.
 
 </DocCallout>

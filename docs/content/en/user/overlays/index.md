@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "adcc61cea71f04065e245e5e618c285a2956f57d07b2015b87c30cef39e56236"
-translationRevision: "adcc61cea71f04065e245e5e618c285a2956f57d07b2015b87c30cef39e56236"
+sourceRevision: "26bcb4d26dba7b2457a16f838ef827da815b07ebafea36dc5dcbb15f16969987"
+translationRevision: "26bcb4d26dba7b2457a16f838ef827da815b07ebafea36dc5dcbb15f16969987"
 order: 10
 ---
 
@@ -48,6 +48,12 @@ The default gateway is `127.0.0.1:17452`. A loopback URL refers to the computer 
 ## Use the Cloud library {#use-the-cloud-library}
 
 When the host exposes Cloud overlay capabilities, open the library from Overlays. Browse local designs or **My overlays**, use the editor to create a Cloud overlay, or open an existing ID and revise it. The Cloud editor supports text, live fields, artwork and canvas dimensions; image uploads use their separate flow. Local design saving and Cloud create/revise are distinct operations.
+
+The **Cloud overlays** window has up to four sections: **Library** (the built-in designs you can preview), **My overlays** (your Cloud overlays, sortable by recent or name and opened with **Open in editor**), **Images & packages** and **Cloud editor**. The last two appear only when the host announces them.
+
+- **Images** uploads one PNG, JPG or WebP file of 1 byte to 512 KiB and reports the new image ID with its size. In the editor, an **Add image** element takes that ID, and **Use last uploaded image** fills it in for you.
+- **Package check** takes a package ID and **Check** lists each plugin, template, profile or overlay in it as Ready, Missing, Not installable, Changed since it was packaged or No active registry. Checking applies nothing. If it reports that the package can be applied on this PC, **Apply package** runs it step by step; **Stop after this step** halts it and **Apply progress** shows each step as Waiting, Running, Done, Failed, Skipped or Interrupted. After an interruption, check before retrying, then use **Clear this record** to remove the log.
+- In the **Cloud editor**, **Copy OBS URL** copies a browser-source URL for the Cloud overlay. If the design is too large for a URL, remove elements or shorten the text. A Cloud overlay URL and the local gateway URL cover different recovery cases, so verify which one your OBS scene should use.
 
 ## Expected result and status {#expected-result-and-status}
 

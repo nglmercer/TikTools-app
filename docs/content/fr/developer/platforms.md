@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c7befe2be6f91bcf50ce4572aaa95d02723a315ba11ed1d94e6d499e802c2473"
-translationRevision: "53c56ead4935beb9116e86f9794fcdf064bf92eb5624114d7e4afb6584845a56"
+sourceRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
+translationRevision: "ce38914a2327063ba9642f723b7ac80b0fd7a02473463167cab457eca09ec257"
 order: 20
 ---
 
@@ -25,22 +25,22 @@ Windows utilise MSVC Build Tools et WebView2. Strawberry Perl natif prend en cha
 Sur un téléphone ARM64, vérifiez d’abord que `rustc -vV` indique `aarch64-linux-android`. Dans Termux :
 
 ```sh
-pkg install git rust clang make cmake pkg-config python protobuf ca-certificates
+pkg install git rust clang make cmake pkg-config python protobuf ca-certificates nodejs
 export CARGO_BUILD_JOBS=2
-bash scripts/termux/check.sh
+node scripts/termux/check.ts
 cargo build -p tiktools-cli --locked
 ./target/debug/tiktools --standalone system info
 ```
 
-Cargo est intentionnel ici : le parcours natif sur téléphone ne nécessite ni Bun ni Node. Sur un bureau capable d’exécuter Bun, passez Cargo par `bun scripts/task.ts rust ...` pour conserver la gestion de l’éditeur de liens et du cache. Avec deux terminaux sur téléphone, lancez `./target/debug/tiktools host --ipc` et utilisez le même `TIKTOOLS_HOME` pour les appels CLI suivants.
+Cargo est intentionnel ici : compiler et exécuter `tiktools` sur le téléphone ne nécessite ni Bun ni Node. Seuls les scripts d’aide demandent Node 22.18 ou plus récent, qui les exécute directement sans étape de compilation. Sur un bureau capable d’exécuter Bun, passez Cargo par `bun scripts/task.ts rust ...` pour conserver la gestion de l’éditeur de liens et du cache. Avec deux terminaux sur téléphone, lancez `./target/debug/tiktools host --ipc` et utilisez le même `TIKTOOLS_HOME` pour les appels CLI suivants.
 
 ## Résultat attendu et état {#expected-result-and-status}
 
-L’IPC local, SQLite et les plugins portables processus/QuickJS disposent de parcours Android implémentés. Les ressources de processus doivent cibler Android/Bionic. Les bibliothèques natives et extensions `.node` sont indisponibles sur Android. L’audio de bureau, les raccourcis globaux, notifications, sélecteurs de fichiers et WebViews n’ont pas de moteur téléphone. Les profils distants persistants échouent explicitement car Android n’a pas de coffre d’identifiants sélectionné ; les identifiants SDK peuvent rester en mémoire.
+L’IPC local, SQLite et les plugins portables processus/QuickJS disposent de parcours Android implémentés. Les ressources de processus doivent cibler Android/Bionic. Les bibliothèques natives et extensions `.node` sont indisponibles sur Android. L’audio de bureau, les raccourcis globaux, notifications, sélecteurs de fichiers et WebViews n’ont pas de moteur téléphone. Le contrôle à distance est un plugin installable (voir [clients distants](remote-client.md)) ; cette version n’a pas de profils distants persistants, donc rien ne dépend d’un coffre d’identifiants Android.
 
 ## Vérifier et récupérer {#verify-and-recover}
 
-Exécutez `bash scripts/termux/doctor.sh`, `bash scripts/termux/test.sh` et `bash scripts/termux/smoke.sh` depuis la racine du dépôt. Signalez honnêtement les vérifications d’interface ignorées. Pour des symboles C++ `protoc` défaillants, comparez `env -u LD_LIBRARY_PATH protoc --version` avant de modifier les bibliothèques. Un ensemble de certificats CA manquant doit être réparé, jamais contourné. La compilation croisée seule ne démontre pas la validation sur téléphone. Le [script de vérification Termux](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.sh) consigne les sondes ciblées et les restrictions restantes.
+Exécutez `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` et `node scripts/termux/smoke.ts` depuis la racine du dépôt. Signalez honnêtement les vérifications d’interface ignorées. Pour des symboles C++ `protoc` défaillants, comparez `env -u LD_LIBRARY_PATH protoc --version` avant de modifier les bibliothèques. Un ensemble de certificats CA manquant doit être réparé, jamais contourné. La compilation croisée seule ne démontre pas la validation sur téléphone. Le [script de vérification Termux](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts) consigne les sondes ciblées et les restrictions restantes.
 
 ## Détails de fonctionnement {#operational-details}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c7befe2be6f91bcf50ce4572aaa95d02723a315ba11ed1d94e6d499e802c2473"
-translationRevision: "249b9e9d619625c2014e6c44ed080e39cc22721483ee01f3f9e5a5c3fa829def"
+sourceRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
+translationRevision: "674a46296099c83a7d327e2f4ab59b0b20c6b2c2a69c2e0cf9dc44a8abf6d607"
 order: 20
 ---
 
@@ -25,22 +25,22 @@ Windows usa MSVC Build Tools e WebView2. Strawberry Perl nativo dá suporte ao O
 Em um telefone ARM64, primeiro verifique se `rustc -vV` informa `aarch64-linux-android`. No Termux:
 
 ```sh
-pkg install git rust clang make cmake pkg-config python protobuf ca-certificates
+pkg install git rust clang make cmake pkg-config python protobuf ca-certificates nodejs
 export CARGO_BUILD_JOBS=2
-bash scripts/termux/check.sh
+node scripts/termux/check.ts
 cargo build -p tiktools-cli --locked
 ./target/debug/tiktools --standalone system info
 ```
 
-Cargo é intencional aqui: o fluxo nativo no telefone não exige Bun nem Node. Em um desktop com Bun, encaminhe Cargo por `bun scripts/task.ts rust ...` para manter o tratamento de vinculador/cache. Para dois terminais no telefone, inicie `./target/debug/tiktools host --ipc` e use o mesmo `TIKTOOLS_HOME` nas chamadas CLI seguintes.
+Cargo é intencional aqui: compilar e executar `tiktools` no telefone não exige Bun nem Node. Apenas os scripts auxiliares precisam de Node 22.18 ou mais recente, que os executa diretamente, sem etapa de build. Em um desktop com Bun, encaminhe Cargo por `bun scripts/task.ts rust ...` para manter o tratamento de vinculador/cache. Para dois terminais no telefone, inicie `./target/debug/tiktools host --ipc` e use o mesmo `TIKTOOLS_HOME` nas chamadas CLI seguintes.
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-IPC local, SQLite e plugins portáteis de processo/QuickJS têm caminhos Android implementados. Artefatos de processo devem ter Android/Bionic como destino. Bibliotecas nativas e addons `.node` estão indisponíveis no Android. Áudio, atalhos globais, notificações, seletores de arquivo e WebViews de desktop não têm backend no telefone. Perfis remotos persistidos falham explicitamente porque Android não tem backend selecionado de armazenamento de credenciais; credenciais do SDK podem permanecer na memória.
+IPC local, SQLite e plugins portáteis de processo/QuickJS têm caminhos Android implementados. Artefatos de processo devem ter Android/Bionic como destino. Bibliotecas nativas e addons `.node` estão indisponíveis no Android. Áudio, atalhos globais, notificações, seletores de arquivo e WebViews de desktop não têm backend no telefone. O controle remoto é um plugin instalável (consulte [clientes remotos](remote-client.md)); esta versão não tem perfis remotos persistidos, então nada depende de um armazenamento de credenciais do Android.
 
 ## Verifique e recupere {#verify-and-recover}
 
-Execute `bash scripts/termux/doctor.sh`, `bash scripts/termux/test.sh` e `bash scripts/termux/smoke.sh` da raiz do checkout. Informe honestamente verificações de frontend ignoradas. Para símbolos C++ quebrados de `protoc`, compare `env -u LD_LIBRARY_PATH protoc --version` antes de alterar bibliotecas. Um pacote de certificados CA ausente deve ser corrigido, nunca contornado. Compilação cruzada sozinha não comprova aceitação no telefone. O [script smoke do Termux](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.sh) registra as sondagens específicas e restrições restantes.
+Execute `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` e `node scripts/termux/smoke.ts` da raiz do checkout. Informe honestamente verificações de frontend ignoradas. Para símbolos C++ quebrados de `protoc`, compare `env -u LD_LIBRARY_PATH protoc --version` antes de alterar bibliotecas. Um pacote de certificados CA ausente deve ser corrigido, nunca contornado. Compilação cruzada sozinha não comprova aceitação no telefone. O [script smoke do Termux](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts) registra as sondagens específicas e restrições restantes.
 
 ## Detalhes de operação {#operational-details}
 

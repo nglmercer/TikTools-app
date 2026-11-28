@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "ed9e7c1bcb88d991ed3d8ea8a399aa5b5e9ca8cfa58de580f8ca757344d26ca2"
-translationRevision: "1781c02e46ca89a1a0d6452031081771da2087671f4e39db221a40b9ba5ae59b"
+sourceRevision: "41bb4792147aece133bf0ee93e61edcb79e9566172c34762598dace6654b1fb3"
+translationRevision: "b08043ecb0b6edaa131e5cb04e966ef657958638f9e64386b625144cf779843c"
 order: 20
 ---
 
@@ -87,4 +87,4 @@ TikTools 以离线状态启动。数据与安装文件分开保存，Windows 上
 
 ## 运行细节 {#operational-details}
 
-窗口始终无法打开时，查找原生日志 `tiktools.log`（控制器模式为 `controller.log`）：Windows 为 `%LOCALAPPDATA%/TikTools/logs`，Linux 为 `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`，但 `TIKTOOLS_HOME` 或 `TIKTOOLS_LOG_DIR` 可改变位置。日志初始化可能在文件创建前失败。保留可获得的终端错误，并在分享前阅读[诊断保留与隐私](preferences/troubleshooting.md#operational-details)。
+窗口始终无法打开时，查找原生日志 `tiktools.log`：Windows 为 `%LOCALAPPDATA%/TikTools/logs`，Linux 为 `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`，但 `TIKTOOLS_HOME` 或 `TIKTOOLS_LOG_DIR` 可改变位置。日志初始化可能在文件创建前失败。保留可获得的终端错误，并在分享前阅读[诊断保留与隐私](preferences/troubleshooting.md#operational-details)。

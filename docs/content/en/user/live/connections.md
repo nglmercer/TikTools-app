@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e0d1fec65d919e7ca9946024142bbbe1bca8b3851f7e66246dcaddd101cd5215"
-translationRevision: "e0d1fec65d919e7ca9946024142bbbe1bca8b3851f7e66246dcaddd101cd5215"
+sourceRevision: "6bd6b2393d91b43b3b626c73dd976fcc9e255e07be11050c798bec7d71cfcdfe"
+translationRevision: "6bd6b2393d91b43b3b626c73dd976fcc9e255e07be11050c798bec7d71cfcdfe"
 order: 10
 ---
 
@@ -21,7 +21,7 @@ Connect to a specific creator, understand reconnection, and configure plugin ser
 ## Connect deliberately {#connect-deliberately}
 
 1. Open **Connections**. Enter the handle, with or without `@`; a display name is not the same identifier.
-2. Start with **Use Cookie** off. If TikTok requires an authorized session, enable it and enter the cookie only in the masked field. Cookies remain in memory; do not paste them into diagnostics or Cloud settings.
+2. Start with **Use a session cookie** off. If TikTok requires an authorized session, enable it and enter the cookie only in the masked field. Cookies remain in memory; do not paste them into diagnostics or Cloud settings.
 3. Leave **Monitor and auto-connect** off for a direct attempt, then select **Connect**. Read the status and any error before retrying.
 4. Check [Live feed](feed.md) for the correct creator and a new event. A connected but quiet room may show no activity.
 5. Use **Reconnect** for the same creator or **Disconnect** before changing creators. During a busy attempt, **Cancel** stops that attempt.

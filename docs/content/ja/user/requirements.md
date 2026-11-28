@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c68c149552a943cf0f03393c5dac91bd62abf9c50f791d7b0757599754f4804e"
-translationRevision: "f64cebdff874245ee781e84f4f79bd6d6993bd5ba1ed4da639ebd83b9a1ade01"
+sourceRevision: "9462e50926697c6fd6e77845a1c6e5492294bfc9c51e4231f604093600258d0e"
+translationRevision: "08ad8f74532ba915841434a86956ddffe233b224c2fb1ea610d87221d6d32880"
 order: 10
 ---
 
@@ -44,4 +44,4 @@ Cloud アカウントはアカウント方式のカタログや共同操作に�
 
 ## 運用の詳細 {#operational-details}
 
-ウィンドウが開かない場合はネイティブの `tiktools.log`（コントローラーモードは `controller.log`）を確認します。Windows は `%LOCALAPPDATA%/TikTools/logs`、Linux は `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` ですが、`TIKTOOLS_HOME` または `TIKTOOLS_LOG_DIR` で変わります。ファイル作成前にログ初期化が失敗する場合もあります。端末のエラーを残し、共有前に[診断の保持とプライバシー](preferences/troubleshooting.md#operational-details)を確認してください。
+ウィンドウが開かない場合はネイティブの `tiktools.log`を確認します。Windows は `%LOCALAPPDATA%/TikTools/logs`、Linux は `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` ですが、`TIKTOOLS_HOME` または `TIKTOOLS_LOG_DIR` で変わります。ファイル作成前にログ初期化が失敗する場合もあります。端末のエラーを残し、共有前に[診断の保持とプライバシー](preferences/troubleshooting.md#operational-details)を確認してください。

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c68c149552a943cf0f03393c5dac91bd62abf9c50f791d7b0757599754f4804e"
-translationRevision: "ee008aeff5df0b3917848ed29fc346703f1984d672c0fae300f902205fd724bd"
+sourceRevision: "9462e50926697c6fd6e77845a1c6e5492294bfc9c51e4231f604093600258d0e"
+translationRevision: "13bb88474b1347002e41b0be75f1503b5264706da8a3374e5c7a04c9c2d39e93"
 order: 10
 ---
 
@@ -44,4 +44,4 @@ En cas de fenêtre vide ou de fermeture précoce, recueillez les diagnostics de 
 
 ## Détails de fonctionnement {#operational-details}
 
-Si aucune fenêtre ne s’ouvre, consultez le journal natif `tiktools.log` (`controller.log` en mode contrôleur) : Windows `%LOCALAPPDATA%/TikTools/logs`, Linux `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`, sauf modification par `TIKTOOLS_HOME` ou `TIKTOOLS_LOG_DIR`. L’initialisation peut échouer avant la création du fichier. Conservez l’erreur du terminal et consultez [conservation et confidentialité](preferences/troubleshooting.md#operational-details) avant partage.
+Si aucune fenêtre ne s’ouvre, consultez le journal natif `tiktools.log` : Windows `%LOCALAPPDATA%/TikTools/logs`, Linux `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`, sauf modification par `TIKTOOLS_HOME` ou `TIKTOOLS_LOG_DIR`. L’initialisation peut échouer avant la création du fichier. Conservez l’erreur du terminal et consultez [conservation et confidentialité](preferences/troubleshooting.md#operational-details) avant partage.

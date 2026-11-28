@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c68c149552a943cf0f03393c5dac91bd62abf9c50f791d7b0757599754f4804e"
-translationRevision: "1664c2a41360e5483b50977d7e29bcce1c4d590447196b2a0cf0c394ab9f2ef8"
+sourceRevision: "9462e50926697c6fd6e77845a1c6e5492294bfc9c51e4231f604093600258d0e"
+translationRevision: "e96a537b6548d04d66cffd919559b49842afea35acd8f9210c53ce9edef6d321"
 order: 10
 ---
 
@@ -44,4 +44,4 @@ Ante una ventana vacía o un cierre temprano, recopila los diagnósticos de inic
 
 ## Detalles de operación {#operational-details}
 
-Si no aparece la ventana, busca el log nativo `tiktools.log` (`controller.log` en modo controlador): Windows `%LOCALAPPDATA%/TikTools/logs`, Linux `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`, salvo cambios de `TIKTOOLS_HOME` o `TIKTOOLS_LOG_DIR`. El registro puede fallar antes de crear archivo. Conserva el error de terminal disponible y revisa [retención y privacidad](preferences/troubleshooting.md#operational-details) antes de compartir.
+Si no aparece la ventana, busca el log nativo `tiktools.log`: Windows `%LOCALAPPDATA%/TikTools/logs`, Linux `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`, salvo cambios de `TIKTOOLS_HOME` o `TIKTOOLS_LOG_DIR`. El registro puede fallar antes de crear archivo. Conserva el error de terminal disponible y revisa [retención y privacidad](preferences/troubleshooting.md#operational-details) antes de compartir.

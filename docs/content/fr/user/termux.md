@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "40a55076e0cff0230664728c6091cbec0b41649f9e69f50da50c741de337c2cb"
-translationRevision: "7ffe76c431ed3a7ece216030df9bfc7efbbe6fa4f4572d3f8ec457026a4b4130"
+sourceRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
+translationRevision: "96bd7c0b1ba9901c85d611f1c8ae7a2cf736255a404f83d77bed076cd3b2bf29"
 order: 50
 ---
 
@@ -33,7 +33,7 @@ L’adaptateur facultatif `local-web` peut servir l’interface Vue à un naviga
 
 ## Résultat attendu {#expected-result}
 
-La CLI et le bureau partagent les concepts de contrôle, la persistance SQLite et le traitement natif des événements. Les plugins dépendant de la plateforme, l’audio, les raccourcis globaux, les fenêtres natives et les coffres d’identifiants peuvent être indisponibles. La persistance native des profils distants comporte actuellement des restrictions explicites sur Android.
+La CLI et le bureau partagent les concepts de contrôle, la persistance SQLite et le traitement natif des événements. Les plugins dépendant de la plateforme, l’audio, les raccourcis globaux, les fenêtres natives et les coffres d’identifiants peuvent être indisponibles. Le contrôle à distance est un plugin installable et cette version ne conserve aucun profil distant persistant sur Android.
 
 ## Récupération {#recovery}
 

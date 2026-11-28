@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "adcc61cea71f04065e245e5e618c285a2956f57d07b2015b87c30cef39e56236"
-translationRevision: "67de5c5baa119876b2ee37bab671cb2e597b87574514d31058ed21b761565d4b"
+sourceRevision: "26bcb4d26dba7b2457a16f838ef827da815b07ebafea36dc5dcbb15f16969987"
+translationRevision: "4484dcff09e300892f3f0108c336e951dac80fc3b0751c6667b2a49dac85cdee"
 order: 10
 ---
 
@@ -48,6 +48,12 @@ La passerelle par défaut est `127.0.0.1:17452`. Une URL de bouclage désigne l�
 ## Utiliser la bibliothèque Cloud {#use-the-cloud-library}
 
 Lorsque l’hôte expose les capacités d’incrustation Cloud, ouvrez la bibliothèque depuis Incrustations. Parcourez les conceptions locales ou **Mes overlays**, utilisez l’éditeur pour créer une incrustation Cloud, ou ouvrez un identifiant existant et révisez-le. L’éditeur Cloud prend en charge le texte, les champs en direct, les illustrations et les dimensions du canevas ; les téléversements d’images suivent un parcours distinct. L’enregistrement local d’une conception et sa création/révision Cloud sont des opérations distinctes.
+
+La fenêtre **Overlays Cloud** comporte jusqu’à quatre sections : **Bibliothèque** (les conceptions intégrées que vous pouvez prévisualiser), **Mes overlays** (vos overlays Cloud, triables par date récente ou par nom et ouverts avec **Ouvrir dans l’éditeur**), **Images et paquets** et **Éditeur Cloud**. Les deux dernières n’apparaissent que lorsque l’hôte les annonce.
+
+- **Images** importe un fichier PNG, JPG ou WebP de 1 octet à 512 Kio et indique l’identifiant de la nouvelle image avec sa taille. Dans l’éditeur, un élément **Ajouter une image** prend cet identifiant, et **Utiliser la dernière image importée** le renseigne pour vous.
+- **Vérification de paquet** prend un identifiant de paquet et **Vérifier** liste chaque plugin, modèle, profil ou overlay qu’il contient comme Prêt, Manquant, Non installable, Modifié depuis le paquetage ou Aucun registre actif. La vérification n’applique rien. Si elle indique que le paquet peut être appliqué sur ce PC, **Appliquer le paquet** l’exécute étape par étape ; **Arrêter après cette étape** l’interrompt et **Progression de l’application** montre chaque étape comme En attente, En cours, Terminé, Échec, Ignoré ou Interrompu. Après une interruption, vérifiez avant de réessayer, puis utilisez **Effacer cet enregistrement** pour supprimer le journal.
+- Dans l’**Éditeur Cloud**, **Copier l’URL OBS** copie une URL de source navigateur pour l’overlay Cloud. Si la conception est trop grande pour une URL, retirez des éléments ou raccourcissez le texte. Une URL d’overlay Cloud et l’URL de la passerelle locale répondent à des cas de récupération différents : vérifiez laquelle votre scène OBS doit utiliser.
 
 ## Résultat attendu et état {#expected-result-and-status}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "898570b9036f2717f38381d86ec16968f768264097b84fb7524e87d15daeb961"
-translationRevision: "b59838a6a5dfad321e52d3d2d203004d444456c757dfc9823b29b8db421a436a"
+sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
+translationRevision: "9c8141ec41700b821eef32f6a5a8cd6489cd7243975b996a81df59c4099043cf"
 order: 10
 ---
 
@@ -28,6 +28,17 @@ Connecter l’application de bureau à son service Cloud configuré pour les op�
 6. Après utilisation d’un ordinateur partagé, sélectionnez **Sign out** et vérifiez le changement d’état du compte.
 
 L’hôte natif gère le jeton de session. Il stocke les identifiants via le coffre du système d’exploitation et ne conserve dans l’interface qu’un état non secret. Aucun repli vers un fichier en clair n’existe lorsque le stockage sécurisé est indisponible. Un dossier de données copié ne constitue pas une session connectée portable.
+
+## Sauvegarder dans votre compte {#back-up-to-your-account}
+
+Une fois connecté, **Settings → Account** affiche le panneau **Sauvegarde et restauration**. Il enregistre vos règles, profils, réglages et fichiers cloud dans votre compte afin de les restaurer sur un autre appareil, et il comporte deux onglets : **Dans le cloud** et **Sur ce PC**.
+
+1. Dans **Dans le cloud**, gardez le nom proposé ou saisissez le vôtre, puis choisissez **Enregistrer dans le cloud**. La sauvegarde apparaît dans la liste avec sa date, sa taille et son contenu.
+2. Pour conserver une copie sur ce PC, ouvrez **Sur ce PC** et choisissez **Exporter le fichier**, qui télécharge vos données cloud actuelles sous forme de fichier `.json`. **Choisir un fichier…** charge un tel fichier, montre son contenu et vous permet soit de l’**Enregistrer dans mon compte** sous un nom, soit de le restaurer directement.
+3. Chaque sauvegarde enregistrée peut être téléchargée, restaurée ou supprimée. **Restaurer une sauvegarde** indique d’abord combien d’enregistrements, de documents et de fichiers seront importés, et rien ne change tant que vous ne confirmez pas avec **Restaurer maintenant**. La suppression demande confirmation et est irréversible.
+4. Surveillez les jauges **Forfait et stockage** (Espace de travail, Ressources, Overlays et Sauvegardes). Chacune compare un nombre d’éléments et l’espace utilisé aux limites de votre forfait. Quand le nombre de sauvegardes atteint sa limite, l’enregistrement est désactivé jusqu’à ce que vous en supprimiez une.
+
+Une sauvegarde ne contient jamais de secrets, de cookies ni l’historique local du flux. Elle ne remplace pas la copie faite application fermée décrite dans [Sauvegarder et restaurer le travail local](../preferences/backups.md).
 
 ## Résultat attendu et état {#expected-result-and-status}
 

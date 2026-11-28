@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c7befe2be6f91bcf50ce4572aaa95d02723a315ba11ed1d94e6d499e802c2473"
-translationRevision: "c7befe2be6f91bcf50ce4572aaa95d02723a315ba11ed1d94e6d499e802c2473"
+sourceRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
+translationRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
 order: 20
 ---
 
@@ -25,22 +25,22 @@ Windows uses MSVC Build Tools and WebView2. Native Strawberry Perl supports vend
 On an ARM64 phone, first verify that `rustc -vV` reports `aarch64-linux-android`. In Termux:
 
 ```sh
-pkg install git rust clang make cmake pkg-config python protobuf ca-certificates
+pkg install git rust clang make cmake pkg-config python protobuf ca-certificates nodejs
 export CARGO_BUILD_JOBS=2
-bash scripts/termux/check.sh
+node scripts/termux/check.ts
 cargo build -p tiktools-cli --locked
 ./target/debug/tiktools --standalone system info
 ```
 
-Cargo is intentional here: the native phone workflow does not require Bun or Node. With a Bun-capable desktop, route Cargo through `bun scripts/task.ts rust ...` to retain linker/cache handling. For two phone terminals, start `./target/debug/tiktools host --ipc` and use the same `TIKTOOLS_HOME` for subsequent CLI calls.
+Cargo is intentional here: building and running `tiktools` on the phone does not require Bun or Node. Only the helper scripts need Node 22.18 or newer, which runs them directly without a build step. With a Bun-capable desktop, route Cargo through `bun scripts/task.ts rust ...` to retain linker/cache handling. For two phone terminals, start `./target/debug/tiktools host --ipc` and use the same `TIKTOOLS_HOME` for subsequent CLI calls.
 
 ## Expected result and status {#expected-result-and-status}
 
-Local IPC, SQLite and portable process/QuickJS plugins have implemented Android paths. Process artifacts must target Android/Bionic. Native libraries and `.node` addons are unavailable on Android. Desktop audio, hotkeys, notifications, file pickers and WebViews have no phone backend. Persisted remote profiles fail explicitly because Android has no selected credential-store backend; SDK credentials can remain in memory.
+Local IPC, SQLite and portable process/QuickJS plugins have implemented Android paths. Process artifacts must target Android/Bionic. Native libraries and `.node` addons are unavailable on Android. Desktop audio, hotkeys, notifications, file pickers and WebViews have no phone backend. Remote control is an installable plugin (see [remote clients](remote-client.md)); this build has no persisted remote profiles, so nothing depends on an Android credential-store backend.
 
 ## Verify and recover {#verify-and-recover}
 
-Run `bash scripts/termux/doctor.sh`, `bash scripts/termux/test.sh` and `bash scripts/termux/smoke.sh` from the checkout root. Report skipped frontend checks honestly. For broken `protoc` C++ symbols, compare `env -u LD_LIBRARY_PATH protoc --version` before changing libraries. A missing CA bundle must be repaired, never bypassed. Cross-compilation alone does not establish phone acceptance. The [Termux smoke script](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.sh) records the targeted probes and remaining restrictions.
+Run `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` and `node scripts/termux/smoke.ts` from the checkout root. Report skipped frontend checks honestly. For broken `protoc` C++ symbols, compare `env -u LD_LIBRARY_PATH protoc --version` before changing libraries. A missing CA bundle must be repaired, never bypassed. Cross-compilation alone does not establish phone acceptance. The [Termux smoke script](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts) records the targeted probes and remaining restrictions.
 
 ## Operational details {#operational-details}
 

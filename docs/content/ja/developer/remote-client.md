@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1f6c56c60e69e8804bf94b4b0b86311da33a0a65506c5d93501804a24abe4a1b"
-translationRevision: "6b086578fec6b7d6c22f75a79199298c04e7118cbed4a8b6b4b57bddc57e9982"
+sourceRevision: "e92e3a6aaa7ab8aaf82a2bcc35ecd6ac7707dc504cd69db6f5ba814650247576"
+translationRevision: "a2bfc16581568a89a6b5112adc31ce617b249ac0a5257cb417888ac549ffcace"
 order: 90
 ---
 
@@ -16,23 +16,32 @@ order: 90
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-ローカルに LIVE コアを作らずコントローラーをホストへ接続します。必要なリモート機能が有効なホスト、所有者承認済み招待、到達可能な HTTPS オリジン、対応する安全な認証情報ストアを用意します。付与権限は[共同操作](collaboration.md)、ネイティブ経路は[通信](transports.md) を読みます。
+ローカルの LIVE コアを作らずに、別のデバイスからホストを操作します。リモート制御はホストにも CLI にもコンパイルされていません。インストール可能な `tiktools.remote-control` プラグインが WSS リレーを所有し、能力で制限された `host.call` チャネルだけでホストに到達します。ホストでの Cloud サインイン、インストールして有効化したプラグイン、所有者が承認したチーム招待が必要です（権限は[コラボレーション](collaboration.md)、その他の経路は[トランスポート](transports.md)を参照）。
 
-## ペアリングと調査 {#pair-and-inspect}
+以前の `tiktools remote inspect|pair` コマンド、`--remote-profile` と `--fingerprint` オプション、プロファイルファイル、SDK の `remote-profiles` 機能、`RecoveryStream` ヘルパーはもうありません。`tiktools-desktop --controller` と `--remote-profile` は起動時に拒否され、プラグインを案内するメッセージが表示されます。
 
-以下は手動テスト環境の例です。例のオリジンを設定したホストに置き換えます。
+## プラグインのゲートウェイを開始する {#start-the-plugin-gateway}
+
+参照実装は [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote) です。パッケージ化されたプラグインではなく例であり、製品版パッケージは外部プラグインリポジトリでビルドされます。マニフェストは 4 つのアクションを提供し、プラグインをインストールして起動すれば CLI から実行できます。
 
 ```sh
-tiktools remote inspect --url https://host.example
-tiktools remote pair --url https://host.example --profile live-desk
-tiktools --remote-profile live-desk api discover
-tiktools --remote-profile live-desk live status
-tiktools --remote-profile live-desk workflow list
+tiktools plugin start tiktools.remote-control
+tiktools plugin action tiktools.remote-control.test --live
+tiktools plugin tiktools.remote-control start --params '{"hostId":"HOST_ID","deviceId":"DEVICE_ID"}'
+tiktools plugin action tiktools.remote-control.status
+tiktools plugin tiktools.remote-control stop
 ```
 
-自己署名ホストでは別経路で所有者と指紋を照合し、ペアリング時に `--fingerprint` を渡します。inspect は認証付き業務要求を送らず、信頼も承認しません。招待・認証情報はコマンドラインに秘密を置かず専用プロンプトで入力します。
+`test` はホストチャネルを確認し、`start` はペアリング済みのホストとデバイスのリレーを開き、`stop` は閉じ、`status` は `running` か `stopped` を返します。同じ操作がプラグインの **Remote Control** ページのボタンにもあります。`HOST_ID` と `DEVICE_ID` は、ホストとコントローラーを登録した後に表示される識別子に置き換えます。
 
-プロファイルには ID、信頼方針、安全なストアへの不透明参照を保存します。Linux は Secret Service、macOS は Keychain、Windows は Credential Manager を使います。ストアがなければ明示的に失敗し、Android は永続化バックエンドが未選択です。SDK は明示的なメモリー内認証情報を使えます。`remote forget` はローカル情報を消しますが、ホストのセッションは取り消しません。
+## サンプルの認証方法 {#how-the-example-authenticates}
+
+プラグインはベアラートークン、`ControlApi` ハンドル、Cookie、生の設定を受け取りません。`host.call` を通じてホストに 2 つを要求します。
+
+1. `cloud.status` は秘密でない Cloud のオリジンを返します。
+2. `remote.controller.ticket` は、ホストが自身の Cloud セッションで発行する短命で 1 回限りのリレーチケットを返します。
+
+これで `/api/v3/remote/socket` を開き、チケットを送り、`controller` ロールの `ready` フレームを待ち、受理した各 `command` フレームを `remote.command.dispatch` に転送します。有効期限、ポリシーのリビジョン、身元はホストが管理するため、プラグインはコントローラーの認可を偽造できません。ディスパッチされるのは閉じた読み取り操作の一覧（LIVE の状態、ワークフロー・オートメーション・コンペティションの読み取り、ポイント情報とリーダーボード）だけで、それ以外は拒否されます。ペアリングと権限は `remote.pair.list`、`remote.grant.list`、`remote.grant.revoke` で管理します。リレー接続はトランスポートを証明するだけで、RPC の権限にはなりません。
 
 ## コマンドの同一性を保つ {#preserve-command-identity}
 
@@ -40,11 +49,11 @@ tiktools --remote-profile live-desk workflow list
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 
-ネイティブデスクトップには分離した `tiktools-desktop --controller` 入口とプロファイルに結び付くジャーナルがあります。対応範囲は実験段階です。ペアリング、通信接続、広い機能フラグだけでは任意編集を許可しません。リモート自動化読み取りは編集可能なソースではなく限定要約です。リモート enable/fire とローカル所有者の採用は別です。
+リモート制御は実験的です。リレーの開始、ペアリングの完了、リンクの準備完了のいずれも、任意の編集を許可しません。プラグインは呼び出しごとに新しく、範囲が狭く、時間制限のあるセッションを受け取ります。オートメーションのリモート読み取りは閉じた要約だけを公開し、編集可能なソースは公開しません。リモートでの有効化・発火と、ローカル所有者による採用は別の操作です。このビルドのデスクトップには、コントローラーウィンドウもプロファイルに紐づくジャーナルもありません。
 
 ## 問題が起きたとき {#recover}
 
-シーケンス欠落では交渉済み購読の snapshot/resume を使い、ID 変更時は非公開投影を消します。再接続後に業務変更を自動再実行しません。証明書変更には明示的な信頼確認が必要です。[プロファイル実装](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/remote/profiles/mod.rs) にリースと更新の不確実性があります。実際の複数 PC・OS ストアの受け入れはループバックテストと別に報告します。
+シーケンスに欠落があれば、ネゴシエートした購読のスナップショット／再開の経路を使い、身元が変わったら非公開の投影を消去します。再接続後に業務上の変更を自動で再実行してはいけません。リレーのソケットが閉じると、プラグインは理由を記録し、`stop` を実行するまでランタイムを保持します。`stop` のあとに `start` をもう一度実行すると、新しいチケットが要求されます。複数 PC での実環境での受け入れは、ループバックのテストとは別に報告します。
 
 ## 運用の詳細 {#operational-details}
 
@@ -56,29 +65,6 @@ tiktools --remote-profile live-desk workflow list
 {"jsonrpc":"2.0","method":"event","params":{"topic":"live.status","data":{}}}
 {"jsonrpc":"2.0","method":"event","params":{"topic":"workflow.changed","data":{},"hostInstanceId":"h1","subscriptionId":"s1","sequence":"7","eventId":"e7","resource":{"kind":"workflow","id":"docs-example","scope":"host","revision":"2"},"actor":{"principalId":"owner"}}}
 {"jsonrpc":"2.0","method":"event.gap","params":{"lost":3,"resync":true}}
-```
-
-以下の SDK 統合例には remote-profiles が必要です。投影 callback はアプリが実装し acknowledge より先に完了します。[RecoveryStream](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/remote/recovery.rs) に型付き baseline・cursor・再開契約があります。
-
-```rust
-use tiktools_client::remote::{RecoveryMode, RecoveryStream, StreamDomain};
-use std::collections::BTreeSet;
-
-let mut stream = RecoveryStream::start(remote, BTreeSet::from([StreamDomain::Workflows])).await?;
-replace_snapshot(stream.baseline().expect("complete authorized baseline"))?;
-loop {
-    match stream.next_event().await {
-        Ok(event) => {
-            apply_to_projection(&event)?;
-            stream.acknowledge(&event)?;
-        }
-        Err(_) => {
-            if stream.reconnect().await? == RecoveryMode::Snapshot {
-                replace_snapshot(stream.baseline().expect("fresh authorized baseline"))?;
-            }
-        }
-    }
-}
 ```
 
 ## コマンドライン操作 {#command-line-operations}

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e0d1fec65d919e7ca9946024142bbbe1bca8b3851f7e66246dcaddd101cd5215"
-translationRevision: "8d7a1c6ad7af68d3c9a28e9fa620d3c830e1986dfc67baba9ef06fa5cb64580d"
+sourceRevision: "6bd6b2393d91b43b3b626c73dd976fcc9e255e07be11050c798bec7d71cfcdfe"
+translationRevision: "9d4e25178a2337e872bc7f457a3d373598b7a5af084b94101e6481be4dc51b22"
 order: 10
 ---
 
@@ -21,7 +21,7 @@ Se connecter à un créateur précis, comprendre la reconnexion et configurer le
 ## Se connecter de manière délibérée {#connect-deliberately}
 
 1. Ouvrez **Connections**. Saisissez l’identifiant, avec ou sans `@` ; un nom affiché n’est pas le même identifiant.
-2. Laissez **Use Cookie** désactivé au départ. Si TikTok exige une session autorisée, activez cette option et saisissez le cookie uniquement dans le champ masqué. Les cookies restent en mémoire ; ne les collez pas dans les diagnostics ou les paramètres Cloud.
+2. Laissez **Utiliser un cookie de session** désactivé au départ. Si TikTok exige une session autorisée, activez cette option et saisissez le cookie uniquement dans le champ masqué. Les cookies restent en mémoire ; ne les collez pas dans les diagnostics ou les paramètres Cloud.
 3. Laissez **Monitor and auto-connect** désactivé pour une tentative directe, puis sélectionnez **Connect**. Lisez l’état et toute erreur avant de réessayer.
 4. Consultez [Live feed](feed.md) pour vérifier le créateur et la présence d’un nouvel événement. Une salle connectée mais calme peut ne montrer aucune activité.
 5. Utilisez **Reconnect** pour le même créateur ou **Disconnect** avant d’en changer. Pendant une tentative en cours, **Cancel** l’arrête.

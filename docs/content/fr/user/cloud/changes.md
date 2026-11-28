@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0bb2a29db86d989dfeb986bb696a9da4b7a47c942ecbdaa0a988f6bab501f12d"
-translationRevision: "7cb52150518546557da37dbc33332c74a1c7a5459ede9bbb2aa77ac0e9660019"
+sourceRevision: "88e8913c9511d2e32a45f3a477a4b91f33c6980e440a6e8a6f7d5348fba2a3a5"
+translationRevision: "eeda4ff1d8f3c71d95ff7a2f3aea62620f652b6da869a6df3261148ef6141738"
 order: 20
 ---
 
@@ -35,6 +35,17 @@ Variables dispose de son propre partage natif avec examen : enregistrez localeme
 Plugin Changes utilise son espace de synchronisation pris en charge pour les sélections de plugins et les paramètres préparés. La publication s’effectue par section plutôt que par envoi séparé pour chaque ligne. Les paramètres affichent les noms de clés modifiées sans exposer leurs valeurs ; les conflits permettent de choisir la version locale ou Cloud, sans fusion arbitraire des champs. Lisez l’action de section et le mode de synchronisation sélectionné avant de publier.
 
 Les incrustations Cloud utilisent le parcours de création/révision de la [bibliothèque et de l’éditeur](../overlays/index.md). Aucun adaptateur Changes partagé pour les incrustations n’est disponible dans cette version de base.
+
+## Résoudre une modification de la bibliothèque du propriétaire {#resolve-an-owner-library-change}
+
+L’importation ou le changement d’un profil, l’application, l’importation ou la suppression d’un modèle et les importations depuis le Cloud passent toutes par une seule boîte de dialogue, **Examiner les modifications de la bibliothèque**. La structure de l’application ne la monte qu’une fois : elle s’ouvre quelle que soit la page qui a lancé l’opération, et une revue en attente reste ouverte ou reprend quand vous naviguez. **Modifications de la bibliothèque** conserve l’historique et propose **Résoudre une modification de la bibliothèque** lorsqu’une opération attend.
+
+1. Lisez la ligne d’opération en haut (par exemple, Importer le profil) et les cartes avant/après. Le texte indique combien d’événements et d’actions sont concernés ; ils sont appliqués ensemble comme une opération atomique. Un nouvel enregistrement peut être renommé avant d’être sauvegardé.
+2. Choisissez **Appliquer les modifications examinées** pour confirmer. Changer de profil ne modifie que les enregistrements activés : ceux qui sont hors du profil sélectionné sont désactivés, pas supprimés.
+3. Si la bibliothèque enregistrée a changé après le début de la revue, la boîte de dialogue le signale et bloque l’application. Choisissez **Lire la bibliothèque actuelle**, examinez-la puis, si elle convient, **Utiliser cette bibliothèque examinée**.
+4. Si l’opération a déjà été envoyée, la boîte de dialogue indique qu’elle ne sera pas renvoyée. Vérifiez son résultat d’origine, comparez la bibliothèque actuelle et fermez avec **Garder le résultat d’origine et fermer**. Choisissez **Annuler** pour abandonner une revue jamais confirmée.
+
+Ne créez pas d’opération de remplacement pour contourner un résultat non confirmé ; lisez d’abord la bibliothèque actuelle.
 
 ## Résultat attendu, état et récupération {#expected-result-status-and-recovery}
 

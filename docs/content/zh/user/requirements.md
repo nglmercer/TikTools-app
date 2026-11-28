@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c68c149552a943cf0f03393c5dac91bd62abf9c50f791d7b0757599754f4804e"
-translationRevision: "4119dfbcd58aeb11c7db0d37bf2a076896d60eb5d45ea7179b0ad3768a2c67be"
+sourceRevision: "9462e50926697c6fd6e77845a1c6e5492294bfc9c51e4231f604093600258d0e"
+translationRevision: "e6043252199f40a88a041f6d61d23d085df97c33e074459efdeb9e762176adb8"
 order: 10
 ---
 
@@ -44,4 +44,4 @@ order: 10
 
 ## 运行细节 {#operational-details}
 
-窗口始终无法打开时，查找原生日志 `tiktools.log`（控制器模式为 `controller.log`）：Windows 为 `%LOCALAPPDATA%/TikTools/logs`，Linux 为 `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`，但 `TIKTOOLS_HOME` 或 `TIKTOOLS_LOG_DIR` 可改变位置。日志初始化可能在文件创建前失败。保留可获得的终端错误，并在分享前阅读[诊断保留与隐私](preferences/troubleshooting.md#operational-details)。
+窗口始终无法打开时，查找原生日志 `tiktools.log`：Windows 为 `%LOCALAPPDATA%/TikTools/logs`，Linux 为 `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`，但 `TIKTOOLS_HOME` 或 `TIKTOOLS_LOG_DIR` 可改变位置。日志初始化可能在文件创建前失败。保留可获得的终端错误，并在分享前阅读[诊断保留与隐私](preferences/troubleshooting.md#operational-details)。

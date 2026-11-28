@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2182472a23e41229c1665cfa2b621c39b05cd0c899ae8e81889ba59fda126525"
-translationRevision: "854e5abe2b02ba6bdac44511dd074caece762332b1d0602c0ea2ec430e14dab7"
+sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
+translationRevision: "88034669b8098dfae6b202f70e841c493b52d1ebc4d74c69688aba0615110cdd"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ order: 30
 
 ## 查看最直接的证据 {#inspect-the-nearest-evidence}
 
-1. 阅读故障位置的行内错误。使用其诊断状态操作，或打开 **诊断** 查看相关条目。
+1. 阅读故障位置的行内错误。选择其状态上的 **查看日志**（LIVE 连接、插件服务器、账户和更新错误会显示它），即可打开 **诊断** 并定位到相关条目。桌面应用的侧边栏没有诊断项：面板只能通过这些操作打开，在窄窗口（宽度小于 768 px）中会作为整页打开，并带你返回原处。交互式演示的侧边栏确实列出了诊断。
 2. 按来源、级别或文本筛选。有用的来源包括 LIVE、监控、插件、账户、同步、更新、传输、目录、安装与协作。
 3. 选择相关条目，保留时间、代码、请求/实体标识符及简短说明。有详情时展开查看。
 4. 复制筛选后的诊断信息或导出文本报告。剪贴板/导出失败时，使用显示的备用文本。分享前检查并移除私有令牌、Cookie、邀请链接及个人内容。
@@ -48,7 +48,7 @@ order: 30
 
 Diagnostics 是内存中的界面日志，上限为 2,000 条或 2 MiB；五秒内的重复项会合并。界面初始显示 100 条，导出包含所有匹配筛选的条目，而**清空**会删除整个日志。关闭、重启、清空或切换/退出已知 Cloud 账户前，请先复制或导出证据；这些账户切换会清空该界面历史。
 
-窗口无法打开时，查看原生日志 `tiktools.log`（控制器模式为 `controller.log`）：Windows 默认在 `%LOCALAPPDATA%/TikTools/logs`，Linux 在 `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`。`TIKTOOLS_HOME` 改变根目录，`TIKTOOLS_LOG_DIR` 覆盖日志目录。日志初始化自身失败时文件可能不存在，请保留可获得的终端/启动错误。原生日志不保证具备界面脱敏，分享前务必人工检查。
+窗口无法打开时，查看原生日志 `tiktools.log`：Windows 默认在 `%LOCALAPPDATA%/TikTools/logs`，Linux 在 `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`。`TIKTOOLS_HOME` 改变根目录，`TIKTOOLS_LOG_DIR` 覆盖日志目录。日志初始化自身失败时文件可能不存在，请保留可获得的终端/启动错误。原生日志不保证具备界面脱敏，分享前务必人工检查。
 
 ## 命令行操作 {#command-line-operations}
 

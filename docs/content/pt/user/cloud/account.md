@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "898570b9036f2717f38381d86ec16968f768264097b84fb7524e87d15daeb961"
-translationRevision: "f69ac733ac75584284a39fe5523e36b8ccc09c4a3bc6f7b2d858052dcd2ebdb7"
+sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
+translationRevision: "f3858e81a5a46ebd3a77ef739c408c8b4245abecf969612dc672446563e1e386"
 order: 10
 ---
 
@@ -28,6 +28,17 @@ Conecte o aplicativo de desktop ao serviço Cloud configurado para operações d
 6. Ao terminar em um computador compartilhado, selecione **Sign out** e verifique se o estado da conta mudou.
 
 O host nativo gerencia o token da sessão. Ele armazena credenciais pelo armazenamento de credenciais do sistema operacional e mantém apenas status não secreto no frontend. Não existe alternativa em arquivo de texto simples quando o armazenamento seguro está indisponível. Uma pasta de dados copiada não é uma sessão autenticada portátil.
+
+## Backup na sua conta {#back-up-to-your-account}
+
+Com o login feito, **Settings → Account** mostra o painel **Backup e restauração**. Ele salva suas regras, perfis, configurações e arquivos na nuvem em sua conta para você restaurá-los em outro dispositivo, e tem duas abas: **Na nuvem** e **Neste PC**.
+
+1. Em **Na nuvem**, mantenha o nome sugerido ou digite o seu e selecione **Salvar na nuvem**. O backup aparece na lista com data, tamanho e conteúdo.
+2. Para guardar uma cópia neste PC, abra **Neste PC** e selecione **Exportar arquivo**, que baixa seus dados atuais da nuvem como um arquivo `.json`. **Escolher arquivo…** carrega um desses arquivos, mostra o que há nele e permite **Salvar na minha conta** com um nome ou restaurá-lo diretamente.
+3. Cada backup salvo pode ser baixado, restaurado ou excluído. **Restaurar backup** mostra primeiro quantos registros, documentos e arquivos serão importados, e nada muda até você confirmar com **Restaurar agora**. Excluir pede confirmação e não pode ser desfeito.
+4. Confira os medidores de **Plano e armazenamento** (Espaço de trabalho, Recursos, Overlays e Backups). Cada um compara uma contagem de itens e o espaço usado com os limites do seu plano. Quando o número de backups atinge o limite, salvar fica desativado até você excluir um.
+
+Um backup nunca contém segredos, cookies nem o histórico local do feed. Ele não substitui a cópia com o aplicativo fechado descrita em [Faça backup e restaure o trabalho local](../preferences/backups.md).
 
 ## Resultado esperado e status {#expected-result-and-status}
 

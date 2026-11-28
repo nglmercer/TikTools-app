@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "898570b9036f2717f38381d86ec16968f768264097b84fb7524e87d15daeb961"
-translationRevision: "898570b9036f2717f38381d86ec16968f768264097b84fb7524e87d15daeb961"
+sourceRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
+translationRevision: "287187cd5b4cfe9b54a32b812529b8ab726900984bb6f56b198dab3bfa369c09"
 order: 10
 ---
 
@@ -28,6 +28,17 @@ Connect the desktop app to its configured Cloud service for account-based catalo
 6. When finished on a shared computer, select **Sign out** and verify the account state changed.
 
 The native host handles the session token. It stores credentials through the operating system credential store and keeps only nonsecret status in the frontend. There is no plaintext-file fallback when secure storage is unavailable. A copied data folder is not a portable signed-in session.
+
+## Back up to your account {#back-up-to-your-account}
+
+When you are signed in, **Settings → Account** shows a **Backup and restore** panel. It saves your rules, profiles, settings and cloud files to your account so you can restore them on another device, and it has two tabs: **In the cloud** and **On this PC**.
+
+1. On **In the cloud**, keep the suggested name or type your own, then select **Save to the cloud**. The backup appears in the list with its date, size and contents.
+2. To keep a copy on this PC, open **On this PC** and select **Export file**, which downloads your current cloud data as a `.json` file. **Choose file…** loads such a file, shows what it contains and lets you either **Save to my account** under a name or restore it directly.
+3. Each saved backup can be downloaded, restored or deleted. **Restore backup** first shows how many records, documents and files it will import, and nothing changes until you confirm with **Restore now**. Deleting asks for confirmation and cannot be undone.
+4. Check the **Plan and storage** meters (Workspace, Assets, Overlays and Backups). Each one compares an item count and the space used with your plan's limits. When the backup count reaches its limit, saving is disabled until you delete one.
+
+A backup never contains secrets, cookies or the local live-feed history. It is not a replacement for the closed-app copy described in [Back up and restore local work](../preferences/backups.md).
 
 ## Expected result and status {#expected-result-and-status}
 

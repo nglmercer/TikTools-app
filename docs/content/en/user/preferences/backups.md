@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b2ae789f9c15df21b415b5bc006404dffd60430f193fdaba8cd94931e750eedc"
-translationRevision: "b2ae789f9c15df21b415b5bc006404dffd60430f193fdaba8cd94931e750eedc"
+sourceRevision: "063208830e836ea3e542505e983176e9b1b37e9720e9bbbd36989f1e714f3b91"
+translationRevision: "063208830e836ea3e542505e983176e9b1b37e9720e9bbbd36989f1e714f3b91"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Preserve a working setup before updates, resets or moving computers. You need storage you control and time to close TikTools cleanly. There is no universal **Back up everything** button in the current UI; use the specific exports and a closed-app data copy.
+Preserve a working setup before updates, resets or moving computers. You need storage you control and time to close TikTools cleanly. There is no universal **Back up everything** button in the current UI: local work is covered by the specific exports and the closed-app data copy below, and a signed-in account can also keep named [cloud backups](../cloud/account.md#back-up-to-your-account) under **Settings → Account**.
 
 ## Export reusable definitions {#export-reusable-definitions}
 

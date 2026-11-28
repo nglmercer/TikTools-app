@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "40a55076e0cff0230664728c6091cbec0b41649f9e69f50da50c741de337c2cb"
-translationRevision: "40a55076e0cff0230664728c6091cbec0b41649f9e69f50da50c741de337c2cb"
+sourceRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
+translationRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
 order: 50
 ---
 
@@ -33,7 +33,7 @@ The optional `local-web` adapter can serve the Vue interface to a browser after 
 
 ## Expected result {#expected-result}
 
-The CLI and desktop share control concepts, SQLite persistence and native event processing. Platform-dependent plugins, audio, hotkeys, native windows and credential stores may be unavailable. Native remote profile persistence currently has explicit Android restrictions.
+The CLI and desktop share control concepts, SQLite persistence and native event processing. Platform-dependent plugins, audio, hotkeys, native windows and credential stores may be unavailable. Remote control is an installable plugin and this build keeps no persisted remote profiles on Android.
 
 ## Recovery {#recovery}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e0d1fec65d919e7ca9946024142bbbe1bca8b3851f7e66246dcaddd101cd5215"
-translationRevision: "20f208e3ea7a9cecca46ca5433c4793d889595e49b7f8f90987007e52a650210"
+sourceRevision: "6bd6b2393d91b43b3b626c73dd976fcc9e255e07be11050c798bec7d71cfcdfe"
+translationRevision: "93f95bed318e0b5916ee9aefd70221d636a62bfda8ee7208b93beb54f7a25c17"
 order: 10
 ---
 
@@ -21,7 +21,7 @@ Conecta con un creador concreto, comprende la reconexión y configura los servid
 ## Conectar con intención {#connect-deliberately}
 
 1. Abre **Connections**. Introduce el identificador, con o sin `@`; el nombre visible no es el mismo dato.
-2. Comienza con **Use Cookie** desactivado. Si TikTok exige una sesión autorizada, actívalo e introduce la cookie únicamente en el campo oculto. Las cookies permanecen en memoria; no las pegues en diagnósticos ni en ajustes de Cloud.
+2. Comienza con **Usar una cookie de sesión** desactivado. Si TikTok exige una sesión autorizada, actívalo e introduce la cookie únicamente en el campo oculto. Las cookies permanecen en memoria; no las pegues en diagnósticos ni en ajustes de Cloud.
 3. Deja **Monitor and auto-connect** desactivado para un intento directo y pulsa **Connect**. Lee el estado y cualquier error antes de repetirlo.
 4. Comprueba en el [feed LIVE](feed.md) que aparecen el creador correcto y un evento nuevo. Una sala conectada pero tranquila puede no mostrar actividad.
 5. Usa **Reconnect** para el mismo creador o **Disconnect** antes de cambiarlo. Durante un intento en curso, **Cancel** permite detenerlo.

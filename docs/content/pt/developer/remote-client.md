@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1f6c56c60e69e8804bf94b4b0b86311da33a0a65506c5d93501804a24abe4a1b"
-translationRevision: "d9ba88031218b672a92a8591ac9774583689a90e36c5fff63094f2b90860d258"
+sourceRevision: "e92e3a6aaa7ab8aaf82a2bcc35ecd6ac7707dc504cd69db6f5ba814650247576"
+translationRevision: "49ce16be165b242cf0036a952dbc60a29feaff2bfe135be3a5580a68ddf7b325"
 order: 90
 ---
 
@@ -16,23 +16,32 @@ order: 90
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Conecte um controlador a um host sem criar um núcleo local de LIVE. Você precisa de um host com os recursos remotos relevantes ativos, convite aprovado pelo proprietário, origem HTTPS acessível e armazenamento seguro de credenciais compatível. Leia [colaboração](collaboration.md) para concessões e [transportes](transports.md) para opções de rota nativa.
+Controle um host a partir de outro dispositivo sem criar um núcleo LIVE local. O controle remoto não é compilado no host nem na CLI: é o plugin instalável `tiktools.remote-control`, que possui seu relay WSS e chega ao host somente pelo canal `host.call`, restrito por capacidades. Você precisa do login no Cloud no host, do plugin instalado e ativado e de um convite de equipe aprovado pelo proprietário (veja [colaboração](collaboration.md) para as permissões e [transportes](transports.md) para as outras rotas).
 
-## Pareie e inspecione {#pair-and-inspect}
+Os comandos `tiktools remote inspect|pair`, as opções `--remote-profile` e `--fingerprint`, os arquivos de perfil, o recurso `remote-profiles` do SDK e o auxiliar `RecoveryStream` não existem mais. `tiktools-desktop --controller` e `--remote-profile` são recusados na inicialização com uma mensagem que aponta para o plugin.
 
-Estes comandos descrevem um ambiente de teste manual; substitua a origem de exemplo pelo host configurado:
+## Inicie o gateway do plugin {#start-the-plugin-gateway}
+
+A implementação de referência é [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote). É um exemplo, não um plugin empacotado: o pacote de produção é construído a partir do repositório externo de plugins. Seu manifesto oferece quatro ações, e a CLI pode executá-las quando o plugin está instalado e iniciado:
 
 ```sh
-tiktools remote inspect --url https://host.example
-tiktools remote pair --url https://host.example --profile live-desk
-tiktools --remote-profile live-desk api discover
-tiktools --remote-profile live-desk live status
-tiktools --remote-profile live-desk workflow list
+tiktools plugin start tiktools.remote-control
+tiktools plugin action tiktools.remote-control.test --live
+tiktools plugin tiktools.remote-control start --params '{"hostId":"HOST_ID","deviceId":"DEVICE_ID"}'
+tiktools plugin action tiktools.remote-control.status
+tiktools plugin tiktools.remote-control stop
 ```
 
-Para um host com certificado autoassinado, compare sua impressão digital com o proprietário por um canal independente e passe `--fingerprint` durante o pareamento. A inspeção não envia uma requisição de negócio autenticada nem aprova confiança. Valores de convite e credenciais são inseridos pelos prompts compatíveis, não como segredos na linha de comando.
+`test` verifica o canal com o host, `start` abre o relay para um host e um dispositivo pareados, `stop` o fecha e `status` informa `running` ou `stopped`. As mesmas ações são botões na página **Remote Control** do plugin. Substitua `HOST_ID` e `DEVICE_ID` pelos identificadores exibidos depois de registrar o host e o controlador.
 
-Arquivos de perfil contêm identidade, política de confiança e referência opaca ao armazenamento seguro. Linux usa Secret Service, macOS Keychain e Windows Credential Manager. Um armazenamento indisponível falha explicitamente; Android não tem backend selecionado para perfis persistentes. O SDK pode usar credenciais em memória fornecidas explicitamente. `remote forget` remove credenciais e metadados locais, mas não revoga a sessão do host.
+## Como o exemplo se autentica {#how-the-example-authenticates}
+
+O plugin nunca recebe um token de portador, um identificador `ControlApi`, cookies nem configurações brutas. Ele pede duas coisas ao host por meio de `host.call`:
+
+1. `cloud.status` retorna a origem do Cloud, que não é secreta.
+2. `remote.controller.ticket` retorna um ticket de relay de curta duração e uso único, que o host emite com sua própria sessão do Cloud.
+
+Com isso, abre `/api/v3/remote/socket`, envia o ticket, aguarda um quadro `ready` com o papel `controller` e encaminha cada quadro `command` admitido para `remote.command.dispatch`. O host controla expiração, revisão de política e identidade, então um plugin não consegue forjar a autorização de um controlador. Apenas uma lista fechada de operações de leitura é despachada (status de LIVE, leituras de workflows, automações e competições, e informações e ranking de pontos); qualquer outra é recusada. Pareamento e permissões são gerenciados com `remote.pair.list`, `remote.grant.list` e `remote.grant.revoke`. Uma conexão de relay prova apenas o transporte, nunca autoridade RPC.
 
 ## Preserve a identidade do comando {#preserve-command-identity}
 
@@ -40,11 +49,11 @@ Leia um recurso com metadados antes de uma mutação compatível. Guarde sua rev
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-O desktop nativo tem uma entrada isolada `tiktools-desktop --controller` e diários vinculados ao perfil. A cobertura do controlador continua experimental. Pareamento, conexão de transporte ou uma flag ampla de recurso não autorizam edições arbitrárias. Leituras remotas de automações expõem resumos fechados, nunca código editável; ativação/disparo remoto e adoção pelo proprietário local continuam separados.
+O controle remoto é experimental. Iniciar o relay, concluir o pareamento ou ter um link pronto não autoriza edições arbitrárias: o plugin recebe uma sessão nova, estreita e de duração limitada a cada chamada. As leituras remotas de automações expõem resumos fechados, nunca código editável; habilitar/disparar remotamente e a adoção pelo proprietário local continuam separados. O desktop não tem, nesta versão, janela de controlador nem diário vinculado a perfil.
 
 ## Recupere {#recover}
 
-Em uma lacuna de sequência, use o caminho negociado de instantâneo/retomada da assinatura e limpe projeções privadas quando a identidade mudar. Não reproduza mutações de negócio automaticamente após reconectar. Um certificado alterado exige revisão explícita de confiança. A [implementação de perfis](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/remote/profiles/mod.rs) documenta as concessões temporárias de perfil e a incerteza de renovação; a aceitação real entre vários PCs e armazenamentos do sistema deve ser informada separadamente dos testes de loopback.
+Em uma lacuna de sequência, use o caminho negociado de snapshot/retomada da assinatura e limpe as projeções privadas quando a identidade mudar. Não reproduza mutações de negócio automaticamente após reconectar. Se o socket do relay fechar, o plugin registra o motivo e mantém seu runtime até você executar `stop`; execute `stop` e depois `start` novamente, o que solicita um novo ticket. A aceitação real entre vários PCs deve ser relatada separadamente dos testes em loopback.
 
 ## Detalhes de operação {#operational-details}
 
@@ -56,29 +65,6 @@ O `event` local contém `{topic,data?}`; variantes unitárias podem omitir dados
 {"jsonrpc":"2.0","method":"event","params":{"topic":"live.status","data":{}}}
 {"jsonrpc":"2.0","method":"event","params":{"topic":"workflow.changed","data":{},"hostInstanceId":"h1","subscriptionId":"s1","sequence":"7","eventId":"e7","resource":{"kind":"workflow","id":"docs-example","scope":"host","revision":"2"},"actor":{"principalId":"owner"}}}
 {"jsonrpc":"2.0","method":"event.gap","params":{"lost":3,"resync":true}}
-```
-
-O esboço SDK abaixo exige remote-profiles. Callbacks de projeção pertencem ao aplicativo e terminam antes de acknowledge. Veja [RecoveryStream](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/remote/recovery.rs) para baseline, cursor e retomada tipados.
-
-```rust
-use tiktools_client::remote::{RecoveryMode, RecoveryStream, StreamDomain};
-use std::collections::BTreeSet;
-
-let mut stream = RecoveryStream::start(remote, BTreeSet::from([StreamDomain::Workflows])).await?;
-replace_snapshot(stream.baseline().expect("complete authorized baseline"))?;
-loop {
-    match stream.next_event().await {
-        Ok(event) => {
-            apply_to_projection(&event)?;
-            stream.acknowledge(&event)?;
-        }
-        Err(_) => {
-            if stream.reconnect().await? == RecoveryMode::Snapshot {
-                replace_snapshot(stream.baseline().expect("fresh authorized baseline"))?;
-            }
-        }
-    }
-}
 ```
 
 ## Operações de linha de comando {#command-line-operations}

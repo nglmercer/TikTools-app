@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b2ae789f9c15df21b415b5bc006404dffd60430f193fdaba8cd94931e750eedc"
-translationRevision: "cd221075da1efc3cf1ae5f670290ebf4634a3daf64be7ae081b0655705f7933c"
+sourceRevision: "063208830e836ea3e542505e983176e9b1b37e9720e9bbbd36989f1e714f3b91"
+translationRevision: "05dd3b34363b8fd400195d10d9fab0b1bc5459d26a6f6302c2fda742b1f7739b"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Conserva una configuración funcional antes de actualizar, reiniciar datos o cambiar de equipo. Necesitas almacenamiento bajo tu control y tiempo para cerrar TikTools correctamente. La interfaz actual no incluye un botón universal para respaldarlo todo; combina exportaciones específicas con una copia de datos hecha con la aplicación cerrada.
+Conserva una configuración funcional antes de actualizar, reiniciar datos o cambiar de equipo. Necesitas almacenamiento bajo tu control y tiempo para cerrar TikTools correctamente. La interfaz actual no incluye un botón universal para respaldarlo todo: el trabajo local se cubre con las exportaciones específicas y la copia de datos con la aplicación cerrada que siguen, y una cuenta con sesión iniciada también puede guardar [copias en la nube](../cloud/account.md#back-up-to-your-account) con nombre en **Settings → Account**.
 
 ## Exportar definiciones reutilizables {#export-reusable-definitions}
 

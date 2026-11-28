@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "40a55076e0cff0230664728c6091cbec0b41649f9e69f50da50c741de337c2cb"
-translationRevision: "45fd5544bf78f19128f39399b6a7c4519ca60061b417333072f7d5a102987b57"
+sourceRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
+translationRevision: "c49342d83aaa8ca8e1dd41dab35116a69d175e7df62e30829af9479851684092"
 order: 50
 ---
 
@@ -33,7 +33,7 @@ order: 50
 
 ## 期待される結果 {#expected-result}
 
-CLI とデスクトップは操作の概念、SQLite 永続化、ネイティブイベント処理を共有します。環境依存のプラグイン、音声、ホットキー、ネイティブウィンドウ、認証情報ストアは使えない場合があります。ネイティブのリモートプロファイル永続化には、現在 Android 固有の制限があります。
+CLI とデスクトップは操作の概念、SQLite 永続化、ネイティブイベント処理を共有します。環境依存のプラグイン、音声、ホットキー、ネイティブウィンドウ、認証情報ストアは使えない場合があります。リモート制御はインストール可能なプラグインであり、このビルドは Android に永続的なリモートプロファイルを保存しません。
 
 ## 問題が起きたとき {#recovery}
 

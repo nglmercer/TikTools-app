@@ -1,13 +1,14 @@
 import { describe, expect, test } from 'bun:test';
 import { resolve } from 'node:path';
 import { docLocales, type DocLocale } from '../locales.ts';
-import { articleWordCount, contentHash, contentRoot, metadataErrors, readArticles, type Article } from './content.ts';
+import { articleWordCount, contentHash, contentRoot, metadataErrors, readArticles, type Article, type ArticleStructure } from './content.ts';
 
 const en = '# Install TikTools\n\n' + 'Read the release notes and choose the correct package for your operating system. '.repeat(4);
 const es = '# Instalar TikTools\n\n' + 'Lee las notas de la versión y elige el paquete correspondiente a tu sistema operativo. '.repeat(4);
+const sameStructure = (): ArticleStructure => ({ paragraphs: 1, listItems: 0, tableRows: 0, codeFences: 0, components: 0 });
 function article(locale: DocLocale, body: string): Article {
   const relativePath = `${locale}/user/install.md`;
-  return { path: relativePath, relativePath, source: body, body, headings: [{ level: 'h1', id: 'install' }], links: [], frontmatter: { title: 'Install', docId: 'user.install', translationKey: 'user.install', locale, audience: 'user', featureStatus: 'available', contentStatus: 'reviewed', sourceLocale: 'en', sourceRevision: contentHash(en), translationRevision: contentHash(body) } };
+  return { path: relativePath, relativePath, source: body, body, headings: [{ level: 'h1', id: 'install' }], links: [], structure: sameStructure(), frontmatter: { title: 'Install', docId: 'user.install', translationKey: 'user.install', locale, audience: 'user', featureStatus: 'available', contentStatus: 'reviewed', sourceLocale: 'en', sourceRevision: contentHash(en), translationRevision: contentHash(body) } };
 }
 
 const translations = () => [article('en', en), article('es', es), article('pt', '# Instalar TikTools\n\n' + 'Leia as notas da versão e escolha o pacote correto para o seu sistema operacional. '.repeat(4)), article('fr', '# Installer TikTools\n\n' + 'Lisez les notes de version et choisissez le paquet adapté à votre système d’exploitation. '.repeat(4)), article('zh', '# 安装 TikTools\n\n' + '请阅读版本说明，并为您的操作系统选择正确的软件包。'.repeat(8)), article('ja', '# TikTools をインストールする\n\n' + 'リリースノートを読み、使用するオペレーティングシステムに合ったパッケージを選択してください。'.repeat(8))];
@@ -64,6 +65,17 @@ describe('public documentation metadata', () => {
     const translated = article('es', es);
     translated.headings[0]!.id = 'instalar';
     expect(metadataErrors([article('en', en), translated]).join('\n')).toContain('heading anchors differ');
+  });
+  test('reports a translation whose paragraphs, list items, tables, code or components drifted from English', () => {
+    const translated = article('es', es);
+    translated.structure = { paragraphs: 2, listItems: 3, tableRows: 4, codeFences: 5, components: 6 };
+    const errors = metadataErrors([article('en', en), translated]).join('\n');
+    expect(errors).toContain('es/user/install.md: translated structure differs from the English source');
+    expect(errors).toContain('paragraphs 2 vs 1');
+    expect(errors).toContain('list items 3 vs 0');
+    expect(errors).toContain('table rows 4 vs 0');
+    expect(errors).toContain('code fences 5 vs 0');
+    expect(errors).toContain('components 6 vs 0');
   });
   test('rejects several main headings and draft public content', () => {
     const draft = article('es', es);

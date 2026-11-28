@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "40a55076e0cff0230664728c6091cbec0b41649f9e69f50da50c741de337c2cb"
-translationRevision: "ffbe6ee59ff08cb89a30655b1ca1d5a0ff730856396adc2fe065bb98ae32a2f4"
+sourceRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
+translationRevision: "bff44d415e95c153ddc637721aab6911f0ea5519051cbe1baa13457d14db50cc"
 order: 50
 ---
 
@@ -33,7 +33,7 @@ order: 50
 
 ## 预期结果 {#expected-result}
 
-CLI 与桌面共用控制概念、SQLite 持久化及原生事件处理。依赖平台的插件、音频、快捷键、原生窗口和凭据存储可能不可用。原生远程配置持久化目前对 Android 有明确限制。
+CLI 与桌面共用控制概念、SQLite 持久化及原生事件处理。依赖平台的插件、音频、快捷键、原生窗口和凭据存储可能不可用。远程控制是可安装插件，此版本在 Android 上不保留持久化的远程配置。
 
 ## 恢复方法 {#recovery}
 

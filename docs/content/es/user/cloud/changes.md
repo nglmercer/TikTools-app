@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0bb2a29db86d989dfeb986bb696a9da4b7a47c942ecbdaa0a988f6bab501f12d"
-translationRevision: "7029705a145ce5549d1290b17c772a3830af1896c2c81650c903fb1d1a5aa985"
+sourceRevision: "88e8913c9511d2e32a45f3a477a4b91f33c6980e440a6e8a6f7d5348fba2a3a5"
+translationRevision: "38acb39e537405d86db2c2923f69ba1300da3cad70c899772d38df1f06035dda"
 order: 20
 ---
 
@@ -35,6 +35,17 @@ Variables tiene intercambio nativo revisado: guarda localmente, consulta propues
 Changes de Plugins utiliza su espacio de sincronización compatible para selecciones y ajustes preparados. Publica por sección, sin un envío independiente por cada fila. Los ajustes muestran nombres de claves modificadas sin revelar valores; los conflictos permiten elegir la versión local o Cloud, sin mezclar campos arbitrariamente. Lee la acción de sección y el modo seleccionado antes de publicar.
 
 Las superposiciones Cloud usan el flujo de creación/revisión de [biblioteca y editor](../overlays/index.md). Esta versión base no incluye un adaptador Changes compartido para ellas.
+
+## Resolver un cambio de la biblioteca del propietario {#resolve-an-owner-library-change}
+
+Importar o cambiar un perfil, aplicar, importar o eliminar una plantilla y las importaciones desde Cloud pasan por un único diálogo, **Revisar cambios de biblioteca**. La estructura de la aplicación lo monta una sola vez, así que se abre sea cual sea la página que inició la operación, y una revisión pendiente sigue abierta o se reanuda al navegar. **Cambios de biblioteca** conserva el historial y ofrece **Resolver cambio de biblioteca** cuando algo está pendiente.
+
+1. Lee la línea de la operación en la parte superior (por ejemplo, Importar perfil) y las tarjetas de antes/después. El texto indica cuántos eventos y acciones se ven afectados; se aplican juntos como una operación atómica. Un registro nuevo se puede renombrar antes de guardarlo.
+2. Selecciona **Aplicar cambios revisados** para confirmar. Cambiar de perfil solo modifica qué registros están activos: los registros fuera del perfil elegido se desactivan, no se eliminan.
+3. Si la biblioteca guardada cambió después de iniciar la revisión, el diálogo lo indica y bloquea la aplicación. Selecciona **Leer biblioteca actual**, revísala y, si es correcta, **Usar esta biblioteca revisada**.
+4. Si la operación ya se envió, el diálogo indica que no se enviará de nuevo. Consulta su resultado original, compara la biblioteca actual y cierra con **Conservar resultado original y cerrar**. Elige **Cancelar** para descartar una revisión que nunca se confirmó.
+
+No crees una operación sustituta para esquivar un resultado sin confirmar; lee primero la biblioteca actual.
 
 ## Resultado esperado, estado y recuperación {#expected-result-status-and-recovery}
 

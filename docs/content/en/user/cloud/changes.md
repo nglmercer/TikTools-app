@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0bb2a29db86d989dfeb986bb696a9da4b7a47c942ecbdaa0a988f6bab501f12d"
-translationRevision: "0bb2a29db86d989dfeb986bb696a9da4b7a47c942ecbdaa0a988f6bab501f12d"
+sourceRevision: "88e8913c9511d2e32a45f3a477a4b91f33c6980e440a6e8a6f7d5348fba2a3a5"
+translationRevision: "88e8913c9511d2e32a45f3a477a4b91f33c6980e440a6e8a6f7d5348fba2a3a5"
 order: 20
 ---
 
@@ -35,6 +35,17 @@ Variables have their own native reviewed sharing: save locally, fetch candidates
 Plugin Changes uses its supported synchronization workspace for plugin selections and staged settings. Publication is section based rather than a separate send for every row. Settings show changed key names without exposing values; conflicts allow choosing the local or Cloud version, not arbitrary field merging. Read the section action and selected synchronization mode before publishing.
 
 Cloud overlays use the [library/editor](../overlays/index.md) create/revise flow. A shared overlay Changes adapter is not available in this base version.
+
+## Resolve an Owner library change {#resolve-an-owner-library-change}
+
+Importing or switching a profile, applying, importing or deleting a template, and Cloud imports each go through one dialog, **Review library changes**. The app shell mounts it once, so it opens whichever page started the operation, and a pending review stays open or resumes when you navigate. **Library changes** keeps the history and offers **Resolve library change** when something is waiting.
+
+1. Read the operation line at the top (for example, Import profile) and the before/after cards. The text states how many events and actions are affected; they are applied together as one atomic operation. A new record can be renamed before it is saved.
+2. Select **Apply reviewed changes** to confirm. Switching profiles only changes which records are enabled: records outside the selected profile are disabled, not deleted.
+3. If the saved library changed after the review started, the dialog says so and blocks applying. Select **Read current library**, review it and, if it is right, **Use this reviewed library**.
+4. If the operation was already submitted, the dialog says it will not be sent again. Check its original outcome, compare the current library and close with **Keep original outcome and close**. Choose **Cancel** to discard a review that was never confirmed.
+
+Do not create a replacement operation to get around an unconfirmed outcome; read the current library first.
 
 ## Expected result, status and recovery {#expected-result-status-and-recovery}
 

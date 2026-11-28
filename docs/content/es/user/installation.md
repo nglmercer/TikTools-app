@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "ed9e7c1bcb88d991ed3d8ea8a399aa5b5e9ca8cfa58de580f8ca757344d26ca2"
-translationRevision: "9325f8a51f451729696a51599313316cb5ebb70a6021cfd1efad6dde62de0f2c"
+sourceRevision: "41bb4792147aece133bf0ee93e61edcb79e9566172c34762598dace6654b1fb3"
+translationRevision: "382cdd21f618821da708b1ff3868f349e55fd02986d7a7c801ef4d40ca79c6f8"
 order: 20
 ---
 
@@ -16,14 +16,14 @@ order: 20
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Instalar un paquete de escritorio publicado sin preparar compiladores. Revisa los [requisitos](requirements.md), cierra las instancias abiertas de TikTools y descarga desde las [versiones de GitHub](https://github.com/nglmercer/TikTools-app/releases).
+Instala un paquete de escritorio publicado sin preparar un compilador. Descarga desde las [versiones de GitHub](https://github.com/nglmercer/TikTools-app/releases) del proyecto y sigue las instrucciones de tu sistema operativo.
 
 <DocRequirements title="Antes de empezar">
 
-- **Equipo compatible.** Comprueba el sistema operativo y la arquitectura en los [requisitos](requirements.md) y en el nombre del paquete.
-- **Aplicación cerrada.** Cierra las instancias abiertas de TikTools antes de instalar o sustituir archivos.
-- **Descarga publicada.** Elige el archivo de una versión de GitHub y conserva su `SHA256SUMS.txt` para verificarlo.
-- **Copia de tus datos.** Si ya utilizas TikTools, cierra la aplicación y respalda el directorio de datos antes de cambiar de versión.
+- Revisa los [requisitos del sistema](requirements.md) y elige un paquete compatible con tu equipo.
+- Cierra cualquier instancia abierta de TikTools antes de sustituir la aplicación.
+- Lee las notas de la versión y conserva su `SHA256SUMS.txt` para verificar la descarga.
+- Antes de probar otra versión, respalda el directorio de datos con la aplicación detenida.
 
 </DocRequirements>
 
@@ -33,9 +33,9 @@ Instalar un paquete de escritorio publicado sin preparar compiladores. Revisa lo
 
 <template #windows>
 
-**Instalador `installer.exe`.** Instala TikTools mediante NSIS para la cuenta de usuario actual. Necesita WebView2.
+Elige el **`installer.exe`** x86_64 para una instalación NSIS por usuario. La aplicación de escritorio requiere **WebView2**; instálalo si el instalador lo solicita.
 
-**ZIP portátil.** Incluye el ejecutable y sus recursos en un directorio. Extrae todos los archivos y conserva `web/` junto al ejecutable.
+Usa el paquete **ZIP** para un directorio portátil. Extrae el archivo completo y conserva juntos el ejecutable, `web/` y el resto de los recursos empaquetados.
 
 [Instrucciones para Windows](#windows)
 
@@ -43,11 +43,9 @@ Instalar un paquete de escritorio publicado sin preparar compiladores. Revisa lo
 
 <template #linux>
 
-**`installer.AppImage`.** Imagen ejecutable portátil para un escritorio Linux compatible.
+Elige **`installer.AppImage`** para una imagen ejecutable portátil en un escritorio Linux compatible, **`installer.deb`** para instalar mediante un gestor de paquetes Debian/Ubuntu, o **TAR.GZ** para un directorio portátil con el ejecutable y sus recursos.
 
-**`installer.deb`.** Instalación mediante el gestor de paquetes de Debian o Ubuntu.
-
-**TAR.GZ portátil.** Directorio con el ejecutable y sus recursos; extrae y conserva el paquete completo.
+AppImage necesita permiso de ejecución. DEB usa tu gestor de paquetes para resolver las dependencias de ejecución. Extrae el directorio TAR.GZ completo y conserva juntos todos los recursos empaquetados.
 
 [Instrucciones para Linux](#linux)
 
@@ -55,16 +53,16 @@ Instalar un paquete de escritorio publicado sin preparar compiladores. Revisa lo
 
 </DocTabs>
 
-Comprueba si la versión es estable o preliminar. Los prereleases son candidatos de depuración, no una garantía automática de compatibilidad en producción. Verifica los archivos descargados con el `SHA256SUMS.txt` de la versión antes de sustituir una instalación.
+Comprueba si la versión es estable o preliminar. Los prereleases son candidatos de depuración, no una garantía automática de compatibilidad en producción. Usa el `SHA256SUMS.txt` de la versión para comprobar los bytes descargados antes de sustituir una instalación existente.
 
 ## Windows {#windows}
 
 <DocSteps>
 
 1. Descarga el instalador x86_64 y verifica su checksum.
-2. Ejecuta el instalador con la cuenta que utilizará TikTools. Instala WebView2 si se solicita.
-3. Abre TikTools. Entra en **Ajustes → General** para elegir el idioma.
-4. Si usas un ZIP portátil, extrae todo el directorio. Conserva `web/` y los demás recursos junto al ejecutable; no ejecutes un EXE copiado por separado.
+2. Ejecuta el instalador con la cuenta de usuario que utilizará TikTools. Instala WebView2 si se solicita.
+3. Abre TikTools. Entra en **Ajustes → General** para elegir el idioma de la interfaz.
+4. Si usas un ZIP portátil, extrae todo el directorio. Conserva `web/` y los demás recursos empaquetados junto al ejecutable; no ejecutes un EXE copiado por separado.
 
 </DocSteps>
 
@@ -74,19 +72,19 @@ Comprueba si la versión es estable o preliminar. Los prereleases son candidatos
 
 1. Descarga el AppImage, DEB o archivo portátil correspondiente y verifica su checksum.
 2. Para AppImage, permite su ejecución desde el gestor de archivos o aplica `chmod +x` al archivo descargado y ábrelo.
-3. Para DEB, utiliza el gestor de paquetes del sistema para resolver las dependencias de ejecución.
-4. Para TAR.GZ, extrae el directorio completo y ejecuta el escritorio conservando los recursos empaquetados.
+3. Para DEB, instálalo con el gestor de paquetes del sistema para que se resuelvan sus dependencias de ejecución.
+4. Para TAR.GZ, extrae el directorio completo y ejecuta su ejecutable de escritorio con los recursos empaquetados intactos.
 
 </DocSteps>
 
 ## Resultado esperado {#expected-result}
 
-TikTools abre sin conexión. Sus datos se guardan fuera de la instalación, normalmente en `%LOCALAPPDATA%/TikTools` en Windows o `~/.local/share/TikTools` en Linux.
+TikTools abre sin conexión. Los datos se guardan aparte de la instalación, normalmente en `%LOCALAPPDATA%/TikTools` en Windows o `~/.local/share/TikTools` en Linux.
 
 ## Recuperación {#recovery}
 
-Si el paquete falla antes de mostrar una ventana, revisa los diagnósticos y los errores de bibliotecas antes de modificar cuentas o migraciones. Antes de probar otra versión, cierra la aplicación y respalda el directorio de datos. Reinstalar un ejecutable antiguo no revierte migraciones de base de datos. Continúa con el [primer LIVE](first-live.md) o las [actualizaciones](updates.md).
+Si el paquete falla antes de mostrar una ventana, revisa los diagnósticos y los errores de bibliotecas ausentes antes de modificar cuentas o migraciones. Antes de probar otra versión, respalda el directorio de datos con la aplicación detenida. Reinstalar un ejecutable antiguo no revierte migraciones de la base de datos. Continúa con el [primer LIVE](first-live.md) o las [actualizaciones](updates.md).
 
 ## Detalles de operación {#operational-details}
 
-Si no aparece la ventana, busca el log nativo `tiktools.log` (`controller.log` en modo controlador): Windows `%LOCALAPPDATA%/TikTools/logs`, Linux `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`, salvo cambios de `TIKTOOLS_HOME` o `TIKTOOLS_LOG_DIR`. El registro puede fallar antes de crear archivo. Conserva el error de terminal disponible y revisa [retención y privacidad](preferences/troubleshooting.md#operational-details) antes de compartir.
+Si la ventana no llega a abrirse, usa el log nativo `tiktools.log`: Windows `%LOCALAPPDATA%/TikTools/logs`, Linux `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`, salvo que `TIKTOOLS_HOME` o `TIKTOOLS_LOG_DIR` cambien la ubicación. La inicialización del registro puede fallar antes de que exista un archivo. Conserva el error de terminal disponible y revisa [retención y privacidad de diagnósticos](preferences/troubleshooting.md#operational-details) antes de compartir.

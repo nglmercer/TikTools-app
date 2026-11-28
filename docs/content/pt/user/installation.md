@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "ed9e7c1bcb88d991ed3d8ea8a399aa5b5e9ca8cfa58de580f8ca757344d26ca2"
-translationRevision: "a445ee7d830eb698c0e1fd2a069b89ecdf5839220578f1ac5875d49650d34634"
+sourceRevision: "41bb4792147aece133bf0ee93e61edcb79e9566172c34762598dace6654b1fb3"
+translationRevision: "463e80f1fe90182d8077cf15198576c042c4154d065f8dc27afe2e6f3c0f047f"
 order: 20
 ---
 
@@ -16,36 +16,38 @@ order: 20
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Instale um pacote de desktop publicado sem configurar um compilador. Confira os [requisitos](requirements.md), feche qualquer instância aberta do TikTools e baixe das [versões no GitHub](https://github.com/nglmercer/TikTools-app/releases) do projeto.
+Instale um pacote de desktop publicado sem configurar um compilador. Baixe das [versões no GitHub](https://github.com/nglmercer/TikTools-app/releases) do projeto e siga as instruções do seu sistema operacional.
 
-<DocRequirements title="Antes de instalar">
+<DocRequirements title="Antes de começar">
 
-- Um computador Windows ou Linux compatível com os [requisitos](requirements.md).
-- Um pacote publicado para seu sistema, acompanhado do arquivo `SHA256SUMS.txt` da mesma versão.
-- Todas as instâncias do TikTools fechadas. Se você já usa o aplicativo, faça uma cópia do diretório de dados com ele parado antes de trocar de versão.
+- Confira os [requisitos do sistema](requirements.md) e escolha um pacote compatível com seu computador.
+- Feche qualquer instância aberta do TikTools antes de substituir o aplicativo.
+- Leia as notas da versão e mantenha o `SHA256SUMS.txt` da versão à mão para verificar o download.
+- Antes de tentar outra versão, faça backup do diretório de dados com o aplicativo parado.
 
 </DocRequirements>
 
 ## Escolha um pacote {#choose-a-package}
 
-<DocTabs label="Escolha seu sistema operacional">
+<DocTabs label="Escolha seu sistema">
 
 <template #windows>
 
-- **`installer.exe`:** instalador NSIS por usuário para Windows; exige WebView2.
-- **ZIP portátil:** diretório com o executável e seus recursos. Extraia o pacote inteiro e mantenha os recursos junto ao EXE.
+Escolha o **`installer.exe`** x86_64 para uma instalação NSIS por usuário. O aplicativo de desktop exige **WebView2**; instale-o se o instalador solicitar.
 
-[Siga as instruções para Windows](#windows).
+Use o pacote **ZIP** para um diretório portátil. Extraia o arquivo inteiro e mantenha juntos o executável, `web/` e todos os outros recursos do pacote.
+
+[Siga as instruções para Windows](#windows)
 
 </template>
 
 <template #linux>
 
-- **`installer.AppImage`:** imagem executável portátil para um desktop Linux compatível.
-- **`installer.deb`:** instalação pelo gerenciador de pacotes Debian/Ubuntu.
-- **TAR.GZ portátil:** diretório com o executável e seus recursos. Extraia o pacote inteiro para conservar os arquivos necessários.
+Escolha **`installer.AppImage`** para uma imagem executável portátil em um desktop Linux compatível, **`installer.deb`** para instalar por um gerenciador de pacotes Debian/Ubuntu, ou **TAR.GZ** para um diretório portátil com o executável e seus recursos.
 
-[Siga as instruções para Linux](#linux).
+O AppImage precisa de permissão de execução. O DEB usa seu gerenciador de pacotes para resolver as dependências de execução. Extraia o diretório TAR.GZ inteiro e mantenha juntos todos os recursos do pacote.
+
+[Siga as instruções para Linux](#linux)
 
 </template>
 
@@ -59,7 +61,7 @@ Verifique se a versão é estável ou preliminar. Versões preliminares são can
 
 1. Baixe o instalador x86_64 e verifique sua soma de verificação.
 2. Execute o instalador na conta de usuário que usará o TikTools. Instale o WebView2 se solicitado.
-3. Inicie o TikTools. Abra **Configurações → Geral** e use **Idioma da interface** para selecionar o idioma desejado.
+3. Inicie o TikTools. Abra **Configurações → Geral** para selecionar o idioma da interface.
 4. Para um ZIP portátil, extraia o diretório inteiro. Mantenha `web/` e os outros recursos do pacote ao lado do executável; não execute apenas uma cópia do EXE.
 
 </DocSteps>
@@ -85,4 +87,4 @@ Se o pacote falhar antes de mostrar uma janela, verifique os diagnósticos e err
 
 ## Detalhes de operação {#operational-details}
 
-Se a janela não abrir, procure o log nativo `tiktools.log` (`controller.log` no modo controlador): Windows `%LOCALAPPDATA%/TikTools/logs`, Linux `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`, salvo alterações em `TIKTOOLS_HOME` ou `TIKTOOLS_LOG_DIR`. O registro pode falhar antes de criar o arquivo. Preserve o erro do terminal e confira [retenção e privacidade](preferences/troubleshooting.md#operational-details) antes de compartilhar.
+Se a janela nunca abrir, use o log nativo `tiktools.log`: Windows `%LOCALAPPDATA%/TikTools/logs`, Linux `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs`, a menos que `TIKTOOLS_HOME` ou `TIKTOOLS_LOG_DIR` alterem o local. A inicialização do registro pode falhar antes de existir um arquivo. Preserve qualquer erro do terminal e confira [retenção e privacidade de diagnósticos](preferences/troubleshooting.md#operational-details) antes de compartilhar.

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b2ae789f9c15df21b415b5bc006404dffd60430f193fdaba8cd94931e750eedc"
-translationRevision: "9cf915c218a10b0e717c56c29cbbd2281c6d428dfd24777a53dae20e4e386f5e"
+sourceRevision: "063208830e836ea3e542505e983176e9b1b37e9720e9bbbd36989f1e714f3b91"
+translationRevision: "c836f388ae603df63ffe642f0820886ffef6931f81b35594132944dda4bbc7cf"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-在更新、重置或更换电脑前保留正常设置。你需要自己控制的存储空间，并留出时间正常关闭 TikTools。当前界面没有通用的 **备份所有内容** 按钮；请结合专用导出与关闭应用后的数据复制。
+在更新、重置或更换电脑前保留正常设置。你需要自己控制的存储空间，并留出时间正常关闭 TikTools。当前界面没有通用的 **备份所有内容** 按钮：本地工作由下文的专用导出和关闭应用后的数据复制覆盖，已登录的账户还可以在 **设置 → 账户** 中保存带名称的[云端备份](../cloud/account.md#back-up-to-your-account)。
 
 ## 导出可复用的定义 {#export-reusable-definitions}
 

@@ -8,7 +8,7 @@ featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
 sourceRevision: "800938a373bd1692622ed4f5f8a20a4e16717fb49a5a5fcc06b49412b1772d0d"
-translationRevision: "73f85def4b74b35d2a1665bd2e664b50b2cc66c85e5b810a7b642c1b373ddb7f"
+translationRevision: "d0daa7b5db7676230f9baeb09aad500858348dc175fa5fe05baefa1e29128d8e"
 order: 220
 ---
 
@@ -28,9 +28,15 @@ bun scripts/task.ts frontend-build
 bun scripts/task.ts rust build -p tiktools-desktop --release --locked
 ```
 
-Uma mudança intencional de versão por um mantenedor usa `bun scripts/task.ts version bump v4.2.3` com a próxima versão selecionada. A compilação completa também cria recursos de widgets. O empacotamento de lançamento coloca o executável nativo ao lado de `web/index.html` e publica somas de verificação. Fluxos de instalador também compilam NSIS, DEB e AppImage e verificam seus recursos contra a preparação portátil. Pacotes de plugins continuam como instalações separadas de runtime.
+Uma mudança intencional de versão por um mantenedor usa `bun scripts/task.ts version bump v4.2.3` com a próxima versão selecionada. A compilação completa também cria recursos de widgets. O empacotamento de lançamento coloca o executável nativo ao lado de `web/index.html` e publica somas de verificação. Os fluxos de instaladores também compilam NSIS, DEB e AppImage e verificam seus recursos contra a preparação portátil. Pacotes de plugins continuam sendo instalações de runtime separadas.
 
-Os cartões da página pública de versões usam uma captura dos metadados de lançamento, com a data em que os dados foram verificados. Para atualizá-la explicitamente pela API do GitHub, execute `bun scripts/refresh-docs-releases.ts` e revise a alteração antes de publicar a documentação. Essa atualização é separada da compilação: as compilações usam a captura local e podem funcionar sem acesso à rede. Os links de download representam apenas os arquivos que realmente foram enviados à versão; uma tag de código-fonte sozinha não cria um instalador nem um download disponível.
+A documentação pública renderiza os cartões de lançamento a partir de `docs/experience/releases.json`. Atualize essa captura explicitamente depois de publicar:
+
+```sh
+bun scripts/refresh-docs-releases.ts
+```
+
+Este comando lê os lançamentos publicados na API do GitHub, mantém os arquivos realmente enviados e registra a data de verificação exibida nos cartões. As compilações usam a captura versionada offline; elas não buscam dados de lançamento do GitHub. Revise a captura alterada, incluindo nomes de arquivos de plataforma, canais de lançamento e URLs de download, antes de fazer o commit. Uma tag de código-fonte sozinha não deve criar um link de instalador, e a captura não habilita nem verifica a instalação pelo atualizador.
 
 ## Revise a confiança do atualizador {#review-updater-trust}
 
@@ -40,19 +46,19 @@ O host limita downloads e redirecionamentos, e o encaminhamento de instalação 
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-Empacotamento portátil e ferramentas de instaladores de plataforma estão implementados. Verificações/downloads dependem de provisionamento; substituição automática e reinício continuam experimentais. Instalações Linux desconhecidas/extraídas recorrem à instalação manual. Iniciar um instalador NSIS não permite que o processo antigo em encerramento informe sucesso do instalador.
+Empacotamento portátil e ferramentas de instaladores de plataforma estão implementados. Verificações/downloads dependem de provisionamento; substituição automática e reinício continuam experimentais. Layouts Linux desconhecidos/extraídos recorrem à instalação manual. Um instalador NSIS iniciado não permite que o processo antigo, ao encerrar, informe o sucesso do instalador.
 
 ## Verifique e recupere {#verify-and-recover}
 
-Execute `bun scripts/task.ts rust test -p tiktools-app-update --locked` para dados locais de teste de protocolo/assinatura. Aceitação real de atualização, falha, preservação de perfil e reinício precisa de instalações compatíveis descartáveis. Mantenha o artefato verificado anterior disponível; uma publicação interrompida de feed/arquivo auxiliar deve falhar de forma segura. Não reative o encaminhamento enquanto o encerramento de plugins permanecer incerto. O [fluxo de lançamento](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) e o código do atualizador definem os controles atuais; planos históricos de lançamento não são uma lista de implantação.
+Execute `bun scripts/task.ts rust test -p tiktools-app-update --locked` para os dados locais de teste de protocolo/assinatura. A aceitação real de atualização, falha, preservação de perfil e reinício precisa de instalações compatíveis descartáveis. Mantenha o artefato verificado anterior disponível; uma publicação interrompida de feed/arquivo auxiliar deve falhar de forma segura. Não reative o encaminhamento enquanto o encerramento de plugins permanecer incerto. O [fluxo de lançamento](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) e o código do atualizador definem os controles atuais; planos históricos de lançamento não são uma lista de implantação.
 
 ## Detalhes de operação {#operational-details}
 
-Empacotamento portable local exige versões coincidentes de fonte/manifestos/binário, widgets/web construídos e executável release. O exemplo usa a versão atual; altere tag só com mudança intencional. `package` valida binário/layout e grava `release/TikTools-<version>-<platform>.tar.gz` (Linux) ou `.zip` (Windows). `RELEASE_BINARY` seleciona outro binário. No Windows use atribuições PowerShell e `windows-x86_64`. Instaladores precisam das dependências e cargo-packager fixado do workflow, depois `bun scripts/package-installers.ts` com mesmo tag/plataforma. Portable não produz NSIS/DEB/AppImage.
+O empacotamento portátil local exige versões coincidentes de fonte/manifestos/binário, widgets/web construídos e o executável desktop release. O exemplo usa a versão atual do código-fonte; troque a tag ao mudar de versão intencionalmente. `package` valida o executável e o layout do arquivo e grava `release/TikTools-<version>-<platform>.tar.gz` (Linux) ou `.zip` (Windows). `RELEASE_BINARY` pode selecionar um binário explícito. No Windows, use atribuições de ambiente nativas do PowerShell e `windows-x86_64`. O empacotamento de instaladores exige, além disso, as dependências da plataforma e o cargo-packager fixado do fluxo de lançamento, e depois `bun scripts/package-installers.ts` com a mesma tag/plataforma. O empacotamento portátil sozinho não produz NSIS/DEB/AppImage.
 
-Conjunção compilada: checks exigem `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` E `TIKTOOLS_APP_UPDATE_PUBLIC_KEY` válida; AppImage também `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` E origem suportada detectada; NSIS ainda `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1`. São valores de compilação. O workflow converte variável de repositório `TIKTOOLS_UPDATE_PUBLIC_KEY` em chave/feed. Sem ela pode publicar assets/checksums sem feed assinado. Com ela exige chave/senha protegidas, assinatura de manifesto exato/pacote, assets publicados verificados e promoção autenticada. Assinatura updater difere da assinatura OS e de editor de plugins.
+Conjunção compilada do atualizador: as verificações exigem `TIKTOOLS_APP_UPDATE_FEED_ENABLED=1` E uma `TIKTOOLS_APP_UPDATE_PUBLIC_KEY` válida; a instalação AppImage também exige `TIKTOOLS_APP_UPDATE_INSTALL_ENABLED=1` E uma origem suportada detectada; NSIS exige ainda `TIKTOOLS_APP_UPDATE_NSIS_ENABLED=1`. Esses são valores de compilação. O fluxo de lançamento converte a variável de repositório `TIKTOOLS_UPDATE_PUBLIC_KEY` na chave de compilação/controle do feed, e as variáveis de repositório `TIKTOOLS_UPDATE_INSTALL_ENABLED` e `TIKTOOLS_UPDATE_NSIS_ENABLED` (cada uma exatamente `1`) nos dois controles de instalação; ambas ficam desdefinidas por padrão, então as instalações permanecem desativadas até um mantenedor optar por elas após testar essa plataforma. Sem isso, recursos/somas de verificação podem ser publicados sem um feed assinado do atualizador. Com isso, a publicação do feed exige chave/senha de assinatura protegidas, manifesto exato e bytes de pacote assinados, recursos publicados verificados e promoção autenticada. As assinaturas do atualizador são distintas da assinatura de instaladores do SO e das chaves de publicadores de plugins.
 
-Testes padrão omitem aceitação real AppImage. Dois ignorados exigem fixture real descartável informando 4.0.0 (asserção atual), FUSE e signer cargo-packager; substituição exige tela. Defina `TIKTOOLS_TEST_APPIMAGE`, liste testes e execute `preflight_runs_a_real_appimage` e `packager_replaces_a_running_disposable_appimage_without_touching_its_profile` com `-- --ignored --nocapture`. Árvore extraída não substitui montagem. Observe troca, versão, reinício e perfil. NSIS exige aceitação posterior independente; processo antigo não certifica sucesso.
+Os testes padrão do atualizador omitem a aceitação real de AppImage. Os dois testes ignorados exigem uma fixture AppImage real e descartável que informe a versão 4.0.0 (a asserção atual da fixture), FUSE e o signer do cargo-packager; a substituição também exige uma tela. Defina `TIKTOOLS_TEST_APPIMAGE`, liste os testes e execute deliberadamente `preflight_runs_a_real_appimage` e `packager_replaces_a_running_disposable_appimage_without_touching_its_profile` com `-- --ignored --nocapture`. Não substitua por uma árvore extraída: a detecção de montagem difere. Observe separadamente a substituição, a versão, o reinício e o perfil preservado. O NSIS precisa de sua própria aceitação pós-saída; o processo antigo não pode certificar o sucesso do instalador.
 
 ```sh
 bun scripts/task.ts widgets

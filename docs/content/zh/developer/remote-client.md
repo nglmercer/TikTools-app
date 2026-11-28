@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1f6c56c60e69e8804bf94b4b0b86311da33a0a65506c5d93501804a24abe4a1b"
-translationRevision: "87f06f26badcf6c2aca8e76afa1165166278b7b6128ece16085a97c673b23777"
+sourceRevision: "e92e3a6aaa7ab8aaf82a2bcc35ecd6ac7707dc504cd69db6f5ba814650247576"
+translationRevision: "0d54fd4d3ee5d24277495b4976d36ab8140366abfe06e247b1c968dbdbeccab8"
 order: 90
 ---
 
@@ -16,23 +16,32 @@ order: 90
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-将控制端连接到宿主，同时不创建本地直播核心。你需要启用了相关远程功能的宿主、所有者批准的邀请、可访问的 HTTPS 来源，以及受支持的安全凭据存储。授权见[协作](collaboration.md)，原生路由选择见[传输](transports.md)。
+无需创建本地 LIVE 核心，即可从另一台设备控制主机。远程控制并未编译进主机或 CLI：它是可安装的 `tiktools.remote-control` 插件，自带 WSS 中继，并且仅通过受能力限制的 `host.call` 通道访问主机。你需要在主机上登录 Cloud、安装并启用该插件，并持有所有者批准的团队邀请（权限见[协作](collaboration.md)，其他路径见[传输方式](transports.md)）。
 
-## 配对与检查 {#pair-and-inspect}
+早先的 `tiktools remote inspect|pair` 命令、`--remote-profile` 与 `--fingerprint` 选项、配置文件、SDK 的 `remote-profiles` 特性以及 `RecoveryStream` 辅助类型均已不存在。`tiktools-desktop --controller` 和 `--remote-profile` 会在启动时被拒绝，并提示改用该插件。
 
-以下命令用于手动测试环境；将示例来源替换为已配置的宿主：
+## 启动插件网关 {#start-the-plugin-gateway}
+
+参考实现是 [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote)。它是示例而非已打包的插件：正式包由外部插件仓库构建。其清单提供四个操作，插件安装并启动后可用 CLI 运行：
 
 ```sh
-tiktools remote inspect --url https://host.example
-tiktools remote pair --url https://host.example --profile live-desk
-tiktools --remote-profile live-desk api discover
-tiktools --remote-profile live-desk live status
-tiktools --remote-profile live-desk workflow list
+tiktools plugin start tiktools.remote-control
+tiktools plugin action tiktools.remote-control.test --live
+tiktools plugin tiktools.remote-control start --params '{"hostId":"HOST_ID","deviceId":"DEVICE_ID"}'
+tiktools plugin action tiktools.remote-control.status
+tiktools plugin tiktools.remote-control stop
 ```
 
-自签名宿主需通过独立渠道与所有者比较指纹，并在配对时传入 `--fingerprint`。检查不会发送经过身份验证的业务请求，也不会批准信任。邀请和凭据值通过支持的提示输入，不应作为命令行秘密传递。
+`test` 检查主机通道，`start` 为已配对的主机和设备打开中继，`stop` 关闭中继，`status` 报告 `running` 或 `stopped`。插件的 **Remote Control** 页面上有同样的按钮。把 `HOST_ID` 和 `DEVICE_ID` 替换为注册主机和控制端后显示的标识符。
 
-配置文件包含身份、信任策略和不透明的安全存储引用。Linux 使用 Secret Service，macOS 使用 Keychain，Windows 使用 Credential Manager。存储不可用时明确失败；Android 尚未选定持久化配置后端。SDK 可使用明确提供的内存凭据。`remote forget` 删除本地凭据及元数据，但不会撤销宿主会话。
+## 示例如何完成身份验证 {#how-the-example-authenticates}
+
+插件从不接收承载令牌、`ControlApi` 句柄、Cookie 或原始设置。它通过 `host.call` 向主机请求两项内容：
+
+1. `cloud.status` 返回非机密的 Cloud 来源。
+2. `remote.controller.ticket` 返回短期、一次性的中继票据，由主机使用自己的 Cloud 会话签发。
+
+凭此打开 `/api/v3/remote/socket`，发送票据，等待带 `controller` 角色的 `ready` 帧，然后把每个被接纳的 `command` 帧转发给 `remote.command.dispatch`。过期时间、策略修订和身份均由主机掌握，因此插件无法伪造控制端的授权。只会分派一份封闭的读取操作清单（LIVE 状态、工作流、自动化和比赛读取，以及积分信息与排行榜），其他操作一律拒绝。配对和授权通过 `remote.pair.list`、`remote.grant.list` 和 `remote.grant.revoke` 管理。中继连接只证明传输，绝不代表 RPC 权限。
 
 ## 保留命令身份 {#preserve-command-identity}
 
@@ -40,11 +49,11 @@ tiktools --remote-profile live-desk workflow list
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-原生桌面有隔离的 `tiktools-desktop --controller` 入口及绑定配置的日志。控制端覆盖仍属实验性。配对、传输连接或宽泛功能标志，不授权任意编辑。远程自动化读取公开的是封闭式摘要，绝不是可编辑源码；远程启用/触发与本地所有者采纳仍相互独立。
+远程控制仍属实验性功能。启动中继、完成配对或链路就绪都不会授权任意编辑：插件每次调用都会获得全新、范围狭窄且有时限的会话。远程自动化读取只暴露封闭摘要，绝不暴露可编辑源码；远程启用/触发与本地所有者采纳仍是相互独立的操作。此版本的桌面端没有控制端窗口，也没有绑定配置的日志。
 
 ## 恢复方法 {#recover}
 
-序列缺口出现时，使用协商的订阅快照/恢复路径；身份变化时清空私有投影。重连后不要自动重放业务修改。证书变化需要明确的信任审查。[配置实现](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/remote/profiles/mod.rs)说明配置租约和刷新不确定性；真实多电脑与操作系统凭据存储验收，必须与回环测试分开报告。
+出现序列缺口时，使用协商好的订阅快照/恢复路径，并在身份变化时清除私有投影。重连后不要自动重放业务变更。如果中继套接字关闭，插件会记录原因，并保留其运行时直到你执行 `stop`；先运行 `stop` 再运行 `start`，这会申请新的票据。多台电脑上的真实验收必须与环回测试分开报告。
 
 ## 运行细节 {#operational-details}
 
@@ -56,29 +65,6 @@ tiktools --remote-profile live-desk workflow list
 {"jsonrpc":"2.0","method":"event","params":{"topic":"live.status","data":{}}}
 {"jsonrpc":"2.0","method":"event","params":{"topic":"workflow.changed","data":{},"hostInstanceId":"h1","subscriptionId":"s1","sequence":"7","eventId":"e7","resource":{"kind":"workflow","id":"docs-example","scope":"host","revision":"2"},"actor":{"principalId":"owner"}}}
 {"jsonrpc":"2.0","method":"event.gap","params":{"lost":3,"resync":true}}
-```
-
-以下 SDK 集成示意需要 remote-profiles。投影回调由应用实现，必须在 acknowledge 前完成。参见 [RecoveryStream](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/remote/recovery.rs) 中的类型化基线、游标和续传契约。
-
-```rust
-use tiktools_client::remote::{RecoveryMode, RecoveryStream, StreamDomain};
-use std::collections::BTreeSet;
-
-let mut stream = RecoveryStream::start(remote, BTreeSet::from([StreamDomain::Workflows])).await?;
-replace_snapshot(stream.baseline().expect("complete authorized baseline"))?;
-loop {
-    match stream.next_event().await {
-        Ok(event) => {
-            apply_to_projection(&event)?;
-            stream.acknowledge(&event)?;
-        }
-        Err(_) => {
-            if stream.reconnect().await? == RecoveryMode::Snapshot {
-                replace_snapshot(stream.baseline().expect("fresh authorized baseline"))?;
-            }
-        }
-    }
-}
 ```
 
 ## 命令行操作 {#command-line-operations}

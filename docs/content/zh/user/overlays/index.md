@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "adcc61cea71f04065e245e5e618c285a2956f57d07b2015b87c30cef39e56236"
-translationRevision: "07834988473e8ae94e13edb038ee287f21dc90f8577f6827b2afee341a9119cb"
+sourceRevision: "26bcb4d26dba7b2457a16f838ef827da815b07ebafea36dc5dcbb15f16969987"
+translationRevision: "becbc451eedaf01d49e785736efca3596cbc1531683f37daae4663ba8058266a"
 order: 10
 ---
 
@@ -48,6 +48,12 @@ order: 10
 ## 使用 Cloud 库 {#use-the-cloud-library}
 
 宿主提供 Cloud 叠加层能力时，可从叠加层打开库。浏览本地设计或 **我的叠加层**，用编辑器创建 Cloud 叠加层，或打开已有 ID 进行修订。Cloud 编辑器支持文本、实时字段、图像及画布尺寸；图片上传使用单独流程。本地设计保存与 Cloud 创建/修订是不同操作。
+
+**云端叠加层** 窗口最多有四个部分：**资料库**（可预览的内置设计）、**我的叠加层**（你的 Cloud 叠加层，可按最近或名称排序，并用 **在编辑器中打开** 打开）、**图片与包** 和 **云端编辑器**。后两个仅在主机宣告支持时出现。
+
+- **图片** 上传一个 1 字节至 512 KiB 的 PNG、JPG 或 WebP 文件，并报告新图片的 ID 及其大小。在编辑器中，**添加图片** 元素使用该 ID，**使用最近上传的图片** 会自动填入。
+- **包检查** 接受一个包 ID，**检查** 会把其中的每个插件、模板、配置方案或叠加层列为就绪、缺失、无法安装、自打包后已更改或无可用注册表。检查不会应用任何内容。如果提示此包可在此电脑上应用，**应用包** 会逐步运行；**此步骤后停止** 可中止它，**应用进度** 把每一步显示为等待中、运行中、完成、失败、已跳过或已中断。中断后请先检查再重试，然后用 **清除此记录** 删除日志。
+- 在 **云端编辑器** 中，**复制 OBS URL** 会复制该 Cloud 叠加层的浏览器源 URL。如果设计过大无法生成 URL，请移除部分元素或缩短文本。Cloud 叠加层 URL 与本地网关 URL 对应不同的恢复场景，请确认你的 OBS 场景应使用哪一种。
 
 ## 预期结果与状态 {#expected-result-and-status}
 

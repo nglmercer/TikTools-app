@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2182472a23e41229c1665cfa2b621c39b05cd0c899ae8e81889ba59fda126525"
-translationRevision: "2182472a23e41229c1665cfa2b621c39b05cd0c899ae8e81889ba59fda126525"
+sourceRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
+translationRevision: "3035dcf0892f1fba747ab104ed683152b03d356b67d7718e656d0110c9369aa7"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ Identify the failing component and collect a useful report without repeatedly tr
 
 ## Inspect the nearest evidence {#inspect-the-nearest-evidence}
 
-1. Read the inline error where the failure occurred. Use its diagnostic status action, or open **Diagnostics**, to inspect related entries.
+1. Read the inline error where the failure occurred. Select **View logs** on its status (shown for LIVE connection, plugin server, account and update errors) to open **Diagnostics** on the related entries. The desktop app has no Diagnostics item in the sidebar: the panel opens only from these actions, and in a narrow window (under 768 px) it opens as a full page that returns you to where you were. The interactive demo does list Diagnostics in its sidebar.
 2. Filter by source, level or text. Useful sources include LIVE, monitoring, plugins, account, synchronization, updates, transport, catalog, installation and collaboration.
 3. Select the relevant entry and retain its time, code, request/entity identifiers and short description. Expand details when available.
 4. Copy the filtered diagnostics or export the text report. If clipboard/export fails, use the displayed fallback text. Review it before sharing; remove private tokens, cookies, invitation links and personal content.
@@ -48,7 +48,7 @@ Retry after correcting the specific cause. For revision conflicts, reload and re
 
 Diagnostics is an in-memory UI log, limited to 2,000 entries or 2 MiB. Repeated entries within five seconds are grouped. The view initially shows 100; export includes all matching filtered entries, whereas **Clear** deletes the whole log. Copy/export evidence before closing, restarting, clearing, or switching/signing out of a known Cloud account: those account changes clear this UI history.
 
-If no window opens, inspect native `tiktools.log` (controller mode: `controller.log`) in `%LOCALAPPDATA%/TikTools/logs` on Windows or `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` on Linux. `TIKTOOLS_HOME` changes the root and `TIKTOOLS_LOG_DIR` overrides the log directory. If logging itself failed, the file may not exist; retain a terminal/startup error when available. Native logs are not guaranteed to have UI redaction: review all exports before sharing.
+If no window opens, inspect native `tiktools.log` in `%LOCALAPPDATA%/TikTools/logs` on Windows or `${XDG_DATA_HOME:-~/.local/share}/TikTools/logs` on Linux. `TIKTOOLS_HOME` changes the root and `TIKTOOLS_LOG_DIR` overrides the log directory. If logging itself failed, the file may not exist; retain a terminal/startup error when available. Native logs are not guaranteed to have UI redaction: review all exports before sharing.
 
 ## Command line operations {#command-line-operations}
 

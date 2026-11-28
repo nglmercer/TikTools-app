@@ -26,7 +26,12 @@ export interface Article {
   frontmatter: Record<string, unknown>;
   headings: Array<{ level: string; id: string }>;
   links: Array<{ target: string; image: boolean }>;
+  structure: ArticleStructure;
 }
+
+/** Block counts that a faithful translation preserves; a stamped hash alone cannot show drift in them. */
+export interface ArticleStructure { paragraphs: number; listItems: number; tableRows: number; codeFences: number; components: number }
+const structureLabels: Record<keyof ArticleStructure, string> = { paragraphs: 'paragraphs', listItems: 'list items', tableRows: 'table rows', codeFences: 'code fences', components: 'components' };
 
 export async function readArticles(paths?: readonly string[]): Promise<Article[]> {
   const md = await createMarkdownRenderer(contentRoot);
@@ -40,14 +45,21 @@ export async function readArticles(paths?: readonly string[]): Promise<Article[]
     const tokens = md.parse(env.content ?? articleBody(source), env);
     const headings: Article['headings'] = [];
     const links: Article['links'] = [];
+    const structure: ArticleStructure = { paragraphs: 0, listItems: 0, tableRows: 0, codeFences: 0, components: 0 };
     for (const token of tokens) {
+      if (token.type === 'paragraph_open') structure.paragraphs += 1;
+      if (token.type === 'list_item_open') structure.listItems += 1;
+      if (token.type === 'tr_open') structure.tableRows += 1;
+      if (token.type === 'fence') structure.codeFences += 1;
       if (token.type === 'heading_open') headings.push({ level: token.tag, id: token.attrGet('id') ?? '' });
       for (const child of token.children ?? []) {
         if (child.type === 'link_open') links.push({ target: child.attrGet('href') ?? '', image: false });
         if (child.type === 'image') links.push({ target: child.attrGet('src') ?? '', image: true });
       }
     }
-    result.push({ path, relativePath, source, body: articleBody(source), frontmatter: env.frontmatter ?? {}, headings, links });
+    // Vue components (DocCallout, TourFrame, ...) are counted outside code fences, where a sample may mention them.
+    structure.components = (articleBody(source).replace(/```[\s\S]*?```/g, '').match(/<[A-Z][A-Za-z]*\b/g) ?? []).length;
+    result.push({ path, relativePath, source, body: articleBody(source), frontmatter: env.frontmatter ?? {}, headings, links, structure });
   }
   return result;
 }
@@ -86,6 +98,13 @@ export function metadataErrors(articles: readonly Article[]): string[] {
     }
     if (data.locale !== 'en' && article.body === source.body) errors.push(`${path}: untranslated English article`);
     if (data.locale !== 'en' && JSON.stringify(article.headings) !== JSON.stringify(source.headings)) errors.push(`${path}: translated heading anchors differ from the source`);
+    // Matching hashes only prove the stamp was refreshed; the block structure shows whether the translation followed the source.
+    if (data.locale !== 'en') {
+      const drift = (Object.keys(structureLabels) as Array<keyof ArticleStructure>)
+        .filter((key) => article.structure[key] !== source.structure[key])
+        .map((key) => `${structureLabels[key]} ${article.structure[key]} vs ${source.structure[key]}`);
+      if (drift.length) errors.push(`${path}: translated structure differs from the English source (${drift.join(', ')})`);
+    }
   }
   return errors;
 }

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c7befe2be6f91bcf50ce4572aaa95d02723a315ba11ed1d94e6d499e802c2473"
-translationRevision: "757cb9da5b3f893cba73e5a1aa0092b2c6a1e3250bade9a85f743a88f703c27a"
+sourceRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
+translationRevision: "007651a086de34601cbe66d91ed14a1e5d9e35fb1184f3cacacd40bf69ac5efe"
 order: 20
 ---
 
@@ -25,22 +25,22 @@ Windows 使用 MSVC Build Tools 和 WebView2。原生 Strawberry Perl 支持 ven
 ARM64 手机上，先验证 `rustc -vV` 报告 `aarch64-linux-android`。在 Termux 中运行：
 
 ```sh
-pkg install git rust clang make cmake pkg-config python protobuf ca-certificates
+pkg install git rust clang make cmake pkg-config python protobuf ca-certificates nodejs
 export CARGO_BUILD_JOBS=2
-bash scripts/termux/check.sh
+node scripts/termux/check.ts
 cargo build -p tiktools-cli --locked
 ./target/debug/tiktools --standalone system info
 ```
 
-此处有意直接使用 Cargo：手机原生流程不需要 Bun 或 Node。在支持 Bun 的桌面上，通过 `bun scripts/task.ts rust ...` 调用 Cargo，以保留链接器/缓存处理。使用两个手机终端时，先启动 `./target/debug/tiktools host --ipc`，后续 CLI 调用使用相同的 `TIKTOOLS_HOME`。
+此处有意直接使用 Cargo：在手机上编译和运行 `tiktools` 不需要 Bun 或 Node。只有辅助脚本需要 Node 22.18 或更高版本，它可直接运行这些脚本，无需构建步骤。在支持 Bun 的桌面上，通过 `bun scripts/task.ts rust ...` 调用 Cargo，以保留链接器/缓存处理。使用两个手机终端时，先启动 `./target/debug/tiktools host --ipc`，后续 CLI 调用使用相同的 `TIKTOOLS_HOME`。
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-本地 IPC、SQLite 和可移植 process/QuickJS 插件均已实现 Android 路径。进程产物必须面向 Android/Bionic。Android 不支持原生库和 `.node` 扩展。桌面音频、热键、通知、文件选择器和 WebView 没有手机后端。持久化远程配置会明确失败，因为 Android 尚未选定凭据存储后端；SDK 凭据可保留在内存中。
+本地 IPC、SQLite 和可移植 process/QuickJS 插件均已实现 Android 路径。进程产物必须面向 Android/Bionic。Android 不支持原生库和 `.node` 扩展。桌面音频、热键、通知、文件选择器和 WebView 没有手机后端。远程控制是可安装插件（参见[远程客户端](remote-client.md)）；此版本没有持久化的远程配置，因此不依赖 Android 凭据存储后端。
 
 ## 验证与恢复 {#verify-and-recover}
 
-在检出目录根运行 `bash scripts/termux/doctor.sh`、`bash scripts/termux/test.sh` 和 `bash scripts/termux/smoke.sh`。如跳过前端检查，应如实报告。`protoc` C++ 符号损坏时，先比较 `env -u LD_LIBRARY_PATH protoc --version`，再修改库。缺少 CA 证书包必须修复，不能绕过。仅交叉编译不能证明手机端通过验收。[Termux 冒烟脚本](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.sh)记录了针对性探测与剩余限制。
+在检出目录根运行 `node scripts/termux/doctor.ts`、`node scripts/termux/test.ts` 和 `node scripts/termux/smoke.ts`。如跳过前端检查，应如实报告。`protoc` C++ 符号损坏时，先比较 `env -u LD_LIBRARY_PATH protoc --version`，再修改库。缺少 CA 证书包必须修复，不能绕过。仅交叉编译不能证明手机端通过验收。[Termux 冒烟脚本](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts)记录了针对性探测与剩余限制。
 
 ## 运行细节 {#operational-details}
 

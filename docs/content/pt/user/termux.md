@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "40a55076e0cff0230664728c6091cbec0b41649f9e69f50da50c741de337c2cb"
-translationRevision: "ee70b546dfd5d1a27db37e149928e568f3c9aa92e3ffefb5ff9c22e3870a4fd7"
+sourceRevision: "3a8949f44bb5f3c43704a190821ec92233ba6d149ab8416d4c3c3c8232e282c8"
+translationRevision: "af5c55f91a6439f4dd3c31516aa9b6a5ba115b08a659baee7d15ab43db744ef6"
 order: 50
 ---
 
@@ -33,7 +33,7 @@ O adaptador opcional `local-web` pode servir a interface Vue para um navegador a
 
 ## Resultado esperado {#expected-result}
 
-A CLI e o desktop compartilham conceitos de controle, persistência SQLite e processamento nativo de eventos. Plugins dependentes de plataforma, áudio, atalhos globais, janelas nativas e armazenamentos de credenciais podem estar indisponíveis. A persistência nativa de perfis remotos atualmente tem restrições explícitas no Android.
+A CLI e o desktop compartilham conceitos de controle, persistência SQLite e processamento nativo de eventos. Plugins dependentes de plataforma, áudio, atalhos globais, janelas nativas e armazenamentos de credenciais podem estar indisponíveis. O controle remoto é um plugin instalável e esta versão não mantém perfis remotos persistidos no Android.
 
 ## Recuperação {#recovery}
 

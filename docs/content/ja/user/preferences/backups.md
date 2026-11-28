@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b2ae789f9c15df21b415b5bc006404dffd60430f193fdaba8cd94931e750eedc"
-translationRevision: "2d6dc0f1ddc110b2a313568a12ee7ee77d4572156151d36e6a12dce4e38acf82"
+sourceRevision: "063208830e836ea3e542505e983176e9b1b37e9720e9bbbd36989f1e714f3b91"
+translationRevision: "b23dd378606493385af7486ece8eca8adcef0d485dfabd05d687c712224e9a52"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-更新、リセット、PC 移行の前に正常な構成を保存します。管理できる保存先と、TikTools を正常終了する時間が必要です。現在の UI に汎用の **すべてをバックアップ** ボタンはありません。個別の書き出しと、アプリを閉じたデータコピーを使います。
+更新、リセット、PC 移行の前に正常な構成を保存します。管理できる保存先と、TikTools を正常終了する時間が必要です。現在の UI に汎用の **すべてをバックアップ** ボタンはありません。ローカル作業は、以下の個別の書き出しと、アプリを閉じたデータコピーで保護します。サインイン済みのアカウントでは、**設定 → アカウント** で名前付きの[クラウドバックアップ](../cloud/account.md#back-up-to-your-account)も保存できます。
 
 ## 再利用可能な定義を書き出す {#export-reusable-definitions}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "0bb2a29db86d989dfeb986bb696a9da4b7a47c942ecbdaa0a988f6bab501f12d"
-translationRevision: "156ccce61dd26f5505dafba4dfece46a03107f7bd22cedaadacb884a60263add"
+sourceRevision: "88e8913c9511d2e32a45f3a477a4b91f33c6980e440a6e8a6f7d5348fba2a3a5"
+translationRevision: "41111f26f1c9c3d78caa61adfb7957b95e57a54083fed706b4f22953e0a443a5"
 order: 20
 ---
 
@@ -35,6 +35,17 @@ Variables tem seu próprio compartilhamento nativo revisado: salve localmente, b
 Changes de Plugins usa seu workspace de sincronização compatível para seleções de plugins e configurações preparadas. A publicação ocorre por seção, em vez de um envio separado para cada linha. As configurações mostram nomes das chaves alteradas sem expor valores; conflitos permitem escolher a versão local ou do Cloud, não mesclar campos arbitrariamente. Leia a ação da seção e o modo de sincronização selecionado antes de publicar.
 
 Overlays do Cloud usam o fluxo de criação/revisão da [biblioteca/editor](../overlays/index.md). Um adaptador compartilhado Changes de overlays não está disponível nesta versão base.
+
+## Resolver uma alteração da biblioteca do proprietário {#resolve-an-owner-library-change}
+
+Importar ou trocar um perfil, aplicar, importar ou excluir um modelo e as importações do Cloud passam por um único diálogo, **Revisar alterações da biblioteca**. A estrutura do aplicativo o monta uma só vez, então ele abre qualquer que seja a página que iniciou a operação, e uma revisão pendente continua aberta ou é retomada ao navegar. **Alterações da biblioteca** mantém o histórico e oferece **Resolver alteração da biblioteca** quando algo está pendente.
+
+1. Leia a linha da operação no topo (por exemplo, Importar perfil) e os cartões de antes/depois. O texto informa quantos eventos e ações são afetados; eles são aplicados juntos como uma operação atômica. Um registro novo pode ser renomeado antes de ser salvo.
+2. Selecione **Aplicar alterações revisadas** para confirmar. Trocar de perfil apenas muda quais registros estão ativos: registros fora do perfil selecionado são desativados, não excluídos.
+3. Se a biblioteca salva mudou depois que a revisão começou, o diálogo informa e bloqueia a aplicação. Selecione **Ler a biblioteca atual**, revise-a e, se estiver correta, **Usar esta biblioteca revisada**.
+4. Se a operação já foi enviada, o diálogo informa que ela não será enviada novamente. Verifique o resultado original, compare a biblioteca atual e feche com **Manter o resultado original e fechar**. Escolha **Cancelar** para descartar uma revisão nunca confirmada.
+
+Não crie uma operação substituta para contornar um resultado não confirmado; leia primeiro a biblioteca atual.
 
 ## Resultado esperado, status e recuperação {#expected-result-status-and-recovery}
 
