@@ -99,25 +99,9 @@ fn rss_bytes() -> Option<u64> {
 /// restart coverage at scale. Callers must `shutdown` the service before
 /// dropping (joins the writer) and remove the dir afterwards.
 fn temp_service(name: &str) -> (PointsService, std::path::PathBuf) {
-    let root = std::env::temp_dir().join(format!(
-        "tiktools-harness-{name}-{}-{}",
-        std::process::id(),
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    let paths = AppPaths {
-        data: root.join("data"),
-        plugins: root.join("plugins"),
-        plugin_data: root.join("plugin-data"),
-        builtin_plugins: root.join("builtin-plugins"),
-        development_plugins: None,
-        logs: root.join("logs"),
-        temp: root.join("temp"),
-        root: root.clone(),
-    };
-    paths.ensure_directories().expect("temp dirs");
+    let paths =
+        tiktools_core::control::test_support::temp_paths(&format!("tiktools-harness-{name}"));
+    let root = paths.root.clone();
     let database = Arc::new(DatabaseManager::new(paths));
     (PointsService::new(database), root)
 }

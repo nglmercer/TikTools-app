@@ -72,10 +72,7 @@ fn overlay_package_and_library_failures_never_mention_teams() {
 
 use std::sync::{Arc, Mutex};
 use tiktools_cloud_auth::{Persistence, TokenStore, TokenStoreError};
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
-};
+use tokio::{io::AsyncWriteExt, net::TcpListener};
 
 struct Store;
 impl TokenStore for Store {
@@ -110,38 +107,15 @@ where
         while let Ok((mut socket, _)) = listener.accept().await {
             let (log, handler) = (log.clone(), handler.clone());
             tokio::spawn(async move {
-                let mut bytes = Vec::new();
-                let (head_end, length) = loop {
-                    let mut buf = [0u8; 4096];
-                    let Ok(n) = socket.read(&mut buf).await else {
-                        return;
-                    };
-                    if n == 0 {
-                        return;
-                    }
-                    bytes.extend_from_slice(&buf[..n]);
-                    if let Some(at) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
-                        let head = String::from_utf8_lossy(&bytes[..at]).to_ascii_lowercase();
-                        let length = head
-                            .lines()
-                            .find_map(|l| l.strip_prefix("content-length: "))
-                            .and_then(|v| v.trim().parse::<usize>().ok())
-                            .unwrap_or(0);
-                        break (at + 4, length);
-                    }
+                let Some(crate::control::test_support::HttpRequest {
+                    method,
+                    target,
+                    body,
+                    ..
+                }) = crate::control::test_support::read_http_request(&mut socket).await
+                else {
+                    return;
                 };
-                while bytes.len() < head_end + length {
-                    let mut buf = [0u8; 4096];
-                    match socket.read(&mut buf).await {
-                        Ok(n) if n > 0 => bytes.extend_from_slice(&buf[..n]),
-                        _ => return,
-                    }
-                }
-                let text = String::from_utf8_lossy(&bytes).into_owned();
-                let mut first = text.lines().next().unwrap_or_default().split_whitespace();
-                let method = first.next().unwrap_or_default().to_owned();
-                let target = first.next().unwrap_or_default().to_owned();
-                let body = String::from_utf8_lossy(&bytes[head_end..]).into_owned();
                 log.lock()
                     .unwrap()
                     .push((method.clone(), target.clone(), body.clone()));

@@ -8,10 +8,7 @@ use serde_json::{json, Value};
 use std::sync::Mutex;
 use tiktools_cloud_auth::{CloudAuth, Persistence, TokenStore, TokenStoreError};
 use tiktools_cloud_sync::WorkspaceCoordinator;
-use tokio::{
-    io::{AsyncReadExt, AsyncWriteExt},
-    net::TcpListener,
-};
+use tokio::{io::AsyncWriteExt, net::TcpListener};
 
 const SECRET: &str = "hunter2-top-secret-value";
 
@@ -77,38 +74,15 @@ async fn fixture_server(
             let seen = seen.clone();
             let data = data.clone();
             tokio::spawn(async move {
-                let mut bytes = Vec::new();
-                let (head_end, length) = loop {
-                    let mut buf = [0u8; 8192];
-                    let Ok(n) = socket.read(&mut buf).await else {
-                        return;
-                    };
-                    if n == 0 {
-                        return;
-                    }
-                    bytes.extend_from_slice(&buf[..n]);
-                    if let Some(at) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
-                        let head = String::from_utf8_lossy(&bytes[..at]).to_ascii_lowercase();
-                        let length = head
-                            .lines()
-                            .find_map(|l| l.strip_prefix("content-length: "))
-                            .and_then(|v| v.trim().parse::<usize>().ok())
-                            .unwrap_or(0);
-                        break (at + 4, length);
-                    }
+                let Some(crate::control::test_support::HttpRequest {
+                    method,
+                    target,
+                    headers,
+                    body,
+                }) = crate::control::test_support::read_http_request(&mut socket).await
+                else {
+                    return;
                 };
-                while bytes.len() < head_end + length {
-                    let mut buf = [0u8; 8192];
-                    match socket.read(&mut buf).await {
-                        Ok(n) if n > 0 => bytes.extend_from_slice(&buf[..n]),
-                        _ => return,
-                    }
-                }
-                let text = String::from_utf8_lossy(&bytes).into_owned();
-                let mut first = text.lines().next().unwrap_or_default().split_whitespace();
-                let method = first.next().unwrap_or_default().to_owned();
-                let target = first.next().unwrap_or_default().to_owned();
-                let body = String::from_utf8_lossy(&bytes[head_end..]).into_owned();
                 seen.lock()
                     .unwrap()
                     .push((method.clone(), target.clone(), body.clone()));
@@ -146,7 +120,6 @@ async fn fixture_server(
                                 .and_then(|record| record["revision"].as_u64())
                                 .unwrap_or(0)
                                 + 1;
-                            let headers = text[..head_end].to_ascii_lowercase();
                             let expected = format!("if-match: \"{}\"", revision - 1);
                             if (revision > 1
                                 && !headers.lines().any(|line| line.trim() == expected))

@@ -393,25 +393,8 @@ fn concurrent_awards_never_lose_increments() {
 #[test]
 fn unavailable_storage_never_breaks_awards_or_shutdown() {
     use crate::db::DatabaseManager;
-    use crate::paths::AppPaths;
-    let root = std::env::temp_dir().join(format!(
-        "tiktools-points-unavail-{}",
-        std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .unwrap()
-            .as_nanos()
-    ));
-    let paths = AppPaths {
-        data: root.join("data"),
-        plugins: root.join("plugins"),
-        plugin_data: root.join("plugin-data"),
-        builtin_plugins: root.join("builtin-plugins"),
-        development_plugins: None,
-        logs: root.join("logs"),
-        temp: root.join("temp"),
-        root: root.clone(),
-    };
-    paths.ensure_directories().expect("temp dirs");
+    let paths = crate::control::test_support::temp_paths("tiktools-points-unavail");
+    let root = paths.root.clone();
     // Poison the database file: every SQLite query under it fails,
     // exercising the writer-error and fallback paths. (Read-only is
     // belt-and-braces; the garbage content breaks SQLite regardless.)

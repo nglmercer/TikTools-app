@@ -29,6 +29,22 @@ pub fn paths(root: &Path) -> AppPaths {
     }
 }
 
+/// Throwaway app paths named after `prefix`, with the directories created.
+/// The caller removes `paths.root` when the test is done.
+pub fn temp_paths(prefix: &str) -> AppPaths {
+    let root = std::env::temp_dir().join(format!(
+        "{prefix}-{}-{}",
+        std::process::id(),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_nanos()
+    ));
+    let paths = paths(&root);
+    paths.ensure_directories().expect("temp dirs");
+    paths
+}
+
 /// A core opened over `paths`; reopening over the same paths simulates a restart.
 pub fn open_core(paths: &AppPaths) -> Arc<AppCore> {
     Arc::new(AppCore::with_paths(
@@ -136,3 +152,51 @@ macro_rules! owner_fixture_core_methods {
 }
 #[cfg(test)]
 pub(crate) use owner_fixture_core_methods;
+
+/// One parsed HTTP request: request line parts and the body as text.
+pub struct HttpRequest {
+    pub method: String,
+    pub target: String,
+    /// The request head (request line and headers), lowercased.
+    pub headers: String,
+    pub body: String,
+}
+
+/// Reads one complete HTTP request (head and `content-length` body) from
+/// `socket`; `None` when the peer closes or errors first.
+pub async fn read_http_request(socket: &mut tokio::net::TcpStream) -> Option<HttpRequest> {
+    use tokio::io::AsyncReadExt;
+    let mut bytes = Vec::new();
+    let (head_end, length) = loop {
+        let mut buf = [0u8; 8192];
+        let n = socket.read(&mut buf).await.ok()?;
+        if n == 0 {
+            return None;
+        }
+        bytes.extend_from_slice(&buf[..n]);
+        if let Some(at) = bytes.windows(4).position(|w| w == b"\r\n\r\n") {
+            let head = String::from_utf8_lossy(&bytes[..at]).to_ascii_lowercase();
+            let length = head
+                .lines()
+                .find_map(|l| l.strip_prefix("content-length: "))
+                .and_then(|v| v.trim().parse::<usize>().ok())
+                .unwrap_or(0);
+            break (at + 4, length);
+        }
+    };
+    while bytes.len() < head_end + length {
+        let mut buf = [0u8; 8192];
+        match socket.read(&mut buf).await {
+            Ok(n) if n > 0 => bytes.extend_from_slice(&buf[..n]),
+            _ => return None,
+        }
+    }
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    let mut first = text.lines().next().unwrap_or_default().split_whitespace();
+    Some(HttpRequest {
+        method: first.next().unwrap_or_default().to_owned(),
+        target: first.next().unwrap_or_default().to_owned(),
+        headers: text[..head_end].to_ascii_lowercase(),
+        body: String::from_utf8_lossy(&bytes[head_end..]).into_owned(),
+    })
+}

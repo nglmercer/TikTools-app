@@ -4788,6 +4788,7 @@ dependencies = [
  "tiktools-cloud-sync",
  "tiktools-collaboration",
  "tiktools-competitions",
+ "tiktools-core",
  "tiktools-live",
  "tiktools-plugin-api",
  "tiktools-plugin-installer",

@@ -103,6 +103,8 @@ libc = "0.2"
 arboard = { version = "3.7.0", default-features = false }
 
 [dev-dependencies]
+# Integration tests use the same fixtures as the unit tests.
+tiktools-core = { path = ".", features = ["test-support"] }
 # Tests build real clients; rustls gets its aws-lc-rs provider in test builds only.
 reqwest = { workspace = true, features = ["rustls"] }
 
