@@ -474,19 +474,19 @@ async fn reconciliation_barrier_is_single_use_and_bound_to_current_workspace_and
 use cloud_client::{SyncError, WorkspaceEdit, WorkspaceKey, WorkspacePendingStatus};
 use std::cell::Cell;
 
-/// Stages the one-point `acme.plugin` decision for `account` and returns an
-/// upload that only accepts exactly that decision's digest.
-fn stage_exact_upload(
+/// Stages the one-point `acme.plugin` decision (enabled, version 1.0.0) for
+/// `account` at `source_generation`, under the current consent, and returns it.
+fn stage_plugin_decision(
     sync: &SyncCoordinator,
     mock: &MockSync,
-    dir: &TempDir,
     account: &str,
-) -> Arc<ExactUpload> {
+    source_generation: u64,
+) -> crate::V2ProductDecision {
     let decision = crate::V2ProductDecision {
         origin: mock.origin.clone(),
         account_id: account.into(),
         config_generation: sync.read_config().generation,
-        source_generation: 1,
+        source_generation,
         plugin_id: "acme.plugin".into(),
         selection: Some(PluginSelection {
             schema_version: 1,
@@ -501,6 +501,18 @@ fn stage_exact_upload(
         ack_attempts: Cell::new(0),
     })
     .unwrap();
+    decision
+}
+
+/// Stages the one-point `acme.plugin` decision for `account` and returns an
+/// upload that only accepts exactly that decision's digest.
+fn stage_exact_upload(
+    sync: &SyncCoordinator,
+    mock: &MockSync,
+    dir: &TempDir,
+    account: &str,
+) -> Arc<ExactUpload> {
+    let decision = stage_plugin_decision(&sync, &mock, account, 1);
     Arc::new(ExactUpload {
         fence: crate::ProductEmissionFence::open(dir.join("product-emission")).unwrap(),
         digest: decision.digest().unwrap(),
@@ -1602,25 +1614,7 @@ async fn logout_after_session_admission_before_final_check_prevents_send() {
     sync.set_enabled(false).unwrap();
     let consent = sync.review_v2_resume(&session, None).unwrap();
     sync.confirm_v2_resume(&consent).unwrap();
-    let decision = crate::V2ProductDecision {
-        origin: mock.origin.clone(),
-        account_id: "emission-user".into(),
-        config_generation: sync.read_config().generation,
-        source_generation: 7,
-        plugin_id: "acme.plugin".into(),
-        selection: Some(PluginSelection {
-            schema_version: 1,
-            plugin_id: "acme.plugin".into(),
-            version: "1.0.0".into(),
-            enabled: true,
-        }),
-    };
-    sync.stage_v2_product_decision(&Source {
-        decision: decision.clone(),
-        fail_ack: Cell::new(false),
-        ack_attempts: Cell::new(0),
-    })
-    .unwrap();
+    let decision = stage_plugin_decision(&sync, &mock, "emission-user", 7);
     let source = Arc::new(ExactUpload {
         fence: crate::ProductEmissionFence::open(dir.join("product-emission")).unwrap(),
         digest: decision.digest().unwrap(),
