@@ -1,5 +1,6 @@
 //! Automation execution: timeout wrapper, run recording, and core action dispatch.
 
+use super::action_input::{ActionDefinition, ActionRenderInput};
 use super::context::ExecutionContext;
 use crate::helpers::{
     as_values, hosts_in_source, normalize_emit_type, now_millis, number_value, render_json_map,
@@ -70,7 +71,18 @@ impl AppCore {
         let result = match tokio::time::timeout(
             AUTOMATION_ACTION_DEADLINE,
             self.execute_action_impl(
-                &type_id, &config, action, event, &globals, &context, &mut logs, test,
+                ActionDefinition {
+                    type_id: &type_id,
+                    config: &config,
+                    action,
+                },
+                ActionRenderInput {
+                    event,
+                    globals: &globals,
+                },
+                &context,
+                &mut logs,
+                test,
             ),
         )
         .await
@@ -161,18 +173,20 @@ impl AppCore {
 
     // Keep action identity, render input and trusted authority explicit at
     // every effect boundary; neither payload nor output can imply authority.
-    #[allow(clippy::too_many_arguments)]
     pub(crate) async fn execute_action_impl(
         self: &Arc<Self>,
-        type_id: &str,
-        config: &serde_json::Map<String, Value>,
-        action: &Value,
-        event: &Value,
-        globals: &std::collections::BTreeMap<String, String>,
+        definition: ActionDefinition<'_>,
+        input: ActionRenderInput<'_>,
         context: &ExecutionContext,
         logs: &mut Vec<String>,
         test: bool,
     ) -> Result<String, String> {
+        let ActionDefinition {
+            type_id,
+            config,
+            action,
+        } = definition;
+        let ActionRenderInput { event, globals } = input;
         // Restrict the renderer even when a trusted in-process caller invokes
         // this helper directly. Unsupported sinks retain their Owner guard.
         if context.is_approved()
@@ -377,8 +391,7 @@ impl AppCore {
                     parts.push(
                         self.execute_http_action(
                             &fetch_config,
-                            event,
-                            globals,
+                            ActionRenderInput { event, globals },
                             context,
                             logs,
                             Some(&allowed_hosts),
@@ -397,7 +410,7 @@ impl AppCore {
                 if context.is_approved() {
                     self.execute_approved_http_action(action, config, event, context, logs, test).await
                 } else {
-                    self.execute_http_action(config, event, globals, context, logs, None, test).await
+                    self.execute_http_action(config, ActionRenderInput { event, globals }, context, logs, None, test).await
                 }
             }
             _ if type_id.is_empty() => Err("Action has no typeId.".to_owned()),

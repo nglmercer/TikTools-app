@@ -1,5 +1,6 @@
 //! Automation HTTP actions and the shared hardened sender.
 
+use super::action_input::ActionRenderInput;
 use super::context::ExecutionContext;
 #[cfg(feature = "http")]
 use crate::helpers::{
@@ -50,17 +51,16 @@ fn resolve_http_action_timeout_ms(config: &serde_json::Map<String, Value>) -> u6
 
 impl AppCore {
     #[cfg(feature = "http")]
-    #[allow(clippy::too_many_arguments)] // Authority remains explicit beside render input.
     pub(crate) async fn execute_http_action(
         self: &Arc<Self>,
         config: &serde_json::Map<String, Value>,
-        event: &Value,
-        globals: &std::collections::BTreeMap<String, String>,
+        input: ActionRenderInput<'_>,
         context: &ExecutionContext,
         logs: &mut Vec<String>,
         allowed_hosts: Option<&[String]>,
         test: bool,
     ) -> Result<String, String> {
+        let ActionRenderInput { event, globals } = input;
         self.execution_context_guard(context)?;
         let raw_url = config
             .get("url")
@@ -214,12 +214,10 @@ impl AppCore {
     }
 
     #[cfg(not(feature = "http"))]
-    #[allow(clippy::too_many_arguments)]
     pub(crate) async fn execute_http_action(
         self: &Arc<Self>,
         _config: &serde_json::Map<String, Value>,
-        _event: &Value,
-        _globals: &std::collections::BTreeMap<String, String>,
+        _input: ActionRenderInput<'_>,
         context: &ExecutionContext,
         _logs: &mut Vec<String>,
         _allowed_hosts: Option<&[String]>,

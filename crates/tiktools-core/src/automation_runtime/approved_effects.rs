@@ -20,7 +20,6 @@ use super::external_effects::ExternalStart;
 use crate::services::effects::EffectOutcome;
 
 impl AppCore {
-    #[allow(clippy::too_many_arguments)]
     pub(super) async fn execute_approved_audio_action(
         self: &Arc<Self>,
         action: &Value,
@@ -131,7 +130,6 @@ impl AppCore {
         }
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub(super) async fn execute_approved_http_action(
         self: &Arc<Self>,
         action: &Value,

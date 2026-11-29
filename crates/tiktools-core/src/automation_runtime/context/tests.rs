@@ -1,4 +1,5 @@
 use super::*;
+use crate::automation_runtime::action_input::{ActionDefinition, ActionRenderInput};
 use crate::{
     collaboration::*, live_events::AutomationEvent, paths::AppPaths, HostEmitter, NoopMediaHost,
 };
@@ -257,11 +258,15 @@ async fn every_effect_transport_rejects_restricted_context_before_templates_plug
         let config = config.as_object().unwrap();
         let result = core
             .execute_action_impl(
-                kind,
-                config,
-                &json!({}),
-                &event,
-                &globals,
+                ActionDefinition {
+                    type_id: kind,
+                    config,
+                    action: &json!({}),
+                },
+                ActionRenderInput {
+                    event: &event,
+                    globals: &globals,
+                },
                 &context,
                 &mut logs,
                 false,
@@ -273,8 +278,10 @@ async fn every_effect_transport_rejects_restricted_context_before_templates_plug
     assert!(core
         .execute_http_action(
             fetch.as_object().unwrap(),
-            &event,
-            &globals,
+            ActionRenderInput {
+                event: &event,
+                globals: &globals,
+            },
             &context,
             &mut logs,
             None,

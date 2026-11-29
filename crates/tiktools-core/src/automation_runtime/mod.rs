@@ -9,6 +9,7 @@
 //! [`samples`](self) the per-type sample events the test harness falls
 //! back to when no live event of that type has been seen yet.
 
+pub(crate) mod action_input;
 mod approved_effects;
 mod approved_flow;
 #[cfg_attr(not(feature = "http"), allow(dead_code))]

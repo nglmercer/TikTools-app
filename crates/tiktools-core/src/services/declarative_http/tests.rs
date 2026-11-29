@@ -2,7 +2,8 @@
 
 use super::{
     build_declarative_request, declarative_request_line, redact_endpoint_secrets,
-    render_scoped_template, with_auth_hint, DeclarativeBuild, DeclarativeEndpoint,
+    render_scoped_template, with_auth_hint, DeclarativeActionRequest, DeclarativeBuild,
+    DeclarativeEndpoint,
 };
 use crate::services::capabilities::CapabilityBroker;
 use crate::services::capabilities::SECRET_SETTING_PLACEHOLDER;
@@ -715,8 +716,9 @@ async fn repo_posts_send_nested_json_and_unique_execution_keys() {
         running: true,
     };
     for status in [200, 400, 401, 404, 409, 422, 429, 500, 501, 503, 504] {
-        let result = core.execute_declarative_action(&plugin, descriptor,
-            &json!({"config":{"enemyId":"fixture\"\\\n{{ untouched }}","quantity":2,"positionMode":"random_player"}}),
+        let result = core.execute_declarative_action(
+            DeclarativeActionRequest { plugin: &plugin, action_http: descriptor,
+                action: &json!({"config":{"enemyId":"fixture\"\\\n{{ untouched }}","quantity":2,"positionMode":"random_player"}}) },
             &json!({}), &crate::automation_runtime::context::ExecutionContext::owner(), &mut Vec::new(), false).await;
         if status == 200 {
             assert!(result.is_ok(), "{result:?}");
@@ -812,9 +814,11 @@ async fn repo_bursts_reject_excess_work_without_queueing() {
     for _ in 0..32 {
         let core = core.clone();
         let plugin = plugin.clone();
-        tasks.spawn(async move { core.execute_declarative_action(&plugin,
-            &json!({"method":"POST","path":"/api/enemies/clear","bodyJson":{},"idempotency":{"enabled":true}}),
-            &json!({}), &json!({}), &crate::automation_runtime::context::ExecutionContext::owner(), &mut Vec::new(), false).await });
+        tasks.spawn(async move { core.execute_declarative_action(
+            DeclarativeActionRequest { plugin: &plugin,
+                action_http: &json!({"method":"POST","path":"/api/enemies/clear","bodyJson":{},"idempotency":{"enabled":true}}),
+                action: &json!({}) },
+            &json!({}), &crate::automation_runtime::context::ExecutionContext::owner(), &mut Vec::new(), false).await });
     }
     let mut accepted = 0;
     let mut rejected = 0;

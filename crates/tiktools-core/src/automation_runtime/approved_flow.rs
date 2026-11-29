@@ -21,7 +21,6 @@ use crate::services::effects::EffectOutcome;
 const MAX_EMIT_BYTES: usize = 64 * 1024;
 
 impl AppCore {
-    #[allow(clippy::too_many_arguments)]
     pub(super) async fn execute_approved_emit_action(
         self: &Arc<Self>,
         action: &Value,
@@ -142,7 +141,6 @@ impl AppCore {
         outcome
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub(super) async fn execute_approved_script_action(
         self: &Arc<Self>,
         action: &Value,

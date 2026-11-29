@@ -4,25 +4,36 @@ use super::{
     build_declarative_request, declarative_auth_label, declarative_request_line,
     redact_endpoint_secrets, with_auth_hint, DeclarativeBuild,
 };
-use crate::automation_runtime::context::ExecutionContext;
+use crate::automation_runtime::{action_input::ActionRenderInput, context::ExecutionContext};
 use serde_json::{json, Map, Value};
 use std::sync::Arc;
 use tiktools_plugin_api::PluginManifest;
 
+/// The plugin action a declarative run executes: the discovered plugin, the
+/// descriptor's `http` block and the saved action carrying its `config`.
+#[derive(Clone, Copy)]
+pub(crate) struct DeclarativeActionRequest<'a> {
+    pub(crate) plugin: &'a tiktools_plugin_loader::DiscoveredPlugin,
+    pub(crate) action_http: &'a Value,
+    pub(crate) action: &'a Value,
+}
+
 impl crate::AppCore {
     /// Executes a v3 action descriptor's `http` block through the automation
     /// HTTP engine. Test runs describe the request without sending it.
-    #[allow(clippy::too_many_arguments)] // Preserve authority separately from plugin payload.
     pub(crate) async fn execute_declarative_action(
         self: &Arc<Self>,
-        plugin: &tiktools_plugin_loader::DiscoveredPlugin,
-        action_http: &Value,
-        action: &Value,
+        request: DeclarativeActionRequest<'_>,
         event: &Value,
         context: &ExecutionContext,
         logs: &mut Vec<String>,
         test: bool,
     ) -> Result<String, String> {
+        let DeclarativeActionRequest {
+            plugin,
+            action_http,
+            action,
+        } = request;
         self.execution_context_guard(context)?;
         // Fail fast under bursts: no unbounded gameplay queue. Opt-in actions
         // share a conservative process-wide budget below REPOapi's 20 rps.
@@ -213,8 +224,10 @@ impl crate::AppCore {
         let summary = self
             .execute_http_action(
                 &fetch,
-                event,
-                &globals,
+                ActionRenderInput {
+                    event,
+                    globals: &globals,
+                },
                 context,
                 logs,
                 Some(&allowed),
@@ -569,9 +582,11 @@ mod sonicboom_action_http_tests {
             let mut logs = Vec::new();
             let result = core
                 .execute_declarative_action(
-                    &plugin,
-                    &document["actionTypes"][0]["http"],
-                    &json!({"config":{"text":"test"}}),
+                    DeclarativeActionRequest {
+                        plugin: &plugin,
+                        action_http: &document["actionTypes"][0]["http"],
+                        action: &json!({"config":{"text":"test"}}),
+                    },
                     &json!({}),
                     &ExecutionContext::owner(),
                     &mut logs,

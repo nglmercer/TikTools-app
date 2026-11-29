@@ -2,6 +2,7 @@
 
 use super::{manifest_action_declares_field, PluginActionDescriptor};
 use crate::automation_runtime::context::ExecutionContext;
+use crate::services::declarative_http::DeclarativeActionRequest;
 use crate::AppCore;
 use serde_json::Value;
 use std::sync::Arc;
@@ -75,9 +76,11 @@ impl AppCore {
                     )
                     .map_err(|error| error.to_string())?;
                 let execution = self.execute_declarative_action(
-                    &plugin,
-                    action_http,
-                    action,
+                    DeclarativeActionRequest {
+                        plugin: &plugin,
+                        action_http,
+                        action,
+                    },
                     event,
                     context,
                     logs,
