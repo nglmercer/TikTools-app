@@ -65,9 +65,9 @@ fn client_covers_every_registered_method() {
 
 #[test]
 fn validate_covers_every_registered_method() {
-    // Every covered method must have a validation arm: `null` never
-    // satisfies a params struct, so anything but `method_not_found`
-    // proves the arm exists and type-checks.
+    // Validation reads the registry itself, so every registered method
+    // has a validator: `null` never satisfies a params struct, so
+    // anything but `method_not_found` proves the method is validated.
     for method in TikToolsClient::covered_methods() {
         let outcome = tiktools_client::validate_params(method, &serde_json::Value::Null);
         assert!(
@@ -748,4 +748,54 @@ fn catalog_items_page_carries_data_state_only_when_known() {
         .unwrap()
         .get("dataState")
         .is_none());
+}
+
+#[test]
+fn validate_uses_the_params_type_each_method_registers() {
+    // The competition transitions register a closed struct that also
+    // carries `expectedGeneration`; a hand-mirrored table once validated
+    // them as a bare id and accepted unknown fields the host rejects.
+    for method in [
+        "competitions.start",
+        "competitions.pause",
+        "competitions.resume",
+        "competitions.cancel",
+    ] {
+        assert!(tiktools_client::validate_params(
+            method,
+            &serde_json::json!({"id": "c", "expectedGeneration": "g"})
+        )
+        .is_ok());
+        assert_eq!(
+            tiktools_client::validate_params(
+                method,
+                &serde_json::json!({"id": "c", "unexpected": true})
+            )
+            .expect_err("unknown fields are rejected")
+            .code,
+            "invalid_params"
+        );
+    }
+}
+
+#[cfg(feature = "cloud-auth")]
+#[test]
+fn validate_keeps_the_preferences_object_requirement() {
+    // The handler takes raw JSON; dry runs still demand an object.
+    let method = "sync.v2.stagePreferences";
+    assert!(
+        tiktools_client::validate_params(method, &serde_json::json!({"theme": "dark"})).is_ok()
+    );
+    for invalid in [
+        serde_json::Value::Null,
+        serde_json::json!([]),
+        serde_json::json!("x"),
+    ] {
+        assert_eq!(
+            tiktools_client::validate_params(method, &invalid)
+                .expect_err("preferences are an object")
+                .code,
+            "invalid_params"
+        );
+    }
 }

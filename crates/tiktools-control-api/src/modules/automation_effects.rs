@@ -89,6 +89,13 @@ pub fn register(router: &mut ControlRouter) {
             .map_err(ApiError::from)
         },
     );
+    // Dry runs apply the same semantic bounds the handlers enforce.
+    router.set_params_check::<EffectGetParams, _>("automation.effects.get", |params| {
+        params.validate()
+    });
+    router.set_params_check::<EffectHistoryParams, _>("automation.effects.history", |params| {
+        params.validate()
+    });
     for method in ["automation.effects.get", "automation.effects.history"] {
         router.set_remote_policy(method, crate::policy::RemotePolicy::Deny);
     }

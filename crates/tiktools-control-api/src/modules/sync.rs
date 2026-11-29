@@ -261,6 +261,11 @@ pub fn register(router: &mut ControlRouter) {
                 .map_err(map_error)
         },
     );
+    // Preferences are a JSON object; `null` must not validate in dry runs.
+    router.set_params_check::<serde_json::Map<String, serde_json::Value>, _>(
+        "sync.v2.stagePreferences",
+        |_| Ok(()),
+    );
     router.register_typed::<SyncV2StagePluginSettingsParams, (), _, _>(
         "sync.v2.stagePluginSettings",
         "Stages plugin settings for v2 sync",

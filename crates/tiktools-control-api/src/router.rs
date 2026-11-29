@@ -17,6 +17,17 @@ pub type HandlerFn = Arc<
         + Sync,
 >;
 
+/// Checks caller params against a method's typed shape without running it.
+pub type ParamsValidator = Arc<dyn Fn(&Value) -> Result<(), ApiError> + Send + Sync>;
+
+fn typed_validator<P: serde::de::DeserializeOwned>() -> ParamsValidator {
+    Arc::new(|params| {
+        P::deserialize(params)
+            .map(drop)
+            .map_err(|error| ApiError::invalid_params(error.to_string()))
+    })
+}
+
 pub struct HandlerResult {
     pub value: Value,
     pub resource_versions: Option<Vec<tiktools_core::collaboration::ResourceVersion>>,
@@ -39,6 +50,9 @@ pub struct MethodEntry {
     pub meta: MethodMeta,
     pub handler: HandlerFn,
     pub remote_policy: crate::policy::RemotePolicy,
+    /// Same params check the handler applies before running, exposed for
+    /// dry runs (`ControlRouter::validate_params`).
+    pub validate_params: ParamsValidator,
 }
 
 /// Registration-based router: no giant `match`. Each domain module owns its
@@ -105,6 +119,7 @@ impl ControlRouter {
             name.to_owned(),
             MethodEntry {
                 remote_policy: crate::policy::RemotePolicy::Deny,
+                validate_params: typed_validator::<P>(),
                 meta: MethodMeta {
                     name: name.to_owned(),
                     description: description.to_owned(),
@@ -128,6 +143,35 @@ impl ControlRouter {
             entry.meta.destructive = destructive;
             entry.meta.requires_desktop = requires_desktop;
         }
+    }
+
+    /// Replaces the dry-run params check of a registered method with
+    /// `P` plus a semantic `check` the handler also applies, for methods
+    /// whose handler validates beyond deserialization or takes raw JSON.
+    /// Unknown names are ignored.
+    pub fn set_params_check<P, F>(&mut self, name: &str, check: F)
+    where
+        P: serde::de::DeserializeOwned,
+        F: Fn(&P) -> Result<(), ApiError> + Send + Sync + 'static,
+    {
+        if let Some(entry) = self.methods.get_mut(name) {
+            entry.validate_params = Arc::new(move |params| {
+                let typed = P::deserialize(params)
+                    .map_err(|error| ApiError::invalid_params(error.to_string()))?;
+                check(&typed)
+            });
+        }
+    }
+
+    /// Validates `params` for `method` without executing it. Unknown
+    /// methods fail with `method_not_found`; shape mismatches fail with
+    /// `invalid_params`, exactly like the handler would.
+    pub fn validate_params(&self, method: &str, params: &Value) -> Result<(), ApiError> {
+        let entry = self
+            .methods
+            .get(method)
+            .ok_or_else(|| ApiError::method_not_found(method))?;
+        (entry.validate_params)(params)
     }
 
     pub fn get(&self, method: &str) -> Option<&MethodEntry> {

@@ -229,3 +229,36 @@ fn plugin_and_automation_topics_map_to_event_notifications() {
         "hotkey.pressed"
     );
 }
+
+#[test]
+fn router_validates_params_for_every_registered_method_without_running_it() {
+    let mut router = ControlRouter::new();
+    ControlApi::register_all(&mut router);
+    for meta in router.metadata() {
+        // `null` satisfies no params struct, so the validator itself
+        // answers (never `method_not_found`) for each registered name.
+        let error = router
+            .validate_params(&meta.name, &Value::Null)
+            .expect_err(&meta.name);
+        assert_eq!(error.code, "invalid_params", "{}", meta.name);
+    }
+    assert!(router
+        .validate_params("system.ping", &serde_json::json!({}))
+        .is_ok());
+    assert_eq!(
+        router
+            .validate_params("no.such.method", &serde_json::json!({}))
+            .expect_err("unknown method")
+            .code,
+        "method_not_found"
+    );
+    // Semantic bounds the handler applies beyond deserialization.
+    let bad_effect = serde_json::json!({"effectId": "not-a-digest"});
+    assert_eq!(
+        router
+            .validate_params("automation.effects.get", &bad_effect)
+            .expect_err("effect ids are canonical digests")
+            .code,
+        "invalid_params"
+    );
+}
