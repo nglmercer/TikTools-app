@@ -16,12 +16,10 @@ mod product_apply;
 #[cfg(all(feature = "persistence", feature = "plugin-install"))]
 mod product_apply_worker;
 #[cfg(feature = "persistence")]
-#[allow(dead_code)] // Informational native preview; cutover is not enabled.
 mod product_cutover;
 #[cfg(feature = "persistence")]
 pub(crate) mod product_outbox;
 #[cfg(feature = "persistence")]
-#[allow(dead_code)] // Native staging bridge is not yet selected by the product.
 pub(crate) mod product_v2_outbox;
 
 pub(crate) struct CloudSync {

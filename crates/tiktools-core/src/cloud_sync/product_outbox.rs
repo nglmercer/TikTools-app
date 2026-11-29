@@ -13,14 +13,26 @@ use crate::{control::PluginSyncRuntimeGuard, AppCore};
 #[cfg(test)]
 mod abandon_tests;
 
-#[allow(dead_code)]
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "native v1 product outbox is not selected by the product yet; only tests drive it"
+    )
+)]
 pub(crate) struct SqliteProductOutbox<'a> {
     db: &'a DatabaseManager,
     runtime_epoch: &'a str,
     observed: Option<PluginSyncOutboxEntry>,
 }
 
-#[allow(dead_code)]
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "native v1 product outbox is not selected by the product yet; only tests drive it"
+    )
+)]
 impl<'a> SqliteProductOutbox<'a> {
     pub(crate) fn new(db: &'a DatabaseManager, runtime_epoch: &'a str) -> Self {
         Self {
@@ -35,7 +47,13 @@ fn unavailable() -> SyncCoordError {
     SyncCoordError::Local("local sync source needs review".into())
 }
 
-#[allow(dead_code)]
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "native v1 product outbox is not selected by the product yet; only tests drive it"
+    )
+)]
 fn candidate(entry: &PluginSyncOutboxEntry) -> Result<V1OutboxCandidate, SyncCoordError> {
     let edit = match (&entry.version, entry.enabled) {
         (Some(version), Some(enabled)) => V1Edit::Put(PluginSelection {
@@ -258,7 +276,13 @@ impl V1ProductOutbox for SqliteProductOutbox<'_> {
 /// live worker is a momentary observation, not a restart or crash outcome.
 /// It does not admit deletions or missing packages. This remains unwired
 /// until reviewed migration and all local mutation paths share the boundary.
-#[allow(dead_code)]
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "native v1 product outbox is not selected by the product yet; only tests drive it"
+    )
+)]
 pub(crate) struct RuntimeProductOutbox<'a> {
     core: &'a AppCore,
     inner: SqliteProductOutbox<'a>,
@@ -274,13 +298,25 @@ impl<'a> RuntimeProductOutbox<'a> {
     }
 }
 
-#[allow(dead_code)]
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "native v1 product outbox is not selected by the product yet; only tests drive it"
+    )
+)]
 struct UnderRuntimeGuard<'a, 'g> {
     inner: &'a mut SqliteProductOutbox<'g>,
     runtime: &'a PluginSyncRuntimeGuard<'g>,
 }
 
-#[allow(dead_code)]
+#[cfg_attr(
+    not(test),
+    allow(
+        dead_code,
+        reason = "native v1 product outbox is not selected by the product yet; only tests drive it"
+    )
+)]
 fn runtime_agrees(runtime: &PluginSyncRuntimeGuard<'_>, key: &str, edit: &V1Edit) -> bool {
     match edit {
         V1Edit::Put(selection) if selection.plugin_id == key => {
@@ -403,7 +439,10 @@ impl AppCore {
     /// Private product-drain entry point. An explicit migration must first
     /// install the account marker and integrate all local mutation paths;
     /// until then no user-facing RPC should invoke this method.
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "marked-outbox drain is not wired to the product yet, and no test drives it either"
+    )]
     pub(crate) async fn sync_plugins_with_marked_outbox(
         &self,
     ) -> Result<tiktools_cloud_sync::SyncOutcome, SyncCoordError> {

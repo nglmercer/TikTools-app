@@ -43,7 +43,13 @@ impl<'a> SqliteV2ProductSource<'a> {
 
     /// Observe an installed local selection without clearing its marker.
     /// Tombstones and mismatched runtime state remain blocked for review.
-    #[allow(dead_code)]
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "native v2 staging bridge is not selected by the product yet; only tests drive it"
+        )
+    )]
     pub(crate) fn review_untracked_selection(
         &self,
         id: &str,
@@ -60,7 +66,13 @@ impl<'a> SqliteV2ProductSource<'a> {
     /// Revalidate the same local observation through a short, non-async
     /// callback. The callback must not perform network I/O, reenter plugin
     /// lifecycle, or treat this local fence as Cloud consent or a barrier.
-    #[allow(dead_code)]
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "native v2 staging bridge is not selected by the product yet; only tests drive it"
+        )
+    )]
     pub(crate) fn with_current_untracked_selection<T>(
         &self,
         review: &LocalUntrackedSelectionReview,
@@ -82,7 +94,13 @@ impl<'a> SqliteV2ProductSource<'a> {
     /// holds the account/session and source barriers. This is not wired to
     /// product UI; the caller must first obtain the user's explicit choice.
     /// Runtime confirmation and outbox staging remain separate steps.
-    #[allow(dead_code)]
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "native v2 staging bridge is not selected by the product yet; only tests drive it"
+        )
+    )]
     pub(crate) fn reconcile_reviewed_under_barrier(
         &self,
         review: &LocalUntrackedSelectionReview,
@@ -129,7 +147,13 @@ impl<'a> SqliteV2ProductSource<'a> {
 
     /// Reconstruct a local runtime observation from a durable candidate.
     /// The source must still match and no local marker may remain for it.
-    #[allow(dead_code)]
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "native v2 staging bridge is not selected by the product yet; only tests drive it"
+        )
+    )]
     pub(crate) fn review_reconciled_runtime(
         &self,
         id: &str,
@@ -193,7 +217,13 @@ impl<'a> SqliteV2ProductSource<'a> {
     /// Bind an unclassified older candidate to the reviewed remote value.
     /// The caller must present an explicit user choice and the coordinator's
     /// fresh, single-use admission; this is not a product/UI entry point.
-    #[allow(dead_code)]
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "native v2 staging bridge is not selected by the product yet; only tests drive it"
+        )
+    )]
     pub(crate) fn review_legacy_candidate_under_barrier(
         &self,
         review: &ReconciledRuntimeReview,
@@ -257,7 +287,13 @@ impl<'a> SqliteV2ProductSource<'a> {
     /// consent; the later staging path must independently recheck identity
     /// and consent. A failed confirmation leaves the durable candidate for
     /// explicit retry rather than rebuilding or replaying the local edit.
-    #[allow(dead_code)]
+    #[cfg_attr(
+        not(test),
+        allow(
+            dead_code,
+            reason = "native v2 staging bridge is not selected by the product yet; only tests drive it"
+        )
+    )]
     pub(crate) fn confirm_reconciled_runtime(
         &self,
         review: &ReconciledRuntimeReview,

@@ -589,7 +589,10 @@ impl AppCore {
 
     /// Prepare only while the installed artifact and activation are stable.
     /// This private method is intentionally not called by product sync yet.
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "pulled plugin apply is not called by product sync yet, and no test drives it either"
+    )]
     pub(crate) fn prepare_pulled_plugin_apply(
         &self,
         review: &V1RemoteApplyReview,
@@ -626,7 +629,10 @@ impl AppCore {
 
     /// A saved pre-runtime intent is never resumed solely by ID: it must be
     /// matched to a fresh account-bound review and current local artifact.
-    #[allow(dead_code)]
+    #[allow(
+        dead_code,
+        reason = "pulled plugin apply is not called by product sync yet, and no test drives it either"
+    )]
     pub(crate) fn resume_pulled_plugin_apply(
         &self,
         review: &V1RemoteApplyReview,
