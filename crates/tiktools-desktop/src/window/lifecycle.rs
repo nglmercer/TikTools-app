@@ -187,10 +187,12 @@ impl ApplicationHandler<DesktopEvent> for DesktopApp {
                 }
                 if let Err(error) = self.plugin_ui.open(
                     event_loop,
-                    &self.core,
-                    &self.control,
-                    &self.runtime,
-                    &self.proxy,
+                    crate::plugin_webview::PluginUiHost {
+                        core: &self.core,
+                        control: &self.control,
+                        runtime: &self.runtime,
+                        proxy: &self.proxy,
+                    },
                     &plugin_id,
                     &page_id,
                 ) {

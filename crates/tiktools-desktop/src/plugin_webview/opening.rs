@@ -3,17 +3,19 @@ use super::*;
 impl PluginUiWindows {
     /// Opens (or focuses, when already open) the isolated window for one
     /// plugin page. Returns whether a new window was created.
-    #[allow(clippy::too_many_arguments)]
     pub fn open(
         &mut self,
         event_loop: &ActiveEventLoop,
-        core: &Arc<AppCore>,
-        control: &Arc<ControlApi>,
-        runtime: &Handle,
-        proxy: &EventLoopProxy<DesktopEvent>,
+        host: PluginUiHost<'_>,
         plugin_id: &str,
         page_id: &str,
     ) -> Result<bool, String> {
+        let PluginUiHost {
+            core,
+            control,
+            runtime,
+            proxy,
+        } = host;
         if !is_valid_ui_id(plugin_id) || !is_valid_ui_id(page_id) {
             return Err("invalid plugin or page id".to_owned());
         }

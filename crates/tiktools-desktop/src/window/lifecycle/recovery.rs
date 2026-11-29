@@ -271,10 +271,12 @@ impl DesktopApp {
             tracing::info!(plugin = %plugin_id, page = %page_id, "recreating plugin WebView on the UI thread");
             if let Err(error) = self.plugin_ui.open(
                 event_loop,
-                &self.core,
-                &self.control,
-                &self.runtime,
-                &self.proxy,
+                crate::plugin_webview::PluginUiHost {
+                    core: &self.core,
+                    control: &self.control,
+                    runtime: &self.runtime,
+                    proxy: &self.proxy,
+                },
                 &plugin_id,
                 &page_id,
             ) {

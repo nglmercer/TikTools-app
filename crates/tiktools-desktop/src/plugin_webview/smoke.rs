@@ -26,7 +26,7 @@ use winit::application::ApplicationHandler;
 use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop, EventLoopProxy};
 
-use super::{PluginUiWindows, PluginWindowState};
+use super::{PluginUiHost, PluginUiWindows, PluginWindowState};
 use crate::event::{DesktopCommand, DesktopEvent};
 
 const PLUGIN_ID: &str = "smokeprobe";
@@ -182,10 +182,12 @@ impl Driver {
                 let handle = self.runtime.handle().clone();
                 match self.windows.open(
                     event_loop,
-                    &self.core,
-                    &self.control,
-                    &handle,
-                    &self.proxy,
+                    PluginUiHost {
+                        core: &self.core,
+                        control: &self.control,
+                        runtime: &handle,
+                        proxy: &self.proxy,
+                    },
                     PLUGIN_ID,
                     PAGE_ID,
                 ) {
@@ -296,10 +298,12 @@ impl Driver {
                         .windows
                         .open(
                             event_loop,
-                            &self.core,
-                            &self.control,
-                            &handle,
-                            &self.proxy,
+                            PluginUiHost {
+                                core: &self.core,
+                                control: &self.control,
+                                runtime: &handle,
+                                proxy: &self.proxy,
+                            },
                             PLUGIN_ID,
                             PAGE_ID
                         )

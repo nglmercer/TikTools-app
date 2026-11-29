@@ -70,6 +70,15 @@ pub fn is_valid_ui_id(value: &str) -> bool {
         })
 }
 
+/// The host services a plugin window is opened against.
+#[derive(Clone, Copy)]
+pub struct PluginUiHost<'a> {
+    pub core: &'a Arc<AppCore>,
+    pub control: &'a Arc<ControlApi>,
+    pub runtime: &'a Handle,
+    pub proxy: &'a EventLoopProxy<DesktopEvent>,
+}
+
 static NEXT_WINDOW_OWNER: AtomicU64 = AtomicU64::new(1);
 static NEXT_PAGE_GENERATION: AtomicU64 = AtomicU64::new(1);
 
