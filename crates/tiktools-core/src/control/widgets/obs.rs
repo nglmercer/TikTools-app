@@ -18,7 +18,12 @@ impl AppCore {
         ranking_id: Option<&str>,
         visualization: Option<&str>,
     ) -> Result<WidgetsCopyResult, OperationError> {
-        self.widgets_copy_obs_url_with_display(widget, ranking_id, visualization, None, None, None)
+        self.widgets_copy_obs_url_with_display(
+            widget,
+            ranking_id,
+            visualization,
+            ObsRankingDisplay::default(),
+        )
     }
 
     pub fn widgets_copy_obs_url_with_display(
@@ -26,32 +31,24 @@ impl AppCore {
         widget: &str,
         ranking_id: Option<&str>,
         visualization: Option<&str>,
-        show_labels: Option<bool>,
-        show_percentages: Option<bool>,
-        show_legend: Option<bool>,
+        display: ObsRankingDisplay,
     ) -> Result<WidgetsCopyResult, OperationError> {
-        self.widgets_copy_obs_url_with_competition(
-            widget,
-            ranking_id,
-            visualization,
-            show_labels,
-            show_percentages,
-            show_legend,
-            None,
-        )
+        self.widgets_copy_obs_url_with_competition(widget, ranking_id, visualization, display, None)
     }
 
-    #[allow(clippy::too_many_arguments)]
     pub fn widgets_copy_obs_url_with_competition(
         &self,
         widget: &str,
         ranking_id: Option<&str>,
         visualization: Option<&str>,
-        show_labels: Option<bool>,
-        show_percentages: Option<bool>,
-        show_legend: Option<bool>,
+        display: ObsRankingDisplay,
         competition_id: Option<&str>,
     ) -> Result<WidgetsCopyResult, OperationError> {
+        let ObsRankingDisplay {
+            show_labels,
+            show_percentages,
+            show_legend,
+        } = display;
         if let Some(competition_id) = competition_id {
             if widget != "ranking"
                 || visualization != Some("roulette")

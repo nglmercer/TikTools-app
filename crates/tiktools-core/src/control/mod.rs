@@ -170,7 +170,9 @@ pub use plugins::{PluginActionOutcome, PluginInstallResult, PluginRescanResult};
 pub use processors::ProcessorOutcomeDto;
 pub use rankings::{ContributionOutcome, ExternalContribution};
 pub use system::{DoctorCheck, DoctorReport};
-pub use widgets::{WidgetsCopyResult, WidgetsState, WidgetsStatusResult, GATEWAY_PLUGIN_ID};
+pub use widgets::{
+    ObsRankingDisplay, WidgetsCopyResult, WidgetsState, WidgetsStatusResult, GATEWAY_PLUGIN_ID,
+};
 
 /// Machine-readable operation failure. The control API maps this 1:1 onto
 /// the JSON-RPC error envelope (`code` + `message`).

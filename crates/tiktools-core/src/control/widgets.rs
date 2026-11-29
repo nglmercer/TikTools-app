@@ -81,6 +81,15 @@ pub struct WidgetsCopyResult {
     pub ok: bool,
 }
 
+/// Optional display flags of a ranking widget URL; `None` leaves the widget
+/// default untouched.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct ObsRankingDisplay {
+    pub show_labels: Option<bool>,
+    pub show_percentages: Option<bool>,
+    pub show_legend: Option<bool>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum ProbeOutcome {
     /// Nothing listening (yet): refused, timed out, or DNS-less failure.

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 pub use tiktools_core::control::{WidgetsCopyResult, WidgetsState, WidgetsStatusResult};
-use tiktools_core::AppCore;
+use tiktools_core::{control::ObsRankingDisplay, AppCore};
 
 use crate::{error::ApiError, modules::blocking_task, router::ControlRouter};
 
@@ -63,7 +63,17 @@ pub fn register(router: &mut ControlRouter) {
             // The clipboard round-trips with the OS session; keep it off
             // the Tokio workers like other blocking host calls.
             blocking_task("widgets clipboard", move || {
-                core.widgets_copy_obs_url_with_competition(&params.widget, params.ranking_id.as_deref(), params.visualization.as_deref(), params.show_labels, params.show_percentages, params.show_legend, params.competition_id.as_deref())
+                core.widgets_copy_obs_url_with_competition(
+                    &params.widget,
+                    params.ranking_id.as_deref(),
+                    params.visualization.as_deref(),
+                    ObsRankingDisplay {
+                        show_labels: params.show_labels,
+                        show_percentages: params.show_percentages,
+                        show_legend: params.show_legend,
+                    },
+                    params.competition_id.as_deref(),
+                )
             })
             .await?
             .map_err(ApiError::from)
