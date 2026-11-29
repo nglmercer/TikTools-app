@@ -77,10 +77,21 @@ impl RegistryClient {
     ) -> Result<Vec<PackageDocument>, RegistryError> {
         let releases = match self.github_api_releases(repo).await {
             Ok(releases) => releases,
-            Err(api_error) => match self.github_html_releases(repo).await {
-                Ok(releases) if !releases.is_empty() => releases,
-                _ => return Err(api_error),
-            },
+            Err(api_error)
+                if matches!(
+                    api_error,
+                    RegistryError::Status {
+                        status: 403 | 429,
+                        ..
+                    }
+                ) =>
+            {
+                match self.github_html_releases(repo).await {
+                    Ok(releases) if !releases.is_empty() => releases,
+                    _ => return Err(api_error),
+                }
+            }
+            Err(error) => return Err(error),
         };
         let mut packages: BTreeMap<String, PackageDocument> = BTreeMap::new();
         for release in releases.into_iter().filter(|release| !release.draft) {
@@ -228,7 +239,7 @@ impl RegistryClient {
         let html = String::from_utf8_lossy(&bytes);
         let tags = parse_release_tags(&html, &repo.slug());
         let mut releases = Vec::new();
-        for tag in tags.into_iter().take(10) {
+        for (tag, prerelease) in tags.into_iter().take(10) {
             let assets_url = format!(
                 "{}/releases/expanded_assets/{}",
                 repo.html_url(),
@@ -257,7 +268,7 @@ impl RegistryClient {
             releases.push(GitHubRelease {
                 body: None,
                 draft: false,
-                prerelease: false,
+                prerelease,
                 published_at,
                 assets,
             });
@@ -319,19 +330,22 @@ impl RegistryClient {
     }
 }
 
-fn parse_release_tags(html: &str, slug: &str) -> Vec<String> {
-    let lower = html;
+fn parse_release_tags(html: &str, slug: &str) -> Vec<(String, bool)> {
     let prefix = format!("href=\"/{}/releases/tag/", slug.to_ascii_lowercase());
-    let mut tags = Vec::new();
+    let mut tags: Vec<(String, bool)> = Vec::new();
     let mut search = 0;
-    while let Some(relative) = lower[search..].find(&prefix) {
-        let start = search + relative + prefix.len();
-        let Some(end) = lower[start..].find('"') else {
+    while let Some(link_start) = find_ascii_case_insensitive(html, &prefix, search) {
+        let start = link_start + prefix.len();
+        let Some(end) = html[start..].find('"') else {
             break;
         };
-        let tag = html[start..start + end].to_owned();
-        if !tag.is_empty() && !tags.contains(&tag) {
-            tags.push(tag);
+        let tag = percent_decode(&html[start..start + end]);
+        let section_end = find_ascii_case_insensitive(html, "<section id=\"release-", start + end)
+            .unwrap_or(html.len());
+        let prerelease =
+            find_ascii_case_insensitive(&html[link_start..section_end], "pre-release", 0).is_some();
+        if !tag.is_empty() && !tags.iter().any(|(existing, _)| existing == &tag) {
+            tags.push((tag, prerelease));
         }
         search = start + end;
     }
@@ -339,28 +353,27 @@ fn parse_release_tags(html: &str, slug: &str) -> Vec<String> {
 }
 
 fn parse_expanded_assets(html: &str, repo: &GitHubRepo, tag: &str) -> Vec<GitHubAsset> {
-    let lower = html;
     let prefix = format!(
         "href=\"/{}/releases/download/{}/",
         repo.slug().to_ascii_lowercase(),
-        tag
+        path_segment(tag)
     );
     let mut assets = Vec::new();
     let mut search = 0;
-    while let Some(relative) = lower[search..].find(&prefix) {
-        let href_start = search + relative + "href=\"".len();
-        let Some(end) = lower[href_start..].find('"') else {
+    while let Some(link_start) = find_ascii_case_insensitive(html, &prefix, search) {
+        let href_start = link_start + "href=\"".len();
+        let Some(end) = html[href_start..].find('"') else {
             break;
         };
         let href = &html[href_start..href_start + end];
         search = href_start + end;
-        if !href.ends_with(".plugin") {
-            continue;
-        }
         let Some(name) = href.rsplit('/').next() else {
             continue;
         };
-        let row_end = lower[href_start..]
+        if !name.ends_with(".plugin") && !name.eq_ignore_ascii_case("SHA256SUMS.txt") {
+            continue;
+        }
+        let row_end = html[href_start..]
             .find("</li>")
             .map(|index| href_start + index)
             .unwrap_or(html.len());
@@ -385,6 +398,45 @@ fn parse_expanded_assets(html: &str, repo: &GitHubRepo, tag: &str) -> Vec<GitHub
         });
     }
     assets
+}
+
+fn find_ascii_case_insensitive(haystack: &str, needle: &str, from: usize) -> Option<usize> {
+    let haystack = haystack.as_bytes();
+    let needle = needle.as_bytes();
+    if needle.is_empty() || from > haystack.len() || needle.len() > haystack.len() - from {
+        return None;
+    }
+    let last = haystack.len() - needle.len();
+    (from..=last).find(|index| haystack[*index..*index + needle.len()].eq_ignore_ascii_case(needle))
+}
+
+fn percent_decode(value: &str) -> String {
+    let bytes = value.as_bytes();
+    let mut output = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%' && index + 2 < bytes.len() {
+            if let (Some(high), Some(low)) =
+                (hex_value(bytes[index + 1]), hex_value(bytes[index + 2]))
+            {
+                output.push((high << 4) | low);
+                index += 3;
+                continue;
+            }
+        }
+        output.push(bytes[index]);
+        index += 1;
+    }
+    String::from_utf8_lossy(&output).into_owned()
+}
+
+fn hex_value(byte: u8) -> Option<u8> {
+    match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    }
 }
 
 fn path_segment(value: &str) -> String {
@@ -455,5 +507,41 @@ mod tests {
     fn parses_github_timestamps() {
         assert_eq!(parse_github_time("1970-01-01T00:00:00Z"), Some(0));
         assert_eq!(parse_github_time("1970-01-02T00:00:00Z"), Some(86_400));
+    }
+
+    #[test]
+    fn parses_mixed_case_encoded_prerelease_tags() {
+        let html = concat!(
+            "<section id=\"release-v1-beta\">",
+            "<a href=\"/Owner/Repo/releases/tag/v1%2Fbeta\">v1/beta</a>",
+            "<span>Pre-release</span>",
+            "</section>"
+        );
+        assert_eq!(
+            parse_release_tags(html, "owner/repo"),
+            vec![("v1/beta".to_owned(), true)]
+        );
+    }
+
+    #[test]
+    fn parses_plugin_and_checksum_assets_from_expanded_html() {
+        let repo = GitHubRepo {
+            owner: "owner".to_owned(),
+            repo: "repo".to_owned(),
+        };
+        let digest = "a".repeat(64);
+        let html = format!(
+            concat!(
+                "<li><a href=\"/Owner/Repo/releases/download/v1%2Fbeta/test-1.0.0.plugin\">x</a>",
+                "<span>sha256:{digest}</span><relative-time datetime=\"2026-01-02T00:00:00Z\"></relative-time></li>",
+                "<li><a href=\"/Owner/Repo/releases/download/v1%2Fbeta/SHA256SUMS.txt\">sums</a></li>"
+            ),
+            digest = digest,
+        );
+        let assets = parse_expanded_assets(&html, &repo, "v1/beta");
+        assert_eq!(assets.len(), 2);
+        assert_eq!(assets[0].name, "test-1.0.0.plugin");
+        assert_eq!(assets[0].digest, Some(format!("sha256:{}", "a".repeat(64))));
+        assert_eq!(assets[1].name, "SHA256SUMS.txt");
     }
 }
