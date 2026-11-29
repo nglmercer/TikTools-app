@@ -43,8 +43,6 @@ pub(crate) use sqlite::validate_owner_approval_input;
 #[cfg(feature = "persistence")]
 pub(crate) use sqlite::validate_owner_definition_input;
 #[cfg(feature = "persistence")]
-pub(crate) use sqlite::CompetitionActivation;
-#[cfg(feature = "persistence")]
 pub use sqlite::DatabaseError;
 #[cfg(all(feature = "persistence", feature = "cloud-auth"))]
 pub(crate) use sqlite::PluginCutoverSource;
@@ -59,6 +57,8 @@ pub(crate) use sqlite::{
 pub(crate) use sqlite::{BehaviorAuthority, BehaviorRuntimeAuthority, BehaviorSave};
 #[cfg(feature = "persistence")]
 pub(crate) use sqlite::{CommandDatabase, CommandTransaction};
+#[cfg(feature = "persistence")]
+pub(crate) use sqlite::{CompetitionActivation, CompetitionActivationTarget};
 #[cfg(feature = "persistence")]
 pub(crate) use sqlite::{CompetitionExecutionAdmission, CompetitionExecutionFence};
 #[cfg(feature = "persistence")]

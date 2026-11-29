@@ -1095,14 +1095,21 @@ fn competition_command_votes_are_transactional_scoped_and_replay_safe() {
 
 #[test]
 fn gift_combo_high_water_is_durable_scoped_and_transactional() {
-    use super::gift_accounting::{advance_combo, GiftDelta};
+    use super::gift_accounting::{advance_combo, GiftComboKey, GiftDelta};
+    let key = |generation: u64, group: &'static str| GiftComboKey {
+        competition: "poll",
+        generation,
+        participant: "u",
+        gift: "gift",
+        group,
+    };
     let paths = templated_paths();
     paths.ensure_directories().unwrap();
     let db = DatabaseManager::new(paths.clone());
     let mut connection = db.open(&db.automation_path()).unwrap();
     let tx = connection.transaction().unwrap();
     assert_eq!(
-        advance_combo(&tx, "poll", 1, "u", "gift", "group", 2, Some(3)).unwrap(),
+        advance_combo(&tx, key(1, "group"), 2, Some(3)).unwrap(),
         GiftDelta {
             quantity: 2,
             diamonds: Some(6)
@@ -1114,28 +1121,28 @@ fn gift_combo_high_water_is_durable_scoped_and_transactional() {
     let mut connection = reopened.open(&reopened.automation_path()).unwrap();
     let tx = connection.transaction().unwrap();
     assert_eq!(
-        advance_combo(&tx, "poll", 1, "u", "gift", "group", 2, Some(3)).unwrap(),
+        advance_combo(&tx, key(1, "group"), 2, Some(3)).unwrap(),
         GiftDelta {
             quantity: 0,
             diamonds: Some(0)
         }
     );
     assert_eq!(
-        advance_combo(&tx, "poll", 1, "u", "gift", "group", 4, None).unwrap(),
+        advance_combo(&tx, key(1, "group"), 4, None).unwrap(),
         GiftDelta {
             quantity: 2,
             diamonds: None
         }
     );
     assert_eq!(
-        advance_combo(&tx, "poll", 1, "u", "gift", "group", 4, Some(3)).unwrap(),
+        advance_combo(&tx, key(1, "group"), 4, Some(3)).unwrap(),
         GiftDelta {
             quantity: 0,
             diamonds: Some(6)
         }
     );
     assert_eq!(
-        advance_combo(&tx, "poll", 2, "u", "gift", "group", 1, Some(3)).unwrap(),
+        advance_combo(&tx, key(2, "group"), 1, Some(3)).unwrap(),
         GiftDelta {
             quantity: 1,
             diamonds: Some(3)
@@ -1144,13 +1151,13 @@ fn gift_combo_high_water_is_durable_scoped_and_transactional() {
     tx.rollback().unwrap();
     let tx = connection.transaction().unwrap();
     assert_eq!(
-        advance_combo(&tx, "poll", 1, "u", "gift", "group", 3, Some(3)).unwrap(),
+        advance_combo(&tx, key(1, "group"), 3, Some(3)).unwrap(),
         GiftDelta {
             quantity: 1,
             diamonds: Some(3)
         }
     );
-    assert!(advance_combo(&tx, "poll", 1, "u", "gift", "other", u64::MAX, Some(2)).is_err());
+    assert!(advance_combo(&tx, key(1, "other"), u64::MAX, Some(2)).is_err());
     tx.rollback().unwrap();
     drop(connection);
     let _ = fs::remove_dir_all(paths.root);

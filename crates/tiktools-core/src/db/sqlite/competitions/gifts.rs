@@ -1,4 +1,5 @@
 //! Atomic gift receipts, combo high-water marks and scored contributions.
+use super::super::gift_accounting::{advance_combo, GiftComboKey};
 use super::{DatabaseError, DatabaseManager};
 use super::{GiftInput, GiftOutcome};
 use rusqlite::{params, OptionalExtension};
@@ -91,13 +92,15 @@ impl DatabaseManager {
         if previous_price.is_none() {
             tx.execute("INSERT INTO competition_gift_combo_prices(competition_id,generation,participant_id,gift_id,group_id,price) VALUES (?1,?2,?3,?4,?5,?6)",params![id,generation,input.participant_id,input.gift_id,input.group_id,input.price.to_string()])?;
         }
-        let delta = super::super::gift_accounting::advance_combo(
+        let delta = advance_combo(
             &tx,
-            id,
-            state.generation,
-            input.participant_id,
-            input.gift_id,
-            input.group_id,
+            GiftComboKey {
+                competition: id,
+                generation: state.generation,
+                participant: input.participant_id,
+                gift: input.gift_id,
+                group: input.group_id,
+            },
             input.observed_quantity,
             Some(input.price),
         )?;

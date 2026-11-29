@@ -11,17 +11,30 @@ pub(crate) struct GiftDelta {
     pub diamonds: Option<u64>,
 }
 
-#[allow(clippy::too_many_arguments)]
+/// The durable identity of one gift combo: who sent which gift in which
+/// competition generation, within one combo group.
+#[derive(Clone, Copy)]
+pub(crate) struct GiftComboKey<'a> {
+    pub competition: &'a str,
+    pub generation: u64,
+    pub participant: &'a str,
+    pub gift: &'a str,
+    pub group: &'a str,
+}
+
 pub(crate) fn advance_combo(
     tx: &Transaction<'_>,
-    competition: &str,
-    generation: u64,
-    participant: &str,
-    gift: &str,
-    group: &str,
+    key: GiftComboKey<'_>,
     observed_quantity: u64,
     price: Option<u64>,
 ) -> Result<GiftDelta, DatabaseError> {
+    let GiftComboKey {
+        competition,
+        generation,
+        participant,
+        gift,
+        group,
+    } = key;
     if competition.is_empty()
         || competition.len() > 128
         || participant.is_empty()

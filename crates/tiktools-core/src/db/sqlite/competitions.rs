@@ -77,6 +77,15 @@ pub(crate) enum CompetitionActivation {
     Start,
     Resume,
 }
+
+/// Which competition generation an activation applies to, and how.
+#[derive(Clone, Copy)]
+pub(crate) struct CompetitionActivationTarget<'a> {
+    pub(crate) id: &'a str,
+    pub(crate) generation: u64,
+    pub(crate) operation: CompetitionActivation,
+}
+
 impl CompetitionActivation {
     fn method(self) -> &'static str {
         match self {

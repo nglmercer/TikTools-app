@@ -1,5 +1,5 @@
 //! Revision-bound delegated lifecycle commands and their retained outcomes.
-use super::CompetitionActivation;
+use super::{CompetitionActivation, CompetitionActivationTarget};
 use super::{DatabaseError, DatabaseManager};
 use rusqlite::{params, OptionalExtension};
 use tiktools_competitions::{Definition, Lifecycle, LifecycleState};
@@ -8,17 +8,19 @@ impl DatabaseManager {
     /// Caller must hold the ranking and competition mutation barriers and
     /// verify that the ranking is unpaused. No event or effect is dispatched.
     #[allow(dead_code)]
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn execute_competition_activation(
         &self,
-        id: &str,
-        generation: u64,
-        operation: CompetitionActivation,
+        target: CompetitionActivationTarget<'_>,
         command: &super::super::CommandTransaction,
         service: &std::sync::Arc<crate::collaboration::CollaborationService>,
         owner: &str,
         ranking_paused: bool,
     ) -> Result<(crate::collaboration::Versioned<serde_json::Value>, bool), DatabaseError> {
+        let CompetitionActivationTarget {
+            id,
+            generation,
+            operation,
+        } = target;
         use crate::collaboration::{Capability, Error, ResourceKind, ResourceVersion, Versioned};
         let denied = || DatabaseError::CommandAuthorization(Error::Forbidden);
         command

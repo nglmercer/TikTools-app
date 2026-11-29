@@ -103,9 +103,11 @@ impl AppCore {
                         OperationError::unavailable("competition integrity owner unavailable")
                     })?;
                 self.db.execute_competition_activation(
-                    id,
-                    generation,
-                    operation,
+                    crate::db::CompetitionActivationTarget {
+                        id,
+                        generation,
+                        operation,
+                    },
                     &command,
                     &service,
                     owner,

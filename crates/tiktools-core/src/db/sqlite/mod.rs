@@ -60,7 +60,7 @@ mod effects;
 pub(crate) use delivery::{DeliveryToken, PendingDelivery};
 mod competitions;
 pub(crate) use commands::{CommandDatabase, CommandTransaction};
-pub(crate) use competitions::CompetitionActivation;
+pub(crate) use competitions::{CompetitionActivation, CompetitionActivationTarget};
 mod gift_accounting;
 pub(crate) use competitions::{
     ActionClaimOutcome, GiftInput, GiftOutcome, ScoredInput, ScoredOutcome,

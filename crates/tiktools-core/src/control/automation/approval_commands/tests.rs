@@ -144,7 +144,7 @@ fn competition_winner_candidate_requires_every_inherited_operator_grant() {
 
 #[tokio::test]
 async fn competition_activation_transaction_retains_operators_and_replays_original_command() {
-    use crate::db::{CommandTransaction, CompetitionActivation};
+    use crate::db::{CommandTransaction, CompetitionActivation, CompetitionActivationTarget};
     use tiktools_competitions::Transition;
     let f = Fixture::new();
     f.core().ranking_create(serde_json::from_value(json!({"schemaVersion":1,"id":"rank","creatorId":"owner","roomId":"room","limit":10,"capacity":10,"sources":[{"source":"custom.score","metric":"value","weight":1,"enabled":true}]})).unwrap()).unwrap();
@@ -272,9 +272,11 @@ async fn competition_activation_transaction_retains_operators_and_replays_origin
         .core()
         .db
         .execute_competition_activation(
-            "shared",
-            1,
-            CompetitionActivation::Resume,
+            CompetitionActivationTarget {
+                id: "shared",
+                generation: 1,
+                operation: CompetitionActivation::Resume,
+            },
             &resume,
             &service,
             "host-owner",
@@ -1271,9 +1273,11 @@ fn activate_shared_competition(
     f.core()
         .db
         .execute_competition_activation(
-            "shared",
-            generation,
-            operation,
+            crate::db::CompetitionActivationTarget {
+                id: "shared",
+                generation,
+                operation,
+            },
             command,
             service,
             "host-owner",

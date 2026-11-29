@@ -5,21 +5,34 @@ use tiktools_competitions::{
     CommandParticipation, Definition, Lifecycle, LifecycleState, ParticipationOutcome,
 };
 
+/// The recognized command whose receipt is retained.
+#[derive(Clone, Copy)]
+struct IgnoredCommand<'a> {
+    competition: &'a str,
+    generation: i64,
+    identity: &'a str,
+    participant: &'a str,
+    option: &'a str,
+    now: u64,
+}
+
 /// Retain the identity of a recognized but ineligible command while its
 /// generation can become active again. Otherwise replay after resume or a
 /// later option switch could turn an ignored event into a vote. Receipts
 /// share the generation's existing bounded contribution budget.
-#[allow(clippy::too_many_arguments)]
 fn record_ignored_command(
     tx: rusqlite::Transaction<'_>,
-    competition: &str,
-    generation: i64,
-    identity: &str,
-    participant: &str,
-    option: &str,
-    now: u64,
+    ignored: IgnoredCommand<'_>,
     outcome: ParticipationOutcome,
 ) -> Result<Option<ParticipationOutcome>, DatabaseError> {
+    let IgnoredCommand {
+        competition,
+        generation,
+        identity,
+        participant,
+        option,
+        now,
+    } = ignored;
     let count: Option<i64> = tx.query_row(
         "SELECT contributions FROM competition_participation_counts WHERE competition_id=?1 AND generation=?2",
         params![competition, generation], |row| row.get(0),
@@ -130,12 +143,14 @@ impl DatabaseManager {
                 if let Some(option) = option {
                     return record_ignored_command(
                         tx,
-                        id,
-                        generation,
-                        identity,
-                        participant,
-                        option,
-                        now,
+                        IgnoredCommand {
+                            competition: id,
+                            generation,
+                            identity,
+                            participant,
+                            option,
+                            now,
+                        },
                         ParticipationOutcome::Closed,
                     );
                 }
@@ -169,12 +184,14 @@ impl DatabaseManager {
                 if previous != option && !definition.allow_switch {
                     return record_ignored_command(
                         tx,
-                        id,
-                        generation,
-                        identity,
-                        participant,
-                        option,
-                        now,
+                        IgnoredCommand {
+                            competition: id,
+                            generation,
+                            identity,
+                            participant,
+                            option,
+                            now,
+                        },
                         ParticipationOutcome::SwitchForbidden,
                     );
                 }
@@ -188,12 +205,14 @@ impl DatabaseManager {
                     if !switched {
                         return record_ignored_command(
                             tx,
-                            id,
-                            generation,
-                            identity,
-                            participant,
-                            option,
-                            now,
+                            IgnoredCommand {
+                                competition: id,
+                                generation,
+                                identity,
+                                participant,
+                                option,
+                                now,
+                            },
                             ParticipationOutcome::VoteLimit,
                         );
                     }

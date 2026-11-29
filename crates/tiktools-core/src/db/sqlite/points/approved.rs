@@ -104,7 +104,6 @@ fn retained_effective_delta(
 }
 
 impl DatabaseManager {
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn adjust_approved_points(
         &self,
         key: &ApprovedPointsKey,
