@@ -706,13 +706,17 @@ async fn single_processor_preview_reports_typed_outcomes() {
     let outcome = run_single_processor(
         &invoker,
         &harness.capabilities,
-        &harness.health,
-        &harness.metrics,
+        ProcessorTelemetry {
+            health: &harness.health,
+            metrics: &harness.metrics,
+        },
         |_| true,
         |_| Value::Null,
-        "demo",
-        "demo.analyze",
-        chat_event(),
+        ProcessorTestRequest {
+            plugin_id: "demo",
+            processor_id: "demo.analyze",
+            event: chat_event(),
+        },
     )
     .await;
     assert!(outcome.ok);
@@ -722,13 +726,17 @@ async fn single_processor_preview_reports_typed_outcomes() {
     let missing = run_single_processor(
         &invoker,
         &harness.capabilities,
-        &harness.health,
-        &harness.metrics,
+        ProcessorTelemetry {
+            health: &harness.health,
+            metrics: &harness.metrics,
+        },
         |_| true,
         |_| Value::Null,
-        "missing",
-        "missing.analyze",
-        chat_event(),
+        ProcessorTestRequest {
+            plugin_id: "missing",
+            processor_id: "missing.analyze",
+            event: chat_event(),
+        },
     )
     .await;
     assert!(!missing.ok);
@@ -737,13 +745,17 @@ async fn single_processor_preview_reports_typed_outcomes() {
     let unknown = run_single_processor(
         &invoker,
         &harness.capabilities,
-        &harness.health,
-        &harness.metrics,
+        ProcessorTelemetry {
+            health: &harness.health,
+            metrics: &harness.metrics,
+        },
         |_| true,
         |_| Value::Null,
-        "demo",
-        "demo.unknown",
-        chat_event(),
+        ProcessorTestRequest {
+            plugin_id: "demo",
+            processor_id: "demo.unknown",
+            event: chat_event(),
+        },
     )
     .await;
     assert!(!unknown.ok);
@@ -752,13 +764,17 @@ async fn single_processor_preview_reports_typed_outcomes() {
     let shaped = run_single_processor(
         &invoker,
         &harness.capabilities,
-        &harness.health,
-        &harness.metrics,
+        ProcessorTelemetry {
+            health: &harness.health,
+            metrics: &harness.metrics,
+        },
         |_| true,
         |_| Value::Null,
-        "demo",
-        "demo.analyze",
-        Value::String("nope".to_owned()),
+        ProcessorTestRequest {
+            plugin_id: "demo",
+            processor_id: "demo.analyze",
+            event: Value::String("nope".to_owned()),
+        },
     )
     .await;
     assert!(!shaped.ok);

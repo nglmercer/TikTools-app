@@ -29,7 +29,9 @@ use super::*;
 
 #[cfg(test)]
 pub(crate) use execution::resolve_processor_inputs;
-pub(crate) use execution::{execute_processors, run_single_processor};
+pub(crate) use execution::{
+    execute_processors, run_single_processor, ProcessorTelemetry, ProcessorTestRequest,
+};
 #[cfg(test)]
 pub(crate) use index::collect_eligible_processors;
 pub(crate) use index::{declared_processors, ContributionIndex};
@@ -149,13 +151,17 @@ impl AppCore {
         run_single_processor(
             &invoker,
             &self.capabilities,
-            &self.processor_state.health,
-            &self.processor_state.metrics,
+            ProcessorTelemetry {
+                health: &self.processor_state.health,
+                metrics: &self.processor_state.metrics,
+            },
             |id| self.plugin_ready(id),
             |id| self.processor_settings_for(id),
-            plugin_id,
-            processor_id,
-            event,
+            ProcessorTestRequest {
+                plugin_id,
+                processor_id,
+                event,
+            },
         )
         .await
     }

@@ -179,21 +179,37 @@ async fn call_processor_once(
     })
 }
 
+/// Where one processor run records its outcome.
+#[derive(Clone, Copy)]
+pub(crate) struct ProcessorTelemetry<'a> {
+    pub(crate) health: &'a Mutex<BTreeMap<ProcessorKey, PluginHealth>>,
+    pub(crate) metrics: &'a Mutex<BTreeMap<ProcessorKey, ProcessorMetrics>>,
+}
+
+/// The processor to probe and the caller-supplied event to probe it with.
+pub(crate) struct ProcessorTestRequest<'a> {
+    pub(crate) plugin_id: &'a str,
+    pub(crate) processor_id: &'a str,
+    pub(crate) event: Value,
+}
+
 /// Runs one processor against a caller-supplied event for preview and
 /// diagnostics. The circuit gate and the global slot bound are bypassed so an
 /// operator can probe recovery, but the outcome still feeds health and metrics.
-#[allow(clippy::too_many_arguments)]
 pub(crate) async fn run_single_processor(
     invoker: &PluginInvoker,
     capabilities: &CapabilityBroker,
-    health: &Mutex<BTreeMap<ProcessorKey, PluginHealth>>,
-    metrics: &Mutex<BTreeMap<ProcessorKey, ProcessorMetrics>>,
+    telemetry: ProcessorTelemetry<'_>,
     ready: impl Fn(&str) -> bool,
     load_settings: impl Fn(&str) -> Value,
-    plugin_id: &str,
-    processor_id: &str,
-    event: Value,
+    request: ProcessorTestRequest<'_>,
 ) -> ProcessorTestOutcome {
+    let ProcessorTelemetry { health, metrics } = telemetry;
+    let ProcessorTestRequest {
+        plugin_id,
+        processor_id,
+        event,
+    } = request;
     let started = Instant::now();
     let plugin = invoker.plugins().get(plugin_id);
     let outcome = match plugin {
