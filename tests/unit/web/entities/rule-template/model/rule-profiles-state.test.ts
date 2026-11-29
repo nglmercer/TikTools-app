@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 
-import type { ControlClient } from '@/shared/api/control-client.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
+import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import {
   buildProfileDoc,
   DEFAULT_PROFILE_ID,
@@ -15,68 +15,9 @@ import {
   useRuleProfiles,
 } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-state.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, RPC, defined } from '../../../../../shared/index.ts';
-import { answer } from '../../../../support/answer.ts';
+import { liveAction, liveEvent } from '../../../../support/automation.ts';
+import { createAutomationHost } from '../../../../support/automation-host.ts';
 import { propertyOf } from '../../../../support/json.ts';
-
-/** The key/value pair an `app.state.set` call carries. */
-interface AppStatePair {
-  key: string;
-  value: string;
-}
-
-function appStatePair(params: unknown): AppStatePair {
-  const key = propertyOf(params, 'key');
-  const value = propertyOf(params, 'value');
-  if (typeof key !== 'string' || typeof value !== 'string') throw new Error(`expected a key/value pair, got ${JSON.stringify(params)}`);
-  return { key, value };
-}
-
-/** The per-record changes an `automation.set_enablement` call carries. */
-interface EnablementUpdate {
-  kind: string;
-  id: string;
-  enabled: boolean;
-}
-
-function enablementUpdates(params: unknown): EnablementUpdate[] {
-  const updates = propertyOf(params, 'updates');
-  if (!Array.isArray(updates)) throw new Error(`expected an updates list, got ${JSON.stringify(params)}`);
-  return updates.map((update) => {
-    const kind = propertyOf(update, 'kind');
-    const id = propertyOf(update, 'id');
-    const enabled = propertyOf(update, 'enabled');
-    if (typeof kind !== 'string' || typeof id !== 'string' || typeof enabled !== 'boolean') throw new Error(`bad enablement update ${JSON.stringify(update)}`);
-    return { kind, id, enabled };
-  });
-}
-
-function fakeControl(
-  handler: (method: string, params: unknown) => Promise<unknown>,
-): {
-  client: ControlClient;
-  calls: Array<{
-    method: string;
-    params: unknown;
-  }>;
-} {
-  const calls: Array<{
-    method: string;
-    params: unknown;
-  }> = [];
-  const client: ControlClient = {
-    attach: () => {},
-    detach: () => {},
-    call: async <T>(method: string, params?: unknown): Promise<T> => {
-      calls.push({ method, params });
-      return answer<T>(await handler(method, params));
-    },
-    onTopic: () => () => {},
-    onPush: () => () => {},
-    onTransportError: () => () => {},
-    onGap: () => () => {},
-  };
-  return { client, calls };
-}
 
 const TEMPLATE = (id: string, gift: string) => ({
   templateVersion: 1,
@@ -174,16 +115,7 @@ test('instantiation substitutes params with fresh ids', () => {
 });
 
 test('register stores the pack and marks it active', async () => {
-  const store: Record<string, string> = {};
-  const { client } = fakeControl(async (method, params) => {
-    if (method === RPC.appStateGet) return { state: store };
-    if (method === RPC.appStateSet) {
-      const { key, value } = appStatePair(params);
-      store[key] = value;
-      return { ok: true };
-    }
-    throw new Error(`unexpected ${method}`);
-  });
+  const { client } = createFakeControlClient(createAutomationHost().handle);
   const parsed = parseRuleProfile(PROFILE);
   expect(parsed.ok).toBe(true);
   if (!parsed.ok) return;
@@ -227,34 +159,21 @@ test('switch enables the target, disables everything else, prunes deleted rules'
     ]),
     [RPC.behaviorProfilesActive]: 'a',
   };
-  const toggled: Array<{
-    kind: string;
-    id: string;
-    enabled: boolean;
-  }> = [];
-  const { client } = fakeControl(async (method, params) => {
-    if (method === RPC.appStateGet) return { state: store };
-    if (method === RPC.appStateSet) {
-      const { key, value } = appStatePair(params);
-      store[key] = value;
-      return { ok: true };
-    }
-    if (method === RPC.automationSetEnablement) {
-      const updates = enablementUpdates(params);
-      toggled.push(...updates);
-      const missing = updates
-        .filter((update) => update.id === 'gone')
-        .map((update) => ({ kind: update.kind, id: update.id }));
-      return { updated: updates.length - missing.length, missing };
-    }
-    throw new Error(`unexpected ${method}`);
+  // The host has every rule except 'gone', which the switch must prune instead of failing
+  const host = createAutomationHost({
+    appState: store,
+    source: {
+      events: ['ea', 'eb', 'loose'].map((id) => liveEvent({ id })),
+      actions: [liveAction({ id: 'aa' })],
+    },
   });
+  const { client } = createFakeControlClient(host.handle);
   const state = useRuleProfiles(client, () => false);
   await state.loadProfiles();
   expect(state.activeId.value).toBe('a');
   // Act: switch to B, so A's rules are disabled, B's are enabled, and unowned 'loose' is disabled too
   await state.switchProfile('b', { eventIds: ['ea', 'eb', 'loose'], actionIds: ['aa'] });
-  expect(toggled).toEqual([
+  expect(host.enablements).toEqual([
     { kind: 'event', id: 'ea', enabled: false },
     { kind: 'event', id: 'eb', enabled: true },
     { kind: 'event', id: 'loose', enabled: false },
@@ -268,9 +187,9 @@ test('switch enables the target, disables everything else, prunes deleted rules'
 
   // Switching back to default revives exactly the leftovers.
   // Act: switch back to default, which re-enables only the leftovers that no named profile owns
-  toggled.length = 0;
+  host.enablements.length = 0;
   await state.switchProfile(DEFAULT_PROFILE_ID, { eventIds: ['ea', 'eb', 'loose'], actionIds: ['aa'] });
-  expect(toggled).toEqual([
+  expect(host.enablements).toEqual([
     { kind: 'event', id: 'ea', enabled: false },
     { kind: 'event', id: 'eb', enabled: false },
     { kind: 'event', id: 'loose', enabled: true },
@@ -280,17 +199,14 @@ test('switch enables the target, disables everything else, prunes deleted rules'
 });
 
 test('switch aborts without moving the active marker on host errors', async () => {
-  const { client } = fakeControl(async (method) => {
-    if (method === RPC.appStateGet) {
-      return {
-        state: {
-          [RPC.behaviorProfilesPacks]: JSON.stringify([
-            { id: 'a', name: 'A', description: '', eventIds: ['ea'], actionIds: [] },
-          ]),
-          [RPC.behaviorProfilesActive]: 'a',
-        },
-      };
-    }
+  const host = createAutomationHost({
+    appState: {
+      [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'a', name: 'A', description: '', eventIds: ['ea'], actionIds: [] }]),
+      [RPC.behaviorProfilesActive]: 'a',
+    },
+  });
+  const { client } = createFakeControlClient((method, params, options) => {
+    if (method === RPC.appStateGet) return host.handle(method, params, options);
     throw new ControlCallError('internal', 'boom');
   });
   const state = useRuleProfiles(client, () => false);
@@ -306,18 +222,14 @@ test('delete removes the pack and its rules, falling back to default', async () 
     method: string;
     id: string;
   }> = [];
-  const { client } = fakeControl(async (method, params) => {
-    if (method === RPC.appStateGet) {
-      return {
-        state: {
-          [RPC.behaviorProfilesPacks]: JSON.stringify([
-            { id: 'a', name: 'A', description: '', eventIds: ['ea', 'gone'], actionIds: ['aa'] },
-          ]),
-          [RPC.behaviorProfilesActive]: 'a',
-        },
-      };
-    }
-    if (method === RPC.appStateSet) return { ok: true };
+  const host = createAutomationHost({
+    appState: {
+      [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'a', name: 'A', description: '', eventIds: ['ea', 'gone'], actionIds: ['aa'] }]),
+      [RPC.behaviorProfilesActive]: 'a',
+    },
+  });
+  const { client } = createFakeControlClient((method, params, options) => {
+    if (method === RPC.appStateGet || method === RPC.appStateSet) return host.handle(method, params, options);
     if (method === RPC.automationDelete) {
       const id = propertyOf(params, 'id');
       if (typeof id !== 'string') throw new Error('expected a record id');
@@ -341,17 +253,12 @@ test('delete removes the pack and its rules, falling back to default', async () 
 });
 
 test('create makes an empty pack with a unique slug and keeps active', async () => {
-  const { client } = fakeControl(async (method) => {
-    if (method === RPC.appStateGet) {
-      return {
-        state: {
-          [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'board', name: 'Board', description: '', eventIds: [], actionIds: [] }]),
-          [RPC.behaviorProfilesActive]: 'board',
-        },
-      };
-    }
-    return { ok: true };
-  });
+  const { client } = createFakeControlClient(createAutomationHost({
+    appState: {
+      [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'board', name: 'Board', description: '', eventIds: [], actionIds: [] }]),
+      [RPC.behaviorProfilesActive]: 'board',
+    },
+  }).handle);
   const state = useRuleProfiles(client, () => false);
   await state.loadProfiles();
   const pack = await state.createPack('Board');
@@ -362,17 +269,12 @@ test('create makes an empty pack with a unique slug and keeps active', async () 
 });
 
 test('hand-saved rules adopt into the active non-default pack only', async () => {
-  const { client, calls } = fakeControl(async (method) => {
-    if (method === RPC.appStateGet) {
-      return {
-        state: {
-          [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'a', name: 'A', description: '', eventIds: ['ea'], actionIds: [] }]),
-          [RPC.behaviorProfilesActive]: 'a',
-        },
-      };
-    }
-    return { ok: true };
-  });
+  const { client, calls } = createFakeControlClient(createAutomationHost({
+    appState: {
+      [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'a', name: 'A', description: '', eventIds: ['ea'], actionIds: [] }]),
+      [RPC.behaviorProfilesActive]: 'a',
+    },
+  }).handle);
   const state = useRuleProfiles(client, () => false);
   await state.loadProfiles();
   calls.length = 0;
@@ -430,7 +332,7 @@ test('export mirrors the CLI profile shape and skips action-less events', () => 
 });
 
 test('malformed sidecar loads empty with an error, active falls back to default', async () => {
-  const { client } = fakeControl(async () => ({ state: { [RPC.behaviorProfilesPacks]: 'nope' } }));
+  const { client } = createFakeControlClient(createAutomationHost({ appState: { [RPC.behaviorProfilesPacks]: 'nope' } }).handle);
   const state = useRuleProfiles(client, () => false);
   await state.loadProfiles();
   expect(state.packs.value).toEqual([]);

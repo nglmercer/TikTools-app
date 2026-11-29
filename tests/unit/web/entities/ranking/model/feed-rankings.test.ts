@@ -1,10 +1,10 @@
 import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it } from 'vitest';
-import type { ControlClient, GapHandler, RpcParams } from '@/shared/api/control-client.ts';
+import type { RpcParams } from '@/shared/api/control-client.ts';
+import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import type { RankingDefinition } from '../../../../../../src/web/entities/ranking/types.ts';
 import { createFeedRankings, feedRankingDefinition, FEED_RANKING_IDS } from '../../../../../../src/web/entities/ranking/model/feed-rankings.ts';
 import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
-import { answer } from '../../../../support/answer.ts';
 import { isRecord, propertyOf } from '../../../../support/json.ts';
 
 function isRankingDefinition(value: unknown): value is RankingDefinition {
@@ -30,14 +30,8 @@ export function rankingSnapshot(rankingId: string, creatorId: string, roomId: st
 
 function fakeHost(options: { fail?: boolean } = {}) {
   const definitions = new Map<string, RankingDefinition>();
-  const calls: Array<{
-    method: string;
-    params: RpcParams;
-  }> = [];
-  const topics = new Map<string, Set<(data: unknown) => void>>();
-  const gaps = new Set<GapHandler>();
   const scores: Record<string, number[]> = {};
-  const reply = async (method: string, params: RpcParams): Promise<unknown> => {
+  const reply = async (method: string, params: RpcParams = {}): Promise<unknown> => {
     if (options.fail) throw new Error('rankings unavailable');
     if (method === RPC.rankingsList) return { rankings: [...definitions.values()] };
     if (method === RPC.rankingsCreate) {
@@ -57,29 +51,8 @@ function fakeHost(options: { fail?: boolean } = {}) {
     }
     throw new Error(`unexpected ${method}`);
   };
-  const client: ControlClient = {
-    attach: () => {},
-    detach: () => {},
-    call: async <T>(method: string, params: RpcParams = {}): Promise<T> => {
-      calls.push({ method, params });
-      return answer<T>(await reply(method, params));
-    },
-    onTopic: <T>(topic: string, handler: (data: T) => void) => {
-      const set = topics.get(topic) ?? new Set();
-      const listener = (data: unknown) => Reflect.apply(handler, undefined, [data]);
-      set.add(listener);
-      topics.set(topic, set);
-      return () => set.delete(listener);
-    },
-    onPush: () => () => {},
-    onTransportError: () => () => {},
-    onGap: (handler: GapHandler) => {
-      gaps.add(handler);
-      return () => gaps.delete(handler);
-    },
-  };
-  const emit = (topic: string, data: unknown) => topics.get(topic)?.forEach((handler) => handler(data));
-  return { client, calls, definitions, scores, emit, gap: () => gaps.forEach((handler) => handler(0)) };
+  const { client, calls, emitTopic, emitGap } = createFakeControlClient(reply);
+  return { client, calls, definitions, scores, emit: emitTopic, gap: () => emitGap(0) };
 }
 
 describe('feed rankings', () => {

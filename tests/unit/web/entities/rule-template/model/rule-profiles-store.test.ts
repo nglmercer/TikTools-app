@@ -1,7 +1,7 @@
 import {  } from '@/shared/testing/host-messages.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { expect, test } from 'vitest';
-import type { BehaviorSnapshot, LiveAction } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction } from '../../../../../../src/automation/behavior/types.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { useRuleProfilesStore } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-store.ts';
@@ -9,51 +9,33 @@ import { useAutomationEditor } from '@/features/edit-automation-record/model/aut
 import { libraryJournal } from '../../../../../../src/web/entities/rule-template/model/library-journal.ts';
 import { flushPromises } from '@vue/test-utils';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
-import { toLiveAction } from '../../../../support/automation.ts';
-import { propertyOf } from '../../../../support/json.ts';
+import { liveEvent, toLiveAction } from '../../../../support/automation.ts';
+import { createAutomationHost } from '../../../../support/automation-host.ts';
+
+/** The profile sidecar of one empty profile `id`, active. */
+const profileState = (id: string): Record<string, string> => ({
+  [RPC.behaviorProfilesPacks]: JSON.stringify([{ id, name: id.toUpperCase(), description: '', eventIds: [], actionIds: [] }]),
+  [RPC.behaviorProfilesActive]: id,
+});
 
 test('a delayed saved action adopts into the originating profile, independently of same-ID event membership', async () => {
   // Arrange: profile A lists an event with the action's ID, which must not decide the action's adoption
-  const snapshot: BehaviorSnapshot = { plugins: [], actions: [], actionTypes: [], translations: {}, events: [{
-    schemaVersion: 1, id: 'same', name: 'Event in A', enabled: false, trigger: EVENT_KIND.tiktokChat, filters: [],
-    cooldownMs: 0, cooldownScope: 'user', runMode: 'all', actionIds: [],
-  }] };
-  const state: Record<string, string> = {
-    [RPC.behaviorProfilesPacks]: JSON.stringify([
-      { id: 'a', name: 'A', description: '', eventIds: ['same'], actionIds: [] },
-      { id: 'b', name: 'B', description: '', eventIds: [], actionIds: [] },
-    ]),
-    [RPC.behaviorProfilesActive]: 'a',
-  };
+  const host = createAutomationHost({
+    source: { events: [liveEvent({ id: 'same', name: 'Event in A', trigger: EVENT_KIND.tiktokChat, cooldownScope: 'user' })] },
+    appState: {
+      [RPC.behaviorProfilesPacks]: JSON.stringify([
+        { id: 'a', name: 'A', description: '', eventIds: ['same'], actionIds: [] },
+        { id: 'b', name: 'B', description: '', eventIds: [], actionIds: [] },
+      ]),
+      [RPC.behaviorProfilesActive]: 'a',
+    },
+  });
   // Arrange: the create reply waits until released, so the save is still in flight during the switch
   let finish!: () => void;
   const pending = new Promise<void>((resolve) => { finish = resolve; });
   const { client } = createFakeControlClient(nativeDefinitionHost((method, params, options) => {
-    if (method === RPC.systemInfo) return { features: { persistence: true } };
-    if (method === RPC.appStateGet) return { state: { ...state } };
-    if (method === RPC.appStateSet) {
-      const key = propertyOf(params, 'key');
-      const value = propertyOf(params, 'value');
-      if (typeof key !== 'string' || typeof value !== 'string') throw new Error('expected an app state key and value');
-      state[key] = value;
-      return { ok: true };
-    }
-    if (method === RPC.automationRuns) return { runs: [] };
-    if (method === RPC.automationSetEnablement) return { updated: 1, missing: [] };
-    if (method === RPC.automationSnapshot) {
-      options?.onMetadata?.({ resourceVersions: [
-        { kind: 'automation', scope: 'event', id: 'same', revision: '1' },
-        ...snapshot.actions.map((r) => ({ kind: 'automation', scope: 'action', id: r.id, revision: '1' })),
-      ] });
-      return structuredClone(snapshot);
-    }
-    if (method === RPC.automationCreate) {
-      const record = toLiveAction(params?.['record']);
-      snapshot.actions = [record];
-      options?.onMetadata?.({ resourceVersions: [{ kind: 'automation', scope: 'action', id: 'same', revision: '1' }] });
-      return pending.then(() => record);
-    }
-    throw new Error(`unexpected ${method}`);
+    const reply = host.handle(method, params, options);
+    return method === RPC.automationCreate ? pending.then(() => reply) : reply;
   }).handle);
   const harness = createStoreHarness(client);
   const automation = harness.use(() => useAutomationStore());
@@ -77,29 +59,11 @@ test('a delayed saved action adopts into the originating profile, independently 
 });
 
 test('a profile assignment failure reports the saved definition separately and never makes its editor repeat the save', async () => {
-  let stored: LiveAction | null = null;
-  let writes = 0;
   // Arrange: every library submission fails, so only the profile assignment can fail after the save
-  const profileState = {
-    [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'a', name: 'A', description: '', eventIds: [], actionIds: [] }]),
-    [RPC.behaviorProfilesActive]: 'a',
-  };
+  const host = createAutomationHost({ appState: profileState('a') });
   const native = nativeDefinitionHost((method, params, options) => {
-    if (method === RPC.systemInfo) return { features: { persistence: true } };
-    if (method === RPC.automationRuns) return { runs: [] };
-    if (method === RPC.appStateGet) return { state: profileState };
     if (method === RPC.appStateSet) throw new Error('profile assignment offline');
-    if (method === RPC.automationSnapshot) {
-      options?.onMetadata?.({ resourceVersions: stored ? [{ kind: 'automation', scope: 'action', id: stored.id, revision: '1' }] : [] });
-      return { actions: stored ? [stored] : [], events: [], plugins: [], actionTypes: [], translations: {} };
-    }
-    if (method === RPC.automationCreate) {
-      ++writes;
-      stored = toLiveAction(params?.record);
-      options?.onMetadata?.({ resourceVersions: [{ kind: 'automation', scope: 'action', id: stored.id, revision: '1' }] });
-      return stored;
-    }
-    throw new Error(`unexpected ${method}`);
+    return host.handle(method, params, options);
   });
   const { client, calls } = createFakeControlClient((method, params, options) => {
     if (method === RPC.automationLibrarySubmit) throw new Error('profile assignment offline');
@@ -121,7 +85,7 @@ test('a profile assignment failure reports the saved definition separately and n
   );
   // Act: save the definition; the record is written once and the profile assignment waits for review
   await editor.save();
-  expect(writes).toBe(1);
+  expect(host.writes.filter((method) => method === RPC.automationCreate)).toHaveLength(1);
   expect(editor.state.value?.revision).toBe('1');
   expect(editor.state.value?.reviewRequired).toBe(false);
   expect(editor.state.value?.create).toBe(false);
@@ -136,7 +100,7 @@ test('a profile assignment failure reports the saved definition separately and n
   expect(profiles.error).toContain('profile assignment offline');
   // Act: saving again must not repeat the record write or resubmit the already-saved definition
   await editor.save();
-  expect(writes).toBe(1);
+  expect(host.writes.filter((method) => method === RPC.automationCreate)).toHaveLength(1);
   expect(calls.filter((c) => c.method === RPC.automationDefinitionSubmit)).toHaveLength(1);
   editor.dispose();
   automation.dispose();
@@ -145,31 +109,13 @@ test('a profile assignment failure reports the saved definition separately and n
 test.each([false, true])(
   'membership review binds a fresh saved record after a superseded save refresh and preserves a newer review (%s)',
   async (newerReview) => {
-    let stored: LiveAction | null = null;
-    const raw = {
-      [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'a', name: 'A', description: '', eventIds: [], actionIds: [] }]),
-      [RPC.behaviorProfilesActive]: 'a',
-    };
-    const native = nativeDefinitionHost((method, params, options) => {
-      if (method === RPC.systemInfo) return { features: { persistence: true } };
-      if (method === RPC.automationRuns) return { runs: [] };
-      if (method === RPC.appStateGet) return { state: raw };
-      if (method === RPC.automationSnapshot) {
-        options?.onMetadata?.({ resourceVersions: stored ? [{ kind: 'automation', scope: 'action', id: stored.id, revision: '1' }] : [] });
-        return { actions: stored ? [stored] : [], events: [], plugins: [], actionTypes: [], translations: {} };
-      }
-      if (method === RPC.automationCreate) {
-        stored = structuredClone(toLiveAction(params?.record));
-        options?.onMetadata?.({ resourceVersions: [{ kind: 'automation', scope: 'action', id: stored.id, revision: '1' }] });
-        return stored;
-      }
-      throw new Error(`Unexpected ${method}`);
-    });
+    const host = createAutomationHost({ appState: profileState('a') });
+    const native = nativeDefinitionHost(host.handle);
     // Arrange: hold the first two library snapshot reads after the save, so they can finish out of order
     const held: Array<() => void> = [];
     const fake = createFakeControlClient(async (method, params, options) => {
       const response = await native.handle(method, params, options);
-      if (method === RPC.automationLibrarySnapshot && stored && held.length < 2) {
+      if (method === RPC.automationLibrarySnapshot && host.source.actions.length > 0 && held.length < 2) {
         return new Promise<unknown>((resolve) => { held.push(() => resolve(response)); });
       }
       return response;
@@ -226,15 +172,10 @@ test.each([false, true])(
 );
 
 test('a post-save snapshot missing the acknowledged target reports only membership failure and retains the save acknowledgement', async () => {
-  const raw = {
-    [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'a', name: 'A', description: '', eventIds: [], actionIds: [] }]),
-    [RPC.behaviorProfilesActive]: 'a',
-  };
   const action: LiveAction = { schemaVersion: 2, id: 'known-saved', name: 'Known saved', enabled: false, typeId: ACTION_TYPE.coreLog, config: {} };
-  const native = nativeDefinitionHost((method, _params, options) => {
-    if (method === RPC.systemInfo) return { features: { persistence: true } };
-    if (method === RPC.automationRuns) return { runs: [] };
-    if (method === RPC.appStateGet) return { state: raw };
+  // Arrange: the host acknowledges the create but its snapshots never list the new record
+  const host = createAutomationHost({ appState: profileState('a') });
+  const native = nativeDefinitionHost((method, params, options) => {
     if (method === RPC.automationSnapshot) {
       options?.onMetadata?.({ resourceVersions: [] });
       return { actions: [], events: [], plugins: [], actionTypes: [], translations: {} };
@@ -243,7 +184,7 @@ test('a post-save snapshot missing the acknowledged target reports only membersh
       options?.onMetadata?.({ resourceVersions: [{ kind: 'automation', scope: 'action', id: action.id, revision: '1' }] });
       return action;
     }
-    throw new Error(`Unexpected ${method}`);
+    return host.handle(method, params, options);
   });
   const fake = createFakeControlClient(native.handle);
   const harness = createStoreHarness(fake.client);
@@ -263,23 +204,16 @@ test('a post-save snapshot missing the acknowledged target reports only membersh
 test.each([false, true])('64-character profile name collisions terminate with distinct bounded IDs (persistence=%s)', async (persistence) => {
   // Arrange: an existing profile uses the longest allowed ID and name, 64 characters long
   const longest = 'a'.repeat(64);
-  const raw = {
-    [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: longest, name: longest, description: '', eventIds: [], actionIds: [] }]),
-    [RPC.behaviorProfilesActive]: longest,
-  };
-  const native = nativeDefinitionHost((method, _params, options) => {
-    if (method === RPC.systemInfo) return { features: { persistence } };
-    if (method === RPC.automationRuns) return { runs: [] };
-    if (method === RPC.appStateGet) return { state: raw };
-    if (method === RPC.appStateSet) {
-      if (persistence) throw new Error('No persistent legacy write');
-      return { ok: true };
-    }
-    if (method === RPC.automationSnapshot) {
-      options?.onMetadata?.({ resourceVersions: [] });
-      return { actions: [], events: [], plugins: [], actionTypes: [], translations: {} };
-    }
-    throw new Error(`Unexpected method ${method}`);
+  const host = createAutomationHost({
+    appState: {
+      [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: longest, name: longest, description: '', eventIds: [], actionIds: [] }]),
+      [RPC.behaviorProfilesActive]: longest,
+    },
+    persistence,
+  });
+  const native = nativeDefinitionHost((method, params, options) => {
+    if (method === RPC.appStateSet && persistence) throw new Error('No persistent legacy write');
+    return host.handle(method, params, options);
   });
   const fake = createFakeControlClient(native.handle);
   const harness = createStoreHarness(fake.client);

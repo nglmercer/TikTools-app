@@ -1,51 +1,18 @@
+import { flushPromises } from '@vue/test-utils';
 import { describe, expect, test } from 'vitest';
 
 import type { HostMessage } from '../../../../../../src/shared/messages.ts';
-import type { ControlClient, RpcParams } from '@/shared/api/control-client.ts';
+import type { ControlClient } from '@/shared/api/control-client.ts';
+import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { useAutomation } from '../../../../../../src/web/entities/automation/model/automation-state.ts';
 import { libraryDefinitionDigest } from '@/entities/rule-template/model/library-contracts.ts';
 import { EVENT_KIND, FIXTURE_ID, RPC, TOPIC } from '../../../../../shared/index.ts';
 
-type Handler = (data: never) => void;
-
-function fakeControl(handle: (method: string, params: unknown) => unknown = () => Promise.reject(new Error('not stubbed'))): {
-  client: ControlClient;
-  pushes: Map<string, Handler[]>;
-  topics: Map<string, Handler[]>;
-} {
-  const pushes = new Map<string, Handler[]>();
-  const topics = new Map<string, Handler[]>();
-  const untyped: Function = handle;
-  const client: ControlClient = {
-    attach: () => {},
-    detach: () => {},
-    call: async <T = unknown>(method: string, params?: RpcParams): Promise<T> => Reflect.apply(untyped, undefined, [method, params]),
-    onTopic: (topic, handler) => {
-      const list = topics.get(topic) ?? [];
-      list.push(handler);
-      topics.set(topic, list);
-      return () => {};
-    },
-    onPush: (type, handler) => {
-      const list = pushes.get(type) ?? [];
-      list.push(handler);
-      pushes.set(type, list);
-      return () => {};
-    },
-    onTransportError: () => () => {},
-    onGap: () => () => {},
-  };
-  return { client, pushes, topics };
-}
-
-function emit(handlers: Handler[] | undefined, value: unknown): void {
-  for (const handler of handlers ?? [])
-    Reflect.apply(handler, undefined, [value]);
-}
+const notStubbed = () => Promise.reject(new Error('not stubbed'));
 
 describe('useAutomation live updates', () => {
   test('legacy behavior-runs push updates runs without refresh', () => {
-    const { client, pushes } = fakeControl();
+    const { client, emitPush } = createFakeControlClient(notStubbed);
     const automation = useAutomation(client);
     expect(automation.behaviorRuns.value).toEqual([]);
     const runs = [
@@ -60,12 +27,12 @@ describe('useAutomation live updates', () => {
         logs: [],
       },
     ];
-    emit(pushes.get('behavior-runs'), { type: 'behavior-runs', runs } satisfies HostMessage);
+    emitPush('behavior-runs', { type: 'behavior-runs', runs } satisfies HostMessage);
     expect(automation.behaviorRuns.value).toEqual(runs);
   });
 
   test('automation.runs.changed topic updates runs without refresh', () => {
-    const { client, topics } = fakeControl();
+    const { client, emitTopic } = createFakeControlClient(notStubbed);
     const automation = useAutomation(client);
     const runs = [
       {
@@ -79,15 +46,15 @@ describe('useAutomation live updates', () => {
         logs: [],
       },
     ];
-    emit(topics.get('automation.runs.changed'), { runs });
+    emitTopic('automation.runs.changed', { runs });
     expect(automation.behaviorRuns.value).toEqual(runs);
   });
 
   test('plugin.event hotkey press records the last event', () => {
-    const { client, topics } = fakeControl();
+    const { client, emitTopic } = createFakeControlClient(notStubbed);
     const automation = useAutomation(client);
     expect(automation.lastHotkeyEvent.value).toBeNull();
-    emit(topics.get(TOPIC.pluginEvent), {
+    emitTopic(TOPIC.pluginEvent, {
       pluginId: 'hotkeys',
       eventType: EVENT_KIND.hotkeyPressed,
       event: { type: EVENT_KIND.hotkeyPressed, data: { key: 'k', modifiers: 'ctrl', backend: 'rdev' } },
@@ -98,7 +65,7 @@ describe('useAutomation live updates', () => {
       backend: 'rdev',
     });
     // Other plugin events do not touch the hotkey record.
-    emit(topics.get(TOPIC.pluginEvent), {
+    emitTopic(TOPIC.pluginEvent, {
       pluginId: 'other',
       eventType: 'other.thing',
       event: { type: 'other.thing', data: {} },
@@ -107,10 +74,10 @@ describe('useAutomation live updates', () => {
   });
 
   test('plugin.status topic refreshes hotkey status', () => {
-    const { client, topics } = fakeControl();
+    const { client, emitTopic } = createFakeControlClient(notStubbed);
     const automation = useAutomation(client);
     const status = { platform: 'windows', session: 'n/a', backends: [] };
-    emit(topics.get('plugin.status'), { status });
+    emitTopic('plugin.status', { status });
     expect(automation.hotkeyStatus.value).toEqual(status);
   });
 });
@@ -127,18 +94,12 @@ describe('useAutomation fire event', () => {
       method: string;
       params: unknown;
     }> = [];
-    const { client } = fakeControl((method, params) => {
+    const { client } = createFakeControlClient((method, params) => {
       calls.push({ method, params });
       if (method === 'automation.fire') return Promise.resolve(result);
       return Promise.reject(new Error(`unexpected call ${method}`));
     });
     return { client, calls };
-  }
-
-  async function flush(times = 4): Promise<void> {
-    for (let i = 0; i < times; i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
   }
 
   const event = {
@@ -167,7 +128,7 @@ describe('useAutomation fire event', () => {
     });
     const automation = useAutomation(client);
     automation.handleFireEvent(event);
-    await flush();
+    await flushPromises();
     expect(calls).toEqual([
       { method: 'automation.fire', params: { trigger: EVENT_KIND.tiktokGift, record: event } },
     ]);
@@ -194,7 +155,7 @@ describe('useAutomation fire event', () => {
     });
     const automation = useAutomation(client);
     automation.handleFireEvent(event);
-    await flush();
+    await flushPromises();
     expect(automation.behaviorError.value).toBe('');
     expect(automation.behaviorTestRuns.value[0]).toMatchObject({
       status: 'error',
@@ -203,10 +164,10 @@ describe('useAutomation fire event', () => {
   });
 
   test('transport failure surfaces in the error bar', async () => {
-    const { client } = fakeControl();
+    const { client } = createFakeControlClient(notStubbed);
     const automation = useAutomation(client);
     automation.handleFireEvent(event);
-    await flush();
+    await flushPromises();
     expect(automation.behaviorError.value).toBe('not stubbed');
     expect(automation.behaviorTestRuns.value).toEqual([]);
   });
@@ -218,7 +179,7 @@ describe('useAutomation hotkey access request', () => {
     calls: string[];
   } {
     const calls: string[] = [];
-    const { client } = fakeControl((method) => {
+    const { client } = createFakeControlClient((method) => {
       calls.push(method);
       if (method === 'system.requestInputAccess') return Promise.resolve(result);
       if (method === RPC.automationRuns) return Promise.resolve({ runs: [] });
@@ -239,18 +200,12 @@ describe('useAutomation hotkey access request', () => {
     return { client, calls };
   }
 
-  async function flush(times = 4): Promise<void> {
-    for (let i = 0; i < times; i += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    }
-  }
-
   test('granted access refreshes and clears the pending flag', async () => {
     const { client, calls } = stubbed({ granted: true, message: 'granted' });
     const automation = useAutomation(client);
     automation.handleRequestHotkeyAccess();
     expect(automation.hotkeyAccessPending.value).toBe(true);
-    await flush();
+    await flushPromises();
     expect(calls.filter((method) => method === 'system.requestInputAccess')).toHaveLength(1);
     expect(calls).toContain(RPC.automationLibrarySnapshot);
     expect(automation.hotkeyAccessPending.value).toBe(false);
@@ -261,7 +216,7 @@ describe('useAutomation hotkey access request', () => {
     const { client, calls } = stubbed({ granted: false, message: 'dismissed' });
     const automation = useAutomation(client);
     automation.handleRequestHotkeyAccess();
-    await flush();
+    await flushPromises();
     expect(automation.hotkeyAccessPending.value).toBe(false);
     expect(automation.behaviorError.value).toBe('dismissed');
     expect(calls).not.toContain(RPC.automationSnapshot);
@@ -272,17 +227,17 @@ describe('useAutomation hotkey access request', () => {
     const automation = useAutomation(client);
     automation.handleRequestHotkeyAccess();
     automation.handleRequestHotkeyAccess();
-    await flush();
+    await flushPromises();
     expect(calls.filter((method) => method === 'system.requestInputAccess')).toHaveLength(1);
   });
 });
 
 test('10k run completions commit one bounded recent-run patch', async () => {
-  const { client, topics } = fakeControl();
+  const { client, emitTopic } = createFakeControlClient(notStubbed);
   const automation = useAutomation(client);
   const before = automation.behaviorRuns.value;
   for (let i = 0; i < 10_000; i += 1) {
-    emit(topics.get('automation.run.completed'), { run: { id: `run-${i}`, at: i, status: 'ok', summary: 'done' } });
+    emitTopic('automation.run.completed', { run: { id: `run-${i}`, at: i, status: 'ok', summary: 'done' } });
   }
   expect(automation.behaviorRuns.value).toBe(before);
   await new Promise((resolve) => setTimeout(resolve, 120));
@@ -290,7 +245,7 @@ test('10k run completions commit one bounded recent-run patch', async () => {
   expect(automation.behaviorRuns.value[0]?.id).toBe('run-9999');
   automation.setPresentationActive(false);
   const hidden = automation.behaviorRuns.value;
-  emit(topics.get('automation.run.completed'), { run: { id: 'hidden', at: 10_000 } });
+  emitTopic('automation.run.completed', { run: { id: 'hidden', at: 10_000 } });
   expect(automation.behaviorRuns.value).toBe(hidden);
   automation.dispose();
   expect(automation.diagnostics().timers).toBe(0);

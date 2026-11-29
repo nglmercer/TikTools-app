@@ -1,49 +1,19 @@
+import { flushPromises } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 
-import type { ControlClient, RpcParams } from '@/shared/api/control-client.ts';
-import { ControlCallError } from '@/shared/api/control-client.ts';
+import { ControlCallError, type RpcParams } from '@/shared/api/control-client.ts';
+import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { useConnection } from '../../../../../../src/web/entities/connection/model/connection-state.ts';
 import { getSavedUsername } from '../../../../../../src/web/entities/connection/lib/creator-preferences.ts';
 import { FIXTURE_ID, RPC, TOPIC } from '../../../../../shared/index.ts';
 
 type Answer = (method: string, params?: RpcParams) => unknown;
-type TopicSink = (data: never) => void;
 
 const notStubbed: Answer = () => Promise.reject(new ControlCallError('unavailable', 'not stubbed'));
 
-function stubControl(answer: Answer = notStubbed, hooks: { unsubscribed?: () => void } = {}): ControlClient & {
-  calls: Array<{
-    method: string;
-    params?: RpcParams;
-  }>;
-  emit: (topic: string, data: unknown) => void;
-} {
-  const calls: Array<{
-    method: string;
-    params?: RpcParams;
-  }> = [];
-  const topics = new Map<string, TopicSink>();
-  const untyped: Function = answer;
-  return {
-    calls,
-    emit: (topic, data) => {
-      const sink = topics.get(topic);
-      if (sink) Reflect.apply(sink, undefined, [data]);
-    },
-    attach: () => {},
-    detach: () => {},
-    call: async <T,>(method: string, params?: RpcParams): Promise<T> => {
-      calls.push({ method, params });
-      return Reflect.apply(untyped, undefined, [method, params]);
-    },
-    onTopic: (topic, handler) => {
-      topics.set(topic, handler);
-      return () => hooks.unsubscribed?.();
-    },
-    onPush: () => () => {},
-    onTransportError: () => () => {},
-    onGap: () => () => {},
-  };
+function stubControl(answer: Answer = notStubbed) {
+  const { client, calls, emitTopic, listenerCount } = createFakeControlClient(answer);
+  return Object.assign(client, { calls, emit: emitTopic, listenerCount });
 }
 
 const callbacks = {
@@ -51,12 +21,6 @@ const callbacks = {
   resetFeed: () => {},
   translate: (key: string): string => key,
 };
-
-async function flushPromises(): Promise<void> {
-  for (let i = 0; i < 5; i += 1) {
-    await new Promise((resolve) => setTimeout(resolve, 0));
-  }
-}
 
 describe('useConnection monitored connection', () => {
   beforeEach(() => localStorage.clear());
@@ -273,18 +237,14 @@ test('a stale failed connect cannot overwrite a later disconnect', async () => {
 
 test('dispose fences pending status refresh and releases topic subscriptions', async () => {
   let resolveStatus: ((result: unknown) => void) | undefined;
-  let removed = 0;
-  const control = stubControl(
-    () => new Promise<unknown>((resolve) => { resolveStatus = resolve; }),
-    { unsubscribed: () => { removed += 1; } },
-  );
+  const control = stubControl(() => new Promise<unknown>((resolve) => { resolveStatus = resolve; }));
   const connection = useConnection(control, callbacks);
   const refresh = connection.refreshStatus();
   connection.dispose();
   resolveStatus?.({ connected: true, uniqueId: 'retired' });
   await refresh;
   expect(connection.status.value).toBe('idle');
-  expect(removed).toBe(4);
+  expect(control.listenerCount()).toBe(0);
 });
 
 

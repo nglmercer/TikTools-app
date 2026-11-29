@@ -1,3 +1,4 @@
+import { flushPromises } from '@vue/test-utils';
 import { describe, expect, it, vi } from 'vitest';
 
 import type { ControlClient, RpcParams } from '@/shared/api/control-client.ts';
@@ -26,7 +27,6 @@ function channel(uniqueId: string, roomId: string, viewers = 1): LiveChannel {
   return { uniqueId, roomId, nickname: uniqueId.toUpperCase(), title: `t-${uniqueId}`, viewers };
 }
 
-const flush = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
 describe('createDiscoveryState', () => {
@@ -34,11 +34,11 @@ describe('createDiscoveryState', () => {
     const { control, calls } = stubControl(() => page([]));
     const discovery = createDiscoveryState(control);
 
-    await flush();
+    await flushPromises();
     expect(calls).toHaveLength(0);
 
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
     expect(calls).toHaveLength(1);
     expect(calls[0]?.method).toBe(RPC.liveChannels);
   });
@@ -50,7 +50,7 @@ describe('createDiscoveryState', () => {
     const discovery = createDiscoveryState(control);
 
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
 
     expect(discovery.status.value).toBe('auth_required');
     expect(discovery.rooms.value).toHaveLength(0);
@@ -63,7 +63,7 @@ describe('createDiscoveryState', () => {
     const discovery = createDiscoveryState(control);
 
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
 
     expect(discovery.status.value).toBe('rate_limited');
   });
@@ -75,7 +75,7 @@ describe('createDiscoveryState', () => {
     const discovery = createDiscoveryState(control);
 
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
 
     expect(discovery.status.value).toBe('error');
     expect(discovery.error.value).toBe('network unreachable');
@@ -89,7 +89,7 @@ describe('createDiscoveryState', () => {
     const discovery = createDiscoveryState(control);
 
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
 
     expect(discovery.rooms.value.map((room) => room.roomId)).toEqual(['1', '2']);
     expect(discovery.status.value).toBe('ready');
@@ -100,7 +100,7 @@ describe('createDiscoveryState', () => {
     const discovery = createDiscoveryState(control);
 
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
     const afterOpen = calls.length;
 
     discovery.setKeyword('m');
@@ -117,12 +117,12 @@ describe('createDiscoveryState', () => {
     const discovery = createDiscoveryState(control);
 
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
     expect(calls).toHaveLength(1);
 
     discovery.setOpen(false);
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
     expect(calls).toHaveLength(1);
   });
 
@@ -131,9 +131,9 @@ describe('createDiscoveryState', () => {
     const discovery = createDiscoveryState(control);
 
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
     discovery.refresh();
-    await flush();
+    await flushPromises();
 
     expect(calls).toHaveLength(2);
   });
@@ -142,7 +142,7 @@ describe('createDiscoveryState', () => {
     const { control } = stubControl(() => page([channel('current', '1'), channel('other', '2')]));
     const discovery = createDiscoveryState(control);
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
 
     vi.spyOn(Math, 'random').mockReturnValue(0);
     expect(discovery.pickRandom('current')?.uniqueId).toBe('other');
@@ -152,7 +152,7 @@ describe('createDiscoveryState', () => {
     const { control } = stubControl(() => page([channel('a', '1'), channel('b', '2'), channel('c', '3')]));
     const discovery = createDiscoveryState(control);
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
 
     vi.spyOn(Math, 'random').mockReturnValue(0.99);
     expect(discovery.pickRandom('')?.uniqueId).toBe('c');
@@ -162,7 +162,7 @@ describe('createDiscoveryState', () => {
     const { control } = stubControl(() => page([]));
     const discovery = createDiscoveryState(control);
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
 
     expect(discovery.pickRandom('')).toBeNull();
     expect(discovery.notice.value).toBe('noMatches');
@@ -172,7 +172,7 @@ describe('createDiscoveryState', () => {
     const { control, calls } = stubControl(() => page([]));
     const discovery = createDiscoveryState(control);
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
     const before = calls.length;
 
     discovery.setKeyword('música');
@@ -188,7 +188,7 @@ describe('createDiscoveryState', () => {
     expect(discovery.isStale()).toBe(true);
 
     discovery.setOpen(true);
-    await flush();
+    await flushPromises();
     expect(discovery.isStale()).toBe(false);
     discovery.markStale();
     expect(discovery.notice.value).toBe('stale');

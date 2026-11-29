@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
-import type { BehaviorSnapshot, LiveAction, LiveEvent } from '../../../../../../src/automation/behavior/types.ts';
+import type { LiveAction, LiveEvent } from '../../../../../../src/automation/behavior/types.ts';
 import { ControlCallError, type ResourceVersion } from '@/shared/api/control-client.ts';
 import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
@@ -17,25 +17,8 @@ import { useRuleProfiles } from '../../../../../../src/web/entities/rule-templat
 import { useRuleTemplates } from '../../../../../../src/web/entities/rule-template/model/rule-templates-state.ts';
 import { applyRuleTemplate, parseRuleTemplate } from '../../../../../../src/web/entities/rule-template/lib/rule-templates.ts';
 import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
+import { createAutomationHost } from '../../../../support/automation-host.ts';
 import { isRecord } from '../../../../support/json.ts';
-
-interface EnablementChange {
-  kind: 'action' | 'event';
-  id: string;
-  enabled: boolean;
-}
-const isEnablementChange = (value: unknown): value is EnablementChange =>
-  isRecord(value) && (value['kind'] === 'action' || value['kind'] === 'event') && typeof value['id'] === 'string' && typeof value['enabled'] === 'boolean';
-const isLiveActionRecord = (value: unknown): value is LiveAction => isRecord(value) && typeof value['id'] === 'string' && typeof value['typeId'] === 'string';
-const isLiveEventRecord = (value: unknown): value is LiveEvent =>
-  isRecord(value) && typeof value['id'] === 'string' && typeof value['trigger'] === 'string' && Array.isArray(value['actionIds']);
-/** The record a create/update call carries, checked against the shape of its kind. */
-function submittedRecord(kind: 'action' | 'event', value: unknown): LiveAction | LiveEvent | undefined {
-  if (value === undefined) return undefined;
-  if (kind === 'action' && isLiveActionRecord(value)) return value;
-  if (kind === 'event' && isLiveEventRecord(value)) return value;
-  throw new Error(`expected a ${kind} record, got ${JSON.stringify(value)}`);
-}
 
 interface RawSubmission {
   state: unknown;
@@ -65,51 +48,8 @@ const event = (id = 'old-event', actionIds = ['old-action']): LiveEvent => ({
   runMode: 'all',
 });
 function fixture() {
-  const source: BehaviorSnapshot = { actions: [action()], events: [event()], plugins: [], actionTypes: [], translations: {} };
-  const revisions = new Map([['action:old-action', '1'], ['event:old-event', '1']]);
-  const writes: string[] = [];
-  const native = nativeDefinitionHost((method, params, options) => {
-    if (method === RPC.automationSnapshot) {
-      options?.onMetadata?.({
-        resourceVersions: [
-          ...source.actions.map((r) => ({ kind: 'automation', scope: 'action', id: r.id, revision: defined(revisions.get(`action:${r.id}`)) })),
-          ...source.events.map((r) => ({ kind: 'automation', scope: 'event', id: r.id, revision: defined(revisions.get(`event:${r.id}`)) })),
-        ],
-      });
-      return structuredClone(source);
-    }
-    if (method === RPC.appStateGet) return { state: {} };
-    writes.push(method);
-    if (method === RPC.automationSetEnablement) {
-      const updates = params?.updates;
-      if (!Array.isArray(updates) || !updates.every(isEnablementChange)) throw new Error('expected a list of enablement changes');
-      const changes: EnablementChange[] = updates;
-      for (const change of changes) {
-        const row = defined((change.kind === 'action' ? source.actions : source.events).find((row) => row.id === change.id));
-        row.enabled = change.enabled;
-        revisions.set(`${change.kind}:${change.id}`, String(BigInt(defined(revisions.get(`${change.kind}:${change.id}`))) + 1n));
-      }
-      return { updated: changes.length, missing: [] };
-    }
-    const kind = params?.kind;
-    if (kind !== 'action' && kind !== 'event') throw new Error(`expected an action or event kind, got ${String(kind)}`);
-    const record = submittedRecord(kind, params?.record);
-    const id = record?.id ?? params?.id;
-    if (typeof id !== 'string') throw new Error('expected a record id');
-    const key = `${kind}:${id}`;
-    const list: Array<LiveAction | LiveEvent> = kind === 'action' ? source.actions : source.events;
-    const index = list.findIndex((row) => row.id === id);
-    if (method === RPC.automationCreate && index >= 0) throw new ControlCallError(ERROR_CODE.revisionConflict, 'Already created');
-    if (method === RPC.automationDelete) { if (index >= 0) list.splice(index, 1); }
-    else if (record) {
-      if (index < 0) list.push(structuredClone(record));
-      else list[index] = structuredClone(record);
-    }
-    const revision = String(BigInt(revisions.get(key) ?? '0') + 1n);
-    revisions.set(key, revision);
-    options?.onMetadata?.({ resourceVersions: [{ kind: 'automation', scope: kind, id, revision }] });
-    return method === RPC.automationDelete ? { id, deleted: index >= 0 } : structuredClone(record);
-  });
+  const host = createAutomationHost({ source: { actions: [action()], events: [event()] } });
+  const native = nativeDefinitionHost(host.handle);
   native.library.setCatalog({
     packs: [
       { id: 'a', name: 'Profile A', description: '', eventIds: ['old-event'], actionIds: ['old-action'] },
@@ -120,7 +60,7 @@ function fixture() {
   });
   const fake = createFakeControlClient(native.handle);
   const journal = libraryJournal(fake.client);
-  return { ...fake, native, source, journal, writes, revisions };
+  return { ...fake, native, source: host.source, journal, writes: host.writes, revisions: host.revisions };
 }
 async function apply(f: ReturnType<typeof fixture>, mutation: LibraryMutation) {
   const context = await f.journal.refreshSnapshot();

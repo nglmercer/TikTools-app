@@ -5,7 +5,8 @@ import { createApp, nextTick } from 'vue';
 import type { UiEvent } from '../../../../../../src/shared/messages.ts';
 import { useConnectionStore } from '@/entities/connection/model/connection-store.ts';
 import { useLiveFeedStore } from '@/entities/live-event/model/live-feed-store.ts';
-import type { ControlClient, RpcParams } from '@/shared/api/control-client.ts';
+import type { RpcParams } from '@/shared/api/control-client.ts';
+import { createFakeControlClient } from '@/shared/lib/testing/fake-control-client.ts';
 import { controlClientKey } from '@/shared/api/use-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { createPinia, setActivePinia } from 'pinia';
@@ -25,25 +26,8 @@ beforeEach(() => {
 type CallHandler = (method: string, params?: RpcParams) => unknown;
 
 function harness(handler: CallHandler = () => ({})) {
-  const topics = new Map<string, Set<(data: never) => void>>();
-  const untyped: Function = handler;
-  const client: ControlClient = {
-    attach: () => {},
-    detach: () => {},
-    // The untyped Reflect.apply overload returns any, so the handler's result flows into the caller's chosen T.
-    call: async <T = unknown>(method: string, params?: RpcParams): Promise<T> => Reflect.apply(untyped, undefined, [method, params]),
-    onTopic: (topic, handler) => {
-      const set = topics.get(topic) ?? new Set();
-      set.add(handler);
-      topics.set(topic, set);
-      return () => set.delete(handler);
-    },
-    onPush: () => () => {},
-    onTransportError: () => () => {},
-    onGap: () => () => {},
-  };
-  const emit = (topic: string, data: unknown) => topics.get(topic)?.forEach((handler) => Reflect.apply(handler, undefined, [data]));
-  return { client, emit };
+  const { client, emitTopic } = createFakeControlClient(handler);
+  return { client, emit: emitTopic };
 }
 
 async function mountFeed(call?: CallHandler, view: 'stage' | 'list' = 'list') {
