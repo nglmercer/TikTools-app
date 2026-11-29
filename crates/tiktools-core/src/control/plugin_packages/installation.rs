@@ -53,10 +53,14 @@ impl AppCore {
         let PackageOrigin::Registry { registry, .. } = &receipt.origin else {
             return Err(OperationError::install(InstallError::new(
                 InstallErrorCode::Unsupported,
-                format!("{plugin_id} was not installed from a registry; install a newer package instead"),
+                format!(
+                    "{plugin_id} was not installed from a registry; install a newer package instead"
+                ),
             )));
         };
-        if registry != OFFICIAL_REGISTRY_NAME {
+        if registry != OFFICIAL_REGISTRY_NAME
+            && !tiktools_plugin_registry::github::is_github_registry(registry)
+        {
             return Err(OperationError::invalid(
                 "this plugin was installed from a legacy source; review a local package or the configured Cloud catalog",
             ));
@@ -135,9 +139,13 @@ pub(super) fn product_package_spec(input: PackageSpecInput) -> Result<PackageSpe
         PackageSpec::Registry {
             registry: Some(name),
             ..
-        } if name != OFFICIAL_REGISTRY_NAME => Err(OperationError::invalid(
-            "plugin sources are managed by the application",
-        )),
+        } if name != OFFICIAL_REGISTRY_NAME
+            && !tiktools_plugin_registry::github::is_github_registry(name) =>
+        {
+            Err(OperationError::invalid(
+                "plugin sources are managed by the application",
+            ))
+        }
         PackageSpec::Url(_) => Err(OperationError::invalid(
             "install plugins from the configured Cloud instance or a local package",
         )),

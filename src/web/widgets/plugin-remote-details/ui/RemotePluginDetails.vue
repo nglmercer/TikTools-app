@@ -26,6 +26,13 @@ const document = computed(() => view.value?.document);
 const error = computed(() => packages.remoteErrors[key.value]);
 const releases = computed(() => [...(document.value?.releases ?? [])].reverse());
 const latest = computed(() => document.value?.['dist-tags']?.stable ?? releases.value.find((release) => !release.yanked)?.version);
+const githubSource = computed(() => props.registry.startsWith('gh-'));
+
+function canInstall(version: string): boolean {
+  const status = view.value?.liveStatuses?.[version];
+  if (status === 'incompatible' || status === 'yanked') return false;
+  return githubSource.value || status === 'approved';
+}
 
 function load(): void {
   void packages.loadRemotePackage(props.registry, props.pluginId);
@@ -67,7 +74,7 @@ watch(key, load);
     <template #actions>
       <BaseButton
         variant="primary"
-        :disabled="!latest || view?.liveStatuses?.[latest] !== 'approved'"
+        :disabled="!latest || !canInstall(latest)"
         @click="install(latest)"
       >
         <template #icon>
@@ -167,7 +174,7 @@ watch(key, load);
                 :label="t('plugins.catalog.installPlugin', { name: release.version })"
                 variant="default"
                 size="sm"
-                :disabled="release.yanked || view?.liveStatuses?.[release.version] !== 'approved'"
+                :disabled="release.yanked || !canInstall(release.version)"
                 @click="install(release.version)"
               >
                 <IconDownload />

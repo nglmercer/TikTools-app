@@ -3,6 +3,7 @@ mod bootstrap;
 mod catalog;
 mod configuration;
 mod generations;
+mod github;
 mod metadata;
 mod network;
 mod packages;

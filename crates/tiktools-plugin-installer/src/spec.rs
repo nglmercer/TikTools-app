@@ -150,10 +150,10 @@ fn registry_spec(
     if !is_valid_plugin_id(id) {
         return Err(invalid(format!("`{id}` is not a valid plugin id")));
     }
-    if registry
-        .as_deref()
-        .is_some_and(|name| name.is_empty() || name.len() > 32)
-    {
+    if registry.as_deref().is_some_and(|name| {
+        !tiktools_plugin_registry::github::is_github_registry(name)
+            && (name.is_empty() || name.len() > 32)
+    }) {
         return Err(invalid("registry names must be 1..=32 characters"));
     }
     let requirement = match version
@@ -187,4 +187,19 @@ pub(crate) fn is_exact(requirement: &semver::VersionReq) -> bool {
 
 fn invalid(message: impl Into<String>) -> InstallError {
     InstallError::new(InstallErrorCode::Unsupported, message)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn accepts_encoded_github_registry_names() {
+        let repo =
+            tiktools_plugin_registry::github::parse_query("nglmercer/plugins-example-tiktools")
+                .unwrap();
+        let registry = tiktools_plugin_registry::github::encode_registry(&repo);
+        let spec = registry_spec(Some(registry), "tts", Some("0.2.0")).unwrap();
+        assert!(matches!(spec, PackageSpec::Registry { .. }));
+    }
 }

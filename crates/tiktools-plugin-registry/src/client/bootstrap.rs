@@ -35,7 +35,16 @@ impl RegistryClient {
                         && attempt.url().username().is_empty()
                         && attempt.url().password().is_none()
                 });
-                if same_origin && attempt.previous().len() < 5 {
+                let github_asset_redirect = attempt.previous().first().is_some_and(|first| {
+                    first.host_str() == Some("github.com")
+                        && attempt
+                            .url()
+                            .host_str()
+                            .is_some_and(|host| host.ends_with("githubusercontent.com"))
+                        && attempt.url().username().is_empty()
+                        && attempt.url().password().is_none()
+                });
+                if (same_origin || github_asset_redirect) && attempt.previous().len() < 5 {
                     attempt.follow()
                 } else {
                     attempt.stop()

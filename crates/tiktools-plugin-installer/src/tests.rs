@@ -2216,6 +2216,7 @@ fn fixed_cloud_release_rejects_archive_signed_by_a_different_trusted_key() {
         permissions: prepared.manifest.permissions.clone(),
         capabilities: prepared.manifest.capabilities.clone(),
         expected_signer: Some(("acme".into(), "acme-1".into())),
+        verify_manifest_metadata: true,
     };
     // Both keys are trusted for this plugin, but current Cloud status for the
     // indexed key cannot authorize an archive signed by the other key.

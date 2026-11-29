@@ -103,11 +103,13 @@ impl AppCore {
         }
         let packages = self.packages()?;
         match name {
-            Some(name) => Ok(vec![packages
-                .registry()
-                .refresh(name)
-                .await
-                .map_err(registry_error)?]),
+            Some(name) => Ok(vec![
+                packages
+                    .registry()
+                    .refresh(name)
+                    .await
+                    .map_err(registry_error)?,
+            ]),
             None => Ok(packages.registry().refresh_all().await),
         }
     }
@@ -121,11 +123,10 @@ impl AppCore {
                 "search queries are at most 256 characters",
             ));
         }
-        if query
-            .registry
-            .as_deref()
-            .is_some_and(|name| name != OFFICIAL_REGISTRY_NAME)
-        {
+        if query.registry.as_deref().is_some_and(|name| {
+            name != OFFICIAL_REGISTRY_NAME
+                && !tiktools_plugin_registry::github::is_github_registry(name)
+        }) {
             return Err(OperationError::invalid(
                 "plugin sources are managed by the application",
             ));
@@ -138,7 +139,10 @@ impl AppCore {
         id: &str,
         registry: Option<&str>,
     ) -> Result<RegistryPackageView, OperationError> {
-        if registry.is_some_and(|name| name != OFFICIAL_REGISTRY_NAME) {
+        if registry.is_some_and(|name| {
+            name != OFFICIAL_REGISTRY_NAME
+                && !tiktools_plugin_registry::github::is_github_registry(name)
+        }) {
             return Err(OperationError::invalid(
                 "plugin sources are managed by the application",
             ));
