@@ -397,106 +397,353 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
             save,
             disabled,
         } => {
-            let doc = read_doc(&path)?;
-            if doc.get("profileVersion").is_some() {
-                return Err(invalid(
-                    "this is a profile document; use `template profile-import`".to_owned(),
-                ));
-            }
-            let (templates, errors) = parse_rule_template_list(&doc);
-            if !errors.is_empty() {
-                return Err(invalid(errors.join("; ")));
-            }
-            if templates.is_empty() {
-                return Err(invalid("no templates found".to_owned()));
-            }
-            if templates.len() > 1 && (event_name.is_some() || action_name.is_some()) {
-                return Err(invalid(
-                    "--event-name/--action-name apply to single-template imports only".to_owned(),
-                ));
-            }
-            let mut budget = TemplateInstantiationBudget::new();
-            if dry_run {
-                let plans: Vec<Value> = templates
-                    .iter()
-                    .map(|template| plan_value(template, &params, &mut budget))
-                    .collect::<Result<_, _>>()?;
-                return result_value(serde_json::json!({"dryRun": true, "plans": plans}));
-            }
-            // Freeze source and generated IDs once before any host read.
-            // One reviewed transaction stores the complete graph and gallery.
-            let mut imported = Vec::with_capacity(templates.len());
-            let mut entries = Vec::with_capacity(templates.len());
-            for template in &templates {
-                let defaults = param_defaults(template.params.as_ref());
-                let merged = merge_params(&[&defaults, &params]);
-                let action_names = action_name
-                    .clone()
-                    .map(|name| vec![name])
-                    .unwrap_or_default();
-                let instantiated = instantiate_template_bounded(
-                    template,
-                    &merged,
-                    event_name.as_deref(),
-                    &action_names,
-                    &mut budget,
-                )
-                .map_err(expansion_error)?;
-                let entry = frozen_entry(instantiated.actions, instantiated.event, disabled);
-                imported.push(serde_json::json!({
-                    "template": template.id,
-                    "actions": entry.actions,
-                    "event": entry.event,
-                }));
-                entries.push(entry);
-            }
-            let gallery = save.then(|| frozen_gallery(&templates)).transpose()?;
-            let snapshot = client.automation_library_snapshot().await?;
-            check_requirements(&snapshot.definitions, &templates)?;
-            let first = entries.remove(0);
-            let mutation = OwnerLibraryMutation::ApplyTemplate {
-                entry: first,
-                profile_id: snapshot.catalog.active_id.clone(),
-                additional_entries: (!entries.is_empty()).then_some(entries),
-                templates: gallery,
+            let request = ImportRequest {
+                path,
+                params,
+                event_name,
+                action_name,
+                dry_run,
+                save,
+                disabled,
             };
-            let acknowledgement = submit_library(client, snapshot, mutation).await?;
-            result_value(
-                serde_json::json!({"imported": imported, "savedToGallery": save,"acknowledgement":acknowledgement}),
-            )
+            import_templates(client, request).await
         }
         Command::Export {
             event_id,
             out,
             title,
             id,
-        } => {
-            let snapshot = client.automation_snapshot().await?;
-            let events = snapshot
-                .get("events")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            let event = events
+        } => export_template(client, event_id, out, title, id).await,
+        Command::List => list_templates(client).await,
+        Command::Delete { template_id } => delete_template(client, template_id).await,
+        Command::ProfileImport {
+            path,
+            params,
+            dry_run,
+            save,
+            disabled,
+        } => import_profile(client, path, params, dry_run, save, disabled).await,
+        Command::ProfileExport { out, name } => export_profile(client, out, name).await,
+    }
+}
+
+/// The fields of `template import`, frozen from the parsed command line.
+struct ImportRequest {
+    path: String,
+    params: Map<String, Value>,
+    event_name: Option<String>,
+    action_name: Option<String>,
+    dry_run: bool,
+    save: bool,
+    disabled: bool,
+}
+
+async fn import_templates(
+    client: &TikToolsClient,
+    request: ImportRequest,
+) -> Result<Value, ClientError> {
+    let ImportRequest {
+        path,
+        params,
+        event_name,
+        action_name,
+        dry_run,
+        save,
+        disabled,
+    } = request;
+    let doc = read_doc(&path)?;
+    if doc.get("profileVersion").is_some() {
+        return Err(invalid(
+            "this is a profile document; use `template profile-import`".to_owned(),
+        ));
+    }
+    let (templates, errors) = parse_rule_template_list(&doc);
+    if !errors.is_empty() {
+        return Err(invalid(errors.join("; ")));
+    }
+    if templates.is_empty() {
+        return Err(invalid("no templates found".to_owned()));
+    }
+    if templates.len() > 1 && (event_name.is_some() || action_name.is_some()) {
+        return Err(invalid(
+            "--event-name/--action-name apply to single-template imports only".to_owned(),
+        ));
+    }
+    let mut budget = TemplateInstantiationBudget::new();
+    if dry_run {
+        let plans: Vec<Value> = templates
+            .iter()
+            .map(|template| plan_value(template, &params, &mut budget))
+            .collect::<Result<_, _>>()?;
+        return result_value(serde_json::json!({"dryRun": true, "plans": plans}));
+    }
+    // Freeze source and generated IDs once before any host read.
+    // One reviewed transaction stores the complete graph and gallery.
+    let mut imported = Vec::with_capacity(templates.len());
+    let mut entries = Vec::with_capacity(templates.len());
+    for template in &templates {
+        let defaults = param_defaults(template.params.as_ref());
+        let merged = merge_params(&[&defaults, &params]);
+        let action_names = action_name
+            .clone()
+            .map(|name| vec![name])
+            .unwrap_or_default();
+        let instantiated = instantiate_template_bounded(
+            template,
+            &merged,
+            event_name.as_deref(),
+            &action_names,
+            &mut budget,
+        )
+        .map_err(expansion_error)?;
+        let entry = frozen_entry(instantiated.actions, instantiated.event, disabled);
+        imported.push(serde_json::json!({
+            "template": template.id,
+            "actions": entry.actions,
+            "event": entry.event,
+        }));
+        entries.push(entry);
+    }
+    let gallery = save.then(|| frozen_gallery(&templates)).transpose()?;
+    let snapshot = client.automation_library_snapshot().await?;
+    check_requirements(&snapshot.definitions, &templates)?;
+    let first = entries.remove(0);
+    let mutation = OwnerLibraryMutation::ApplyTemplate {
+        entry: first,
+        profile_id: snapshot.catalog.active_id.clone(),
+        additional_entries: (!entries.is_empty()).then_some(entries),
+        templates: gallery,
+    };
+    let acknowledgement = submit_library(client, snapshot, mutation).await?;
+    result_value(
+        serde_json::json!({"imported": imported, "savedToGallery": save,"acknowledgement":acknowledgement}),
+    )
+}
+
+async fn export_template(
+    client: &TikToolsClient,
+    event_id: String,
+    out: String,
+    title: Option<String>,
+    id: Option<String>,
+) -> Result<Value, ClientError> {
+    let snapshot = client.automation_snapshot().await?;
+    let events = snapshot
+        .get("events")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let event = events
+        .iter()
+        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(event_id.as_str()))
+        .ok_or_else(|| invalid(format!("event {event_id} not found")))?;
+    let actions = snapshot
+        .get("actions")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let action_ids: Vec<&str> = event
+        .get("actionIds")
+        .and_then(Value::as_array)
+        .map(|ids| ids.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let mut exported = Vec::new();
+    for action_id in &action_ids {
+        let action = actions
+            .iter()
+            .find(|entry| entry.get("id").and_then(Value::as_str) == Some(*action_id))
+            .ok_or_else(|| invalid(format!("action {action_id} not found")))?;
+        exported.push(serde_json::json!({
+            "name": action.get("name"),
+            "typeId": action.get("typeId"),
+            "enabled": action.get("enabled"),
+            "config": action.get("config").cloned().unwrap_or(Value::Object(Map::new())),
+        }));
+    }
+    if exported.is_empty() {
+        return Err(invalid(format!(
+            "event {event_id} has no actions to export"
+        )));
+    }
+    let doc = serde_json::json!({
+        "templateVersion": 1,
+        "id": id.unwrap_or_else(|| format!("export-{event_id}")),
+        "title": title.or_else(|| event.get("name").and_then(Value::as_str).map(str::to_owned)).unwrap_or_else(|| "Exported template".to_owned()),
+        "description": "",
+        "icon": "plugin",
+        "actions": exported,
+        "event": {
+            "name": event.get("name"),
+            "enabled": event.get("enabled"),
+            "trigger": event.get("trigger"),
+            "filters": event.get("filters").cloned().unwrap_or(Value::Array(Vec::new())),
+            "cooldownMs": event.get("cooldownMs"),
+            "cooldownScope": event.get("cooldownScope"),
+            "runMode": event.get("runMode"),
+        },
+    });
+    let parsed = parse_rule_template(&doc).map_err(|errors| invalid(errors.to_string()))?;
+    std::fs::write(
+        &out,
+        serde_json::to_string_pretty(&parsed).unwrap_or_default(),
+    )
+    .map_err(|error| invalid(format!("could not write {out}: {error}")))?;
+    result_value(serde_json::json!({"path": out, "template": parsed.id}))
+}
+
+async fn list_templates(client: &TikToolsClient) -> Result<Value, ClientError> {
+    let gallery = read_gallery(client).await?;
+    let templates: Vec<Value> = gallery
+        .iter()
+        .map(|template| {
+            serde_json::json!({
+                "id": template.id,
+                "title": template.title.default,
+                "trigger": template.event.trigger,
+                "actions": template.actions.len(),
+                "custom": true,
+            })
+        })
+        .collect();
+    result_value(serde_json::json!({"templates": templates}))
+}
+
+async fn delete_template(
+    client: &TikToolsClient,
+    template_id: String,
+) -> Result<Value, ClientError> {
+    let snapshot = client.automation_library_snapshot().await?;
+    if !snapshot
+        .catalog
+        .templates
+        .iter()
+        .any(|entry| entry.get("id").and_then(Value::as_str) == Some(template_id.as_str()))
+    {
+        return Err(invalid(format!("template {template_id} not in gallery")));
+    }
+    let acknowledgement = submit_library(
+        client,
+        snapshot,
+        OwnerLibraryMutation::DeleteTemplate {
+            id: template_id.clone(),
+        },
+    )
+    .await?;
+    result_value(serde_json::json!({"deleted": template_id,"acknowledgement":acknowledgement}))
+}
+
+async fn import_profile(
+    client: &TikToolsClient,
+    path: String,
+    params: Map<String, Value>,
+    dry_run: bool,
+    save: bool,
+    disabled: bool,
+) -> Result<Value, ClientError> {
+    let doc = read_doc(&path)?;
+    if doc.get("templateVersion").is_some() {
+        return Err(invalid(
+            "this is a template document; use `template import`".to_owned(),
+        ));
+    }
+    let profile = parse_profile(&doc).map_err(|errors| invalid(errors.to_string()))?;
+    let templates: Vec<RuleTemplate> = profile
+        .entries
+        .iter()
+        .map(|entry| entry.template.clone())
+        .collect();
+    let mut budget = TemplateInstantiationBudget::new();
+    if dry_run {
+        let plans: Vec<Value> = profile
+            .entries
+            .iter()
+            .map(|entry| -> Result<Value, ClientError> {
+                let defaults = param_defaults(entry.template.params.as_ref());
+                let merged = merge_params(&[&defaults, &profile.params, &entry.params, &params]);
+                let instantiated =
+                    instantiate_template_bounded(&entry.template, &merged, None, &[], &mut budget)
+                        .map_err(expansion_error)?;
+                let (type_ids, trigger) = template_requirements(&entry.template);
+                Ok(serde_json::json!({
+                    "template": entry.template.id,
+                    "params": merged,
+                    "actions": instantiated.actions,
+                    "event": instantiated.event,
+                    "requirements": {"actionTypeIds": type_ids, "trigger": trigger},
+                }))
+            })
+            .collect::<Result<_, _>>()?;
+        return result_value(
+            serde_json::json!({"dryRun": true, "profile": profile.id, "plans": plans}),
+        );
+    }
+    let mut imported = Vec::with_capacity(profile.entries.len());
+    let mut entries = Vec::with_capacity(profile.entries.len());
+    for entry in &profile.entries {
+        let defaults = param_defaults(entry.template.params.as_ref());
+        let merged = merge_params(&[&defaults, &profile.params, &entry.params, &params]);
+        let instantiated =
+            instantiate_template_bounded(&entry.template, &merged, None, &[], &mut budget)
+                .map_err(expansion_error)?;
+        let frozen = frozen_entry(instantiated.actions, instantiated.event, disabled);
+        imported.push(serde_json::json!({
+            "template": entry.template.id,
+            "actions": frozen.actions,
+            "event": frozen.event,
+        }));
+        entries.push(frozen);
+    }
+    let gallery = save.then(|| frozen_gallery(&templates)).transpose()?;
+    let snapshot = client.automation_library_snapshot().await?;
+    check_requirements(&snapshot.definitions, &templates)?;
+    let mutation = OwnerLibraryMutation::ImportProfile {
+        profile: OwnerLibraryProfile {
+            id: profile.id.clone(),
+            name: profile.name,
+            description: profile.description,
+        },
+        entries,
+        templates: gallery,
+    };
+    let acknowledgement = submit_library(client, snapshot, mutation).await?;
+    result_value(
+        serde_json::json!({"profile": profile.id, "imported": imported, "savedToGallery": save,"acknowledgement":acknowledgement}),
+    )
+}
+
+async fn export_profile(
+    client: &TikToolsClient,
+    out: String,
+    name: Option<String>,
+) -> Result<Value, ClientError> {
+    let snapshot = client.automation_snapshot().await?;
+    let events = snapshot
+        .get("events")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let actions = snapshot
+        .get("actions")
+        .and_then(Value::as_array)
+        .cloned()
+        .unwrap_or_default();
+    let mut entries = Vec::new();
+    let mut skipped = 0u64;
+    for event in &events {
+        let Some(event_id) = event.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        let action_ids: Vec<&str> = event
+            .get("actionIds")
+            .and_then(Value::as_array)
+            .map(|ids| ids.iter().filter_map(Value::as_str).collect())
+            .unwrap_or_default();
+        let mut exported = Vec::new();
+        for action_id in &action_ids {
+            if let Some(action) = actions
                 .iter()
-                .find(|entry| entry.get("id").and_then(Value::as_str) == Some(event_id.as_str()))
-                .ok_or_else(|| invalid(format!("event {event_id} not found")))?;
-            let actions = snapshot
-                .get("actions")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            let action_ids: Vec<&str> = event
-                .get("actionIds")
-                .and_then(Value::as_array)
-                .map(|ids| ids.iter().filter_map(Value::as_str).collect())
-                .unwrap_or_default();
-            let mut exported = Vec::new();
-            for action_id in &action_ids {
-                let action = actions
-                    .iter()
-                    .find(|entry| entry.get("id").and_then(Value::as_str) == Some(*action_id))
-                    .ok_or_else(|| invalid(format!("action {action_id} not found")))?;
+                .find(|entry| entry.get("id").and_then(Value::as_str) == Some(*action_id))
+            {
                 exported.push(serde_json::json!({
                     "name": action.get("name"),
                     "typeId": action.get("typeId"),
@@ -504,15 +751,16 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
                     "config": action.get("config").cloned().unwrap_or(Value::Object(Map::new())),
                 }));
             }
-            if exported.is_empty() {
-                return Err(invalid(format!(
-                    "event {event_id} has no actions to export"
-                )));
-            }
-            let doc = serde_json::json!({
+        }
+        if exported.is_empty() {
+            skipped += 1;
+            continue;
+        }
+        entries.push(serde_json::json!({
+            "template": {
                 "templateVersion": 1,
-                "id": id.unwrap_or_else(|| format!("export-{event_id}")),
-                "title": title.or_else(|| event.get("name").and_then(Value::as_str).map(str::to_owned)).unwrap_or_else(|| "Exported template".to_owned()),
+                "id": format!("export-{event_id}"),
+                "title": event.get("name"),
                 "description": "",
                 "icon": "plugin",
                 "actions": exported,
@@ -525,214 +773,22 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
                     "cooldownScope": event.get("cooldownScope"),
                     "runMode": event.get("runMode"),
                 },
-            });
-            let parsed = parse_rule_template(&doc).map_err(|errors| invalid(errors.to_string()))?;
-            std::fs::write(
-                &out,
-                serde_json::to_string_pretty(&parsed).unwrap_or_default(),
-            )
-            .map_err(|error| invalid(format!("could not write {out}: {error}")))?;
-            result_value(serde_json::json!({"path": out, "template": parsed.id}))
-        }
-        Command::List => {
-            let gallery = read_gallery(client).await?;
-            let templates: Vec<Value> = gallery
-                .iter()
-                .map(|template| {
-                    serde_json::json!({
-                        "id": template.id,
-                        "title": template.title.default,
-                        "trigger": template.event.trigger,
-                        "actions": template.actions.len(),
-                        "custom": true,
-                    })
-                })
-                .collect();
-            result_value(serde_json::json!({"templates": templates}))
-        }
-        Command::Delete { template_id } => {
-            let snapshot = client.automation_library_snapshot().await?;
-            if !snapshot
-                .catalog
-                .templates
-                .iter()
-                .any(|entry| entry.get("id").and_then(Value::as_str) == Some(template_id.as_str()))
-            {
-                return Err(invalid(format!("template {template_id} not in gallery")));
-            }
-            let acknowledgement = submit_library(
-                client,
-                snapshot,
-                OwnerLibraryMutation::DeleteTemplate {
-                    id: template_id.clone(),
-                },
-            )
-            .await?;
-            result_value(
-                serde_json::json!({"deleted": template_id,"acknowledgement":acknowledgement}),
-            )
-        }
-        Command::ProfileImport {
-            path,
-            params,
-            dry_run,
-            save,
-            disabled,
-        } => {
-            let doc = read_doc(&path)?;
-            if doc.get("templateVersion").is_some() {
-                return Err(invalid(
-                    "this is a template document; use `template import`".to_owned(),
-                ));
-            }
-            let profile = parse_profile(&doc).map_err(|errors| invalid(errors.to_string()))?;
-            let templates: Vec<RuleTemplate> = profile
-                .entries
-                .iter()
-                .map(|entry| entry.template.clone())
-                .collect();
-            let mut budget = TemplateInstantiationBudget::new();
-            if dry_run {
-                let plans: Vec<Value> = profile
-                    .entries
-                    .iter()
-                    .map(|entry| -> Result<Value, ClientError> {
-                        let defaults = param_defaults(entry.template.params.as_ref());
-                        let merged =
-                            merge_params(&[&defaults, &profile.params, &entry.params, &params]);
-                        let instantiated = instantiate_template_bounded(
-                            &entry.template,
-                            &merged,
-                            None,
-                            &[],
-                            &mut budget,
-                        )
-                        .map_err(expansion_error)?;
-                        let (type_ids, trigger) = template_requirements(&entry.template);
-                        Ok(serde_json::json!({
-                            "template": entry.template.id,
-                            "params": merged,
-                            "actions": instantiated.actions,
-                            "event": instantiated.event,
-                            "requirements": {"actionTypeIds": type_ids, "trigger": trigger},
-                        }))
-                    })
-                    .collect::<Result<_, _>>()?;
-                return result_value(
-                    serde_json::json!({"dryRun": true, "profile": profile.id, "plans": plans}),
-                );
-            }
-            let mut imported = Vec::with_capacity(profile.entries.len());
-            let mut entries = Vec::with_capacity(profile.entries.len());
-            for entry in &profile.entries {
-                let defaults = param_defaults(entry.template.params.as_ref());
-                let merged = merge_params(&[&defaults, &profile.params, &entry.params, &params]);
-                let instantiated =
-                    instantiate_template_bounded(&entry.template, &merged, None, &[], &mut budget)
-                        .map_err(expansion_error)?;
-                let frozen = frozen_entry(instantiated.actions, instantiated.event, disabled);
-                imported.push(serde_json::json!({
-                    "template": entry.template.id,
-                    "actions": frozen.actions,
-                    "event": frozen.event,
-                }));
-                entries.push(frozen);
-            }
-            let gallery = save.then(|| frozen_gallery(&templates)).transpose()?;
-            let snapshot = client.automation_library_snapshot().await?;
-            check_requirements(&snapshot.definitions, &templates)?;
-            let mutation = OwnerLibraryMutation::ImportProfile {
-                profile: OwnerLibraryProfile {
-                    id: profile.id.clone(),
-                    name: profile.name,
-                    description: profile.description,
-                },
-                entries,
-                templates: gallery,
-            };
-            let acknowledgement = submit_library(client, snapshot, mutation).await?;
-            result_value(
-                serde_json::json!({"profile": profile.id, "imported": imported, "savedToGallery": save,"acknowledgement":acknowledgement}),
-            )
-        }
-        Command::ProfileExport { out, name } => {
-            let snapshot = client.automation_snapshot().await?;
-            let events = snapshot
-                .get("events")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            let actions = snapshot
-                .get("actions")
-                .and_then(Value::as_array)
-                .cloned()
-                .unwrap_or_default();
-            let mut entries = Vec::new();
-            let mut skipped = 0u64;
-            for event in &events {
-                let Some(event_id) = event.get("id").and_then(Value::as_str) else {
-                    continue;
-                };
-                let action_ids: Vec<&str> = event
-                    .get("actionIds")
-                    .and_then(Value::as_array)
-                    .map(|ids| ids.iter().filter_map(Value::as_str).collect())
-                    .unwrap_or_default();
-                let mut exported = Vec::new();
-                for action_id in &action_ids {
-                    if let Some(action) = actions
-                        .iter()
-                        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(*action_id))
-                    {
-                        exported.push(serde_json::json!({
-                            "name": action.get("name"),
-                            "typeId": action.get("typeId"),
-                            "enabled": action.get("enabled"),
-                            "config": action.get("config").cloned().unwrap_or(Value::Object(Map::new())),
-                        }));
-                    }
-                }
-                if exported.is_empty() {
-                    skipped += 1;
-                    continue;
-                }
-                entries.push(serde_json::json!({
-                    "template": {
-                        "templateVersion": 1,
-                        "id": format!("export-{event_id}"),
-                        "title": event.get("name"),
-                        "description": "",
-                        "icon": "plugin",
-                        "actions": exported,
-                        "event": {
-                            "name": event.get("name"),
-                            "enabled": event.get("enabled"),
-                            "trigger": event.get("trigger"),
-                            "filters": event.get("filters").cloned().unwrap_or(Value::Array(Vec::new())),
-                            "cooldownMs": event.get("cooldownMs"),
-                            "cooldownScope": event.get("cooldownScope"),
-                            "runMode": event.get("runMode"),
-                        },
-                    },
-                    "params": {},
-                }));
-            }
-            let doc = serde_json::json!({
-                "profileVersion": 1,
-                "id": "exported-profile",
-                "name": name.unwrap_or_else(|| "Exported profile".to_owned()),
-                "description": "",
-                "params": {},
-                "templates": entries,
-            });
-            parse_profile(&doc).map_err(|errors| invalid(errors.to_string()))?;
-            std::fs::write(&out, serde_json::to_string_pretty(&doc).unwrap_or_default())
-                .map_err(|error| invalid(format!("could not write {out}: {error}")))?;
-            result_value(
-                serde_json::json!({"path": out, "entries": entries.len(), "skipped": skipped}),
-            )
-        }
+            },
+            "params": {},
+        }));
     }
+    let doc = serde_json::json!({
+        "profileVersion": 1,
+        "id": "exported-profile",
+        "name": name.unwrap_or_else(|| "Exported profile".to_owned()),
+        "description": "",
+        "params": {},
+        "templates": entries,
+    });
+    parse_profile(&doc).map_err(|errors| invalid(errors.to_string()))?;
+    std::fs::write(&out, serde_json::to_string_pretty(&doc).unwrap_or_default())
+        .map_err(|error| invalid(format!("could not write {out}: {error}")))?;
+    result_value(serde_json::json!({"path": out, "entries": entries.len(), "skipped": skipped}))
 }
 
 #[cfg(test)]
