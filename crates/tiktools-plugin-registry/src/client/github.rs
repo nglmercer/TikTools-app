@@ -25,6 +25,8 @@ struct GitHubAsset {
     size: u64,
     #[serde(default)]
     digest: Option<String>,
+    #[serde(skip)]
+    html_published_at: Option<String>,
 }
 
 impl RegistryClient {
@@ -73,23 +75,13 @@ impl RegistryClient {
         repo: &GitHubRepo,
         wanted_id: Option<&str>,
     ) -> Result<Vec<PackageDocument>, RegistryError> {
-        let mut releases = Vec::new();
-        for page in 1..=5 {
-            let api = format!(
-                "https://api.github.com/repos/{}/{}/releases?per_page=100&page={page}",
-                repo.owner, repo.repo
-            );
-            let Some((bytes, _)) = self.get(&api, None).await? else {
-                return Err(RegistryError::document(&api, "unexpected empty response"));
-            };
-            let page_releases: Vec<GitHubRelease> = serde_json::from_slice(&bytes)
-                .map_err(|error| RegistryError::document("github releases", error))?;
-            let complete = page_releases.len() < 100;
-            releases.extend(page_releases);
-            if complete {
-                break;
-            }
-        }
+        let releases = match self.github_api_releases(repo).await {
+            Ok(releases) => releases,
+            Err(api_error) => match self.github_html_releases(repo).await {
+                Ok(releases) if !releases.is_empty() => releases,
+                _ => return Err(api_error),
+            },
+        };
         let mut packages: BTreeMap<String, PackageDocument> = BTreeMap::new();
         for release in releases.into_iter().filter(|release| !release.draft) {
             let checksums = self.github_checksums(&release).await.unwrap_or_default();
@@ -125,6 +117,7 @@ impl RegistryClient {
                         published_at: release
                             .published_at
                             .as_deref()
+                            .or(asset.html_published_at.as_deref())
                             .and_then(parse_github_time)
                             .unwrap_or_default(),
                         yanked: false,
@@ -194,6 +187,104 @@ impl RegistryClient {
         Ok(packages.into_values().collect())
     }
 
+    async fn github_api_releases(
+        &self,
+        repo: &GitHubRepo,
+    ) -> Result<Vec<GitHubRelease>, RegistryError> {
+        let mut releases = Vec::new();
+        for page in 1..=5 {
+            let api = format!(
+                "https://api.github.com/repos/{}/{}/releases?per_page=100&page={page}",
+                repo.owner, repo.repo
+            );
+            let Some((bytes, _)) = self.get(&api, None).await? else {
+                return Err(RegistryError::document(&api, "unexpected empty response"));
+            };
+            let page_releases: Vec<GitHubRelease> = serde_json::from_slice(&bytes)
+                .map_err(|error| RegistryError::document("github releases", error))?;
+            let complete = page_releases.len() < 100;
+            releases.extend(page_releases);
+            if complete {
+                break;
+            }
+        }
+        Ok(releases)
+    }
+
+    // Public GitHub HTML exposes the same asset digest metadata. This fallback
+    // keeps public repositories usable when the unauthenticated API rate limit
+    // is exhausted; authenticated/API responses remain the primary path.
+    async fn github_html_releases(
+        &self,
+        repo: &GitHubRepo,
+    ) -> Result<Vec<GitHubRelease>, RegistryError> {
+        let index_url = format!("{}/releases", repo.html_url());
+        let Some((bytes, _)) = self.get(&index_url, None).await? else {
+            return Err(RegistryError::document(
+                &index_url,
+                "unexpected empty response",
+            ));
+        };
+        let html = String::from_utf8_lossy(&bytes);
+        let tags = parse_release_tags(&html, &repo.slug());
+        let mut releases = Vec::new();
+        for tag in tags.into_iter().take(10) {
+            let assets_url = format!(
+                "{}/releases/expanded_assets/{}",
+                repo.html_url(),
+                path_segment(&tag)
+            );
+            let Ok(Some((bytes, _))) = self.get(&assets_url, None).await else {
+                continue;
+            };
+            let html = String::from_utf8_lossy(&bytes);
+            let mut assets = parse_expanded_assets(&html, repo, &tag);
+            if assets.is_empty() {
+                continue;
+            }
+            for asset in &mut assets {
+                if let Some(size) = self.github_asset_size(&asset.browser_download_url).await {
+                    asset.size = size;
+                }
+            }
+            assets.retain(|asset| asset.size > 0);
+            if assets.is_empty() {
+                continue;
+            }
+            let published_at = assets
+                .iter()
+                .find_map(|asset| asset.html_published_at.clone());
+            releases.push(GitHubRelease {
+                body: None,
+                draft: false,
+                prerelease: false,
+                published_at,
+                assets,
+            });
+        }
+        Ok(releases)
+    }
+
+    async fn github_asset_size(&self, url: &str) -> Option<u64> {
+        let response = self
+            .http
+            .get(url)
+            .header(header::RANGE, "bytes=0-0")
+            .send()
+            .await
+            .ok()?;
+        if !response.status().is_success() {
+            return None;
+        }
+        response
+            .headers()
+            .get(header::CONTENT_RANGE)
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.rsplit('/').next())
+            .and_then(|value| value.parse().ok())
+            .or_else(|| response.content_length())
+    }
+
     async fn github_checksums(
         &self,
         release: &GitHubRelease,
@@ -226,6 +317,89 @@ impl RegistryClient {
         }
         Ok(output)
     }
+}
+
+fn parse_release_tags(html: &str, slug: &str) -> Vec<String> {
+    let lower = html;
+    let prefix = format!("href=\"/{}/releases/tag/", slug.to_ascii_lowercase());
+    let mut tags = Vec::new();
+    let mut search = 0;
+    while let Some(relative) = lower[search..].find(&prefix) {
+        let start = search + relative + prefix.len();
+        let Some(end) = lower[start..].find('"') else {
+            break;
+        };
+        let tag = html[start..start + end].to_owned();
+        if !tag.is_empty() && !tags.contains(&tag) {
+            tags.push(tag);
+        }
+        search = start + end;
+    }
+    tags
+}
+
+fn parse_expanded_assets(html: &str, repo: &GitHubRepo, tag: &str) -> Vec<GitHubAsset> {
+    let lower = html;
+    let prefix = format!(
+        "href=\"/{}/releases/download/{}/",
+        repo.slug().to_ascii_lowercase(),
+        tag
+    );
+    let mut assets = Vec::new();
+    let mut search = 0;
+    while let Some(relative) = lower[search..].find(&prefix) {
+        let href_start = search + relative + "href=\"".len();
+        let Some(end) = lower[href_start..].find('"') else {
+            break;
+        };
+        let href = &html[href_start..href_start + end];
+        search = href_start + end;
+        if !href.ends_with(".plugin") {
+            continue;
+        }
+        let Some(name) = href.rsplit('/').next() else {
+            continue;
+        };
+        let row_end = lower[href_start..]
+            .find("</li>")
+            .map(|index| href_start + index)
+            .unwrap_or(html.len());
+        let row = &html[href_start..row_end];
+        let digest = row.find("sha256:").and_then(|index| {
+            let start = index + "sha256:".len();
+            row.get(start..start + 64)
+                .map(|hex| format!("sha256:{hex}"))
+        });
+        let html_published_at = row.find("datetime=\"").and_then(|index| {
+            let start = index + "datetime=\"".len();
+            row[start..]
+                .find('"')
+                .map(|end| row[start..start + end].to_owned())
+        });
+        assets.push(GitHubAsset {
+            name: name.to_owned(),
+            browser_download_url: format!("https://github.com{href}"),
+            size: 0,
+            digest,
+            html_published_at,
+        });
+    }
+    assets
+}
+
+fn path_segment(value: &str) -> String {
+    const HEX: &[u8; 16] = b"0123456789ABCDEF";
+    let mut output = String::new();
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            output.push(byte as char);
+        } else {
+            output.push('%');
+            output.push(HEX[(byte >> 4) as usize] as char);
+            output.push(HEX[(byte & 0x0f) as usize] as char);
+        }
+    }
+    output
 }
 
 fn github_source(repo: &GitHubRepo) -> RegistrySource {

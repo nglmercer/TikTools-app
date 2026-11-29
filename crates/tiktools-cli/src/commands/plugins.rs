@@ -12,7 +12,7 @@ use tiktools_control_api::modules::settings::{PluginSettingsGet, PluginSettingsS
 
 use super::args::{flag_value, kv_map, one_arg, parse_json_value, split_first};
 use super::spec::{DomainSpec, VerbSpec};
-use super::{result_value, CommandError};
+use super::{CommandError, result_value};
 
 pub enum Command {
     List,
@@ -258,27 +258,26 @@ pub fn parse(args: &[String]) -> Result<Command, CommandError> {
         "help" => Ok(Command::Help {
             id: rest.first().cloned(),
         }),
-        // Namespaced dynamic dispatch: `plugin <id> <command>` where <id> is a
-        // registered plugin id, not a built-in verb. Packages use `plugin
-        // install/update/...`, so only two-token forms reach this branch.
-        plugin_id if !rest.is_empty() => {
-            let (command_id, rest) = split_first(rest, U_RUN)?;
-            let config = flag_value(rest, "--params")
-                .map(|raw| parse_json_value(&raw))
-                .transpose()?
-                .unwrap_or(Value::Object(Default::default()));
-            let Value::Object(config) = config else {
-                return Err("--params must be a JSON object".to_owned().into());
-            };
-            Ok(Command::Run {
-                plugin_id: plugin_id.to_owned(),
-                command_id: command_id.to_owned(),
-                config: config.into_iter().collect(),
-                live: rest.iter().any(|arg| arg == "--live"),
-            })
-        }
         other => match super::packages::parse_plugin(other, rest) {
             Some(command) => command.map(Command::Package),
+            // Namespaced dynamic dispatch: `plugin <id> <command>` where <id>
+            // is a registered plugin id, not a built-in/package verb.
+            None if !rest.is_empty() => {
+                let (command_id, rest) = split_first(rest, U_RUN)?;
+                let config = flag_value(rest, "--params")
+                    .map(|raw| parse_json_value(&raw))
+                    .transpose()?
+                    .unwrap_or(Value::Object(Default::default()));
+                let Value::Object(config) = config else {
+                    return Err("--params must be a JSON object".to_owned().into());
+                };
+                Ok(Command::Run {
+                    plugin_id: other.to_owned(),
+                    command_id: command_id.to_owned(),
+                    config: config.into_iter().collect(),
+                    live: rest.iter().any(|arg| arg == "--live"),
+                })
+            }
             None => Err(format!("unknown plugin verb `{other}`").into()),
         },
     }
