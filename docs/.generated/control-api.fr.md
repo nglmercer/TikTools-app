@@ -20439,20 +20439,44 @@ Opens the native file dialog (desktop hosts only)
 {
   "$defs": {
     "MediaKind": {
-      "enum": [
-        "audio",
-        "video",
-        "image",
-        "other"
-      ],
-      "type": "string"
+      "description": "Broad media category, serialized in kebab-case. Used to filter pickers\nand to describe a referenced file.",
+      "oneOf": [
+        {
+          "const": "audio",
+          "description": "Sound files such as WAV or MP3. The default.",
+          "type": "string"
+        },
+        {
+          "const": "video",
+          "description": "Video files.",
+          "type": "string"
+        },
+        {
+          "const": "image",
+          "description": "Still images.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Anything else.",
+          "type": "string"
+        }
+      ]
     },
     "MediaPickerMode": {
-      "enum": [
-        "file",
-        "directory"
-      ],
-      "type": "string"
+      "description": "Whether a picker selects a file or a directory, serialized in lowercase.",
+      "oneOf": [
+        {
+          "const": "file",
+          "description": "Select one file. The default.",
+          "type": "string"
+        },
+        {
+          "const": "directory",
+          "description": "Select one directory.",
+          "type": "string"
+        }
+      ]
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -20514,16 +20538,20 @@ Opens the native file dialog (desktop hosts only)
 {
   "$defs": {
     "MediaDirectoryRef": {
+      "description": "Reference to an existing user directory, with the same rules as\n[`MediaFileRef`]: a canonical path the host re-validates before use.",
       "properties": {
         "name": {
           "default": "",
+          "description": "Directory name; empty until the host fills it in.",
           "type": "string"
         },
         "path": {
+          "description": "Canonical absolute path of the directory, UTF-8.",
           "type": "string"
         },
         "referenceVersion": {
           "default": 1,
+          "description": "Contract version, [`MEDIA_REFERENCE_VERSION`] when omitted.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
@@ -20535,13 +20563,16 @@ Opens the native file dialog (desktop hosts only)
       "type": "object"
     },
     "MediaFileRef": {
+      "description": "Reference to an existing user file, as JSON. It carries the canonical\npath plus metadata, never the file bytes. Untrusted runtimes hand it back\nto the host capability broker instead of opening the path themselves.\nOnly `path` is required on the wire; the host fills in the rest.",
       "properties": {
         "directory": {
           "default": "",
+          "description": "Parent directory of `path`. Empty until the host fills it in.",
           "type": "string"
         },
         "extension": {
           "default": "",
+          "description": "File extension without the dot. Empty until the host fills it in.",
           "type": "string"
         },
         "kind": {
@@ -20553,10 +20584,12 @@ Opens the native file dialog (desktop hosts only)
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Media category the host classified the file as, if known."
         },
         "mimeType": {
           "default": null,
+          "description": "MIME type derived from the kind and extension, if known.",
           "type": [
             "string",
             "null"
@@ -20564,6 +20597,7 @@ Opens the native file dialog (desktop hosts only)
         },
         "modifiedAt": {
           "default": null,
+          "description": "Last modification time as milliseconds since the Unix epoch, if known.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -20573,19 +20607,23 @@ Opens the native file dialog (desktop hosts only)
         },
         "name": {
           "default": "",
+          "description": "File name with extension. Empty until the host fills it in.",
           "type": "string"
         },
         "path": {
+          "description": "Canonical absolute path of the file, UTF-8.",
           "type": "string"
         },
         "referenceVersion": {
           "default": 1,
+          "description": "Contract version, [`MEDIA_REFERENCE_VERSION`] when omitted.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
         },
         "sizeBytes": {
           "default": 0,
+          "description": "File size in bytes; `0` until the host fills it in.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
@@ -20597,20 +20635,39 @@ Opens the native file dialog (desktop hosts only)
       "type": "object"
     },
     "MediaKind": {
-      "enum": [
-        "audio",
-        "video",
-        "image",
-        "other"
-      ],
-      "type": "string"
-    },
-    "MediaSelection": {
+      "description": "Broad media category, serialized in kebab-case. Used to filter pickers\nand to describe a referenced file.",
       "oneOf": [
         {
+          "const": "audio",
+          "description": "Sound files such as WAV or MP3. The default.",
+          "type": "string"
+        },
+        {
+          "const": "video",
+          "description": "Video files.",
+          "type": "string"
+        },
+        {
+          "const": "image",
+          "description": "Still images.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Anything else.",
+          "type": "string"
+        }
+      ]
+    },
+    "MediaSelection": {
+      "description": "What a picker returned. Serialized with a kebab-case `type` tag\n(`\"file\"` or `\"directory\"`).",
+      "oneOf": [
+        {
+          "description": "A file was chosen.",
           "properties": {
             "file": {
-              "$ref": "#/$defs/MediaFileRef"
+              "$ref": "#/$defs/MediaFileRef",
+              "description": "The chosen file."
             },
             "type": {
               "const": "file",
@@ -20624,9 +20681,11 @@ Opens the native file dialog (desktop hosts only)
           "type": "object"
         },
         {
+          "description": "A directory was chosen.",
           "properties": {
             "directory": {
-              "$ref": "#/$defs/MediaDirectoryRef"
+              "$ref": "#/$defs/MediaDirectoryRef",
+              "description": "The chosen directory."
             },
             "type": {
               "const": "directory",
@@ -20678,13 +20737,29 @@ Validates a media path and returns its canonical reference
 {
   "$defs": {
     "MediaKind": {
-      "enum": [
-        "audio",
-        "video",
-        "image",
-        "other"
-      ],
-      "type": "string"
+      "description": "Broad media category, serialized in kebab-case. Used to filter pickers\nand to describe a referenced file.",
+      "oneOf": [
+        {
+          "const": "audio",
+          "description": "Sound files such as WAV or MP3. The default.",
+          "type": "string"
+        },
+        {
+          "const": "video",
+          "description": "Video files.",
+          "type": "string"
+        },
+        {
+          "const": "image",
+          "description": "Still images.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Anything else.",
+          "type": "string"
+        }
+      ]
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -20720,16 +20795,20 @@ Validates a media path and returns its canonical reference
 {
   "$defs": {
     "MediaDirectoryRef": {
+      "description": "Reference to an existing user directory, with the same rules as\n[`MediaFileRef`]: a canonical path the host re-validates before use.",
       "properties": {
         "name": {
           "default": "",
+          "description": "Directory name; empty until the host fills it in.",
           "type": "string"
         },
         "path": {
+          "description": "Canonical absolute path of the directory, UTF-8.",
           "type": "string"
         },
         "referenceVersion": {
           "default": 1,
+          "description": "Contract version, [`MEDIA_REFERENCE_VERSION`] when omitted.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
@@ -20741,13 +20820,16 @@ Validates a media path and returns its canonical reference
       "type": "object"
     },
     "MediaFileRef": {
+      "description": "Reference to an existing user file, as JSON. It carries the canonical\npath plus metadata, never the file bytes. Untrusted runtimes hand it back\nto the host capability broker instead of opening the path themselves.\nOnly `path` is required on the wire; the host fills in the rest.",
       "properties": {
         "directory": {
           "default": "",
+          "description": "Parent directory of `path`. Empty until the host fills it in.",
           "type": "string"
         },
         "extension": {
           "default": "",
+          "description": "File extension without the dot. Empty until the host fills it in.",
           "type": "string"
         },
         "kind": {
@@ -20759,10 +20841,12 @@ Validates a media path and returns its canonical reference
               "type": "null"
             }
           ],
-          "default": null
+          "default": null,
+          "description": "Media category the host classified the file as, if known."
         },
         "mimeType": {
           "default": null,
+          "description": "MIME type derived from the kind and extension, if known.",
           "type": [
             "string",
             "null"
@@ -20770,6 +20854,7 @@ Validates a media path and returns its canonical reference
         },
         "modifiedAt": {
           "default": null,
+          "description": "Last modification time as milliseconds since the Unix epoch, if known.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -20779,19 +20864,23 @@ Validates a media path and returns its canonical reference
         },
         "name": {
           "default": "",
+          "description": "File name with extension. Empty until the host fills it in.",
           "type": "string"
         },
         "path": {
+          "description": "Canonical absolute path of the file, UTF-8.",
           "type": "string"
         },
         "referenceVersion": {
           "default": 1,
+          "description": "Contract version, [`MEDIA_REFERENCE_VERSION`] when omitted.",
           "format": "uint32",
           "minimum": 0,
           "type": "integer"
         },
         "sizeBytes": {
           "default": 0,
+          "description": "File size in bytes; `0` until the host fills it in.",
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
@@ -20803,21 +20892,40 @@ Validates a media path and returns its canonical reference
       "type": "object"
     },
     "MediaKind": {
-      "enum": [
-        "audio",
-        "video",
-        "image",
-        "other"
-      ],
-      "type": "string"
+      "description": "Broad media category, serialized in kebab-case. Used to filter pickers\nand to describe a referenced file.",
+      "oneOf": [
+        {
+          "const": "audio",
+          "description": "Sound files such as WAV or MP3. The default.",
+          "type": "string"
+        },
+        {
+          "const": "video",
+          "description": "Video files.",
+          "type": "string"
+        },
+        {
+          "const": "image",
+          "description": "Still images.",
+          "type": "string"
+        },
+        {
+          "const": "other",
+          "description": "Anything else.",
+          "type": "string"
+        }
+      ]
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "What a picker returned. Serialized with a kebab-case `type` tag\n(`\"file\"` or `\"directory\"`).",
   "oneOf": [
     {
+      "description": "A file was chosen.",
       "properties": {
         "file": {
-          "$ref": "#/$defs/MediaFileRef"
+          "$ref": "#/$defs/MediaFileRef",
+          "description": "The chosen file."
         },
         "type": {
           "const": "file",
@@ -20831,9 +20939,11 @@ Validates a media path and returns its canonical reference
       "type": "object"
     },
     {
+      "description": "A directory was chosen.",
       "properties": {
         "directory": {
-          "$ref": "#/$defs/MediaDirectoryRef"
+          "$ref": "#/$defs/MediaDirectoryRef",
+          "description": "The chosen directory."
         },
         "type": {
           "const": "directory",

@@ -414,7 +414,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Evidence about the chat comment text."
         },
         "processing": {
           "anyOf": [
@@ -424,9 +425,12 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Set by the host, not by processors, when enrichment was incomplete."
         },
-        "providers": true,
+        "providers": {
+          "description": "Provider-native JSON that does not fit the stable shapes, keyed by\nplugin id (`providers.<pluginId>`). Not validated against this contract."
+        },
         "user": {
           "anyOf": [
             {
@@ -435,7 +439,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Evidence about the commenting user's nickname and handle."
         }
       },
       "type": "object"
@@ -603,8 +608,10 @@
       "x-native-method": "WebcastGiftMessage"
     },
     "IntelComment": {
+      "description": "Stable, provider-neutral evidence about one comment's text. Every field\nis optional, absent fields are omitted on the wire, and unknown keys are\ndropped when the host promotes the value. Text fields are limited to\n[`MAX_INTEL_TEXT_CHARS`] characters; scores to `0.0..=1.0` unless noted.",
       "properties": {
         "casefolded": {
+          "description": "Case-folded text for case-insensitive comparison.",
           "type": [
             "string",
             "null"
@@ -618,7 +625,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Character-class counts and emoji, caps and repetition signals."
         },
         "language": {
           "anyOf": [
@@ -628,21 +636,25 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Detected language of the comment."
         },
         "nfc": {
+          "description": "The comment in Unicode normalization form C.",
           "type": [
             "string",
             "null"
           ]
         },
         "nfkc": {
+          "description": "The comment in Unicode normalization form KC (compatibility folding).",
           "type": [
             "string",
             "null"
           ]
         },
         "normalized": {
+          "description": "Processor-cleaned text (for example whitespace and Unicode tidied).",
           "type": [
             "string",
             "null"
@@ -656,7 +668,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Signs that the text was disguised to evade filters."
         },
         "rebus": {
           "anyOf": [
@@ -666,7 +679,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "A detected emoji or symbol puzzle read back as words."
         },
         "spam": {
           "anyOf": [
@@ -676,9 +690,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Spam assessment."
         },
         "truncated": {
+          "description": "True when the processor shortened the text views to fit its limits.\nOmitted from the wire when false.",
           "type": "boolean"
         },
         "tts": {
@@ -700,20 +716,24 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Unicode oddities such as mixed scripts, invisible or bidirectional\ncontrol characters and confusables."
         }
       },
       "type": "object"
     },
     "IntelComposition": {
+      "description": "Observable makeup of a text, mirroring [`crate::TextComposition`]. Counts\nare non-negative integers; ratios and scores are finite and not negative.",
       "properties": {
         "allCaps": {
+          "description": "Has letters and none are lowercase.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "digits": {
+          "description": "Number of numeric characters.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -722,12 +742,14 @@
           ]
         },
         "elongated": {
+          "description": "Contains stretched runs such as `hooooola`.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "emojiCount": {
+          "description": "Number of emoji (grapheme clusters).",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -736,12 +758,14 @@
           ]
         },
         "emojiOnly": {
+          "description": "Every non-space character is emoji.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "emojiRatio": {
+          "description": "Emoji count divided by non-whitespace clusters.",
           "format": "double",
           "type": [
             "number",
@@ -749,6 +773,7 @@
           ]
         },
         "letters": {
+          "description": "Number of alphabetic characters.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -757,6 +782,7 @@
           ]
         },
         "mentions": {
+          "description": "Number of `@handle` mentions.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -765,6 +791,7 @@
           ]
         },
         "repetitionScore": {
+          "description": "Strength of the most repeated unit, `(repeats - 1) / repeats`; `0.0`\nwhen nothing repeats.",
           "format": "double",
           "type": [
             "number",
@@ -772,6 +799,7 @@
           ]
         },
         "urls": {
+          "description": "Number of `http://` or `https://` links.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -793,7 +821,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Character makeup of the handle."
         },
         "language": {
           "anyOf": [
@@ -803,14 +832,17 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Detected language of the handle text."
         }
       },
       "type": "object"
     },
     "IntelLanguage": {
+      "description": "Detected language of a text. `top` is the best guess as a language code\nof at most 32 characters; scores are in `0.0..=1.0`.",
       "properties": {
         "candidates": {
+          "description": "Alternative guesses, at most [`MAX_INTEL_LANGUAGE_CANDIDATES`].",
           "items": {
             "$ref": "#/$defs/IntelLanguageCandidate"
           },
@@ -820,10 +852,12 @@
           ]
         },
         "confidence": {
+          "description": "Confidence in `top`, `0.0..=1.0`.",
           "format": "double",
           "type": "number"
         },
         "top": {
+          "description": "Most likely language code of the text.",
           "type": "string"
         }
       },
@@ -834,12 +868,15 @@
       "type": "object"
     },
     "IntelLanguageCandidate": {
+      "description": "One alternative language guess.",
       "properties": {
         "confidence": {
+          "description": "Confidence in this guess, `0.0..=1.0`.",
           "format": "double",
           "type": "number"
         },
         "language": {
+          "description": "Language code, at most 32 characters.",
           "type": "string"
         }
       },
@@ -850,6 +887,7 @@
       "type": "object"
     },
     "IntelNickname": {
+      "description": "Evidence about a user's display name, which may be rendered and spoken.",
       "properties": {
         "language": {
           "anyOf": [
@@ -859,9 +897,11 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Detected language of the display name."
         },
         "normalized": {
+          "description": "Cleaned display name, at most [`MAX_INTEL_TEXT_CHARS`] characters.",
           "type": [
             "string",
             "null"
@@ -882,20 +922,24 @@
       "type": "object"
     },
     "IntelObfuscation": {
+      "description": "Whether and how a text appears disguised to slip past word filters.",
       "properties": {
         "confusables": {
+          "description": "Look-alike characters substituted for letters.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "detected": {
+          "description": "Obfuscation was judged present.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "flags": {
+          "description": "Provider-defined short reason codes: at most [`MAX_INTEL_FLAGS`]\nentries of [`MAX_INTEL_CODE_CHARS`] characters each.",
           "items": {
             "type": "string"
           },
@@ -905,30 +949,35 @@
           ]
         },
         "leetspeak": {
+          "description": "Letters swapped for digits or symbols (`h3ll0`).",
           "type": [
             "boolean",
             "null"
           ]
         },
         "mixedScripts": {
+          "description": "Mixed writing systems used to disguise words.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "punctuationFlood": {
+          "description": "Long runs of punctuation.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "repetition": {
+          "description": "Padding with repeated characters.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "score": {
+          "description": "Obfuscation level, `0.0..=1.0`.",
           "format": "double",
           "type": [
             "number",
@@ -939,8 +988,10 @@
       "type": "object"
     },
     "IntelProcessing": {
+      "description": "Health of the enrichment pass for one event.",
       "properties": {
         "status": {
+          "description": "`\"degraded\"` when at least one processor failed or returned an invalid\nresult; absent entirely when everything succeeded.",
           "type": "string"
         }
       },
@@ -950,8 +1001,10 @@
       "type": "object"
     },
     "IntelPronunciation": {
+      "description": "Phonetic rendering of a text to help a speech engine.",
       "properties": {
         "confidence": {
+          "description": "Confidence in the transcription, `0.0..=1.0`.",
           "format": "double",
           "type": [
             "number",
@@ -959,18 +1012,21 @@
           ]
         },
         "dialect": {
+          "description": "Regional variant, at most 32 characters.",
           "type": [
             "string",
             "null"
           ]
         },
         "ipa": {
+          "description": "Transcription in the International Phonetic Alphabet, at most 256\ncharacters.",
           "type": [
             "string",
             "null"
           ]
         },
         "language": {
+          "description": "Language code the transcription is for, at most 32 characters.",
           "type": [
             "string",
             "null"
@@ -980,14 +1036,17 @@
       "type": "object"
     },
     "IntelRebus": {
+      "description": "A possible rebus: emoji or symbols that stand in for words. The\ncandidate is the reading the processor proposes.",
       "properties": {
         "candidate": {
+          "description": "Proposed text reading, at most [`MAX_INTEL_TEXT_CHARS`] characters.",
           "type": [
             "string",
             "null"
           ]
         },
         "confidence": {
+          "description": "Confidence in the reading, `0.0..=1.0`.",
           "format": "double",
           "type": [
             "number",
@@ -995,6 +1054,7 @@
           ]
         },
         "score": {
+          "description": "Strength of the rebus evidence, `0.0..=1.0`.",
           "format": "double",
           "type": [
             "number",
@@ -1002,6 +1062,7 @@
           ]
         },
         "strong": {
+          "description": "The evidence is strong enough to act on.",
           "type": [
             "boolean",
             "null"
@@ -1011,26 +1072,31 @@
       "type": "object"
     },
     "IntelSpam": {
+      "description": "A processor's spam assessment of a comment.",
       "properties": {
         "calibrated": {
+          "description": "Whether `score` is calibrated rather than a raw model output.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "detected": {
+          "description": "The processor classified the comment as spam.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "model": {
+          "description": "Name of the classifier that produced the score, at most 64 characters.",
           "type": [
             "string",
             "null"
           ]
         },
         "reasons": {
+          "description": "Human-readable reasons: at most [`MAX_INTEL_REASONS`] entries of 256\ncharacters.",
           "items": {
             "type": "string"
           },
@@ -1040,6 +1106,7 @@
           ]
         },
         "score": {
+          "description": "Spam likelihood, `0.0..=1.0`.",
           "format": "double",
           "type": [
             "number",
@@ -1050,8 +1117,10 @@
       "type": "object"
     },
     "IntelTts": {
+      "description": "Speakable rendering of a comment or nickname. HOST-PROJECTED: the host\nfills it from the text view a processor selected (see\n[`crate::resolve_text`]); processors do not write it. When `speak` is\nfalse consumers must stay silent rather than fall back to raw text.",
       "properties": {
         "confidence": {
+          "description": "Confidence in `language`, `0.0..=1.0`.",
           "format": "double",
           "type": [
             "number",
@@ -1059,6 +1128,7 @@
           ]
         },
         "language": {
+          "description": "Language code of `text`, at most 32 characters.",
           "type": [
             "string",
             "null"
@@ -1072,24 +1142,29 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Phonetic hint for synthesis."
         },
         "reason": {
+          "description": "Why the text should not be spoken, at most 128 characters.",
           "type": [
             "string",
             "null"
           ]
         },
         "source": {
+          "description": "Where the text came from (view source, `intel` or `raw`), at most 64\ncharacters.",
           "type": [
             "string",
             "null"
           ]
         },
         "speak": {
+          "description": "False is an explicit instruction not to speak this text. Defaults to\ntrue and is omitted from the wire when true.",
           "type": "boolean"
         },
         "text": {
+          "description": "Text to speak, at most [`MAX_INTEL_TEXT_CHARS`] characters.",
           "type": "string"
         }
       },
@@ -1099,8 +1174,10 @@
       "type": "object"
     },
     "IntelUnicode": {
+      "description": "Unicode-level suspicion signals for a text.",
       "properties": {
         "bidirectional": {
+          "description": "Number of bidirectional control characters.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -1109,6 +1186,7 @@
           ]
         },
         "confusables": {
+          "description": "Number of characters that look like other, more common ones.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -1117,6 +1195,7 @@
           ]
         },
         "invisible": {
+          "description": "Number of invisible or zero-width characters.",
           "format": "uint64",
           "minimum": 0,
           "type": [
@@ -1125,12 +1204,14 @@
           ]
         },
         "mixedScripts": {
+          "description": "Mixes writing systems within the text.",
           "type": [
             "boolean",
             "null"
           ]
         },
         "score": {
+          "description": "Suspicion level, `0.0..=1.0`.",
           "format": "double",
           "type": [
             "number",
@@ -1138,6 +1219,7 @@
           ]
         },
         "suspicious": {
+          "description": "The processor judged the Unicode use suspicious overall.",
           "type": [
             "boolean",
             "null"
@@ -1147,6 +1229,7 @@
       "type": "object"
     },
     "IntelUser": {
+      "description": "Evidence about the user who produced an event.",
       "properties": {
         "nickname": {
           "anyOf": [
@@ -1156,7 +1239,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Display name evidence."
         },
         "uniqueId": {
           "anyOf": [
@@ -1166,7 +1250,8 @@
             {
               "type": "null"
             }
-          ]
+          ],
+          "description": "Stable `@handle` evidence; never rewritten or spoken."
         }
       },
       "type": "object"
