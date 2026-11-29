@@ -112,7 +112,7 @@ function requestInstall(): void {
             :aria-label="t('appUpdater.downloading')"
           >
             <template #icon>
-              <IconDownload class="app-updater__pulse" />
+              <IconDownload class="motion-pulse" />
             </template>
             <span class="app-updater__label">{{ progress === null ? t('appUpdater.downloading') : t('appUpdater.progress', { percent: progress }) }}</span>
           </BaseButton>
@@ -124,7 +124,7 @@ function requestInstall(): void {
             @click="requestInstall"
           >
             <template #icon>
-              <IconHardDrive :class="{ 'app-updater__pulse': installRequested }" />
+              <IconHardDrive :class="{ 'motion-pulse': installRequested }" />
             </template>
             <span class="app-updater__label">{{ installRequested ? t('appUpdater.installing') : t('appUpdater.install') }}</span>
           </BaseButton>
@@ -226,8 +226,6 @@ function requestInstall(): void {
 .app-updater__progress { width: 100%; max-width: 360px; accent-color: var(--color-accent); }
 .app-updater__notes { white-space: pre-wrap; overflow-wrap: anywhere; }
 .app-updater__url { color: var(--color-text-muted); overflow-wrap: anywhere; user-select: text; }
-.app-updater__pulse { animation: app-updater-pulse 1.2s ease-in-out infinite; }
-@keyframes app-updater-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 @media (width < 600px) {
   .app-updater__channel { max-width: none; }
   .app-updater__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }

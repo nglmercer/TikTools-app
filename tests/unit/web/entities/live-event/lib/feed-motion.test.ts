@@ -27,13 +27,24 @@ function host(events: Ref<readonly DisplayEvent[]>) {
 }
 
 beforeEach(() => {
+  // The stylesheet that defines the motion tokens is not loaded here; the fade reads them from the root element.
+  document.documentElement.style.setProperty('--duration-normal', '120ms');
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-01-01T00:00:00Z'));
   motionState.reduced.value = false;
 });
 
 afterEach(() => {
+  document.documentElement.style.removeProperty('--duration-normal');
   vi.useRealTimers();
+});
+
+it('fades with the duration and easing the motion tokens define', () => {
+  document.documentElement.style.setProperty('--ease-out', 'cubic-bezier(0.1, 0.2, 0.3, 0.4)');
+  const { motion, wrapper } = host(ref<DisplayEvent[]>([]));
+  expect(motion.row.value.enter).toMatchObject({ transition: { duration: 120, ease: [0.1, 0.2, 0.3, 0.4] } });
+  document.documentElement.style.removeProperty('--ease-out');
+  wrapper.unmount();
 });
 
 it('uses a short opacity fade for normal feed updates', () => {

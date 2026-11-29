@@ -201,10 +201,6 @@
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .tutorial-catalog__screen { animation-duration: 0.01ms; }
-}
-
 @media (width < 980px) {
   .tutorial-catalog__categories { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tutorial-catalog__detail-layout { grid-template-columns: minmax(0, 1fr); }

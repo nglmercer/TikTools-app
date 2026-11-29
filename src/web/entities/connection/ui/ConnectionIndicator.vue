@@ -25,7 +25,10 @@ const label = computed(() => {
     :class="`connection-indicator--${tone}`"
     role="status"
   >
-    <span class="connection-indicator__dot" />
+    <span
+      class="connection-indicator__dot"
+      :class="{ 'motion-pulse': tone === 'busy' }"
+    />
     {{ label }}
   </span>
 </template>
@@ -51,22 +54,9 @@ const label = computed(() => {
 
 .connection-indicator--busy .connection-indicator__dot {
   background: var(--color-warning);
-  animation: connection-indicator-pulse 1.2s ease-in-out infinite;
 }
 
 .connection-indicator--error .connection-indicator__dot {
   background: var(--color-danger);
-}
-
-@keyframes connection-indicator-pulse {
-  50% {
-    opacity: 0.35;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .connection-indicator--busy .connection-indicator__dot {
-    animation: none;
-  }
 }
 </style>

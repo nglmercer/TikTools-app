@@ -39,6 +39,16 @@
   animation: motion-spin var(--duration-loop) linear infinite;
 }
 
+/* Busy indicator: the element dims and returns. Same rule as the spinner: reduced motion stops it. */
+@keyframes motion-pulse {
+  50% { opacity: 0.35; }
+}
+
+.motion-pulse {
+  animation: motion-pulse var(--duration-pulse) ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .motion-spin { animation: none; }
+  .motion-spin,
+  .motion-pulse { animation: none; }
 }

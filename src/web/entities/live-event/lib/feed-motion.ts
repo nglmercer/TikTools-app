@@ -1,5 +1,6 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { useReducedMotion, type MotionVariants } from '@vueuse/motion';
+import { motionBezier, motionValue } from '@/shared/lib/motion.ts';
 import type { DisplayEvent } from '@/types.ts';
 
 export type FeedMotion = MotionVariants<string>;
@@ -53,11 +54,12 @@ export function useFeedMotion(events: Ref<readonly DisplayEvent[]> | (() => read
     enter: { opacity: 1 },
   };
 
-  const fade: FeedMotion = {
+  // Read when a row needs it, so the tokens (and prefers-reduced-motion zeroing them) decide the fade.
+  const fade = (): FeedMotion => ({
     initial: { opacity: 0 },
-    enter: { opacity: 1, transition: { duration: 120, ease: 'linear' } },
-  };
+    enter: { opacity: 1, transition: { duration: motionValue('--duration-normal'), ease: motionBezier('--ease-out') } },
+  });
 
-  const motion = computed<FeedMotion>(() => (reduced.value || !animate.value) ? still : fade);
+  const motion = computed<FeedMotion>(() => (reduced.value || !animate.value) ? still : fade());
   return { row: motion, gift: motion };
 }

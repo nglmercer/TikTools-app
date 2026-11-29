@@ -115,13 +115,6 @@ onMounted(() => sync(open.value));
   to { opacity: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .base-dialog[open],
-  .base-dialog[open]::backdrop {
-    animation-duration: 0.01ms;
-  }
-}
-
 .base-dialog::backdrop {
   background: rgb(0 0 0 / 45%);
 }
