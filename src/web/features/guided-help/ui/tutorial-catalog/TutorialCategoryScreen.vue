@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { LocalizedTutorialEntry, TutorialTag } from '../../model/tutorial-catalog.ts';
 import TutorialCard from './TutorialCard.vue';
-import type { TutorialCategorySummary } from './types.ts';
+import type { TutorialCategorySummary } from '../../model/tutorial-catalog-types.ts';
 
 const props = defineProps<{
   category: TutorialCategorySummary;

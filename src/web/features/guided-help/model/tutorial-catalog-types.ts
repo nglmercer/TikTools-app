@@ -1,5 +1,5 @@
 import type { Component } from 'vue';
-import type { LocalizedTutorialEntry, TutorialCategory } from '../../model/tutorial-catalog.ts';
+import type { LocalizedTutorialEntry, TutorialCategory } from './tutorial-catalog.ts';
 
 export interface TutorialCategorySummary {
   id: TutorialCategory;

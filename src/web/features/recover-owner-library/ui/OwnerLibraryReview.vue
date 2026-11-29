@@ -12,8 +12,8 @@ import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
 import IconCompass from '@/shared/ui/icon/icons/IconCompass.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconUndo from '@/shared/ui/icon/icons/IconUndo.vue';
-import type { ChangeReviewItem } from '../../review-shared/model/change-review.ts';
-import ChangeReviewWorkspace from '../../review-shared/ui/ChangeReviewWorkspace.vue';
+import type { ChangeReviewItem } from '@/features/review-shared/model/change-review.ts';
+import ChangeReviewWorkspace from '@/features/review-shared/ui/ChangeReviewWorkspace.vue';
 import TutorialCatalogDialog from '@/features/guided-help/ui/TutorialCatalogDialog.vue';
 
 /**

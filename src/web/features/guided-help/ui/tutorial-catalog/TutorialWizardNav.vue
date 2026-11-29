@@ -2,7 +2,7 @@
 import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
-import type { TutorialCatalogScreen } from './types.ts';
+import type { TutorialCatalogScreen } from '../../model/tutorial-catalog-types.ts';
 
 const props = withDefaults(defineProps<{
   screen: TutorialCatalogScreen;

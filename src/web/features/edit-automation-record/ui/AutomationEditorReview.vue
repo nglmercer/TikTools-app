@@ -2,8 +2,8 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AutomationEdit, AutomationReview } from '../model/automation-editor.ts';
-import type { ChangeReviewItem } from '../../review-shared/model/change-review.ts';
-import ChangeReviewWorkspace from '../../review-shared/ui/ChangeReviewWorkspace.vue';
+import type { ChangeReviewItem } from '@/features/review-shared/model/change-review.ts';
+import ChangeReviewWorkspace from '@/features/review-shared/ui/ChangeReviewWorkspace.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';

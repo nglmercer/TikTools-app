@@ -3,7 +3,7 @@ import { useI18n } from 'vue-i18n';
 import type { LocalizedTutorialEntry, TutorialCategory } from '../../model/tutorial-catalog.ts';
 import TutorialCard from './TutorialCard.vue';
 import { tutorialToneClass } from './tutorial-tone.ts';
-import type { TutorialCategorySummary } from './types.ts';
+import type { TutorialCategorySummary } from '../../model/tutorial-catalog-types.ts';
 
 defineProps<{
   categories: readonly TutorialCategorySummary[];

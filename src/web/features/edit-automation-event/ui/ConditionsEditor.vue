@@ -4,19 +4,14 @@ import type { ConditionMatchMode, EventFilter, FilterOperator } from '../../../.
 import { normalizeCapturedKey } from '@/entities/automation/lib/key-capture.ts';
 import {
   captureAlias,
-  conditionFields,
-  fieldKind,
   filterValues,
-  isFilterMissing,
-  isKnownField,
   needsValue,
   newFilter,
-  OPERATOR_CODE,
-  operatorsForFilter,
   withField,
   withOperator,
 } from '@/entities/automation/lib/conditions.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
+import { toSimple, useConditionRows } from '../model/use-condition-rows.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
@@ -47,28 +42,18 @@ const filters = defineModel<EventFilter[]>({ required: true });
 const anyOf = defineModel<EventFilter[][]>('anyOf', { default: () => [] });
 const matchMode = defineModel<ConditionMatchMode>('matchMode', { default: 'and' });
 
-const { t, locale, operatorName } = useAutomationText();
+const { t } = useAutomationText();
+const { fields, conditions, rows, captureToken, conditionLabel } = useConditionRows(() => props.trigger, filters, anyOf, matchMode);
 const id = useId();
 const recording = ref<number | null>(null);
 /** The footer icon toggles the optional capture view; values stay the default. */
 const capturesVisible = ref(false);
 const { copiedKey: copiedRow, copyKeyed } = useCopyFeedback<number>();
 
-function captureToken(index: number): string {
-  const alias = captureAlias(conditions.value[index]?.as) ?? String(index);
-  return `{{ match.${alias} }}`;
-}
-
-function conditionLabel(index: number): string {
-  const filter = conditions.value[index]!;
-  return `${index + 1}. ${filter.path} ${OPERATOR_CODE[filter.operator]} ${filterValues(filter).join(', ')}`;
-}
-
 async function copyCapture(index: number): Promise<void> {
   await copyKeyed(index, captureToken(index));
 }
 
-const fields = computed(() => conditionFields(props.trigger, locale.value));
 const modeOptions = computed(() => [
   { value: 'and', label: t('automations.conditions.matchAll') },
   { value: 'or', label: t('automations.conditions.matchAny') },
@@ -83,46 +68,6 @@ const rowMenu = computed<MenuEntry[]>(() => [
   { id: 'duplicate', label: t('automations.conditions.duplicate'), icon: IconCopy },
   { id: 'remove', label: t('automations.conditions.remove'), icon: IconTrash },
 ]);
-
-/** A legacy record with only `anyOf` is shown as a flat OR list. */
-const conditions = computed(() =>
-  matchMode.value === 'or' && filters.value.length === 0 && anyOf.value.length > 0
-    ? anyOf.value.flat()
-    : filters.value,
-);
-
-const rows = computed(() =>
-  conditions.value.map((filter, index) => {
-    const field = fields.value.find((entry) => entry.path === filter.path);
-    const kind = fieldKind(props.trigger, filter.path);
-    const options = field?.options ?? [];
-    return {
-      index,
-      filter,
-      field,
-      kind,
-      options,
-      known: isKnownField(props.trigger, filter.path),
-      operators: operatorsForFilter(props.trigger, filter.path).map((operator) => ({
-        value: operator,
-        label: `${operatorName(operator)}  ${OPERATOR_CODE[operator]}`,
-      })),
-      missing: isFilterMissing(filter, options),
-    };
-  }),
-);
-
-/** Only one value per condition; `in` keeps its list because that is its meaning. */
-function toSimple(filter: EventFilter): EventFilter {
-  const values = filterValues(filter);
-  return {
-    path: filter.path,
-    operator: filter.operator,
-    value: values[0] ?? '',
-    ...(filter.operator === 'in' ? { values } : {}),
-    ...(needsValue(filter.operator) ? { as: captureAlias(filter.as) } : {}),
-  };
-}
 
 function write(next: readonly EventFilter[]): void {
   filters.value = next.map(toSimple);

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsDayRow, AnalyticsTotals } from '../../../../shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
-import { useAnchoredPosition } from '@/shared/lib/use-anchored-position.ts';
 import { fillDaySeries, metricColor, analyticsMetrics, type AnalyticsMetric } from '../lib/analytics-metrics.ts';
+import { analyticsDelta, type Delta } from '../lib/analytics-delta.ts';
 import { formatDayLabel } from '../lib/analytics-range.ts';
 import { buildLineGeometry } from '../lib/chart-geometry.ts';
+import { useHoverPreview } from '../lib/use-hover-preview.ts';
 import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCoins from '@/shared/ui/icon/icons/IconCoins.vue';
 import IconHeart from '@/shared/ui/icon/icons/IconHeart.vue';
@@ -40,23 +41,10 @@ const icons: Record<AnalyticsMetric, typeof IconChat> = {
   peakViewers: IconEye,
 };
 const previewBox = { width: 264, height: 96, pad: 8 };
-const HOVER_DELAY_MS = 250;
-
-interface Delta {
-  text: string;
-  tone: 'up' | 'down' | 'flat' | 'none';
-}
 
 function deltaOf(metric: AnalyticsMetric): Delta {
-  const current = Math.max(0, props.totals[metric] ?? 0);
-  const before = props.previousTotals ? Math.max(0, props.previousTotals[metric] ?? 0) : null;
-  if (before === null) return { text: '', tone: 'none' };
-  if (before === 0 && current === 0) return { text: '—', tone: 'flat' };
-  if (before === 0) return { text: `▲ ${t('analytics.kpi.new')}`, tone: 'up' };
-  const ratio = (current - before) / before;
-  if (Math.abs(ratio) < 0.005) return { text: '=', tone: 'flat' };
-  const percent = `${Math.abs(Math.round(ratio * 100))}%`;
-  return ratio > 0 ? { text: `▲ ${percent}`, tone: 'up' } : { text: `▼ ${percent}`, tone: 'down' };
+  const before = props.previousTotals ? (props.previousTotals[metric] ?? 0) : null;
+  return analyticsDelta(props.totals[metric] ?? 0, before, t('analytics.kpi.new'));
 }
 
 function seriesOf(metric: AnalyticsMetric): number[] {
@@ -73,80 +61,17 @@ const cards = computed(() =>
   })),
 );
 
-// ── Preview ──────────────────────────────────────────────────────────────
-// Hover-driven on fine pointers, tap-toggled on touch. A single floating
-// panel anchors to the active card and repositions on scroll/resize.
-const canHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-const previewMetric = ref<AnalyticsMetric | null>(null);
-const previewOpen = ref(false);
-const anchorElement = ref<HTMLElement | null>(null);
-const floatingElement = ref<HTMLElement | null>(null);
-const cardElements = new Map<AnalyticsMetric, HTMLElement>();
-let hoverTimer: ReturnType<typeof setTimeout> | null = null;
-const { style: floatingStyle } = useAnchoredPosition(anchorElement, floatingElement, previewOpen, {
-  placement: 'bottom-start',
-  offset: 8,
-});
-
-function collectCard(metric: AnalyticsMetric, element: unknown): void {
-  if (element instanceof HTMLElement) cardElements.set(metric, element);
-  else cardElements.delete(metric);
-}
-
-function activate(metric: AnalyticsMetric): void {
-  anchorElement.value = cardElements.get(metric) ?? null;
-  previewMetric.value = metric;
-  previewOpen.value = true;
-}
-
-function cancelHover(): void {
-  if (hoverTimer) clearTimeout(hoverTimer);
-  hoverTimer = null;
-}
-
-function close(): void {
-  cancelHover();
-  previewOpen.value = false;
-  previewMetric.value = null;
-}
-
-function onEnter(metric: AnalyticsMetric): void {
-  if (!canHover) return;
-  cancelHover();
-  hoverTimer = setTimeout(() => activate(metric), HOVER_DELAY_MS);
-}
-
-function onLeave(): void {
-  if (!canHover) return;
-  close();
-}
-
-function onTap(metric: AnalyticsMetric): void {
-  if (canHover) return;
-  if (previewMetric.value === metric && previewOpen.value) close();
-  else activate(metric);
-}
-
-function onDocumentClick(event: MouseEvent): void {
-  if (canHover || !previewOpen.value) return;
-  const target = event.target;
-  if (!(target instanceof Node)) return;
-  if (floatingElement.value?.contains(target)) return;
-  if ([...cardElements.values()].some((element) => element.contains(target))) return;
-  close();
-}
-
-function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Escape') close();
-}
-
-document.addEventListener('mousedown', onDocumentClick);
-document.addEventListener('keydown', onKeydown);
-onBeforeUnmount(() => {
-  cancelHover();
-  document.removeEventListener('mousedown', onDocumentClick);
-  document.removeEventListener('keydown', onKeydown);
-});
+// Hover-driven on fine pointers, tap-toggled on touch.
+const {
+  activeKey: previewMetric,
+  open: previewOpen,
+  floatingElement,
+  floatingStyle,
+  collectCard,
+  onEnter,
+  onLeave,
+  onTap,
+} = useHoverPreview<AnalyticsMetric>();
 
 const preview = computed(() => {
   const metric = previewMetric.value;
