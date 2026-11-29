@@ -1,4 +1,4 @@
-import { onBeforeUnmount, ref } from 'vue';
+import { onBeforeUnmount, ref, type Ref } from 'vue';
 import { useAnchoredPosition } from '@/shared/lib/use-anchored-position.ts';
 
 const HOVER_DELAY_MS = 250;
@@ -7,14 +7,14 @@ const HOVER_DELAY_MS = 250;
  * State machine behind a floating preview that belongs to one of several anchor cards.
  * Fine pointers open it after a short hover and close it on leave; touch toggles it on tap.
  * Escape, and (on touch) a press outside the cards and the panel, close it. A single floating
- * panel anchors to the active card and repositions on scroll and resize.
+ * panel anchors to the active card and repositions on scroll and resize. The caller owns the panel's
+ * element (a template ref) and passes it in.
  */
-export function useHoverPreview<Key>() {
+export function useHoverPreview<Key>(floatingElement: Readonly<Ref<HTMLElement | null>>) {
   const canHover = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
   const activeKey = ref<Key | null>(null);
   const open = ref(false);
   const anchorElement = ref<HTMLElement | null>(null);
-  const floatingElement = ref<HTMLElement | null>(null);
   const cardElements = new Map<Key, HTMLElement>();
   let hoverTimer: ReturnType<typeof setTimeout> | null = null;
   const { style: floatingStyle } = useAnchoredPosition(anchorElement, floatingElement, open, {
@@ -83,5 +83,5 @@ export function useHoverPreview<Key>() {
     document.removeEventListener('keydown', onKeydown);
   });
 
-  return { activeKey, open, floatingElement, floatingStyle, collectCard, onEnter, onLeave, onTap };
+  return { activeKey, open, floatingStyle, collectCard, onEnter, onLeave, onTap };
 }

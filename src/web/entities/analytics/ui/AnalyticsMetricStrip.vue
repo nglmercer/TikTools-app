@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsDayRow, AnalyticsTotals } from '../../../../shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
@@ -62,16 +62,16 @@ const cards = computed(() =>
 );
 
 // Hover-driven on fine pointers, tap-toggled on touch.
+const floatingElement = useTemplateRef<HTMLElement>('floatingElement');
 const {
   activeKey: previewMetric,
   open: previewOpen,
-  floatingElement,
   floatingStyle,
   collectCard,
   onEnter,
   onLeave,
   onTap,
-} = useHoverPreview<AnalyticsMetric>();
+} = useHoverPreview<AnalyticsMetric>(floatingElement);
 
 const preview = computed(() => {
   const metric = previewMetric.value;
