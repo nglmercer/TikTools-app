@@ -342,8 +342,7 @@ fn parse_release_tags(html: &str, slug: &str) -> Vec<(String, bool)> {
         let tag = percent_decode(&html[start..start + end]);
         let section_end = find_ascii_case_insensitive(html, "<section id=\"release-", start + end)
             .unwrap_or(html.len());
-        let prerelease =
-            find_ascii_case_insensitive(&html[link_start..section_end], "pre-release", 0).is_some();
+        let prerelease = has_prerelease_label(&html[link_start..section_end]);
         if !tag.is_empty() && !tags.iter().any(|(existing, _)| existing == &tag) {
             tags.push((tag, prerelease));
         }
@@ -398,6 +397,18 @@ fn parse_expanded_assets(html: &str, repo: &GitHubRepo, tag: &str) -> Vec<GitHub
         });
     }
     assets
+}
+
+fn has_prerelease_label(section: &str) -> bool {
+    let mut search = 0;
+    while let Some(index) = find_ascii_case_insensitive(section, "pre-release", search) {
+        let before = &section[index.saturating_sub(512)..index];
+        if find_ascii_case_insensitive(before, "label--warning", 0).is_some() {
+            return true;
+        }
+        search = index + "pre-release".len();
+    }
+    false
 }
 
 fn find_ascii_case_insensitive(haystack: &str, needle: &str, from: usize) -> Option<usize> {
@@ -514,12 +525,26 @@ mod tests {
         let html = concat!(
             "<section id=\"release-v1-beta\">",
             "<a href=\"/Owner/Repo/releases/tag/v1%2Fbeta\">v1/beta</a>",
-            "<span>Pre-release</span>",
+            "<span class=\"Label Label--warning Label--large\">Pre-release</span>",
             "</section>"
         );
         assert_eq!(
             parse_release_tags(html, "owner/repo"),
             vec![("v1/beta".to_owned(), true)]
+        );
+    }
+
+    #[test]
+    fn stable_release_notes_mentioning_prerelease_stay_stable() {
+        let html = concat!(
+            "<section id=\"release-v1\">",
+            "<a href=\"/Owner/Repo/releases/tag/v1\">v1</a>",
+            "<article>This no longer requires the pre-release channel.</article>",
+            "</section>"
+        );
+        assert_eq!(
+            parse_release_tags(html, "owner/repo"),
+            vec![("v1".to_owned(), false)]
         );
     }
 
