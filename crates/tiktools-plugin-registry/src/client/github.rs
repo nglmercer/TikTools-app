@@ -81,7 +81,7 @@ impl RegistryClient {
                 if matches!(
                     api_error,
                     RegistryError::Status {
-                        status: 403 | 429,
+                        status: 401 | 403 | 429,
                         ..
                     }
                 ) =>
