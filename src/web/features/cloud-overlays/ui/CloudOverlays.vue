@@ -81,6 +81,7 @@ function setKind(value: string): void {
         v-tooltip="t('cloudOverlays.hint')"
         class="cloud-overlays__info"
         role="img"
+        tabindex="0"
         :aria-label="t('cloudOverlays.hint')"
       >
         <IconInfo :size="14" />
@@ -306,6 +307,7 @@ function setKind(value: string): void {
 .cloud-overlays { display:grid; gap:var(--space-3); min-width:0; }
 .cloud-overlays__title { margin:0; }
 .cloud-overlays__info { display:inline-flex; margin-left:var(--space-2); vertical-align:middle; color:var(--color-text-muted); font-weight:normal; }
+.cloud-overlays__info:focus-visible { border-radius:var(--radius-sm); box-shadow:var(--focus-ring); }
 .cloud-overlays__note { margin:0; color:var(--color-text-muted); }
 .cloud-overlays__row { display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center; min-width:0; }
 .cloud-overlays__grow { flex:1 1 180px; min-width:0; }
