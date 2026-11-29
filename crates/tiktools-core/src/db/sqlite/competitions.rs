@@ -7,16 +7,19 @@ use super::{DatabaseError, DatabaseManager};
 use tiktools_competitions::{ActionClaim, Transition};
 
 mod actions;
+#[cfg(any(test, feature = "native-tiktok"))]
 mod commands;
 mod definitions;
 mod delegation;
 mod execution;
+#[cfg(any(test, feature = "native-tiktok"))]
 mod gifts;
 mod integrity;
 mod lifecycle;
 mod projections;
 mod remote;
 mod results;
+#[cfg(any(test, feature = "native-tiktok"))]
 mod scored;
 
 pub(super) use actions::validate_competition_winner_claim;
@@ -101,6 +104,7 @@ impl CompetitionActivation {
     }
 }
 
+#[cfg(any(test, feature = "native-tiktok"))]
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum ScoredOutcome {
     Accepted { option_id: String },
@@ -111,6 +115,7 @@ pub(crate) enum ScoredOutcome {
     Capacity,
 }
 
+#[cfg(any(test, feature = "native-tiktok"))]
 pub(crate) struct ScoredInput<'a> {
     pub creator_id: &'a str,
     pub room_id: &'a str,
@@ -121,6 +126,7 @@ pub(crate) struct ScoredInput<'a> {
     pub received_at: u64,
 }
 
+#[cfg(any(test, feature = "native-tiktok"))]
 #[derive(Debug)]
 pub(crate) struct GiftInput<'a> {
     pub creator_id: &'a str,
@@ -133,6 +139,7 @@ pub(crate) struct GiftInput<'a> {
     pub price: u64,
     pub received_at: u64,
 }
+#[cfg(any(test, feature = "native-tiktok"))]
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum GiftOutcome {
     Accepted { option_id: String, score: u64 },

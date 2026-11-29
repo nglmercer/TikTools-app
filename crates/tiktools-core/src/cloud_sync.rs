@@ -28,6 +28,7 @@ pub(crate) struct CloudSync {
     /// every local feature keeps working, instead of aborting the host.
     coordinator: Result<SyncCoordinator, String>,
     pub(crate) recovery: tokio::sync::Mutex<Option<crate::control::cloud_sync::RecoveryHandle>>,
+    #[cfg(feature = "persistence")]
     pub(crate) v2_conflict:
         tokio::sync::Mutex<Option<crate::control::cloud_sync::V2ConflictHandle>>,
     #[cfg(feature = "persistence")]
@@ -64,6 +65,7 @@ impl CloudSync {
         Self {
             coordinator,
             recovery: tokio::sync::Mutex::new(None),
+            #[cfg(feature = "persistence")]
             v2_conflict: tokio::sync::Mutex::new(None),
             #[cfg(feature = "persistence")]
             variable_reviews: std::sync::Mutex::new(Default::default()),

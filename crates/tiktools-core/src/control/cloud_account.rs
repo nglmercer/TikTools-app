@@ -8,14 +8,17 @@ use serde_json::Value;
 use super::OperationError;
 use crate::{
     cloud_account::{AuthError, CloudLoginBegin},
-    events::{DomainEvent, EventBus},
     AppCore,
 };
+#[cfg(feature = "cloud-sync")]
+use crate::events::{DomainEvent, EventBus};
 
 /// Best-effort, nonsecret invalidation for other clients of this AppCore.
 /// This is not an acknowledgment or a cross-process authorization fence.
+#[cfg(feature = "cloud-sync")]
 pub(super) struct CloudContextInvalidation<'a>(&'a EventBus);
 
+#[cfg(feature = "cloud-sync")]
 impl<'a> CloudContextInvalidation<'a> {
     pub(super) fn new(events: &'a EventBus) -> Self {
         events.publish_presentation_domain(DomainEvent::CloudContextInvalidated {});
@@ -23,6 +26,7 @@ impl<'a> CloudContextInvalidation<'a> {
     }
 }
 
+#[cfg(feature = "cloud-sync")]
 impl Drop for CloudContextInvalidation<'_> {
     fn drop(&mut self) {
         self.0
@@ -30,7 +34,7 @@ impl Drop for CloudContextInvalidation<'_> {
     }
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "cloud-sync"))]
 mod invalidation_tests {
     use super::*;
     use std::sync::Arc;

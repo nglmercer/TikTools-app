@@ -64,6 +64,7 @@ pub(crate) type NativeAliases = HashMap<String, PathBuf>;
 /// Per-plugin state shared by the resolver, the loader and every
 /// native function handed to the guest. Lives on the owner thread only.
 pub(crate) struct HostShared {
+    #[cfg_attr(not(node_api_host), allow(dead_code))]
     pub(crate) plugin: String,
     /// Canonical plugin directory: the only tree guests can read from.
     pub(crate) root: PathBuf,
@@ -75,7 +76,9 @@ pub(crate) struct HostShared {
     wrapped: RefCell<HashMap<String, Persistent<Value<'static>>>>,
     /// Loaded native addons by canonical path.
     pub(crate) addons: RefCell<HashMap<PathBuf, Persistent<Value<'static>>>>,
+    #[cfg_attr(not(node_api_host), allow(dead_code))]
     pub(crate) wake: super::runtime::WakeNotifier,
+    #[cfg_attr(not(node_api_host), allow(dead_code))]
     pub(crate) native: super::native::NativeSlot,
 }
 

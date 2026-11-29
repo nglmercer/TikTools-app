@@ -236,6 +236,7 @@ impl NativeCutoverPreview {
 /// cooperative local writes for the duration of the synchronous operation;
 /// it does not establish trust in arbitrary filesystem writers or implement
 /// v2 staging for later local mutations.
+#[cfg_attr(not(feature = "plugin-install"), allow(dead_code))]
 struct NativeCutoverSource<'a> {
     core: &'a AppCore,
     expected: &'a LocalSource,
