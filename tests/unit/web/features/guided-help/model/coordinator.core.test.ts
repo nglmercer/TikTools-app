@@ -1,106 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { flushPromises } from '@vue/test-utils';
 import { ref } from 'vue';
 import { createMemoryHistory, createRouter } from 'vue-router';
-import type { Config, DriveStep, Driver } from 'driver.js';
-import type { GuidePause } from '../../../../../../src/web/features/guided-help/model/types.ts';
 import { createTourCoordinator, MAX_GUIDE_WAIT_MS } from '../../../../../../src/web/features/guided-help/model/coordinator.ts';
 import { registerGuideActions } from '../../../../../../src/web/features/guided-help/model/guide-actions.ts';
 import { readTourProgress, writeTourProgress } from '../../../../../../src/web/features/guided-help/model/progress.ts';
 import { tourRegistry } from '../../../../../../src/web/features/guided-help/model/registry.ts';
-import { tourCatalogs } from '../../../../../../src/web/features/guided-help/catalogs';
 import { rectList } from '../../../../support/dom.ts';
-import { mountGuideTargets, removeGuideFixtures } from '../support/dom.ts';
-import { RPC, defined } from '../../../../../shared/index.ts';
+import { mountGuideTargets } from '../support/dom.ts';
+import { defined } from '../../../../../shared/index.ts';
+import { driverFixture, own, setup, useCoordinatorHooks } from '../support/coordinator-harness.ts';
 
-interface StepCopy {
-  title: string;
-  description: string;
-}
-
-function driverFixture() {
-  let config: Config = {};
-  let steps: DriveStep[] = [];
-  let index = 0;
-  // Driver steps may name their element by selector or factory; the fixtures always pass the element itself.
-  const elementOf = (step: DriveStep | undefined): Element | undefined => (step?.element instanceof Element ? step.element : undefined);
-  const invoke = (hook: Config['onHighlighted']) =>
-    hook?.(elementOf(steps[index]), steps[index] ?? {}, { driver: engine, config, state: {}, index });
-  const drive = vi.fn((next = 0) => {
-    index = next;
-    invoke(config.onHighlighted);
-  });
-  const engine: Driver = {
-    isActive: () => false,
-    refresh: () => {},
-    drive,
-    setConfig: vi.fn((next: Config) => { config = next; }),
-    setSteps: vi.fn((next: DriveStep[]) => { steps = next; }),
-    getConfig: () => config,
-    getState: () => undefined,
-    getActiveIndex: () => index,
-    isFirstStep: () => index === 0,
-    isLastStep: () => index === steps.length - 1,
-    getActiveStep: () => steps[index],
-    getActiveElement: () => elementOf(steps[index]),
-    getPreviousElement: () => undefined,
-    getPreviousStep: () => steps[index - 1],
-    getNextStep: () => steps[index + 1],
-    moveNext: vi.fn(() => {
-      index++;
-      invoke(config.onHighlighted);
-    }),
-    movePrevious: vi.fn(() => {
-      index--;
-      invoke(config.onHighlighted);
-    }),
-    moveTo: () => {},
-    hasNextStep: () => index < steps.length - 1,
-    hasPreviousStep: () => index > 0,
-    highlight: () => {},
-    updatePopover: () => {},
-    advance: () => {},
-    nudge: () => {},
-    destroy: vi.fn(() => invoke(config.onDestroyed)),
-  };
-  const driver = vi.fn((next: Config) => {
-    config = next;
-    return engine;
-  });
-  const loadDriver = vi.fn(async () => ({ driver }));
-  return {
-    driver,
-    drive,
-    engine,
-    loadDriver,
-    config: () => config,
-    steps: () => steps,
-    next: () => invoke(config.onNextClick),
-    close: () => invoke(config.onCloseClick),
-    done: () => invoke(config.onDoneClick),
-  };
-}
-
-const owned: Array<ReturnType<typeof createTourCoordinator>> = [];
-function setup() {
-  const fixture = driverFixture();
-  const coordinator = createTourCoordinator({ loadDriver: fixture.loadDriver, storage: () => sessionStorage });
-  owned.push(coordinator);
-  return { ...fixture, coordinator };
-}
-beforeEach(() => {
-  sessionStorage.clear();
-  // Happy DOM has no layout engine; production visibility always uses real browser geometry.
-  vi.spyOn(HTMLElement.prototype, 'getClientRects').mockImplementation(function (this: HTMLElement) {
-    return this.isConnected ? rectList(new DOMRect(0, 0, 120, 30)) : rectList();
-  });
-});
-afterEach(() => {
-  for (const coordinator of owned.splice(0)) coordinator.dispose();
-  removeGuideFixtures();
-  vi.useRealTimers();
-  vi.unstubAllGlobals();
-});
+useCoordinatorHooks();
 
 it('is lazy, restores focus, and records dismissal without completing the guide', async () => {
   const test = setup();
@@ -285,8 +196,7 @@ it('bounds navigation and lazy import waits and cancels a superseded load', asyn
   vi.useFakeTimers();
   const fixture = driverFixture();
   let release!: (value: { driver: typeof fixture.driver }) => void;
-  const coordinator = createTourCoordinator({ loadDriver: () => new Promise((resolve) => { release = resolve; }) });
-  owned.push(coordinator);
+  const coordinator = own(createTourCoordinator({ loadDriver: () => new Promise((resolve) => { release = resolve; }) }));
   mountGuideTargets('points', ['points-rules']);
   const pending = coordinator.startTour('points', { waitMs: 20 });
   await vi.advanceTimersByTimeAsync(0);
@@ -480,8 +390,7 @@ it('stops for a modal or removed workspace and never steals focus behind a modal
 
 it('replaces the previous guide and tolerates unavailable storage', async () => {
   const fixture = driverFixture();
-  const coordinator = createTourCoordinator({ loadDriver: fixture.loadDriver, storage: () => { throw new Error('blocked'); } });
-  owned.push(coordinator);
+  const coordinator = own(createTourCoordinator({ loadDriver: fixture.loadDriver, storage: () => { throw new Error('blocked'); } }));
   mountGuideTargets('points', ['points-rules']);
   const first = coordinator.startTour('points');
   await first.ready;
@@ -490,117 +399,6 @@ it('replaces the previous guide and tolerates unavailable storage', async () => 
   expect(await second.ready).toBe(true);
   second.stop();
   expect(await second.done).toBe('dismissed');
-});
-
-describe('versioned registry and localized copy', () => {
-  it('publishes versioned tours with complete catalogs for every supported locale', () => {
-    expect(Object.keys(tourRegistry)).toHaveLength(Object.keys(tourRegistry).length);
-    for (const tour of Object.values(tourRegistry)) {
-      expect(tour.version).toBeGreaterThan(0);
-      expect(tour.route.startsWith('/')).toBe(true);
-      for (const [locale, catalog] of Object.entries(tourCatalogs)) {
-        // The catalogs are keyed by tour id at runtime; the typed catalog has no string index.
-        const copy: Record<string, StepCopy> = Reflect.get(catalog, tour.id);
-        expect(Object.keys(copy)).toEqual(tour.steps.map((step) => step.id));
-        for (const step of tour.steps) {
-          expect(step.version).toBeGreaterThan(0);
-          expect(step.titleKey).toBe(`${tour.id}.${step.id}.title`);
-          expect(step.descriptionKey).toBe(`${tour.id}.${step.id}.description`);
-          expect(Array.isArray(step.requiredCapabilities)).toBe(true);
-          expect(['skip', 'cancel']).toContain(step.missingTargetPolicy);
-          const cjk = locale === 'zh' || locale === 'ja';
-          expect(defined(copy[step.id]).title.trim().length).toBeGreaterThan(cjk ? 1 : 5);
-          expect(defined(copy[step.id]).description.trim().length).toBeGreaterThan(cjk ? 15 : 25);
-        }
-      }
-    }
-  });
-  it('rejects unknown IDs without loading or navigating', () => {
-    const test = setup();
-    expect(() => test.coordinator.startTour('__proto__')).toThrow('Unknown guided tour');
-    expect(test.loadDriver).not.toHaveBeenCalled();
-  });
-});
-
-
-describe('declared action example requirements', () => {
-  it('fails closed when a requirement-bearing tour starts without a satisfying automation snapshot', async () => {
-    // The bounded wait for the targets runs on the fake clock instead of costing 2.4 s per case.
-    vi.useFakeTimers();
-    for (const automationSnapshot of [undefined, { actions: [], actionTypes: [], plugins: [] }] as const) {
-      const test = setup();
-      const root = mountGuideTargets('automations', tourRegistry.automationActionHttp.steps.map((step) => step.target));
-      const session = test.coordinator.startTour('automationActionHttp', { scope: root, locale: 'en', automationSnapshot });
-      await vi.advanceTimersByTimeAsync(MAX_GUIDE_WAIT_MS);
-      expect(await session.ready).toBe(false);
-      expect(await session.done).toBe('unavailable');
-      expect(test.loadDriver).not.toHaveBeenCalled();
-      root.remove();
-    }
-  });
-});
-
-describe('account and backup tour', () => {
-  it('has text in every locale and steps through plan, create, tools and list', async () => {
-    for (const catalog of Object.values(tourCatalogs)) {
-      for (const step of tourRegistry.backup.steps) {
-        const [group, key] = step.titleKey.split('.');
-        const entry: StepCopy | undefined = Reflect.get(Reflect.get(catalog, group ?? ''), key ?? '');
-        expect(entry, step.id).toBeDefined();
-        expect(entry?.title, step.id).not.toBe('');
-      }
-    }
-    const test = setup();
-    const root = mountGuideTargets('account', tourRegistry.backup.steps.map((step) => step.target));
-    const session = test.coordinator.startTour('backup', {
-      scope: root,
-      locale: 'en',
-      signedIn: true,
-      capabilities: [RPC.cloudPlanGet, 'cloud.backup.createNamed', RPC.cloudBackupList],
-    });
-    await flushPromises();
-    expect(await session.ready).toBe(true);
-    for (let index = 1; index < 4; index++) {
-      test.next();
-      await flushPromises();
-      expect(session.active, `step ${index + 1}`).toBe(true);
-    }
-    session.stop();
-  });
-
-
-  it('refuses account-required tours unless the caller reports a signed-in account', async () => {
-    for (const signedIn of [undefined, false, () => false] as const) {
-      const test = setup();
-      const root = mountGuideTargets('account', tourRegistry.backup.steps.map((step) => step.target));
-      const session = test.coordinator.startTour('backup', {
-        scope: root,
-        locale: 'en',
-        signedIn,
-        capabilities: [RPC.cloudPlanGet, 'cloud.backup.createNamed', RPC.cloudBackupList],
-      });
-      await flushPromises();
-      expect(await session.ready).toBe(false);
-      expect(await session.done).toBe('unavailable');
-      expect(test.loadDriver).not.toHaveBeenCalled();
-      root.remove();
-    }
-  });
-
-  it('keeps going when the feed stage target is missing instead of closing the tour', async () => {
-    const test = setup();
-    const root = mountGuideTargets('feed', ['feed-view', 'feed-filters', 'feed-controls']);
-    const session = test.coordinator.startTour('feed', { scope: root, locale: 'en' });
-    await flushPromises();
-    expect(await session.ready).toBe(true);
-    test.next();
-    await flushPromises();
-    test.next();
-    await flushPromises();
-    expect(session.active).toBe(true);
-    expect(test.steps().filter((step) => step.element instanceof HTMLButtonElement).length).toBe(3);
-    session.stop();
-  });
 });
 
 it('presses the prepare trigger when an interaction-gated target is missing, instead of skipping the step', async () => {
@@ -725,103 +523,4 @@ it('backward navigation presses chained prepare triggers until the target return
   expect(tabClick).toHaveBeenCalled();
   expect(test.steps()[2]?.element).toBe(root.querySelector('[data-guide="automation-events"]'));
   session.stop();
-});
-
-describe('section changes and interruptions', () => {
-  const popoverOf = (test: ReturnType<typeof setup>, index: number) => defined(test.steps()[index]?.popover);
-
-  it('counts only the steps that apply and says how many were skipped', async () => {
-    vi.useFakeTimers();
-    const test = setup();
-    // The feed tour has four steps; this layout has no stage, so that step is skipped.
-    const root = mountGuideTargets('feed', ['feed-view', 'feed-filters', 'feed-controls']);
-    const session = test.coordinator.startTour('feed', { scope: root, locale: 'en' });
-    await vi.advanceTimersByTimeAsync(0);
-    expect(await session.ready).toBe(true);
-    expect(popoverOf(test, 0).progressText).toBe('1 of 4');
-    test.next();
-    await vi.advanceTimersByTimeAsync(700);
-    test.next();
-    await vi.advanceTimersByTimeAsync(700);
-    // filters → (stage skipped) → controls: the counter reads 3 of 3, not 4 of 4.
-    expect(test.drive.mock.calls.at(-1)?.[0]).toBe(3);
-    expect(popoverOf(test, 3).progressText).toBe('3 of 3');
-    expect(popoverOf(test, 3).description).toContain('Skipped 1 step(s)');
-    session.stop();
-  });
-
-  it('announces the zone the guide moved to, forwards and back', async () => {
-    const test = setup();
-    const root = mountGuideTargets('feed', ['feed-view', 'feed-filters', 'feed-stage', 'feed-controls']);
-    const session = test.coordinator.startTour('feed', { scope: root, locale: 'en' });
-    await flushPromises();
-    expect(await session.ready).toBe(true);
-    expect(popoverOf(test, 0).description).not.toContain('tiktools-guide__note');
-    test.next();
-    await flushPromises();
-    // feed-view is a list; feed-filters is a toolbar.
-    expect(popoverOf(test, 1).description).toContain('Now in: Toolbar');
-    const previous = test.config().onPrevClick;
-    previous?.(undefined, defined(test.steps()[1]), { driver: test.engine, config: test.config(), state: {}, index: 1 });
-    await flushPromises();
-    expect(popoverOf(test, 0).description).toContain('Back to: List');
-    session.stop();
-  });
-
-  it('pauses with a way back when the user navigates away, and resumes on the step it stopped at', async () => {
-    const paused: Array<GuidePause | undefined> = [];
-    const fixture = driverFixture();
-    const coordinator = createTourCoordinator({ loadDriver: fixture.loadDriver, storage: () => sessionStorage, onPausedChange: (pause) => paused.push(pause) });
-    owned.push(coordinator);
-    mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: ['/points', '/connections'].map((path) => ({ path, component: { template: '<div />' } })),
-    });
-    const session = coordinator.startTour('points', { router, locale: 'en' });
-    expect(await session.ready).toBe(true);
-    fixture.next();
-    await flushPromises();
-    await router.push('/connections');
-    expect(await session.done).toBe('navigation');
-    const pause = defined(paused.at(-1));
-    expect(pause).toMatchObject({ id: 'points', stepId: 'leaderboard', cause: 'navigation' });
-    expect(pause.title).toBe(tourCatalogs.en.points.leaderboard.title);
-    const resumed = pause.resume();
-    expect(await resumed.ready).toBe(true);
-    expect(router.currentRoute.value.path).toBe('/points');
-    expect(fixture.drive.mock.calls.at(-1)?.[0]).toBe(1);
-    // Starting the guide again clears the notice.
-    expect(paused.at(-1)).toBeUndefined();
-    resumed.stop();
-  });
-
-  it('pauses instead of silently closing when a dialog opens over the guide', async () => {
-    const paused: Array<GuidePause | undefined> = [];
-    const fixture = driverFixture();
-    const coordinator = createTourCoordinator({ loadDriver: fixture.loadDriver, storage: () => sessionStorage, onPausedChange: (pause) => paused.push(pause) });
-    owned.push(coordinator);
-    mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
-    const session = coordinator.startTour('points', { locale: 'en' });
-    expect(await session.ready).toBe(true);
-    const dialog = document.createElement('dialog');
-    dialog.setAttribute('open', '');
-    dialog.setAttribute('data-test-guide', '');
-    document.body.append(dialog);
-    expect(await session.done).toBe('dismissed');
-    expect(paused.at(-1)).toMatchObject({ id: 'points', stepId: 'rules', cause: 'dialog' });
-  });
-
-  it('does not offer to resume when the user closes the guide', async () => {
-    const paused: Array<GuidePause | undefined> = [];
-    const fixture = driverFixture();
-    const coordinator = createTourCoordinator({ loadDriver: fixture.loadDriver, storage: () => sessionStorage, onPausedChange: (pause) => paused.push(pause) });
-    owned.push(coordinator);
-    mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
-    const session = coordinator.startTour('points', { locale: 'en' });
-    expect(await session.ready).toBe(true);
-    fixture.close();
-    expect(await session.done).toBe('dismissed');
-    expect(paused.filter((pause) => pause !== undefined)).toEqual([]);
-  });
 });
