@@ -207,6 +207,21 @@ function motionChoice(
 
 export type ControlLabels = Record<ScalarControlId, string>;
 
+/** Resolves the label of every scalar control; the record type makes a control left out a compile error. */
+export function controlLabels(label: (id: ScalarControlId) => string): ControlLabels {
+  return {
+    textColor: label('textColor'), background: label('background'), accent: label('accent'), borderColor: label('borderColor'),
+    radius: label('radius'), borderWidth: label('borderWidth'), opacity: label('opacity'), padding: label('padding'),
+    gap: label('gap'), width: label('width'), shadow: label('shadow'), autoWidth: label('autoWidth'), align: label('align'),
+    avatarVisible: label('avatarVisible'), avatarSize: label('avatarSize'), avatarRadius: label('avatarRadius'),
+    avatarBorderColor: label('avatarBorderColor'), avatarBorderWidth: label('avatarBorderWidth'),
+    headingVisible: label('headingVisible'), headingColor: label('headingColor'), headingFontSize: label('headingFontSize'),
+    headingWeight: label('headingWeight'), headingSpacing: label('headingSpacing'),
+    motionPreset: label('motionPreset'), motionEnterMs: label('motionEnterMs'), motionExitMs: label('motionExitMs'),
+    motionEasing: label('motionEasing'), motionStaggerMs: label('motionStaggerMs'),
+  };
+}
+
 export function scalarControls(labels: ControlLabels): Record<ScalarControlId, ScalarControl> {
   return {
     textColor: color(labels.textColor, 'textColor', 'textColor'),

@@ -14,9 +14,9 @@ import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import {
+  controlLabels,
   isStructuralControl,
   scalarControls,
-  type ControlLabels,
   type ScalarControl,
   type ScalarControlId,
 } from '../lib/design-controls.ts';
@@ -48,16 +48,7 @@ const section = ref<SectionId>('layers');
 const optionsOpen = ref(false);
 const optionsAnchor = shallowRef<HTMLElement | null>(null);
 
-const controlIds: readonly ScalarControlId[] = [
-  'textColor', 'background', 'accent', 'borderColor', 'radius', 'borderWidth', 'opacity', 'padding', 'gap', 'width', 'shadow',
-  'autoWidth', 'align', 'avatarVisible', 'avatarSize', 'avatarRadius', 'avatarBorderColor', 'avatarBorderWidth', 'headingVisible',
-  'headingColor', 'headingFontSize', 'headingWeight', 'headingSpacing',
-];
-
-const controls = computed(() => {
-  const labels = Object.fromEntries(controlIds.map((id) => [id, t(`overlays.editor.controls.${id}`)])) as ControlLabels;
-  return scalarControls(labels);
-});
+const controls = computed(() => scalarControls(controlLabels((id) => t(`overlays.editor.controls.${id}`))));
 
 const sections = computed(() => props.editor.sections.value);
 const tabs = computed(() => sections.value.map((entry) => ({ value: entry.id, label: t(`overlays.editor.sections.${entry.id}`) })));
