@@ -1,23 +1,23 @@
 //! Remote page ingestion, cursor recovery and durable partial progress.
 use crate::{
-    protocol_fence::V1Lease, SyncConfig, SyncCoordError, SyncCoordinator, SyncError,
+    product_outbox::ProductAdmissionScope, SyncCoordError, SyncCoordinator, SyncError,
     V1ProductOutbox,
 };
-use cloud_client::{Session, StateSnapshot};
-use std::sync::Arc;
+use cloud_client::StateSnapshot;
 
 const MAX_PULL_PAGES: usize = 200;
 
 impl SyncCoordinator {
     pub(super) async fn pull_v1_remote_pages(
         &self,
-        lease: &V1Lease,
-        session: &Arc<Session>,
-        config: SyncConfig,
+        scope: ProductAdmissionScope<'_>,
         mut snapshot: StateSnapshot,
         outbox: &mut dyn V1ProductOutbox,
         require_product_marker: bool,
     ) -> Result<(StateSnapshot, usize), SyncCoordError> {
+        let ProductAdmissionScope {
+            session, config, ..
+        } = scope;
         let mut pulled = 0usize;
         // Pull until the server reports no more changes, rebuilding from a
         // snapshot when the cursor expired mid-stream.
@@ -61,9 +61,7 @@ impl SyncCoordinator {
                         return Err(error);
                     }
                     self.save_product_checkpoint(
-                        lease,
-                        session,
-                        config,
+                        scope,
                         snapshot,
                         outbox,
                         None,
@@ -76,15 +74,7 @@ impl SyncCoordinator {
         if !complete {
             // Preserve safely validated pages so a backlog larger than the
             // per-run bound can make progress without admitting any upload.
-            self.save_product_checkpoint(
-                lease,
-                session,
-                config,
-                snapshot,
-                outbox,
-                None,
-                require_product_marker,
-            )?;
+            self.save_product_checkpoint(scope, snapshot, outbox, None, require_product_marker)?;
             return Err(SyncError::TooManyPages.into());
         }
         Ok((snapshot, pulled))

@@ -1,6 +1,7 @@
 //! Bounded v1 pull/upload runs and cancellation-safe runtime accounting.
 use crate::{
-    product_outbox, protocol_fence, RemoteSelection, SyncConfig, SyncOutcome, V1ProductOutbox,
+    product_outbox::{self, ProductAdmissionScope},
+    protocol_fence, RemoteSelection, SyncConfig, SyncOutcome, V1ProductOutbox,
 };
 use crate::{SyncCoordError, SyncCoordinator};
 use std::{
@@ -134,25 +135,16 @@ impl SyncCoordinator {
         })?;
         drop(_marker_admission);
         let snapshot = self.load_or_reset(&session, lease)?;
+        let scope = ProductAdmissionScope {
+            lease,
+            session: &session,
+            config,
+        };
         let (snapshot, pulled) = self
-            .pull_v1_remote_pages(
-                lease,
-                &session,
-                config,
-                snapshot,
-                outbox,
-                require_product_marker,
-            )
+            .pull_v1_remote_pages(scope, snapshot, outbox, require_product_marker)
             .await?;
         let (snapshot, pushed) = self
-            .upload_v1_pending(
-                lease,
-                &session,
-                config,
-                snapshot,
-                outbox,
-                require_product_marker,
-            )
+            .upload_v1_pending(scope, snapshot, outbox, require_product_marker)
             .await?;
         let outcome = SyncOutcome {
             pulled,
@@ -180,15 +172,7 @@ impl SyncCoordinator {
                 })
                 .collect(),
         };
-        self.save_product_checkpoint(
-            lease,
-            &session,
-            config,
-            snapshot,
-            outbox,
-            None,
-            require_product_marker,
-        )?;
+        self.save_product_checkpoint(scope, snapshot, outbox, None, require_product_marker)?;
         Ok(outcome)
     }
 }

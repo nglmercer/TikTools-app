@@ -279,21 +279,32 @@ impl V1ProductOutbox for NoProductOutbox {
 // call continues from the durable journal before any upload is dispatched.
 const MAX_DRAIN: usize = 64;
 
+/// The exact lease, login session and config generation one product admission
+/// runs under. Bundled so the three always travel together.
+#[derive(Clone, Copy)]
+pub(crate) struct ProductAdmissionScope<'a> {
+    pub(crate) lease: &'a V1Lease,
+    pub(crate) session: &'a Arc<Session>,
+    pub(crate) config: SyncConfig,
+}
+
 impl SyncCoordinator {
     /// No checkpoint may advance JSON while a cross-store decision is
     /// unresolved. The shared admission lease closes the race between the
     /// journal check and the state/marker commit.
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn save_product_checkpoint(
         &self,
-        lease: &V1Lease,
-        session: &Arc<Session>,
-        config: SyncConfig,
+        scope: ProductAdmissionScope<'_>,
         snapshot: StateSnapshot,
         outbox: &mut dyn V1ProductOutbox,
         marker: Option<UncertainUpload>,
         require_product_marker: bool,
     ) -> Result<StateSnapshot, SyncCoordError> {
+        let ProductAdmissionScope {
+            lease,
+            session,
+            config,
+        } = scope;
         let _admission = lease.try_admission()?;
         self.with_live_session(session, config, || {
             let context = V1LocalEditContext::for_session(session, config);
@@ -320,17 +331,19 @@ impl SyncCoordinator {
     /// select one not yet attempted and publish its uncertainty marker. The
     /// lease is dropped before HTTP. Edits admitted after this point remain
     /// pending for a later admission; this is not a local-application fence.
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn admit_product_upload(
         &self,
-        lease: &V1Lease,
-        session: &Arc<Session>,
-        config: SyncConfig,
+        scope: ProductAdmissionScope<'_>,
         mut snapshot: StateSnapshot,
         outbox: &mut dyn V1ProductOutbox,
         attempted: &BTreeSet<String>,
         require_product_marker: bool,
     ) -> Result<(StateSnapshot, Option<(String, UncertainUpload)>), SyncCoordError> {
+        let ProductAdmissionScope {
+            lease,
+            session,
+            config,
+        } = scope;
         let _admission = lease.try_admission()?;
         let context = V1LocalEditContext::for_session(session, config);
         self.with_live_session(session, config, || {

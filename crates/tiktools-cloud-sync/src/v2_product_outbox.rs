@@ -63,6 +63,13 @@ impl Drop for CancelWorker {
     }
 }
 
+/// The reviewed conflict a resolution applies to and the side the user chose.
+struct ProductConflictDecision {
+    target: cloud_client::WorkspaceKey,
+    expected: V2ProductConflictSnapshot,
+    keep_local: bool,
+}
+
 pub(crate) async fn run_product_worker<T, F, Fut>(
     operation: F,
 ) -> Result<T, crate::WorkspaceCoordError>
@@ -531,26 +538,31 @@ impl SyncCoordinator {
         keep_local: bool,
     ) -> Result<(), crate::WorkspaceCoordError> {
         let sync = self.clone();
+        let decision = ProductConflictDecision {
+            target,
+            expected,
+            keep_local,
+        };
         run_product_worker(move |cancelled, deadline| async move {
-            sync.resolve_v2_product_inner(
-                session, source, target, expected, keep_local, cancelled, deadline,
-            )
-            .await
+            sync.resolve_v2_product_inner(session, source, decision, cancelled, deadline)
+                .await
         })
         .await
     }
 
-    #[allow(clippy::too_many_arguments)]
     async fn resolve_v2_product_inner(
         &self,
         session: Arc<cloud_client::Session>,
         source: Arc<dyn V2ProductUploadSource + 'static>,
-        target: cloud_client::WorkspaceKey,
-        expected: V2ProductConflictSnapshot,
-        keep_local: bool,
+        decision: ProductConflictDecision,
         cancelled: Arc<AtomicBool>,
         deadline: Instant,
     ) -> Result<(), crate::WorkspaceCoordError> {
+        let ProductConflictDecision {
+            target,
+            expected,
+            keep_local,
+        } = decision;
         let admission = self.admit_product_operation(&session, &cancelled, deadline)?;
         let (epoch, workspace) = (admission.epoch, admission.workspace);
         let generation = epoch.config.generation;
