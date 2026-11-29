@@ -8,6 +8,7 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import { nativeDefinitionHost } from '@/entities/automation/testing/native-definition-fixture.ts';
 import { libraryJournal } from '@/entities/rule-template/model/library-journal.ts';
 import { createRequest } from '../../../../support/automation.ts';
+import { fieldByLabel, pickOption } from '../../../../support/form.ts';
 import CloudLibrary from '../../../../../../src/web/features/cloud-library/ui/CloudLibrary.vue';
 import { ACCOUNT_STATE, ACTION_TYPE, EVENT_KIND, RPC, defined } from '../../../../../shared/index.ts';
 
@@ -67,7 +68,7 @@ describe('CloudLibrary', () => {
     account.status = { origin: 'https://cloud.example', state: ACCOUNT_STATE.signedIn, accountId: 'alice', persistence: ACCOUNT_STATE.memoryOnly };
     const wrapper = mountWithPlugins(CloudLibrary, { global: { plugins: stores.plugins } });
     await flushPromises();
-    await defined(wrapper.findAll('select')[0]).setValue('mine');
+    await pickOption(fieldByLabel(wrapper, t('cloudLibrary.scope')), t('cloudLibrary.mine'));
     expect(wrapper.text()).toContain('Loading Cloud documents');
     account.working = true;
     account.status = { origin: 'https://cloud.example', state: ACCOUNT_STATE.signedOut, persistence: ACCOUNT_STATE.memoryOnly };
@@ -95,7 +96,7 @@ describe('CloudLibrary', () => {
     account.status = { origin: 'https://cloud.example', state: ACCOUNT_STATE.signedIn, accountId: 'alice', persistence: ACCOUNT_STATE.memoryOnly };
     const wrapper = mountWithPlugins(CloudLibrary, { global: { plugins: stores.plugins } });
     await flushPromises();
-    await defined(wrapper.findAll('select')[0]).setValue('mine');
+    await pickOption(fieldByLabel(wrapper, t('cloudLibrary.scope')), t('cloudLibrary.mine'));
     await flushPromises();
     await button(wrapper, 'Alice-private-001').trigger('click');
     account.working = true;
@@ -133,7 +134,7 @@ describe('CloudLibrary', () => {
     account.status = { origin: 'https://cloud.example', state: ACCOUNT_STATE.signedIn, accountId: 'alice', persistence: ACCOUNT_STATE.memoryOnly };
     const wrapper = mountWithPlugins(CloudLibrary, { global: { plugins: stores.plugins } });
     await flushPromises();
-    await defined(wrapper.findAll('select')[0]).setValue('mine');
+    await pickOption(fieldByLabel(wrapper, t('cloudLibrary.scope')), t('cloudLibrary.mine'));
     await flushPromises();
     await button(wrapper, 'Private title').trigger('click');
     // Act: a same-host context change clears the open private detail before its read returns

@@ -3,16 +3,18 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
-import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { useCloudContext } from '@/entities/cloud-account/model/cloud-context.ts';
 import { useLibraryImport } from '@/entities/cloud-bundles/model/use-library-import.ts';
 import { createRequestScope } from '@/shared/lib/request-scope.ts';
-import { localizedText } from '@/shared/i18n/i18n.ts';
-import { isDocument, isPage, type Document, type Kind, type Meta, type Page, type Scope } from '@/entities/cloud-library/api/library-wire.ts';
-import { isPlainRecord as record } from '@/shared/api/control-wire.ts';
+import type { Document, Kind, Meta, Page, Scope } from '@/entities/cloud-library/api/library-wire.ts';
+import { describeDocument } from '@/entities/cloud-library/lib/document-detail.ts';
+import { useCloudLibrary } from '@/entities/cloud-library/model/use-cloud-library.ts';
 import IconCloud from '@/shared/ui/icon/icons/IconCloud.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
 withDefaults(defineProps<{
   /** Without the group box and its title, for a host (a dialog tab) that already names the area. */
@@ -20,7 +22,7 @@ withDefaults(defineProps<{
 }>(), { bare: false });
 
 const { t } = useI18n();
-const client = useControlClient();
+const library = useCloudLibrary();
 const account = useAccountStore();
 const libraryImport = useLibraryImport();
 const scope = ref<Scope>('public');
@@ -40,23 +42,16 @@ const importError = ref('');
 const cursor = ref<string | null>(null);
 const history = ref<(string | null)[]>([]);
 const mineAvailable = computed(() => account.status?.state === 'signed-in' && !account.working && !account.loading);
-const detail = computed(() => {
-  const value = selected.value?.document;
-  if (!record(value)) return null;
-  const event = record(value.event) ? value.event : null;
-  const names = Array.isArray(value.actions)
-    ? value.actions.map((action: unknown) => record(action) && typeof action.name === 'string' ? action.name : '').filter(Boolean)
-    : [];
-  const templates = Array.isArray(value.templates)
-    ? value.templates.map((entry: unknown) => record(entry) && record(entry.template) ? localizedText(entry.template.title) : '').filter(Boolean)
-    : [];
-  return {
-    title: localizedText(value.title) || (typeof value.name === 'string' ? value.name : ''),
-    description: localizedText(value.description),
-    event: event && typeof event.name === 'string' ? event.name : '',
-    names, templates,
-  };
-});
+const detail = computed(() => describeDocument(selected.value?.document));
+const scopeOptions = computed(() => [
+  { value: 'public' as const, label: t('cloudLibrary.public') },
+  { value: 'mine' as const, label: t('cloudLibrary.mine'), disabled: !mineAvailable.value },
+]);
+const kindOptions = computed(() => [
+  { value: '' as const, label: t('cloudLibrary.all') },
+  { value: 'template' as const, label: t('cloudLibrary.template') },
+  { value: 'profile' as const, label: t('cloudLibrary.profile') },
+]);
 // Lists, one open document and the import each have their own generation: closing a
 // detail never discards the list, and none of them can answer for a newer view.
 const listScope = createRequestScope();
@@ -78,11 +73,8 @@ async function load(next: string | null, previous: (string | null)[]): Promise<v
   loading.value = true; detailLoading.value = false; selected.value = null; error.value = ''; detailError.value = '';
   importing.value = false; staged.value = false; importError.value = '';
   try {
-    const result = await client.call<unknown>('cloudLibrary.list', {
-      scope: requestedScope, kind: requestedKind, query: requestedQuery || null, after: next,
-    });
+    const result = await library.list({ scope: requestedScope, kind: requestedKind, query: requestedQuery, after: next });
     if (!ticket.isCurrent()) return;
-    if (!isPage(result, requestedScope)) throw new Error('invalid page');
     shown.value = result; cursor.value = next; history.value = previous;
   } catch {
     if (ticket.isCurrent()) error.value = t('cloudLibrary.unavailable');
@@ -100,9 +92,8 @@ async function open(item: Meta): Promise<void> {
   const requestedScope = scope.value;
   detailLoading.value = true; selected.value = null; detailError.value = ''; staged.value = false; importError.value = ''; importing.value = false;
   try {
-    const result = await client.call<unknown>('cloudLibrary.read', { scope: requestedScope, id: item.id, revision: item.revision });
+    const result = await library.read(requestedScope, item);
     if (!ticket.isCurrent()) return;
-    if (!isDocument(result, item)) throw new Error('invalid document');
     selected.value = result;
   } catch { if (ticket.isCurrent()) detailError.value = t('cloudLibrary.unavailable'); }
   finally { if (ticket.isCurrent()) detailLoading.value = false; }
@@ -152,29 +143,43 @@ onUnmounted(clear);
       class="cloud-library__filters"
       @submit.prevent="search"
     >
-      <label>{{ t('cloudLibrary.scope') }}
-        <select v-model="scope">
-          <option value="public">{{ t('cloudLibrary.public') }}</option>
-          <option
-            value="mine"
-            :disabled="!mineAvailable"
-          >{{ t('cloudLibrary.mine') }}</option>
-        </select>
-      </label>
-      <label>{{ t('cloudLibrary.kind') }}
-        <select v-model="kind"><option value="">{{ t('cloudLibrary.all') }}</option><option value="template">{{ t('cloudLibrary.template') }}</option><option value="profile">{{ t('cloudLibrary.profile') }}</option></select>
-      </label>
-      <label class="cloud-library__search">{{ t('cloudLibrary.query') }} <input
-        v-model="query"
-        maxlength="100"
-        type="search"
-      ></label>
-      <button
+      <BaseFormRow
+        class="cloud-library__field"
+        :label="t('cloudLibrary.scope')"
+        stacked
+      >
+        <BaseComboBox
+          v-model="scope"
+          :options="scopeOptions"
+        />
+      </BaseFormRow>
+      <BaseFormRow
+        class="cloud-library__field"
+        :label="t('cloudLibrary.kind')"
+        stacked
+      >
+        <BaseComboBox
+          v-model="kind"
+          :options="kindOptions"
+        />
+      </BaseFormRow>
+      <BaseFormRow
+        class="cloud-library__field cloud-library__search"
+        :label="t('cloudLibrary.query')"
+        stacked
+      >
+        <BaseTextField
+          v-model="query"
+          maxlength="100"
+          type="search"
+        />
+      </BaseFormRow>
+      <BaseButton
         type="submit"
         :disabled="loading || (scope === 'mine' && !mineAvailable)"
       >
         {{ t('cloudLibrary.search') }}
-      </button>
+      </BaseButton>
     </form>
     <p
       v-if="scope === 'mine' && !mineAvailable"
@@ -222,21 +227,22 @@ onUnmounted(clear);
           <span>{{ t(`cloudLibrary.${item.kind}`) }} · {{ t(`cloudLibrary.status.${item.status}`) }} · {{ t('cloudLibrary.revision', { revision: item.revision }) }}</span>
         </li>
       </ul>
-      <nav :aria-label="t('cloudLibrary.pages')">
-        <button
-          type="button"
+      <nav
+        class="cloud-library__pages"
+        :aria-label="t('cloudLibrary.pages')"
+      >
+        <BaseButton
           :disabled="loading || !history.length"
           @click="previousPage"
         >
           {{ t('cloudLibrary.previous') }}
-        </button>
-        <button
-          type="button"
+        </BaseButton>
+        <BaseButton
           :disabled="loading || !shown.nextCursor"
           @click="nextPage"
         >
           {{ t('cloudLibrary.next') }}
-        </button>
+        </BaseButton>
       </nav>
     </template>
     <p
@@ -309,12 +315,9 @@ onUnmounted(clear);
           {{ importError }}
         </p>
       </template>
-      <button
-        type="button"
-        @click="selected = null"
-      >
+      <BaseButton @click="selected = null">
         {{ t('common.close') }}
-      </button>
+      </BaseButton>
     </section>
   </component>
 </template>
@@ -325,11 +328,9 @@ onUnmounted(clear);
 .cloud-library__heading h3 { margin:0 0 var(--space-1); font-size:var(--font-size-lg); }
 .cloud-library__heading p { margin:0; color:var(--color-text-muted); font-size:var(--font-size-sm); }
 .cloud-library__filters { display:flex; flex-wrap:wrap; gap:var(--space-3); align-items:end; padding:var(--space-3); border:1px solid var(--color-border-subtle); border-radius:var(--radius-md); background:var(--color-bg-app); }
-.cloud-library__filters label { display:grid; gap:var(--space-2); min-width:100px; color:var(--color-text-muted); font-size:var(--font-size-sm); }
+.cloud-library__field { min-width:100px; }
+.cloud-library__field :deep(.base-form-row__label) { color:var(--color-text-muted); font-size:var(--font-size-sm); }
 .cloud-library__search { flex:1; }
-.cloud-library__filters input, .cloud-library__filters select, .cloud-library__filters > button { min-height:var(--control-height-md); padding:var(--space-2) var(--space-3); border:1px solid var(--color-border); border-radius:var(--radius-sm); background:var(--color-bg-field); color:var(--color-text); font:inherit; width:100%; box-sizing:border-box; }
-.cloud-library__filters > button { width:auto; background:var(--color-bg-selected); cursor:pointer; }
-.cloud-library__filters :focus-visible { outline:2px solid var(--color-accent); outline-offset:2px; }
 .cloud-library__state { display:grid; place-items:center; min-height:160px; margin:var(--space-4) 0; padding:var(--space-4); border:1px dashed var(--color-border); border-radius:var(--radius-md); color:var(--color-text-muted); text-align:center; }
 .cloud-library__list { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr)); gap:var(--space-3); margin:var(--space-4) 0; padding:0; list-style:none; }
 .cloud-library__list li { display:flex; flex-direction:column; gap:var(--space-3); padding:var(--space-4); border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-bg-app); overflow-wrap:anywhere; }
@@ -338,5 +339,5 @@ onUnmounted(clear);
 .cloud-library__list li > button::after { content:' ↗'; color:var(--color-text-subtle); }
 .cloud-library__list li > span { color:var(--color-text-muted); font-size:var(--font-size-sm); }
 .cloud-library__detail { margin-top:var(--space-4); padding:var(--space-4); border:1px solid var(--color-border); border-radius:var(--radius-md); background:var(--color-bg-app); overflow-wrap:anywhere; }
-nav { display:flex; justify-content:flex-end; gap:var(--space-2); }
+.cloud-library__pages { display:flex; justify-content:flex-end; gap:var(--space-2); }
 </style>
