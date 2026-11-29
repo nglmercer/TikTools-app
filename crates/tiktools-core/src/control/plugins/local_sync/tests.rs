@@ -112,10 +112,12 @@ fn v2_local_reservation_preserves_local_edits_and_rejects_legacy_consent() {
     assert!(reserve_local_plugin_mutation_prepared_for(
         &f.sync,
         &f.db,
-        "hotkeys",
-        "1.0.0",
-        true,
-        false,
+        DesiredPluginState {
+            id: "hotkeys",
+            version: "1.0.0",
+            installed: true,
+            enabled: false,
+        },
         LocalMutationProtocol::V2,
         |_| {
             prepared.set(true);
@@ -135,10 +137,12 @@ fn v2_local_reservation_preserves_local_edits_and_rejects_legacy_consent() {
     let (local, ()) = reserve_local_plugin_mutation_prepared_for(
         &f.sync,
         &f.db,
-        "hotkeys",
-        "1.0.0",
-        true,
-        false,
+        DesiredPluginState {
+            id: "hotkeys",
+            version: "1.0.0",
+            installed: true,
+            enabled: false,
+        },
         LocalMutationProtocol::V2,
         |has_candidate| {
             assert!(!has_candidate);

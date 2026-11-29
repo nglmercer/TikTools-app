@@ -33,6 +33,16 @@ pub(super) enum LocalMutationProtocol {
     Selected,
 }
 
+/// The desired local state of one plugin that a reservation records.
+#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+#[derive(Clone, Copy)]
+pub(super) struct DesiredPluginState<'a> {
+    pub(super) id: &'a str,
+    pub(super) version: &'a str,
+    pub(super) installed: bool,
+    pub(super) enabled: bool,
+}
+
 /// Holds the invocation boundary before the coordinator's short admission
 /// lease. This is a momentary host-worker observation, not a promise that a
 /// child process is healthy or that the observation survives this guard.
@@ -177,27 +187,31 @@ fn reserve_local_plugin_mutation_prepared<T>(
     reserve_local_plugin_mutation_prepared_for(
         sync,
         db,
-        id,
-        version,
-        installed,
-        enabled,
+        DesiredPluginState {
+            id,
+            version,
+            installed,
+            enabled,
+        },
         LocalMutationProtocol::V1,
         prepare,
     )
 }
 
 #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
-#[allow(clippy::too_many_arguments)]
 pub(super) fn reserve_local_plugin_mutation_prepared_for<T>(
     sync: &tiktools_cloud_sync::SyncCoordinator,
     db: &crate::db::DatabaseManager,
-    id: &str,
-    version: &str,
-    installed: bool,
-    enabled: bool,
+    desired: DesiredPluginState<'_>,
     protocol: LocalMutationProtocol,
     prepare: impl FnOnce(bool) -> Result<T, OperationError>,
 ) -> Result<(ReservedLocalPluginMutation, T), OperationError> {
+    let DesiredPluginState {
+        id,
+        version,
+        installed,
+        enabled,
+    } = desired;
     // Keep the cross-process gate through runtime confirmation, not merely
     // through the SQLite source transaction.
     let source_lease = if matches!(

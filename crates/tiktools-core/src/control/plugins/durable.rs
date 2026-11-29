@@ -2,7 +2,7 @@
 //! interrupted effects retain unconfirmed durable intent.
 
 use super::local_sync::{
-    confirm_local_plugin_mutation, reserve_local_plugin_mutation_prepared_for,
+    confirm_local_plugin_mutation, reserve_local_plugin_mutation_prepared_for, DesiredPluginState,
     LocalMutationProtocol,
 };
 use crate::{control::OperationError, events::DomainEvent, AppCore};
@@ -73,10 +73,12 @@ impl AppCore {
         let (reservation, runtime_epoch) = reserve_local_plugin_mutation_prepared_for(
             sync,
             &self.db,
-            &id,
-            &plugin.manifest.version,
-            true,
-            enabled,
+            DesiredPluginState {
+                id: &id,
+                version: &plugin.manifest.version,
+                installed: true,
+                enabled,
+            },
             protocol,
             |has_candidate| {
                 if let Some(source_attempted) = source_attempted {
@@ -166,10 +168,12 @@ impl AppCore {
         let (reservation, runtime_epoch) = reserve_local_plugin_mutation_prepared_for(
             sync,
             &self.db,
-            &id,
-            &plugin.manifest.version,
-            installed,
-            true,
+            DesiredPluginState {
+                id: &id,
+                version: &plugin.manifest.version,
+                installed,
+                enabled: true,
+            },
             LocalMutationProtocol::Selected,
             |has_candidate| {
                 if let Some(source_attempted) = source_attempted {

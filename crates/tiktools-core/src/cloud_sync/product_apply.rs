@@ -93,17 +93,27 @@ pub(super) fn prepare_pulled(
 /// review binds the same live session and durable Cloud record; the SQLite
 /// phase/source check ensures restart or a later local change cannot turn a
 /// saved intent into permission to repeat a runtime effect.
-#[allow(clippy::too_many_arguments)]
+/// The local plugin activation a retained intent must still match.
+#[derive(Clone, Copy)]
+pub(super) struct ObservedActivation<'a> {
+    pub(super) installed_version: &'a str,
+    pub(super) installed: bool,
+    pub(super) enabled: bool,
+}
+
 pub(super) fn resume_pulled(
     sync: &SyncCoordinator,
     db: &DatabaseManager,
     review: &V1RemoteApplyReview,
     outbox: &mut dyn V1ProductOutbox,
     intent_id: &str,
-    installed_version: &str,
-    activation_installed: bool,
-    activation_enabled: bool,
+    activation: ObservedActivation<'_>,
 ) -> Result<Option<PluginApplyIntent>, SyncCoordError> {
+    let ObservedActivation {
+        installed_version,
+        installed: activation_installed,
+        enabled: activation_enabled,
+    } = activation;
     if !activation_installed {
         return Ok(None);
     }
@@ -647,9 +657,11 @@ impl AppCore {
             review,
             outbox,
             intent_id,
-            &plugin.manifest.version,
-            installed,
-            enabled,
+            ObservedActivation {
+                installed_version: &plugin.manifest.version,
+                installed,
+                enabled,
+            },
         )
     }
 }

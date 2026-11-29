@@ -415,6 +415,7 @@ impl AppCore {
 
 #[cfg(test)]
 mod tests {
+    use super::super::product_apply::{resume_pulled, ObservedActivation};
     use super::*;
     use crate::{db::LocalPluginSyncIntent, paths::AppPaths};
 
@@ -717,53 +718,61 @@ mod tests {
         let reopened = DatabaseManager::new(db.paths().clone());
         let restarted = SyncCoordinator::new(auth, db.paths().data.join("cloud-sync")).unwrap();
         let mut new_outbox = SqliteProductOutbox::new(&reopened, &epoch);
-        assert!(super::super::product_apply::resume_pulled(
+        assert!(resume_pulled(
             &restarted,
             &reopened,
             &review,
             &mut new_outbox,
             &intent.intent_id,
-            "1.0.0",
-            true,
-            true
+            ObservedActivation {
+                installed_version: "1.0.0",
+                installed: true,
+                enabled: true
+            }
         )
         .is_err());
         let fresh = restarted
             .review_product_remote_apply("acme.plugin", &mut new_outbox)
             .await
             .unwrap();
-        assert!(super::super::product_apply::resume_pulled(
+        assert!(resume_pulled(
             &restarted,
             &reopened,
             &fresh,
             &mut new_outbox,
             &intent.intent_id,
-            "2.0.0",
-            true,
-            true
+            ObservedActivation {
+                installed_version: "2.0.0",
+                installed: true,
+                enabled: true
+            }
         )
         .is_err());
-        assert!(super::super::product_apply::resume_pulled(
+        assert!(resume_pulled(
             &restarted,
             &reopened,
             &fresh,
             &mut new_outbox,
             &intent.intent_id,
-            "1.0.0",
-            true,
-            false
+            ObservedActivation {
+                installed_version: "1.0.0",
+                installed: true,
+                enabled: false
+            }
         )
         .is_err());
         assert_eq!(
-            super::super::product_apply::resume_pulled(
+            resume_pulled(
                 &restarted,
                 &reopened,
                 &fresh,
                 &mut new_outbox,
                 &intent.intent_id,
-                "1.0.0",
-                true,
-                true
+                ObservedActivation {
+                    installed_version: "1.0.0",
+                    installed: true,
+                    enabled: true
+                }
             )
             .unwrap(),
             Some(intent.clone())
@@ -777,15 +786,17 @@ mod tests {
         assert!(stored.committed_generation.is_none());
         assert!(stored.runtime_epoch.is_none());
         assert_eq!(
-            super::super::product_apply::resume_pulled(
+            resume_pulled(
                 &restarted,
                 &reopened,
                 &fresh,
                 &mut new_outbox,
                 &intent.intent_id,
-                "1.0.0",
-                true,
-                true
+                ObservedActivation {
+                    installed_version: "1.0.0",
+                    installed: true,
+                    enabled: true
+                }
             )
             .unwrap(),
             Some(intent.clone())
@@ -793,15 +804,17 @@ mod tests {
         reopened
             .set_plugin_state_with_sync_intent("acme.plugin", true, false, None)
             .unwrap();
-        assert!(super::super::product_apply::resume_pulled(
+        assert!(resume_pulled(
             &restarted,
             &reopened,
             &fresh,
             &mut new_outbox,
             &intent.intent_id,
-            "1.0.0",
-            true,
-            true
+            ObservedActivation {
+                installed_version: "1.0.0",
+                installed: true,
+                enabled: true
+            }
         )
         .is_err());
         assert_eq!(
