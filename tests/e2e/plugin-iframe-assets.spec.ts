@@ -16,12 +16,7 @@ import { expect, test } from '@playwright/test';
 
 import type { Page } from '@playwright/test';
 
-import {
-  assertNoUnhandledCalls,
-  emitPush,
-  installFakeHost,
-  waitForFrontend,
-} from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitPush, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
 import {
   installPluginUiOverride,
   PLUGIN_EXTERNAL_BASE,
@@ -85,8 +80,7 @@ test('inline tab renders the real compiled SonicBoom bundle', async ({ page }) =
   const consoleCapture = await installFakeHost(page, webviewPageState());
   await installPluginUiOverride(page);
   await routeCompiledPluginUi(page);
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
 
   const tab = page.getByRole('link', { name: PLUGIN_TITLE.tts });
   await expect(tab).toBeVisible();
@@ -130,8 +124,7 @@ async function expectScrollableInlineUi(
   const consoleCapture = await installFakeHost(page, webviewPageState());
   await installPluginUiOverride(page);
   await routeCompiledPluginUi(page);
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
 
   // Narrow windows collapse navigation into the sidebar drawer; the native shell menu opens it.
   await emitPush(page, { type: 'shell-menu-action', id: 'toggle-sidebar' });

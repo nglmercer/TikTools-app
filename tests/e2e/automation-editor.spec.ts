@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { assertNoUnhandledCalls, emitTopic, installFakeHost, readHostState, waitForFrontend, writeHostState } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp, readHostState, writeHostState } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 import { ACTION_TYPE, EVENT_KIND, ROUTE, RPC, TOPIC, defined } from '../shared/index.ts';
@@ -33,8 +33,7 @@ for (const locale of ['en', 'es'] as const) {
     };
     const capture = await installFakeHost(page, state, { locale });
     await test.step('open the event editor from the automations library', async () => {
-      await page.goto(ROUTE.automations);
-      await waitForFrontend(page);
+      await openApp(page, ROUTE.automations);
       await page.locator('.automation-library tbody tr').filter({ hasText: 'Starting event' }).click();
     });
     const name = page.locator('.event-editor input[type="text"]').first();
@@ -113,7 +112,7 @@ for (const locale of ['en', 'es'] as const) {
       const final = await readHostState(page);
       expect(final.calls.find((r) => r.method === RPC.automationCreate)?.meta?.['expectedRevision']).toBe('4');
       expect(final.automationVersions?.['action:same']).toBe('1');
-      expect(final.calls.some((r) => ['automation.fire', 'automation.enable', RPC.liveConnect, RPC.pointsAdjust].includes(r.method))).toBe(false);
+      expect(final.calls.some((r) => ['automation.fire', RPC.automationEnable, RPC.liveConnect, RPC.pointsAdjust].includes(r.method))).toBe(false);
       await assertNoUnhandledCalls(page);
       capture.assertClean();
     });

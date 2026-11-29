@@ -3,24 +3,16 @@ import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
 import { expect, test } from '@playwright/test';
 
-import {
-  assertNoUnhandledCalls,
-  emitTopic,
-  installFakeHost,
-  waitForFrontend,
-  readHostState,
-  writeHostState,
-} from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp, readHostState, writeHostState } from './fixtures/tiktools-host.ts';
 import { emptyState, ttsPageState } from './fixtures/states.ts';
 import { PLUGIN_TITLE } from './support/selectors.ts';
 import { PLUGIN_ID } from '../shared/index.ts';
 
 test('boots to the feed with named navigation and an active tab marker', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
 
-  await expect(page.getByRole('navigation', { name: 'Main Navigation' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: t('navigation.label') })).toBeVisible();
   const feedTab = page.getByRole('link', { name: t('navigation.feed') });
   await expect(feedTab).toBeVisible();
   await expect(feedTab).toHaveAttribute('aria-current', 'page');
@@ -35,8 +27,7 @@ test('boots to the feed with named navigation and an active tab marker', async (
 
 test('dynamic plugin tab appears, renders, and falls back when removed', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, ttsPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
 
   // Host snapshot contains the plugin page → tab appears.
   const ttsTab = page.getByRole('link', { name: PLUGIN_TITLE.tts });

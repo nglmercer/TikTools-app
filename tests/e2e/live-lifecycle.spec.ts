@@ -2,7 +2,7 @@ import { translator } from '../../src/web/shared/i18n/test-message.ts';
 
 import { expect, test } from '@playwright/test';
 import { createWriteStream } from 'node:fs';
-import { assertNoUnhandledCalls, installFakeHost, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
 import { PAUSE_MS, TEST_BUDGET_MS } from './support/timeouts.ts';
@@ -35,8 +35,7 @@ test('100 actual Vue root remounts return listeners, timers and DOM to baseline'
   test.setTimeout(TEST_BUDGET_MS.lifecycle);
   const capture = await installFakeHost(page, emptyState());
   await test.step('open the app and wait for the frontend', async () => {
-    await page.goto('/');
-    await waitForFrontend(page);
+    await openApp(page);
   });
   const cdp = await page.context().newCDPSession(page);
   await test.step('attach a heap profiler', async () => {
@@ -102,8 +101,7 @@ test('100 Feed to Plugins navigation cycles actually mount both views and releas
   test.setTimeout(TEST_BUDGET_MS.lifecycle);
   const capture = await installFakeHost(page, emptyState());
   await test.step('open the feed and wait for it to render', async () => {
-    await page.goto('/');
-    await waitForFrontend(page);
+    await openApp(page);
     await expect(page.locator(SEL.feedStream)).toBeVisible();
   });
   const read = () => page.evaluate(() => window.__tiktools_frontend_diagnostics__());

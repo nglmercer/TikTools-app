@@ -3,8 +3,8 @@ import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
 import { expect, test } from '@playwright/test';
 import { emptyState } from './fixtures/states.ts';
-import { installFakeHost, waitForFrontend } from './fixtures/tiktools-host.ts';
-import { ROUTE } from '../shared/index.ts';
+import { installFakeHost, openApp, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { ROUTE, STORAGE_KEY } from '../shared/index.ts';
 
 for (const { locale, name, label } of [
   { locale: 'zh', name: '简体中文', label: '界面语言' },
@@ -13,14 +13,13 @@ for (const { locale, name, label } of [
   test(`${locale}: the real app switches language and preserves it after reload`, async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const capture = await installFakeHost(page, emptyState());
-    await page.goto(ROUTE.settings);
-    await waitForFrontend(page);
+    await openApp(page, ROUTE.settings);
     const picker = page.getByRole('combobox', { name: t('settings.language.label'), exact: true });
     await picker.fill(locale);
     await page.getByRole('option', { name: new RegExp(name) }).click();
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
     await expect(page.getByRole('combobox', { name: label, exact: true })).toHaveValue(name);
-    expect(await page.evaluate(() => localStorage.getItem('tiktok-live-locale'))).toBe(locale);
+    expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY.locale)).toBe(locale);
     await page.reload();
     await waitForFrontend(page);
     await expect(page.locator('html')).toHaveAttribute('lang', locale);
@@ -40,10 +39,9 @@ for (const { locale, name, label } of [
 
 test('the real startup accepts jp preferences and migrates them to canonical ja', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState(), { locale: 'jp' });
-  await page.goto(ROUTE.settings);
-  await waitForFrontend(page);
+  await openApp(page, ROUTE.settings);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
   await expect(page.getByRole('combobox', { name: '表示言語', exact: true })).toHaveValue(t('menu.languages.ja'));
-  expect(await page.evaluate(() => localStorage.getItem('tiktok-live-locale'))).toBe('ja');
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY.locale)).toBe('ja');
   capture.assertClean();
 });

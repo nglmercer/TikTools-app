@@ -72,28 +72,54 @@ for (const scope of ['tests', 'src']) {
   }
 }
 
-// Shared test tokens must not be retyped in unit tests.
+const withoutLiterals = (line: string) => line
+  .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, "''")
+  .replace(/\/\/.*$/, '');
+
+// Shared test tokens must not be retyped in unit, e2e or site tests.
 const SHARED_GROUPS = ['RPC', 'TOPIC', 'EVENT_KIND', 'PLUGIN_ID', 'ACTION_TYPE', 'ACCOUNT_STATE', 'ERROR_CODE', 'FIXTURE_ID', 'STORAGE_KEY'] as const;
 const sharedValues = new Map<string, string>();
 for (const group of SHARED_GROUPS) for (const [key, value] of Object.entries(sharedTokens[group])) sharedValues.set(value as string, `${group}.${key}`);
+const routeValues = new Map<string, string>();
+for (const [key, value] of Object.entries(sharedTokens.ROUTE)) routeValues.set(value, `ROUTE.${key}`);
 const IMPORT_OR_TYPE = /^\s*(import|export)\b.*\bfrom\b|^\s*(export\s+)?type\s|'\s*\|\s*'|`|vi\.mock\(/;
-for (const file of walk(join(root, 'tests', 'unit'))) {
-  if (!file.endsWith('.ts')) continue;
-  const lines = readFileSync(file, 'utf8').split('\n');
-  lines.forEach((line, index) => {
-    if (IMPORT_OR_TYPE.test(line)) return;
-    for (const match of line.matchAll(/'([a-z][a-z0-9]*(?:[._:-][a-z0-9]+)+)'/g)) {
-      const token = sharedValues.get(match[1]!);
-      if (token) problems.push(`${file}:${index + 1} use ${token} from tests/shared instead of '${match[1]}'`);
-    }
-  });
+// Code that runs inside the page (page.evaluate, addInitScript, the fake host and the plugin frame script)
+// cannot import tests/shared, so its literals stay. These two files are page code from top to bottom.
+const PAGE_SIDE_FILES = ['tests/e2e/fixtures/tiktools-host.ts', 'tests/e2e/fixtures/plugin-frame.ts'];
+const PAGE_CALL = /\b(evaluate|evaluateHandle|addInitScript|waitForFunction)\(/;
+const parenDelta = (line: string) => {
+  const code = withoutLiterals(line);
+  return (code.match(/\(/g)?.length ?? 0) - (code.match(/\)/g)?.length ?? 0);
+};
+for (const scope of ['unit', 'e2e', 'site']) {
+  for (const file of walk(join(root, 'tests', scope))) {
+    if (!file.endsWith('.ts') || PAGE_SIDE_FILES.some((suffix) => file.endsWith(suffix))) continue;
+    let pageDepth = 0;
+    let inTemplate = false;
+    readFileSync(file, 'utf8').split('\n').forEach((line, index) => {
+      // A multi-line template literal in an e2e spec is a script sent to the page (a fake host layer).
+      const wasInTemplate = inTemplate;
+      if ((line.match(/(?<!\\)`/g)?.length ?? 0) % 2 === 1) inTemplate = !inTemplate;
+      if (scope !== 'unit' && (wasInTemplate || inTemplate)) return;
+      if (scope !== 'unit' && (pageDepth > 0 || PAGE_CALL.test(line))) {
+        pageDepth = Math.max(0, pageDepth + parenDelta(line));
+        return;
+      }
+      if (IMPORT_OR_TYPE.test(line)) return;
+      for (const match of line.matchAll(/'([a-z][a-z0-9]*(?:[._:-][a-z0-9]+)+)'/g)) {
+        const token = sharedValues.get(match[1]!);
+        if (token) problems.push(`${file}:${index + 1} use ${token} from tests/shared instead of '${match[1]}'`);
+      }
+      for (const match of line.matchAll(/\.goto\(\s*'([^']+)'/g)) {
+        const token = routeValues.get(match[1]!);
+        if (token) problems.push(`${file}:${index + 1} use ${token} from tests/shared instead of '${match[1]}'`);
+      }
+    });
+  }
 }
 
 // Readability: line length and one statement per line in tests.
 const MAX_TEST_LINE = 160;
-const withoutLiterals = (line: string) => line
-  .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, "''")
-  .replace(/\/\/.*$/, '');
 for (const file of walk(join(root, 'tests'))) {
   if (!file.endsWith('.ts') || file.includes('-snapshots')) continue;
   readFileSync(file, 'utf8').split('\n').forEach((line, index) => {

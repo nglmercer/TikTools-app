@@ -1,6 +1,6 @@
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test, type Locator } from '@playwright/test';
-import { countCalls, installFakeHost, readHostState, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { countCalls, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { ROUTE, RPC } from '../shared/index.ts';
 
@@ -16,8 +16,7 @@ test('Variables preserves explicit types and keeps local secrets masked', async 
     names: { type: 'list', value: ['uno', 'dos'] },
   };
   const consoleCapture = await installFakeHost(page, state);
-  await page.goto(ROUTE.automationVariables);
-  await waitForFrontend(page);
+  await openApp(page, ROUTE.automationVariables);
   const table = page.getByRole('table', { name: t('globals.title') });
   const rows = table.getByRole('row');
   await expect(rows).toHaveCount(5);
@@ -53,10 +52,10 @@ test('Variables Changes adopts a reviewed value and withdraws a secret without r
       RPC.syncStatus,
       'sync.v2.selected',
       'sync.v2.variables.review',
-      'sync.v2.variables.send',
+      RPC.syncV2VariablesSend,
       'sync.v2.variables.fetch',
-      'sync.v2.variables.apply',
-      'sync.v2.variables.withdraw',
+      RPC.syncV2VariablesApply,
+      RPC.syncV2VariablesWithdraw,
     ];
     state.sync = { signedIn: true, enabled: true, entries: [], resolved: [] };
     state.typedGlobals = { ordinary: { type: 'secret', value: 'local-browser-private-value' } };
@@ -91,8 +90,7 @@ test('Variables Changes adopts a reviewed value and withdraws a secret without r
   });
   const capture = await installFakeHost(page, state);
   await test.step('open the variables page and its Changes panel', async () => {
-    await page.goto(ROUTE.automationVariables);
-    await waitForFrontend(page);
+    await openApp(page, ROUTE.automationVariables);
     await page.getByRole('button', { name: /Sync changes/ }).click();
   });
   const panel = page.getByRole('dialog', { name: 'Changes · Variables', exact: true });
@@ -131,8 +129,7 @@ test('editing another variable retains the exact native integer', async ({ page 
     label: { type: 'text', value: 'before' },
   };
   const capture = await installFakeHost(page, state);
-  await page.goto(ROUTE.automationVariables);
-  await waitForFrontend(page);
+  await openApp(page, ROUTE.automationVariables);
   const rows = page.getByRole('table', { name: t('globals.title') }).getByRole('row');
   await expect(rows.nth(1).getByRole('textbox', { name: t('globals.value') })).toHaveValue('9223372036854775807');
   await rows.nth(2).getByRole('textbox', { name: t('globals.value') }).fill('after');

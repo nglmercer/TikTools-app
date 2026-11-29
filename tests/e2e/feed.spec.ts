@@ -2,7 +2,7 @@ import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 
 const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
 import { expect, test } from '@playwright/test';
-import { assertNoUnhandledCalls, emitPush, emitTopic, installFakeHost, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitPush, emitTopic, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
 import { TOPIC, LIMIT } from '../shared/index.ts';
@@ -33,8 +33,7 @@ test('feed appends only format new cards and still update locale, search, and cl
         },
       });
     });
-    await page.goto('/');
-    await waitForFrontend(page);
+    await openApp(page);
     await expect(page.getByText(t('feed.empty'), { exact: false })).toBeVisible();
   });
   await test.step('append a card and check that only the new card is formatted', async () => {
@@ -73,8 +72,7 @@ test('feed appends only format new cards and still update locale, search, and cl
 test('events keep arriving while another tab is open and are waiting on return', async ({ page }) => {
   // Visibility gating is retired: streams stay active so no chat history is skipped.
   const capture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await emitTopic(page, TOPIC.liveUiEvent, { event: { kind: 'chat', author: 'alice', text: 'before', msgId: 'before' } });
   await expect(page.locator(SEL.eventCard)).toHaveCount(1);
   const setTab = (tab: string) => page.evaluate((target) => {
@@ -94,8 +92,7 @@ test('events keep arriving while another tab is open and are waiting on return',
 
 test('image-disabled diagnostic mode removes avatar and gift image requests', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await page.evaluate(() => {
     window.__tiktools_benchmark_controls__.setImagesEnabled(false);
   });
@@ -110,8 +107,7 @@ test('image-disabled diagnostic mode removes avatar and gift image requests', as
 
 test('autoscroll and paused position survive feed navigation', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await page.evaluate(() => {
     const batch = Array.from({ length: 100 }, (_, index) => JSON.stringify({ method: 'event', params: { topic: 'live.ui-event',
       data: { event: { kind: 'chat', author: 'alice', text: `scroll ${index}`, msgId: `scroll-${index}` } } } }));
@@ -141,9 +137,8 @@ test('autoscroll and paused position survive feed navigation', async ({ page }) 
 test('a flood of one event type keeps the newest 100 and search stays within them', async ({ page }) => {
   // Retention is per event type: the live buffer keeps the newest `limit` rows of each category.
   const capture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
-  await page.getByRole('button', { name: 'View as list' }).click();
+  await openApp(page);
+  await page.getByRole('button', { name: t('feed.stage.switchToList') }).click();
   await page.evaluate(() => {
     window.__tiktools_receive_batch__?.(Array.from({ length: 300 }, (_, index) => JSON.stringify({ method: 'event', params: { topic: 'live.ui-event',
       data: { event: { kind: 'chat', author: 'alice', text: `buffer ${index}`, msgId: `buffer-${index}` } } } })));

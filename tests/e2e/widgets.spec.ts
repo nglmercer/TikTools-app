@@ -2,7 +2,7 @@ import { translator } from '../../src/web/shared/i18n/test-message.ts';
 
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
-import { assertNoUnhandledCalls, installFakeHost, readHostState, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
 import { RPC, defined } from '../shared/index.ts';
@@ -20,19 +20,18 @@ declare global {
 
 async function openOverlays(page: Page) {
   const capture = await installFakeHost(page, emptyState(), { theme: 'dark' });
-  await page.goto('/');
-  await waitForFrontend(page);
-  await page.getByRole('link', { name: 'Overlays', exact: true }).click();
-  await expect(page.getByRole('listbox', { name: 'Layers', exact: true })).toBeVisible();
+  await openApp(page);
+  await page.getByRole('link', { name: t('navigation.overlays'), exact: true }).click();
+  await expect(page.getByRole('listbox', { name: t('overlays.editor.sections.layers'), exact: true })).toBeVisible();
   return capture;
 }
 
-const layers = (page: Page) => page.getByRole('listbox', { name: 'Layers', exact: true });
+const layers = (page: Page) => page.getByRole('listbox', { name: t('overlays.editor.sections.layers'), exact: true });
 
 test('layer text edits update the preview, save, and survive navigation', async ({ page }) => {
   const capture = await openOverlays(page);
   await layers(page).getByRole('option', { name: /Message Text/ }).click();
-  const content = page.getByRole('textbox', { name: 'Content', exact: true });
+  const content = page.getByRole('textbox', { name: t('overlays.editor.layerContent'), exact: true });
   await expect(content).toHaveValue('just followed!');
   await content.fill('Thanks {{name}}!');
   await expect(page.locator('.widget-layer-text.is-message')).toHaveText('Thanks Viewer Name!');
@@ -40,7 +39,7 @@ test('layer text edits update the preview, save, and survive navigation', async 
   await expect(page.getByText(t('overlays.editor.saved'), { exact: true })).toBeVisible();
   expect((await readHostState(page)).calls.some((call) => call.method === RPC.appStateSet && call.params['key'] === 'widgets.design.follow')).toBe(true);
   await page.getByRole('link', { name: t('navigation.feed'), exact: true }).click();
-  await page.getByRole('link', { name: 'Overlays', exact: true }).click();
+  await page.getByRole('link', { name: t('navigation.overlays'), exact: true }).click();
   await layers(page).getByRole('option', { name: /Message Text/ }).click();
   await expect(content).toHaveValue('Thanks {{name}}!');
   await assertNoUnhandledCalls(page);
@@ -51,7 +50,7 @@ test('every widget exposes its default layers in the inspector and preview', asy
   const capture = await openOverlays(page);
   for (const [kind, fields] of [
     [t('overlays.kinds.follow.name'), [t('overlays.editor.fields.name'), 'Username', 'Message']],
-    ['Gift alert', [t('overlays.editor.fields.name'), 'Message', t('overlays.editor.fields.count'), 'Diamonds']],
+    [t('overlays.kinds.gift.name'), [t('overlays.editor.fields.name'), 'Message', t('overlays.editor.fields.count'), 'Diamonds']],
     [t('overlays.kinds.chat.name'), [t('overlays.editor.fields.name'), 'Message']],
     [t('overlays.kinds.share.name'), [t('overlays.editor.fields.name'), 'Username', 'Message']],
     [t('overlays.kinds.subscribe.name'), [t('overlays.editor.fields.name'), 'Username', 'Message']],
@@ -59,7 +58,7 @@ test('every widget exposes its default layers in the inspector and preview', asy
     await page.getByRole('option', { name: kind, exact: true }).click();
     for (const field of fields) {
       await layers(page).getByRole('option', { name: new RegExp(field + ' Text') }).click();
-      await expect(page.getByRole('textbox', { name: 'Content', exact: true })).toBeVisible();
+      await expect(page.getByRole('textbox', { name: t('overlays.editor.layerContent'), exact: true })).toBeVisible();
     }
     await expect(page.locator(SEL.widgetHost).getByText('Viewer Name', { exact: true }).first()).toBeVisible();
   }
@@ -69,15 +68,15 @@ test('every widget exposes its default layers in the inspector and preview', asy
 
 test('gift layers can be removed, undone, and restored with redo', async ({ page }) => {
   const capture = await openOverlays(page);
-  await page.getByRole('option', { name: 'Gift alert', exact: true }).click();
+  await page.getByRole('option', { name: t('overlays.kinds.gift.name'), exact: true }).click();
   await layers(page).getByRole('option', { name: /Diamonds Text/ }).click();
   await page.getByRole('button', { name: t('overlays.editor.removeLayer'), exact: true }).click();
   await expect(layers(page).getByRole('option', { name: /Diamonds Text/ })).toHaveCount(0);
   await expect(page.locator('.widget-layer-text.is-diamonds, .gift-diamonds')).toHaveCount(0);
-  await page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await page.getByRole('button', { name: t('overlays.editor.undo'), exact: true }).click();
   await expect(layers(page).getByRole('option', { name: /Diamonds Text/ })).toBeVisible();
   await expect(page.locator('.widget-layer-text.is-diamonds, .gift-diamonds')).toContainText('5,000');
-  await page.getByRole('button', { name: 'Redo', exact: true }).click();
+  await page.getByRole('button', { name: t('overlays.editor.redo'), exact: true }).click();
   await expect(page.locator('.widget-layer-text.is-diamonds, .gift-diamonds')).toHaveCount(0);
   await assertNoUnhandledCalls(page);
   capture.assertClean();
@@ -85,19 +84,19 @@ test('gift layers can be removed, undone, and restored with redo', async ({ page
 
 test('card styles preview, discard, save per widget, and reset', async ({ page }) => {
   const capture = await openOverlays(page);
-  await page.getByRole('tab', { name: 'Card', exact: true }).click();
-  const background = page.getByRole('textbox', { name: 'Background', exact: true });
+  await page.getByRole('tab', { name: t('overlays.editor.sections.card'), exact: true }).click();
+  const background = page.getByRole('textbox', { name: t('overlays.editor.controls.background'), exact: true });
   await background.fill('#112233');
   await background.press('Enter');
   await expect(page.locator(SEL.followCard)).toHaveCSS('background-color', 'rgb(17, 34, 51)');
   await page.getByRole('button', { name: t('overlays.editor.discard'), exact: true }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Discard', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: t('overlays.editor.discardConfirm'), exact: true }).click();
   await expect(page.locator(SEL.followCard)).toHaveCSS('background-color', 'rgb(22, 22, 29)');
   await background.fill('#112233');
   await background.press('Enter');
   await page.getByRole('button', { name: t('overlays.editor.save'), exact: true }).click();
   await expect(page.getByText(t('overlays.editor.saved'), { exact: true })).toBeVisible();
-  await page.getByRole('option', { name: 'Gift alert', exact: true }).click();
+  await page.getByRole('option', { name: t('overlays.kinds.gift.name'), exact: true }).click();
   await expect(page.locator('.gift-card')).toHaveCSS('background-color', 'rgb(22, 22, 29)');
   await page.getByRole('option', { name: t('overlays.kinds.follow.name'), exact: true }).click();
   await expect(background).toHaveValue('#112233');
@@ -112,9 +111,8 @@ test('card styles preview, discard, save per widget, and reset', async ({ page }
 test('rapid replay and tab changes never place alert cards side by side', async ({ page }) => {
   await test.step('open the Overlays page and its Follow preview', async () => {
     await installFakeHost(page, emptyState(), { theme: 'dark' });
-    await page.goto('/');
-    await waitForFrontend(page);
-    await page.getByRole('link', { name: 'Overlays', exact: true }).click();
+    await openApp(page);
+    await page.getByRole('link', { name: t('navigation.overlays'), exact: true }).click();
     await expect(page.locator(SEL.followCard)).toBeVisible();
   });
   await test.step('sample every animation frame for overlapping or off-center cards', async () => {
@@ -176,9 +174,8 @@ test('all widget previews render locally without a gateway and replay', async ({
   page.on('request', (request) => {
     if (request.url().includes(':17452')) gatewayRequests.push(request.url());
   });
-  await page.goto('/');
-  await waitForFrontend(page);
-  await page.getByRole('link', { name: 'Overlays', exact: true }).click();
+  await openApp(page);
+  await page.getByRole('link', { name: t('navigation.overlays'), exact: true }).click();
   await expect(page.getByRole('button', { name: t('overlays.source.copy'), exact: true })).toBeDisabled();
   for (const [label, kind, selector] of [
     [t('overlays.kinds.follow.name'), 'follow', '.follow-card'],

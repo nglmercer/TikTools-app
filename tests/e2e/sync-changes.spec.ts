@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { readHostState, installFakeHost, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { emptyState, sonicboomConnectedState } from './fixtures/states.ts';
 import { SONICBOOM_ID } from './fixtures/plugins.ts';
 import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
@@ -39,8 +39,7 @@ test('the Events tab lists what changed since the last snapshot and asks before 
   const snapshot = { greet: event('greet', 'Greeting'), gone: event('gone', 'Removed one') };
   const capture = await installFakeHost(page, state);
   await page.addInitScript((value) => localStorage.setItem('tiktools.sync.snapshot.automation-events', JSON.stringify(value)), snapshot);
-  await page.goto(ROUTE.automations);
-  await waitForFrontend(page);
+  await openApp(page, ROUTE.automations);
 
   const button = page.getByRole('button', { name: t('syncChanges.buttonCount', { count: 3 }) });
   await expect(button).toBeVisible();
@@ -77,10 +76,10 @@ test('Plugins send the whole pass and resolve a conflict through the v2 contract
     state.announcedMethods = [
       RPC.cloudStatus,
       RPC.syncStatus,
-      'sync.v2.section',
+      RPC.syncV2Section,
       'sync.v2.selected',
       'sync.v2.changes.list',
-      'sync.v2.now',
+      RPC.syncV2Now,
       'sync.v2.conflict.review',
       'sync.v2.conflict.resolve',
     ];
@@ -115,8 +114,7 @@ test('Plugins send the whole pass and resolve a conflict through the v2 contract
   });
   const capture = await installFakeHost(page, state);
   await test.step('open the Plugins sync changes panel', async () => {
-    await page.goto(ROUTE.plugins);
-    await waitForFrontend(page);
+    await openApp(page, ROUTE.plugins);
 
     await page.getByRole('button', { name: t('syncChanges.buttonCount', { count: 2 }) }).click();
   });
@@ -146,11 +144,10 @@ test('Plugins send the whole pass and resolve a conflict through the v2 contract
 
 test('the Plugins button explains why it is disabled when sync is off', async ({ page }) => {
   const state = sonicboomConnectedState();
-  state.announcedMethods = [RPC.cloudStatus, RPC.syncStatus, 'sync.v2.section', 'sync.v2.changes.list'];
+  state.announcedMethods = [RPC.cloudStatus, RPC.syncStatus, RPC.syncV2Section, 'sync.v2.changes.list'];
   state.sync = { signedIn: true, enabled: false, entries: [], resolved: [] };
   const capture = await installFakeHost(page, state);
-  await page.goto(ROUTE.plugins);
-  await waitForFrontend(page);
+  await openApp(page, ROUTE.plugins);
   const button = page.getByRole('button', { name: t('syncChanges.button') });
   await expect(button).toBeEnabled();
   await button.click();

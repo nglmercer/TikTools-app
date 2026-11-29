@@ -1,7 +1,7 @@
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
-import { assertNoUnhandledCalls, emitTopic, installFakeHost, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
 import { TOPIC } from '../shared/index.ts';
@@ -10,8 +10,7 @@ const t = translator();
 
 test('feed rows stay badge-free and open details in the shared panel', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
 
   await emitTopic(page, TOPIC.liveUiEvent, {
     event: {
@@ -50,8 +49,7 @@ test('feed rows stay badge-free and open details in the shared panel', async ({ 
 
 test('the avatar opens the user profile in the same panel', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
 
   await emitTopic(page, TOPIC.liveUiEvent, {
     event: { kind: 'chat', author: 'alice', nickname: 'Alice', text: 'hola', msgId: 'aside-chat-1' },

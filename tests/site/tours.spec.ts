@@ -9,6 +9,7 @@ import {
   timeout,
   trackPageErrors,
 } from './support/index.ts';
+import { RPC } from '../shared/index.ts';
 import { DEMO_STORAGE_PREFIX, demoLimits } from '../../src/web/demo/contract.ts';
 import { demoTourScenarios, demoTutorialIds } from '../../src/web/demo/tours.ts';
 import { tourModules } from '../../src/web/features/guided-help/tours/index.ts';
@@ -65,7 +66,7 @@ async function expectStep(page: Page, id: TourId, step: (typeof tourRegistry)[To
 // The demo deliberately does not emulate the signed package-installation backend.
 // The coordinator capability-skips optional steps behind these methods, so the
 // walkthrough assertion must apply the same availability contract.
-const methodsNotSimulatedByDemo = new Set(['plugins.packages.install']);
+const methodsNotSimulatedByDemo = new Set<string>([RPC.pluginsPackagesInstall]);
 const expectedActionEditorRecord: Partial<Record<TourId, string>> = {
   automationActionHttp: 'Notify webhook',
   automationActionMedia: 'Play applause',

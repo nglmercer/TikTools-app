@@ -1,13 +1,7 @@
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
-import {
-  assertNoUnhandledCalls,
-  baseHostState,
-  installFakeHost,
-  waitForFrontend,
-  readHostState,
-} from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, baseHostState, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { RPC } from '../shared/index.ts';
 
 const t = translator();
@@ -37,14 +31,13 @@ async function discoveryCalls(page: Parameters<typeof installFakeHost>[0], metho
 
 test('the explorer stays inert until opened, then connects only the chosen room', async ({ page }) => {
   const capture = await installFakeHost(page, explorerState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openConnections(page);
 
   // Closed by default: nothing has queried TikTok yet.
   expect(await discoveryCalls(page, RPC.liveChannels)).toHaveLength(0);
 
-  await page.getByRole('button', { name: 'Explore', exact: true }).first().click();
+  await page.getByRole('button', { name: t('connections.explore.open'), exact: true }).first().click();
   await expect(page.getByText('@creator_one')).toBeVisible();
   await expect(page.getByText('@creator_two')).toBeVisible();
   await expect(page.getByRole('cell', { name: '1,200', exact: true })).toBeVisible();
@@ -65,10 +58,9 @@ test('the explorer stays inert until opened, then connects only the chosen room'
 
 test('a random pick previews a candidate and never connects on its own', async ({ page }) => {
   const capture = await installFakeHost(page, explorerState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openConnections(page);
-  await page.getByRole('button', { name: 'Explore', exact: true }).first().click();
+  await page.getByRole('button', { name: t('connections.explore.open'), exact: true }).first().click();
   await expect(page.getByText('@creator_one')).toBeVisible();
 
   await page.getByRole('button', { name: t('connections.explore.random') }).click();
@@ -77,7 +69,7 @@ test('a random pick previews a candidate and never connects on its own', async (
   // Previewing must not connect by itself.
   expect(await discoveryCalls(page, RPC.liveConnect)).toHaveLength(0);
 
-  await page.getByRole('button', { name: 'Dismiss' }).click();
+  await page.getByRole('button', { name: t('connections.explore.dismiss') }).click();
   await expect(page.getByText(t('connections.explore.randomPreview'))).toHaveCount(0);
 
   await page.getByRole('button', { name: t('connections.explore.random') }).click();
@@ -90,13 +82,12 @@ test('a random pick previews a candidate and never connects on its own', async (
 
 test('a sign-in refusal reads as an auth requirement, not an empty list', async ({ page }) => {
   const state = explorerState();
-  state.failures['live.channels'] = { code: 'unauthenticated', message: 'login required' };
+  state.failures[RPC.liveChannels] = { code: 'unauthenticated', message: 'login required' };
   const capture = await installFakeHost(page, state);
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openConnections(page);
 
-  await page.getByRole('button', { name: 'Explore', exact: true }).first().click();
+  await page.getByRole('button', { name: t('connections.explore.open'), exact: true }).first().click();
 
   await expect(page.getByText(t('connections.explore.authRequired'))).toBeVisible();
   await expect(page.getByText(t('connections.explore.noMatches'))).toHaveCount(0);
@@ -107,11 +98,10 @@ test('a sign-in refusal reads as an auth requirement, not an empty list', async 
 
 test('an empty page reads as no matches, with a retry affordance', async ({ page }) => {
   const capture = await installFakeHost(page, baseHostState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openConnections(page);
 
-  await page.getByRole('button', { name: 'Explore', exact: true }).first().click();
+  await page.getByRole('button', { name: t('connections.explore.open'), exact: true }).first().click();
 
   await expect(page.getByText(t('connections.explore.noMatches'))).toBeVisible();
   await assertNoUnhandledCalls(page);

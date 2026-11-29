@@ -2,11 +2,7 @@ const te = (key: string): string => testMessage('es', key);
 import { testMessage, translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
-import {
-  assertNoUnhandledCalls,
-  installFakeHost,
-  waitForFrontend,
-} from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
 import { installPluginUiOverride, routePluginFixture } from './fixtures/plugin-frame.ts';
 import {
   connectedCreatorState,
@@ -36,8 +32,7 @@ async function freezeClock(page: Parameters<typeof installFakeHost>[0]) {
 
 test('main feed empty state', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await expect(page.getByText(t('feed.empty'), { exact: false })).toBeVisible();
   await expect(page).toHaveScreenshot('feed-empty.png', { fullPage: true });
@@ -47,8 +42,7 @@ test('main feed empty state', async ({ page }) => {
 
 test('connected creator feed', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, connectedCreatorState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await expect(page.getByRole('navigation', { name: 'Main Navigation' })).toBeVisible();
   await expect(page).toHaveScreenshot('feed-connected.png', { fullPage: true });
@@ -58,8 +52,7 @@ test('connected creator feed', async ({ page }) => {
 
 test('connections page', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, sonicboomConnectedState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: t('navigation.connections') }).click();
   await expect(page.getByText(t('connections.servers.title'))).toBeVisible();
@@ -70,8 +63,7 @@ test('connections page', async ({ page }) => {
 
 test('plugins page', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, sonicboomConnectedState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: 'Plugins' }).click();
   await expect(page.getByRole('heading', { name: 'Plugins' }).first()).toBeVisible();
@@ -82,8 +74,7 @@ test('plugins page', async ({ page }) => {
 
 test('plugin declarative form', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, formPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: 'Server settings' }).click();
   await expect(page.getByRole('heading', { name: 'Server settings' }).first()).toBeVisible();
@@ -94,8 +85,7 @@ test('plugin declarative form', async ({ page }) => {
 
 test('plugin dynamic list', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, listPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: 'Voices' }).click();
   await expect(page.getByText('M1').first()).toBeVisible();
@@ -106,8 +96,7 @@ test('plugin dynamic list', async ({ page }) => {
 
 test('legacy plugin panel note', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, ttsPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   await expect(page.getByText('This panel moved to the plugin view.')).toBeVisible();
@@ -120,8 +109,7 @@ test('plugin inline frame', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, webviewPageState());
   await installPluginUiOverride(page);
   await routePluginFixture(page);
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   const frame = page.frameLocator(SEL.pluginFrame);
@@ -133,8 +121,7 @@ test('plugin inline frame', async ({ page }) => {
 
 test('plugin connection error', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, sonicboomDisconnectedState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: t('navigation.connections') }).click();
   await page.getByRole('button', { name: /SonicBoom Server/ }).click();
@@ -148,8 +135,7 @@ test('plugin connection error', async ({ page }) => {
 
 test('plugin connection success', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, sonicboomConnectedState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: t('navigation.connections') }).click();
   await page.getByRole('button', { name: /SonicBoom Server/ }).click();
@@ -165,8 +151,7 @@ test('light theme inline frame', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, webviewPageState(), { theme: 'light' });
   await installPluginUiOverride(page);
   await routePluginFixture(page);
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   const frame = page.frameLocator(SEL.pluginFrame);
@@ -180,8 +165,7 @@ test('Spanish locale inline frame', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, webviewPageState(), { locale: 'es' });
   await installPluginUiOverride(page);
   await routePluginFixture(page);
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
   await expect(page.getByRole('button', { name: te('plugins.page.openWindow') })).toBeVisible();
@@ -194,8 +178,7 @@ test('Spanish locale inline frame', async ({ page }) => {
 
 test('connection-only plugin page is hidden from nav', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, connectionPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await freezeClock(page);
   await expect(page.getByRole('link', { name: 'Connection', exact: true })).toHaveCount(0);
   await page.getByRole('link', { name: t('navigation.connections') }).click();

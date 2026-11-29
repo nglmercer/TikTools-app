@@ -1,11 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { assertNoUnhandledCalls, installFakeHost, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, installFakeHost, openApp, waitForFrontend } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 import { ROUTE } from '../shared/index.ts';
 
-const labels = { feed: testMessage('en', 'navigation.feed'), points: testMessage('en', 'navigation.points') };
-const navLink = (page: Page, name: string) => page.getByRole('navigation', { name: 'Main Navigation' }).getByRole('link', { name, exact: true });
+const labels = {
+  feed: testMessage('en', 'navigation.feed'),
+  points: testMessage('en', 'navigation.points'),
+  navigation: testMessage('en', 'navigation.label'),
+};
+const navLink = (page: Page, name: string) => page.getByRole('navigation', { name: labels.navigation }).getByRole('link', { name, exact: true });
 
 /** Records the class of every element that starts a CSS transition, so a test can see which animations ran. */
 const recordTransitions = () => {
@@ -27,8 +31,7 @@ test.describe('with motion', () => {
   test('a screen change fades and settles the new screen, from below going down the sidebar and from above going up', async ({ page }) => {
     await installFakeHost(page, emptyState());
     await page.addInitScript(recordTransitions);
-    await page.goto(ROUTE.root);
-    await waitForFrontend(page);
+    await openApp(page, ROUTE.root);
     const content = page.locator('.app-layout__content');
 
     await test.step('going down the sidebar reads as forward', async () => {
@@ -70,8 +73,7 @@ test.describe('with reduced motion', () => {
 
   test('screens change without travelling or fading', async ({ page }) => {
     await installFakeHost(page, emptyState());
-    await page.goto(ROUTE.root);
-    await waitForFrontend(page);
+    await openApp(page, ROUTE.root);
     const root = page.locator('html');
     await expect(root).toHaveCSS('--motion-shift', '0px');
     await expect(root).toHaveCSS('--duration-normal', '0ms');

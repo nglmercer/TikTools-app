@@ -3,12 +3,7 @@ import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
 import { expect, test } from '@playwright/test';
 
-import {
-  assertNoUnhandledCalls,
-  installFakeHost,
-  legacyMessagesOf,
-  waitForFrontend,
-} from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, installFakeHost, legacyMessagesOf, openApp } from './fixtures/tiktools-host.ts';
 import { installPluginUiOverride, routePluginFixture } from './fixtures/plugin-frame.ts';
 import { optionFailureState, ttsPageState, webviewPageState } from './fixtures/states.ts';
 import { SEL, PLUGIN_TITLE } from './support/selectors.ts';
@@ -16,10 +11,9 @@ import { WAIT_MS } from './support/timeouts.ts';
 
 test('navigation exposes named buttons and the active tab marker', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, ttsPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
 
-  const nav = page.getByRole('navigation', { name: 'Main Navigation' });
+  const nav = page.getByRole('navigation', { name: t('navigation.label') });
   await expect(nav).toBeVisible();
   const buttons = nav.getByRole('link');
   expect(await buttons.count()).toBeGreaterThanOrEqual(7);
@@ -45,8 +39,7 @@ test('inline plugin frame exposes a keyboard-operable pop-out', async ({ page })
   const consoleCapture = await installFakeHost(page, webviewPageState());
   await installPluginUiOverride(page);
   await routePluginFixture(page);
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await page.getByRole('link', { name: PLUGIN_TITLE.tts }).click();
 
   const frame = page.frameLocator(SEL.pluginFrame);
@@ -67,8 +60,7 @@ test('inline plugin frame exposes a keyboard-operable pop-out', async ({ page })
 
 test('option errors expose status semantics', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, optionFailureState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await page.getByRole('link', { name: 'Voices' }).click();
 
   const status = page.getByRole('status').filter({ hasText: 'option source exploded' });

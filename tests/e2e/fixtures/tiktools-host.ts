@@ -14,6 +14,7 @@
 
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
+import { ROUTE, STORAGE_KEY } from '../../shared/index.ts';
 import type { VariableComparison } from '../../../src/web/features/edit-runtime-globals/model/variable-sync-adapter.ts';
 import type { RuntimeVariable } from '../../../src/web/entities/runtime-global/lib/runtime-variable.ts';
 
@@ -242,16 +243,16 @@ export async function installFakeHost(
     errors.push(error instanceof Error ? error.message : String(error));
   });
   await page.addInitScript(
-    ({ initial, locale, theme }) => {
+    ({ initial, locale, theme, localeKey }) => {
       window.__TIKTOOLS_E2E_STATE__ = initial;
       try {
-        if (locale) localStorage.setItem('tiktok-live-locale', locale);
+        if (locale) localStorage.setItem(localeKey, locale);
         if (theme) localStorage.setItem('tiktok-live-theme', theme);
       } catch {
         // Storage may be unavailable; the app tolerates that.
       }
     },
-    { initial: state, locale: options.locale, theme: options.theme },
+    { initial: state, locale: options.locale, theme: options.theme, localeKey: STORAGE_KEY.locale },
   );
   await page.addInitScript({ path: INIT_SCRIPT_PATH });
   return {
@@ -328,4 +329,10 @@ export async function emitPush(page: Page, message: Record<string, unknown>): Pr
 /** Lazy route modules can finish mounting after the document load event. */
 export async function waitForFrontend(page: Page): Promise<void> {
   await page.waitForFunction(() => window.__TIKTOOLS_E2E_STATE__.frontendReady);
+}
+
+/** Opens the app at a route and waits until the frontend reports ready. */
+export async function openApp(page: Page, route: string = ROUTE.root): Promise<void> {
+  await page.goto(route);
+  await waitForFrontend(page);
 }

@@ -1,9 +1,9 @@
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test, type Page } from '@playwright/test';
 
-import { installFakeHost, waitForFrontend } from './fixtures/tiktools-host.ts';
+import { installFakeHost, openApp, waitForFrontend } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
-import { EVENT_KIND, RPC } from '../shared/index.ts';
+import { EVENT_KIND, ROUTE, RPC } from '../shared/index.ts';
 
 const t = translator();
 
@@ -81,16 +81,15 @@ test.beforeEach(async ({ page }) => {
   state.liveStatus = { connected: true, uniqueId: 'creator', roomId: 'room', connectionId: 'c', native: true };
   await installFakeHost(page, state);
   await page.addInitScript(RANKINGS_HOST);
-  await page.goto('/#/rankings');
-  await waitForFrontend(page);
+  await openApp(page, ROUTE.rankings);
 });
 
 test('creates a gift ranking prefilled from the live room and copies its OBS URL', async ({ page }) => {
   await page.getByRole('button', { name: t('rankingsPage.list.new') }).click();
   await expect(page.getByLabel(t('rankingsPage.form.creator'))).toHaveValue('creator');
   await page.getByLabel(t('rankingsPage.form.id')).fill('top-gifts');
-  await page.getByRole('button', { name: '+ Gift value (diamonds)' }).click();
-  await page.getByRole('radio', { name: 'Daily' }).click();
+  await page.getByRole('button', { name: `+ ${t('rankingsPage.metrics.giftDiamonds')}` }).click();
+  await page.getByRole('radio', { name: t('rankingsPage.windowNames.daily') }).click();
   await page.getByRole('button', { name: t('rankingsPage.form.create') }).click();
 
   await expect(page.getByText(t('rankingsPage.form.created'))).toBeVisible();
@@ -117,14 +116,14 @@ test('creates a leaderboard challenge without options', async ({ page }) => {
   });
   await page.reload();
   await waitForFrontend(page);
-  await page.getByRole('tab', { name: 'Competitions' }).click();
+  await page.getByRole('tab', { name: t('rankingsPage.tabs.competitions') }).click();
   await page.getByRole('button', { name: t('competitionsPanel.list.new') }).click();
-  await page.getByRole('combobox', { name: 'Type' }).selectOption('leaderboard_challenge');
-  await page.getByLabel('Name').fill('Top gifter');
+  await page.getByRole('combobox', { name: t('competitionsPanel.form.type') }).selectOption('leaderboard_challenge');
+  await page.getByLabel(t('competitionsPanel.form.name')).fill('Top gifter');
   await page.getByLabel(t('competitionsPanel.form.id')).fill('challenge');
-  await page.getByRole('combobox', { name: 'Ranking', exact: true }).selectOption('top-gifts');
+  await page.getByRole('combobox', { name: t('competitionsPanel.form.ranking'), exact: true }).selectOption('top-gifts');
   await page.getByLabel(t('competitionsPanel.form.targetScore')).fill('500');
-  await expect(page.getByText('Options', { exact: true })).toHaveCount(0);
+  await expect(page.getByText(t('competitionsPanel.form.step4'), { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: t('competitionsPanel.form.create') }).click();
 
   await expect(page.getByText(t('competitionsPanel.form.created'))).toBeVisible();

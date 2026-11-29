@@ -4,6 +4,7 @@
  * screenshots stay stable across runs.
  */
 
+import { FIXTURE_ID } from '../../shared/index.ts';
 import { baseHostState, type E2EHostState } from './tiktools-host.ts';
 import {
   OUTPUT_ACTION,
@@ -119,7 +120,7 @@ export function connectedCreatorState(): E2EHostState {
   const state = emptyState();
   state.creator = {
     uniqueId: 'demo_creator',
-    roomId: 'room-1',
+    roomId: FIXTURE_ID.room1,
     nickname: 'Demo Creator',
     avatarUrl: null,
     title: 'Demo stream',
@@ -129,7 +130,7 @@ export function connectedCreatorState(): E2EHostState {
   state.recentCreators = [
     {
       uniqueId: 'demo_creator',
-      roomId: 'room-1',
+      roomId: FIXTURE_ID.room1,
       nickname: 'Demo Creator',
       avatarUrl: null,
       title: 'Demo stream',

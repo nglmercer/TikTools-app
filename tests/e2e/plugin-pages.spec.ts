@@ -2,12 +2,7 @@ import {  } from '../../src/web/shared/testing/host-messages.ts';
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
-import {
-  assertNoUnhandledCalls,
-  installFakeHost,
-  waitForFrontend,
-  readHostState,
-} from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { SONICBOOM_ID, VOICES_SOURCE } from './fixtures/plugins.ts';
 import {
   formPageState,
@@ -28,8 +23,7 @@ async function openPluginTab(page: Parameters<typeof installFakeHost>[0], name: 
 
 test('declarative form page renders and saves settings', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, formPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openPluginTab(page, 'Server settings');
 
   await expect(page.getByRole('heading', { name: 'Server settings' }).first()).toBeVisible();
@@ -55,8 +49,7 @@ test('declarative form page renders and saves settings', async ({ page }) => {
 
 test('dynamic list page renders rows and refreshes', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, listPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openPluginTab(page, 'Voices');
 
   await expect(page.getByRole('heading', { name: 'Voices' }).first()).toBeVisible();
@@ -80,8 +73,7 @@ test('dynamic list page renders rows and refreshes', async ({ page }) => {
 
 test('typed declarative ui page creates its own tab and renders its body', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, typedDeclarativePageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openPluginTab(page, 'Twitch chat');
 
   await expect(page.getByRole('heading', { name: 'Twitch chat' }).first()).toBeVisible();
@@ -93,8 +85,7 @@ test('typed declarative ui page creates its own tab and renders its body', async
 
 test('text page renders manifest copy as plain text', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, textPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openPluginTab(page, 'About');
 
   await expect(page.locator('.plugin-page__panel')).toBeVisible();
@@ -106,8 +97,7 @@ test('text page renders manifest copy as plain text', async ({ page }) => {
 
 test('option-source failure shows an error but keeps the page usable', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, optionFailureState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openPluginTab(page, 'Voices');
 
   await expect(page.getByRole('heading', { name: 'Voices' }).first()).toBeVisible();

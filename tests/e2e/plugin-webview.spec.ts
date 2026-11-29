@@ -2,14 +2,7 @@ import {  } from '../../src/web/shared/testing/host-messages.ts';
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
-import {
-  assertNoUnhandledCalls,
-  emitTopic,
-  installFakeHost,
-  waitForFrontend,
-  legacyMessagesOf,
-  readHostState,
-} from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitTopic, installFakeHost, legacyMessagesOf, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { SONICBOOM_ID, SPEAK_ACTION } from './fixtures/plugins.ts';
 import { installPluginUiOverride, routePluginFixture } from './fixtures/plugin-frame.ts';
 import { ttsPageState, webviewPageState } from './fixtures/states.ts';
@@ -31,8 +24,7 @@ test('legacy TTS section degrades to a status note without plugin UI', async ({ 
   // placeholder. Nothing plugin-specific (voices, tester, outputs) may
   // load in the main frontend.
   const consoleCapture = await installFakeHost(page, ttsPageState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openTts(page);
 
   await expect(page.locator('.plugin-node__status')).toBeVisible();
@@ -50,8 +42,7 @@ test('plugin UI renders inline and round-trips through the broker', async ({ pag
   const consoleCapture = await installFakeHost(page, webviewPageState());
   await installPluginUiOverride(page);
   await routePluginFixture(page);
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openTts(page);
 
   const frame = page.frameLocator(SEL.pluginFrame);
@@ -85,8 +76,7 @@ test('inline page pops out through desktop host messages', async ({ page }) => {
   const consoleCapture = await installFakeHost(page, webviewPageState());
   await installPluginUiOverride(page);
   await routePluginFixture(page);
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await openTts(page);
 
   const frame = page.frameLocator(SEL.pluginFrame);

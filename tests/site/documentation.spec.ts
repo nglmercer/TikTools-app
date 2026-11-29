@@ -19,7 +19,7 @@ import {
 import { readArticles, metadataErrors } from '../../docs/scripts/content.ts';
 import { docCopy, localizedDocumentPath, type DocLocale } from '../../docs/locales.ts';
 import { siteConfig } from '../../scripts/lib/site-config.ts';
-import { defined } from '../shared/index.ts';
+import { STORAGE_KEY, defined } from '../shared/index.ts';
 
 /** Longer than the mobile navigation's exit animation, so QA captures never catch a transition. */
 const NAV_SETTLE_MS = 550;
@@ -222,12 +222,12 @@ test('two same-origin demo frames isolate preferences and reset preserves app pl
   const network = await localNetworkOnly(page, defined(baseURL));
   await test.step('open the feed and seed the real app storage', async () => {
     await page.goto('en/user/live/feed.html');
-    await page.evaluate(() => {
-      localStorage.setItem('tiktok-live-locale', 'fr');
+    await page.evaluate((keys) => {
+      localStorage.setItem(keys.locale, 'fr');
       localStorage.setItem('tiktok-live-username', 'real-app-sentinel');
-      localStorage.setItem('tiktok-live-view-state', JSON.stringify({ version: 1, feed: { searchQuery: 'real-app-query' } }));
+      localStorage.setItem(keys.viewState, JSON.stringify({ version: 1, feed: { searchQuery: 'real-app-query' } }));
       sessionStorage.setItem('real-app-session-sentinel', 'keep-session');
-    });
+    }, STORAGE_KEY);
   });
   const first = await readyPanelFrame(page);
   const firstId = defined(new URL(first.url()).searchParams.get('instance'));
@@ -268,12 +268,12 @@ test('two same-origin demo frames isolate preferences and reset preserves app pl
     await expect(page.locator('.demo-frame').getByTestId(frameTestId.reset)).toBeEnabled();
     await expect(firstSearch).toHaveValue('');
     await expect(secondSearch).toHaveValue('only-second-frame');
-    const stored = await page.evaluate(([a, b]) => ({
-      appLocale: localStorage.getItem('tiktok-live-locale'), appCreator: localStorage.getItem('tiktok-live-username'),
-      appView: localStorage.getItem('tiktok-live-view-state'), appSession: sessionStorage.getItem('real-app-session-sentinel'),
+    const stored = await page.evaluate(({ ids: [a, b], localeKey, viewKey }) => ({
+      appLocale: localStorage.getItem(localeKey), appCreator: localStorage.getItem('tiktok-live-username'),
+      appView: localStorage.getItem(viewKey), appSession: sessionStorage.getItem('real-app-session-sentinel'),
       firstLocal: localStorage.getItem(`tiktools.demo.${a}.review-sentinel`), firstSession: sessionStorage.getItem(`tiktools.demo.${a}.review-sentinel`),
       secondLocal: localStorage.getItem(`tiktools.demo.${b}.review-sentinel`), secondSession: sessionStorage.getItem(`tiktools.demo.${b}.review-sentinel`),
-    }), [firstId, secondId]);
+    }), { ids: [firstId, secondId], localeKey: STORAGE_KEY.locale, viewKey: STORAGE_KEY.viewState });
     expect(stored).toEqual({
       appLocale: 'fr',
       appCreator: 'real-app-sentinel',

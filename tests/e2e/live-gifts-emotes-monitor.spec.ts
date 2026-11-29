@@ -1,7 +1,7 @@
 import { translator } from '../../src/web/shared/i18n/test-message.ts';
 
 import { expect, test } from '@playwright/test';
-import { assertNoUnhandledCalls, emitTopic, installFakeHost, waitForFrontend, writeHostState, readHostState } from './fixtures/tiktools-host.ts';
+import { assertNoUnhandledCalls, emitTopic, installFakeHost, openApp, readHostState, writeHostState } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
 import { TOPIC } from '../shared/index.ts';
@@ -10,8 +10,7 @@ const t = translator();
 
 test('gift identities, hidden-page backfill, metadata search and broken artwork retain rows', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await emitTopic(page, TOPIC.liveConnected, { uniqueId: 'creator', roomId: 'room' });
   const gift = {
     kind: 'gift',
@@ -44,8 +43,7 @@ test('gift identities, hidden-page backfill, metadata search and broken artwork 
 test('opaque emotes render alongside unchanged text and degrade on image failure', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());
   await page.route('https://cdn.example.test/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: 'invalid image bytes' }));
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await emitTopic(page, TOPIC.liveUiEvent, {
     event: {
       kind: 'chat',
@@ -66,8 +64,7 @@ test('opaque emotes render alongside unchanged text and degrade on image failure
 
 test('monitor configuration survives page navigation and stops through the host', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   await page.getByRole('link', { name: t('navigation.connections'), exact: true }).click();
   await page.locator('#live-handle').fill('alice');
   // Monitoring is a switch; Connect then starts it instead of connecting directly.
@@ -100,8 +97,7 @@ test('monitor configuration survives page navigation and stops through the host'
 
 test('visible feed fills journal holes without artwork or a page visibility transition', async ({ page }) => {
   const capture = await installFakeHost(page, emptyState());
-  await page.goto('/');
-  await waitForFrontend(page);
+  await openApp(page);
   const gift = { kind: 'gift', author: 'alice', text: 'Uncatalogued gift', msgId: '0' };
   await emitTopic(page, TOPIC.liveUiEvent, { event: { ...gift, feedCursor: 1 } });
   await writeHostState(page, { ...await readHostState(page), feedJournal: [{ cursor: 2, event: gift }, { cursor: 3, event: gift }] });
