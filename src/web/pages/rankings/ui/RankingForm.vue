@@ -4,14 +4,19 @@ import { useI18n } from 'vue-i18n';
 import type { MetricDescriptor, RankingDefinition, RankingSource } from '@/entities/ranking/types.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
+import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
+import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
+import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { metricLabel, presetMetrics } from '../lib/metric-labels.ts';
 import { sourceKey, toRankingDefinition, validateRanking, type RankingDraft } from '../lib/ranking-draft.ts';
-import FormField from './FormField.vue';
+import FieldRow from './FieldRow.vue';
 import FormSection from './FormSection.vue';
 import RankingSourceRow, { type GiftRule } from './RankingSourceRow.vue';
 
@@ -50,6 +55,9 @@ const error = ref('');
 
 const groups = ['user', 'gift', 'event_type', 'option', 'team', 'custom_key'] as const;
 const windowOptions = computed(() => (['session', 'daily', 'rolling'] as const).map((value) => ({ value, label: t(`rankingsPage.windowNames.${value}`) })));
+const groupOptions = computed(() => groups.map((value) => ({ value, label: t(`rankingsPage.groups.${value}`) })));
+const metricOptions = computed(() => props.metrics.map((metric) => ({ value: metricKey(metric), label: metricLabel(t, metric.source, metric.metric) })));
+const customMetricOptions = [{ value: 'value', label: 'value' }, { value: 'event.count', label: 'event.count' }];
 const presets = computed(() => presetMetrics.filter((key) => props.metrics.some((metric) => `${metric.source}|${metric.metric}` === key)));
 
 function metricKey(metric: MetricDescriptor): string { return JSON.stringify([metric.source, metric.metric]); }
@@ -112,60 +120,68 @@ onMounted(() => { if (!initial) void useLive(); });
       class="ranking-form"
       @submit.prevent="submit"
     >
-      <p
+      <BaseAlert
         v-if="error"
-        class="ranking-form__error"
-        role="alert"
-      >
-        {{ error }}
-      </p>
+        :title="error"
+      />
       <FormSection :title="t('rankingsPage.form.step1')">
-        <div class="row">
-          <FormField :label="t('rankingsPage.form.id')">
-            <input
+        <FieldRow>
+          <BaseFormRow
+            :label="t('rankingsPage.form.id')"
+            required
+            stacked
+          >
+            <BaseTextField
               v-model="id"
               maxlength="128"
               :disabled="!!editing"
               placeholder="top-gifters"
               required
-            >
-          </FormField>
-          <FormField :label="t('rankingsPage.form.creator')">
-            <input
+            />
+          </BaseFormRow>
+          <BaseFormRow
+            :label="t('rankingsPage.form.creator')"
+            required
+            stacked
+          >
+            <BaseTextField
               v-model="creator"
               maxlength="256"
               required
-            >
-          </FormField>
-          <FormField :label="t('rankingsPage.form.room')">
-            <input
+            />
+          </BaseFormRow>
+          <BaseFormRow
+            :label="t('rankingsPage.form.room')"
+            required
+            stacked
+          >
+            <BaseTextField
               v-model="room"
               maxlength="256"
               required
-            >
-          </FormField>
+            />
+          </BaseFormRow>
           <BaseButton @click="useLive">
             {{ t('rankingsPage.form.useLive') }}
           </BaseButton>
-        </div>
+        </FieldRow>
       </FormSection>
 
       <FormSection :title="t('rankingsPage.form.step2')">
-        <div class="chips">
-          <button
+        <div class="ranking-form__presets">
+          <BaseButton
             v-for="preset in presets"
             :key="preset"
-            type="button"
-            class="chip"
-            :class="{ 'chip--on': hasSource(preset) }"
+            size="sm"
+            :pressed="hasSource(preset)"
             @click="pushSource(...(preset.split('|') as [string, string]))"
           >
             + {{ metricLabel(t, ...(preset.split('|') as [string, string])) }}
-          </button>
+          </BaseButton>
         </div>
         <ul
           v-if="sources.length"
-          class="sources"
+          class="ranking-form__sources"
         >
           <RankingSourceRow
             v-for="(source, index) in sources"
@@ -176,151 +192,153 @@ onMounted(() => { if (!initial) void useLive(); });
           />
         </ul>
         <BaseDisclosure :title="t('rankingsPage.form.otherMetric')">
-          <div class="row">
-            <FormField :label="t('rankingsPage.form.otherMetric')">
-              <select v-model="selectedMetric">
-                <option
-                  v-for="metric in metrics"
-                  :key="metricKey(metric)"
-                  :value="metricKey(metric)"
-                >
-                  {{ metricLabel(t, metric.source, metric.metric) }}
-                </option>
-              </select>
-            </FormField>
+          <FieldRow>
+            <BaseFormRow
+              :label="t('rankingsPage.form.otherMetric')"
+              stacked
+            >
+              <BaseComboBox
+                v-model="selectedMetric"
+                :options="metricOptions"
+              />
+            </BaseFormRow>
             <BaseButton @click="addSource">
               {{ t('rankingsPage.form.addMetric') }}
             </BaseButton>
-          </div>
-          <div class="row">
-            <FormField :label="t('rankingsPage.form.customSource')">
-              <input
+          </FieldRow>
+          <FieldRow>
+            <BaseFormRow
+              :label="t('rankingsPage.form.customSource')"
+              stacked
+            >
+              <BaseTextField
                 v-model="customSource"
                 maxlength="128"
                 placeholder="plugin.my-plugin.answer"
-              >
-            </FormField>
-            <FormField :label="t('rankingsPage.form.customMetric')">
-              <select v-model="customMetric">
-                <option value="value">
-                  value
-                </option>
-                <option value="event.count">
-                  event.count
-                </option>
-              </select>
-            </FormField>
+              />
+            </BaseFormRow>
+            <BaseFormRow
+              :label="t('rankingsPage.form.customMetric')"
+              stacked
+            >
+              <BaseComboBox
+                v-model="customMetric"
+                :options="customMetricOptions"
+              />
+            </BaseFormRow>
             <BaseButton @click="addCustomSource">
               {{ t('rankingsPage.form.addCustomSource') }}
             </BaseButton>
-          </div>
+          </FieldRow>
         </BaseDisclosure>
       </FormSection>
 
       <FormSection :title="t('rankingsPage.form.step3')">
-        <div class="row">
-          <FormField :label="t('rankingsPage.form.groupBy')">
-            <select v-model="group">
-              <option
-                v-for="value in groups"
-                :key="value"
-                :value="value"
-              >
-                {{ t(`rankingsPage.groups.${value}`) }}
-              </option>
-            </select>
-          </FormField>
-          <FormField
+        <FieldRow>
+          <BaseFormRow
+            :label="t('rankingsPage.form.groupBy')"
+            stacked
+          >
+            <BaseComboBox
+              v-model="group"
+              :options="groupOptions"
+            />
+          </BaseFormRow>
+          <BaseFormRow
             :label="t('rankingsPage.form.window')"
             group
+            stacked
           >
             <BaseSegmented
               v-model="windowType"
               :options="windowOptions"
             />
-          </FormField>
-        </div>
-        <div
-          v-if="windowType === 'rolling'"
-          class="row"
-        >
-          <FormField :label="t('rankingsPage.form.duration')">
-            <input
-              v-model.number="duration"
-              type="number"
-              min="1"
-              max="86400000"
-            >
-          </FormField>
-          <FormField :label="t('rankingsPage.form.maxEvents')">
-            <input
-              v-model.number="maxEvents"
-              type="number"
-              min="1"
-              max="100000"
-            >
-          </FormField>
-        </div>
-        <FormField
+          </BaseFormRow>
+        </FieldRow>
+        <FieldRow v-if="windowType === 'rolling'">
+          <BaseFormRow
+            :label="t('rankingsPage.form.duration')"
+            stacked
+          >
+            <BaseSpinBox
+              v-model="duration"
+              :min="1"
+              :max="86400000"
+            />
+          </BaseFormRow>
+          <BaseFormRow
+            :label="t('rankingsPage.form.maxEvents')"
+            stacked
+          >
+            <BaseSpinBox
+              v-model="maxEvents"
+              :min="1"
+              :max="100000"
+            />
+          </BaseFormRow>
+        </FieldRow>
+        <BaseFormRow
           v-if="windowType === 'daily'"
           :label="t('rankingsPage.form.utcOffset')"
+          stacked
         >
-          <input
-            v-model.number="utcOffset"
-            type="number"
-            min="-840"
-            max="840"
-            step="15"
-          >
-        </FormField>
+          <BaseSpinBox
+            v-model="utcOffset"
+            :min="-840"
+            :max="840"
+            :step="15"
+          />
+        </BaseFormRow>
       </FormSection>
 
       <BaseDisclosure
         v-model:open="advancedOpen"
         :title="t('rankingsPage.form.advanced')"
       >
-        <div class="advanced">
-          <FormField :label="t('rankingsPage.form.topEntries')">
-            <input
-              v-model.number="limit"
-              type="number"
-              min="1"
-              max="100000"
-            >
-          </FormField>
+        <div class="ranking-form__advanced">
+          <BaseFormRow
+            :label="t('rankingsPage.form.topEntries')"
+            stacked
+          >
+            <BaseSpinBox
+              v-model="limit"
+              :min="1"
+              :max="100000"
+            />
+          </BaseFormRow>
           <BaseCheckbox v-model="limitUsers">
             {{ t('rankingsPage.form.limitUsers') }}
           </BaseCheckbox>
-          <div
-            v-if="limitUsers"
-            class="row"
-          >
-            <FormField :label="t('rankingsPage.form.maxContributions')">
-              <input
-                v-model.number="maxContributions"
-                type="number"
-                min="0"
-                step="1"
-              >
-            </FormField>
-            <FormField :label="t('rankingsPage.form.cooldown')">
-              <input
-                v-model.number="cooldownMs"
-                type="number"
-                min="0"
-                step="1"
-              >
-            </FormField>
-            <FormField :label="t('rankingsPage.form.maxUsers')">
-              <input
-                v-model.number="maxUsers"
-                type="number"
-                min="1"
-                max="100000"
-                step="1"
-              >
-            </FormField>
-          </div>
+          <FieldRow v-if="limitUsers">
+            <BaseFormRow
+              :label="t('rankingsPage.form.maxContributions')"
+              stacked
+            >
+              <BaseSpinBox
+                v-model="maxContributions"
+                :min="0"
+              />
+            </BaseFormRow>
+            <BaseFormRow
+              :label="t('rankingsPage.form.cooldown')"
+              stacked
+            >
+              <BaseSpinBox
+                v-model="cooldownMs"
+                :min="0"
+              />
+            </BaseFormRow>
+            <BaseFormRow
+              :label="t('rankingsPage.form.maxUsers')"
+              stacked
+            >
+              <BaseSpinBox
+                v-model="maxUsers"
+                :min="1"
+                :max="100000"
+              />
+            </BaseFormRow>
+          </FieldRow>
         </div>
       </BaseDisclosure>
 
@@ -330,7 +348,7 @@ onMounted(() => { if (!initial) void useLive(); });
       >
         {{ t('rankingsPage.form.resetOnUpdate') }}
       </BaseCheckbox>
-      <div class="actions">
+      <div class="ranking-form__actions">
         <BaseButton
           type="submit"
           variant="primary"
@@ -348,13 +366,8 @@ onMounted(() => { if (!initial) void useLive(); });
 
 <style scoped>
 .ranking-form { display: grid; gap: var(--space-4); }
-.ranking-form__error { margin: 0; color: var(--color-danger, #fb7185); }
-.row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
-.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.chip { padding: 4px 12px; border-radius: 999px; color: inherit; background: var(--color-bg-control); border: 1px solid var(--color-border); cursor: pointer; }
-.chip:hover, .chip--on { border-color: var(--color-accent, #3b82f6); }
-.chip--on { background: color-mix(in srgb, var(--color-accent, #3b82f6) 18%, transparent); }
-.sources { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.advanced { display: grid; gap: var(--space-3); padding: var(--space-2) 0; }
-.actions { display: flex; gap: var(--space-2); }
+.ranking-form__presets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.ranking-form__sources { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.ranking-form__advanced { display: grid; gap: var(--space-3); padding: var(--space-2) 0; }
+.ranking-form__actions { display: flex; gap: var(--space-2); }
 </style>

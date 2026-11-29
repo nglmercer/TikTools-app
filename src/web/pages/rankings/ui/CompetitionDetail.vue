@@ -6,8 +6,9 @@ import type { CompetitionAction, CompetitionDefinition, CompetitionResult, Compe
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
-import FormField from './FormField.vue';
 import StatusBadge from './StatusBadge.vue';
 
 type Operation = 'start' | 'pause' | 'resume' | 'finish' | 'cancel';
@@ -30,6 +31,10 @@ const operations: Record<CompetitionState['lifecycle'], Operation[]> = {
 };
 const tones: Partial<Record<CompetitionState['lifecycle'], 'ok' | 'warn' | 'danger'>> = { active: 'ok', paused: 'warn', finalizing: 'warn', cancelled: 'danger', failed: 'danger' };
 const id = computed(() => props.competition.id);
+const winnerOptions = computed(() => [
+  { value: '', label: t('competitionsPanel.operate.chooseTied') },
+  ...candidates.value.map((candidate) => ({ value: candidate.key, label: `${candidate.label || candidate.key} — ${candidate.score}` })),
+]);
 let request = 0;
 let disposed = false;
 
@@ -109,11 +114,11 @@ onBeforeUnmount(() => { disposed = true; subscriptions.forEach((off) => off()); 
     >
       <p
         v-if="state.deadlineMs || state.remainingMs !== null"
-        class="muted"
+        class="competition-detail__muted"
       >
         {{ state.deadlineMs ? t('competitionsPanel.operate.ends', { time: new Date(state.deadlineMs).toLocaleString() }) : t('competitionsPanel.operate.remaining', { seconds: Math.ceil(state.remainingMs! / 1000) }) }}
       </p>
-      <div class="actions">
+      <div class="competition-detail__actions">
         <BaseButton
           v-for="operation in operations[state.lifecycle]"
           :key="operation"
@@ -136,22 +141,17 @@ onBeforeUnmount(() => { disposed = true; subscriptions.forEach((off) => off()); 
       </div>
       <div
         v-if="candidates.length"
-        class="actions actions--end"
+        class="competition-detail__actions competition-detail__actions--end"
       >
-        <FormField :label="t('competitionsPanel.operate.tiedWinner')">
-          <select v-model="chosenWinner">
-            <option value="">
-              {{ t('competitionsPanel.operate.chooseTied') }}
-            </option>
-            <option
-              v-for="candidate in candidates"
-              :key="candidate.key"
-              :value="candidate.key"
-            >
-              {{ candidate.label || candidate.key }} — {{ candidate.score }}
-            </option>
-          </select>
-        </FormField>
+        <BaseFormRow
+          :label="t('competitionsPanel.operate.tiedWinner')"
+          stacked
+        >
+          <BaseComboBox
+            v-model="chosenWinner"
+            :options="winnerOptions"
+          />
+        </BaseFormRow>
         <BaseButton
           variant="primary"
           :disabled="busy || !chosenWinner"
@@ -162,7 +162,7 @@ onBeforeUnmount(() => { disposed = true; subscriptions.forEach((off) => off()); 
       </div>
       <section
         v-if="results.length || action"
-        class="block"
+        class="competition-detail__block"
       >
         <h3>{{ t('competitionsPanel.operate.history') }}</h3>
         <ul>
@@ -175,7 +175,7 @@ onBeforeUnmount(() => { disposed = true; subscriptions.forEach((off) => off()); 
         </ul>
         <div
           v-if="action"
-          class="actions"
+          class="competition-detail__actions"
         >
           <span>{{ t('competitionsPanel.operate.action', { id: action.actionId, status: action.status }) }}<template v-if="action.reason"> ({{ action.reason }})</template></span>
           <BaseButton
@@ -201,7 +201,7 @@ onBeforeUnmount(() => { disposed = true; subscriptions.forEach((off) => off()); 
           </template>
         </div>
       </section>
-      <section class="block block--row">
+      <section class="competition-detail__block competition-detail__block--row">
         <BaseButton @click="copyRevealUrl">
           {{ t('competitionsPanel.operate.copyReveal') }}
         </BaseButton>
@@ -218,11 +218,11 @@ onBeforeUnmount(() => { disposed = true; subscriptions.forEach((off) => off()); 
 
 <style scoped>
 .competition-detail { display: grid; gap: var(--space-3); }
-.muted { margin: 0; color: var(--color-text-muted); }
-.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.actions--end { align-items: end; }
-.block { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border); justify-items: start; }
-.block--row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.block h3 { margin: 0; font-size: 14px; }
-.block ul { margin: 0; padding-left: var(--space-4); }
+.competition-detail__muted { margin: 0; color: var(--color-text-muted); }
+.competition-detail__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.competition-detail__actions--end { align-items: end; }
+.competition-detail__block { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border); justify-items: start; }
+.competition-detail__block--row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.competition-detail__block h3 { margin: 0; font-size: 14px; }
+.competition-detail__block ul { margin: 0; padding-left: var(--space-4); }
 </style>

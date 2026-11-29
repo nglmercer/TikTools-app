@@ -5,6 +5,7 @@ import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import type { RankingDefinition } from '@/entities/ranking/types.ts';
 import CompetitionPanel from '../../../../../../src/web/pages/rankings/ui/CompetitionPanel.vue';
+import { comboOptionLabels, pickOption } from '../../../../support/form.ts';
 import { EVENT_KIND, RPC, defined } from '../../../../../shared/index.ts';
 
 const t = translator();
@@ -67,13 +68,14 @@ describe('competition controls', () => {
     const wrapper = mountWithPlugins(CompetitionPanel, { props: { rankings: [mixed, gift] }, global: { plugins: storePlugins(client) } });
     await flushPromises();
     await defined(wrapper.findAll('button').find((item) => item.text() === t('competitionsPanel.list.new'))).trigger('click');
-    expect(wrapper.find('option[value="mixed"]').exists()).toBe(true);
-    expect(wrapper.find('option[value="unsupported"]').exists()).toBe(false);
+    const offered = await comboOptionLabels(wrapper.get('[data-field="ranking"]'));
+    expect(offered).toContain('mixed');
+    expect(offered).not.toContain('unsupported');
   });
   it('creates a command poll with explicit option routing', async () => {
     const { wrapper, calls } = await setup();
     await openForm(wrapper, 'poll', t('competitionsPanel.types.poll.name'));
-    await defined(wrapper.findAll('select').find((item) => item.find('option[value="vote"]').exists())).setValue('vote');
+    await pickOption(wrapper.get('[data-field="ranking"]'), 'vote');
     const optionFields = wrapper.findAll('fieldset input');
     await defined(optionFields[0]).setValue('a');
     await defined(optionFields[1]).setValue('A');
@@ -82,7 +84,7 @@ describe('competition controls', () => {
     await defined(optionFields[6]).setValue('B');
     await defined(optionFields[7]).setValue('!b');
     await defined(optionFields[4]).setValue('123, 456');
-    await wrapper.find('fieldset select').setValue('tnt');
+    await pickOption(wrapper.get('fieldset button[role="combobox"]'), 'TNT');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(calls.find((call) => call.method === RPC.competitionsCreate)?.params).toMatchObject({
@@ -98,7 +100,7 @@ describe('competition controls', () => {
   it('rejects ambiguous gift bindings before sending a definition', async () => {
     const { wrapper, calls } = await setup();
     await openForm(wrapper, 'poll', t('competitionsPanel.types.poll.name'));
-    await defined(wrapper.findAll('select').find((item) => item.find('option[value="vote"]').exists())).setValue('vote');
+    await pickOption(wrapper.get('[data-field="ranking"]'), 'vote');
     const items = wrapper.findAll('fieldset');
     for (const [index, item] of items.entries()) {
       const values = item.findAll('input');
@@ -115,8 +117,8 @@ describe('competition controls', () => {
   it('creates a team battle with the same durable option ranking', async () => {
     const { wrapper, calls } = await setup();
     await openForm(wrapper, 'battle', 'Battle');
-    await wrapper.get('[data-field="type"]').setValue('team_battle');
-    await defined(wrapper.findAll('select').find((item) => item.find('option[value="vote"]').exists())).setValue('vote');
+    await pickOption(wrapper.get('[data-field="type"]'), t('competitionsPanel.types.team_battle.name'));
+    await pickOption(wrapper.get('[data-field="ranking"]'), 'vote');
     const optionFields = wrapper.findAll('fieldset input');
     await defined(optionFields[0]).setValue('red');
     await defined(optionFields[1]).setValue('Red');
@@ -131,8 +133,8 @@ describe('competition controls', () => {
   it('creates an option roulette using the selected winner policy', async () => {
     const { wrapper, calls } = await setup();
     await openForm(wrapper, 'wheel', 'Wheel');
-    await wrapper.get('[data-field="type"]').setValue('roulette');
-    await defined(wrapper.findAll('select').find((item) => item.find('option[value="vote"]').exists())).setValue('vote');
+    await pickOption(wrapper.get('[data-field="type"]'), t('competitionsPanel.types.roulette.name'));
+    await pickOption(wrapper.get('[data-field="ranking"]'), 'vote');
     const optionFields = wrapper.findAll('fieldset input');
     await defined(optionFields[0]).setValue('a');
     await defined(optionFields[1]).setValue('A');
@@ -174,7 +176,7 @@ describe('competition controls', () => {
   it('configures typed winner action inputs', async () => {
     const { wrapper, calls } = await setup();
     await openForm(wrapper, 'poll', t('competitionsPanel.types.poll.name'));
-    await defined(wrapper.findAll('select').find((item) => item.find('option[value="vote"]').exists())).setValue('vote');
+    await pickOption(wrapper.get('[data-field="ranking"]'), 'vote');
     const optionFields = wrapper.findAll('fieldset input');
     await defined(optionFields[0]).setValue('a');
     await defined(optionFields[1]).setValue('A');
@@ -183,11 +185,11 @@ describe('competition controls', () => {
     await defined(optionFields[6]).setValue('B');
     await defined(optionFields[7]).setValue('!b');
     const first = wrapper.find('fieldset');
-    await first.get('select').setValue('tnt');
+    await pickOption(first.get('button[role="combobox"]'), 'TNT');
     await defined(first.findAll('button').find((item) => item.text() === t('competitionsPanel.form.addInput'))).trigger('click');
-    const row = first.get('.action-input');
+    const row = first.get('.option-row__input');
     await defined(row.findAll('input')[0]).setValue('amount');
-    await row.get('select').setValue('number');
+    await pickOption(row.get('button[role="combobox"]'), t('competitionsPanel.form.types.number'));
     await defined(row.findAll('input')[1]).setValue('20');
     await wrapper.get('form').trigger('submit');
     await flushPromises();
@@ -212,8 +214,7 @@ describe('competition controls', () => {
     await flushPromises();
     await wrapper.get('[data-item="poll"]').trigger('click');
     await flushPromises();
-    const candidate = defined(wrapper.findAll('select').find((item) => item.find('option[value="b"]').exists()));
-    await candidate.setValue('b');
+    await pickOption(wrapper.get('button[role="combobox"]'), 'Beta — 5');
     await defined(wrapper.findAll('button').find((item) => item.text() === t('competitionsPanel.operate.selectWinner'))).trigger('click');
     await flushPromises();
     expect(calls.find((call) => call.method === 'competitions.selectWinner')?.params).toEqual({ id: 'poll', generation: 3, winnerId: 'b' });

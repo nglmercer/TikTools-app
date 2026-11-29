@@ -5,6 +5,7 @@ import type { CompetitionDefinition } from '@/entities/competition/types.ts';
 import type { RankingDefinition } from '@/entities/ranking/types.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import CompetitionDetail from './CompetitionDetail.vue';
 import CompetitionForm from './CompetitionForm.vue';
 import EntityList from './EntityList.vue';
@@ -64,15 +65,12 @@ onBeforeUnmount(() => { disposed = true; offGap?.(); });
 
 <template>
   <div class="competitions">
-    <p
+    <BaseAlert
       v-if="error || message"
-      class="notice"
-      :class="{ 'notice--error': error }"
-      :role="error ? 'alert' : 'status'"
-    >
-      {{ error || message }}
-    </p>
-    <div class="workspace">
+      :tone="error ? 'error' : 'ok'"
+      :title="error || message"
+    />
+    <div class="competitions__workspace">
       <EntityList
         :title="t('competitionsPanel.list.title')"
         :create-label="t('competitionsPanel.list.new')"
@@ -104,8 +102,6 @@ onBeforeUnmount(() => { disposed = true; offGap?.(); });
 
 <style scoped>
 .competitions { display: grid; gap: var(--space-3); padding-top: var(--space-3); color: var(--color-text); }
-.notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-bg-control); border: 1px solid var(--color-border); }
-.notice--error { color: var(--color-danger, #fb7185); border-color: currentColor; }
-.workspace { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-@media (max-width: 820px) { .workspace { grid-template-columns: 1fr; } }
+.competitions__workspace { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
+@media (max-width: 820px) { .competitions__workspace { grid-template-columns: 1fr; } }
 </style>

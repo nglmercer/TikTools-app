@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { createFakeControlClient, storePlugins } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import RankingsPage from '../../../../../../src/web/pages/rankings/ui/RankingsPage.vue';
+import { fieldByLabel, pickOption, setNumber } from '../../../../support/form.ts';
 import { EVENT_KIND, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
 
 const t = translator();
@@ -83,8 +84,7 @@ describe('rankings management', () => {
     await wrapper.get('[data-item="top"]').trigger('click');
     await flushPromises();
     expect(wrapper.text()).toContain('Alice — 5');
-    const visualization = defined(wrapper.findAll('select').find((item) => item.find('option[value="donut"]').exists()));
-    await visualization.setValue('donut');
+    await pickOption(fieldByLabel(wrapper, t('rankingsPage.detail.visualization')), t('rankingsPage.detail.visualizations.donut'));
     const percentages = defined(wrapper.findAll('label').find((label) => label.text().includes(t('rankingsPage.detail.showPercentages'))));
     await percentages.get('input').setValue(true);
     await button(wrapper, t('rankingsPage.detail.copyUrl')).trigger('click');
@@ -120,8 +120,7 @@ describe('rankings management', () => {
     await wrapper.get('[data-item="top"]').trigger('click');
     await flushPromises();
     await button(wrapper, t('rankingsPage.detail.edit')).trigger('click');
-    const topEntries = defined(wrapper.findAll('label').find((label) => label.text().startsWith(t('rankingsPage.form.topEntries'))));
-    await wrapper.get(`input[id="${topEntries.attributes('for')}"]`).setValue(5);
+    await setNumber(fieldByLabel(wrapper, t('rankingsPage.form.topEntries')), 5);
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(calls.find((call) => call.method === 'rankings.update')?.params).toEqual({ definition: { ...definition, limit: 5 }, reset: false });
@@ -135,10 +134,8 @@ describe('rankings management', () => {
     await defined(inputs[2]).setValue('room');
     await button(wrapper, t('rankingsPage.form.addMetric')).trigger('click');
     await defined(wrapper.findAll('label').find((label) => label.text().includes(t('rankingsPage.form.limitUsers')))).get('input').setValue(true);
-    const maximum = defined(wrapper.findAll('label').find((label) => label.text().startsWith('Maximum contributions')));
-    await wrapper.get(`input[id="${maximum.attributes('for')}"]`).setValue(3);
-    const cooldown = defined(wrapper.findAll('label').find((label) => label.text().startsWith('Cooldown per user')));
-    await wrapper.get(`input[id="${cooldown.attributes('for')}"]`).setValue(500);
+    await setNumber(fieldByLabel(wrapper, t('rankingsPage.form.maxContributions')), 3);
+    await setNumber(fieldByLabel(wrapper, t('rankingsPage.form.cooldown')), 500);
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(calls.find((call) => call.method === RPC.rankingsCreate)?.params).toMatchObject({
@@ -152,13 +149,12 @@ describe('rankings management', () => {
     await defined(inputs[0]).setValue('gifts');
     await defined(inputs[1]).setValue('creator');
     await defined(inputs[2]).setValue('room');
-    const metric = defined(wrapper.findAll('select').find((item) => item.find(`option[value='${JSON.stringify(['tiktok.gift', 'gift.diamonds'])}']`).exists()));
-    await metric.setValue(JSON.stringify([EVENT_KIND.tiktokGift, 'gift.diamonds']));
+    await pickOption(fieldByLabel(wrapper, t('rankingsPage.form.otherMetric')), t('rankingsPage.metrics.giftDiamonds'));
     await button(wrapper, t('rankingsPage.form.addMetric')).trigger('click');
     await button(wrapper, t('rankingsPage.form.addGiftOverride')).trigger('click');
-    const giftId = wrapper.get('.gift-rule label').attributes('for');
-    await wrapper.get(`input[id="${giftId}"]`).setValue('42');
-    await wrapper.find('.gift-rule input[type="number"]').setValue(3);
+    const rule = wrapper.get('.source-row__rule');
+    await fieldByLabel(rule, t('rankingsPage.form.giftId')).setValue('42');
+    await setNumber(fieldByLabel(rule, t('rankingsPage.form.multiplier')), 3);
     await wrapper.get('form').trigger('submit');
     await flushPromises();
     expect(calls.find((call) => call.method === RPC.rankingsCreate)?.params).toMatchObject({

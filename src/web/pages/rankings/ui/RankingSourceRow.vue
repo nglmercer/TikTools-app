@@ -5,9 +5,12 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseDisclosure from '@/shared/ui/disclosure/BaseDisclosure.vue';
+import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
+import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
 import { metricLabel } from '../lib/metric-labels.ts';
-import FormField from './FormField.vue';
+import FieldRow from './FieldRow.vue';
 
 export interface GiftRule { giftId: string; multiplier: number }
 
@@ -23,13 +26,18 @@ const { t } = useI18n();
       <BaseCheckbox v-model="source.enabled">
         {{ metricLabel(t, source.source, source.metric) }}
       </BaseCheckbox>
-      <label class="source-row__weight">×<input
-        v-model.number="source.weight"
+      <BaseSpinBox
+        v-model="source.weight"
+        class="source-row__weight"
         :aria-label="t('rankingsPage.form.weight')"
-        type="number"
-        min="0"
-        max="1000000000"
-      ></label>
+        size="sm"
+        :min="0"
+        :max="1000000000"
+      >
+        <template #prefix>
+          ×
+        </template>
+      </BaseSpinBox>
       <BaseIconButton
         :label="t('rankingsPage.form.remove')"
         size="sm"
@@ -43,26 +51,30 @@ const { t } = useI18n();
       :title="t('rankingsPage.form.giftMultipliers')"
       :count="overrides.length"
     >
-      <div
+      <FieldRow
         v-for="(rule, index) in overrides"
         :key="index"
-        class="gift-rule"
+        class="source-row__rule"
       >
-        <FormField :label="t('rankingsPage.form.giftId')">
-          <input
+        <BaseFormRow
+          :label="t('rankingsPage.form.giftId')"
+          stacked
+        >
+          <BaseTextField
             v-model="rule.giftId"
             maxlength="128"
-          >
-        </FormField>
-        <FormField :label="t('rankingsPage.form.multiplier')">
-          <input
-            v-model.number="rule.multiplier"
-            type="number"
-            min="0"
-            max="1000000000"
-            step="1"
-          >
-        </FormField>
+          />
+        </BaseFormRow>
+        <BaseFormRow
+          :label="t('rankingsPage.form.multiplier')"
+          stacked
+        >
+          <BaseSpinBox
+            v-model="rule.multiplier"
+            :min="0"
+            :max="1000000000"
+          />
+        </BaseFormRow>
         <BaseIconButton
           :label="t('rankingsPage.form.removeOverride')"
           size="sm"
@@ -70,7 +82,7 @@ const { t } = useI18n();
         >
           <IconTrash />
         </BaseIconButton>
-      </div>
+      </FieldRow>
       <BaseButton
         size="sm"
         :disabled="overrides.length >= 512"
@@ -86,7 +98,6 @@ const { t } = useI18n();
 .source-row { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
 .source-row__main { display: flex; align-items: center; gap: var(--space-3); }
 .source-row__main > :first-child { flex: 1; font-weight: 600; }
-.source-row__weight { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--color-text-muted); }
-.source-row__weight input { width: 80px; min-height: 28px; padding: 2px 6px; color: var(--color-text); background: var(--color-bg-control); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
-.gift-rule { display: flex; align-items: end; gap: var(--space-2); margin-bottom: var(--space-2); }
+.source-row__weight { width: 110px; }
+.source-row__rule { margin-bottom: var(--space-2); }
 </style>

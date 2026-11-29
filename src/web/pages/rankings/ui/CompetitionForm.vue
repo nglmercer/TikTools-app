@@ -5,12 +5,17 @@ import type { CompetitionDefinition } from '@/entities/competition/types.ts';
 import type { RankingDefinition } from '@/entities/ranking/types.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
+import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { blankOption, competitionTypes, draftFromOption, invalidInputs, toOption, type CompetitionType } from '../lib/competition-draft.ts';
 import CompetitionOptionRow from './CompetitionOptionRow.vue';
-import FormField from './FormField.vue';
+import FieldRow from './FieldRow.vue';
 import FormSection from './FormSection.vue';
 
 const props = defineProps<{ rankings: RankingDefinition[]; actions: { id: string; name: string }[]; editing: CompetitionDefinition | null }>();
@@ -41,6 +46,19 @@ const userWinner = computed(() => challenge.value || draw.value);
 const eligibleRankings = computed(() => challenge.value
   ? props.rankings.filter((r) => !r.sources.some((s) => s.source === 'competition.vote'))
   : props.rankings.filter((r) => r.groupBy === 'option' && r.window.type === 'session' && r.sources.some((s) => s.source === 'competition.vote' && s.metric === 'event.count') && r.sources.every((s) => ['competition.vote', 'tiktok.like', 'tiktok.share', 'tiktok.gift'].includes(s.source))));
+const typeOptions = computed(() => competitionTypes.map((value) => ({ value, label: t(`competitionsPanel.types.${value}.name`) })));
+const rankingOptions = computed(() => [
+  { value: '', label: t('competitionsPanel.form.chooseRanking') },
+  ...eligibleRankings.value.map((ranking) => ({ value: ranking.id, label: ranking.id })),
+]);
+const selectionOptions = computed(() => (['highest_score', 'uniform_random', 'weighted_random'] as const)
+  .map((value) => ({ value, label: t(`competitionsPanel.form.selectionModes.${value}`) })));
+const tieOptions = computed(() => (['stable', 'random', 'manual', 'no_winner'] as const)
+  .map((value) => ({ value, label: t(`competitionsPanel.form.tiePolicies.${value}`) })));
+const actionOptions = computed(() => [
+  { value: '', label: t('competitionsPanel.form.noAction') },
+  ...props.actions.map((available) => ({ value: available.id, label: available.name || available.id })),
+]);
 const validDuration = () => Number.isSafeInteger(duration.value * 1000) && duration.value >= 0 && duration.value <= 86400000;
 const positive = (value: number) => Number.isSafeInteger(value) && value >= 1;
 
@@ -88,156 +106,138 @@ async function submit(): Promise<void> {
       class="competition-form"
       @submit.prevent="submit"
     >
-      <p
+      <BaseAlert
         v-if="error"
-        class="competition-form__error"
-        role="alert"
-      >
-        {{ error }}
-      </p>
+        :title="error"
+      />
       <FormSection :title="t('competitionsPanel.form.step2')">
-        <div class="row">
-          <FormField :label="t('competitionsPanel.form.type')">
-            <select
+        <FieldRow>
+          <BaseFormRow
+            :label="t('competitionsPanel.form.type')"
+            stacked
+          >
+            <BaseComboBox
               v-model="type"
               data-field="type"
-            >
-              <option
-                v-for="value in competitionTypes"
-                :key="value"
-                :value="value"
-              >
-                {{ t(`competitionsPanel.types.${value}.name`) }}
-              </option>
-            </select>
-          </FormField>
-          <FormField :label="t('competitionsPanel.form.name')">
-            <input
+              :options="typeOptions"
+            />
+          </BaseFormRow>
+          <BaseFormRow
+            :label="t('competitionsPanel.form.name')"
+            required
+            stacked
+          >
+            <BaseTextField
               v-model="name"
               data-field="name"
               required
               maxlength="256"
-            >
-          </FormField>
-          <FormField :label="t('competitionsPanel.form.id')">
-            <input
+            />
+          </BaseFormRow>
+          <BaseFormRow
+            :label="t('competitionsPanel.form.id')"
+            required
+            stacked
+          >
+            <BaseTextField
               v-model="id"
               data-field="id"
               :disabled="!!editing"
               required
               maxlength="128"
-            >
-          </FormField>
-          <FormField :label="challenge ? t('competitionsPanel.form.ranking') : t('competitionsPanel.form.voteRanking')">
-            <select
+            />
+          </BaseFormRow>
+          <BaseFormRow
+            :label="challenge ? t('competitionsPanel.form.ranking') : t('competitionsPanel.form.voteRanking')"
+            stacked
+          >
+            <BaseComboBox
               v-model="rankingId"
               data-field="ranking"
-            >
-              <option value="">
-                {{ t('competitionsPanel.form.chooseRanking') }}
-              </option>
-              <option
-                v-for="ranking in eligibleRankings"
-                :key="ranking.id"
-                :value="ranking.id"
-              >
-                {{ ranking.id }}
-              </option>
-            </select>
-          </FormField>
-        </div>
-        <p class="hint">
+              :options="rankingOptions"
+            />
+          </BaseFormRow>
+        </FieldRow>
+        <p class="competition-form__hint">
           {{ t(`competitionsPanel.types.${type}.hint`) }}
         </p>
       </FormSection>
 
       <FormSection :title="t('competitionsPanel.form.step3')">
-        <div class="row">
-          <FormField :label="t('competitionsPanel.form.duration')">
-            <input
-              v-model.number="duration"
-              type="number"
-              min="0"
-              max="86400000"
-            >
-          </FormField>
-          <FormField
+        <FieldRow>
+          <BaseFormRow
+            :label="t('competitionsPanel.form.duration')"
+            stacked
+          >
+            <BaseSpinBox
+              v-model="duration"
+              :min="0"
+              :max="86400000"
+            />
+          </BaseFormRow>
+          <BaseFormRow
             v-if="!challenge"
             :label="t('competitionsPanel.form.voteLimit')"
+            stacked
           >
-            <input
-              v-model.number="voteLimit"
-              type="number"
-              min="1"
-            >
-          </FormField>
-          <FormField :label="t('competitionsPanel.form.minimumParticipants')">
-            <input
-              v-model.number="minimumParticipants"
-              type="number"
-              min="1"
-              max="100000"
-            >
-          </FormField>
-          <FormField
+            <BaseSpinBox
+              v-model="voteLimit"
+              :min="1"
+            />
+          </BaseFormRow>
+          <BaseFormRow
+            :label="t('competitionsPanel.form.minimumParticipants')"
+            stacked
+          >
+            <BaseSpinBox
+              v-model="minimumParticipants"
+              :min="1"
+              :max="100000"
+            />
+          </BaseFormRow>
+          <BaseFormRow
             v-if="challenge"
             :label="t('competitionsPanel.form.targetScore')"
+            stacked
           >
-            <input
-              v-model.number="targetScore"
-              type="number"
-              min="0"
-              step="1"
-            >
-          </FormField>
-        </div>
-        <div class="row">
-          <FormField
+            <BaseSpinBox
+              v-model="targetScore"
+              :min="0"
+            />
+          </BaseFormRow>
+        </FieldRow>
+        <FieldRow>
+          <BaseFormRow
             v-if="!challenge && !draw"
             :label="t('competitionsPanel.form.selection')"
+            stacked
           >
-            <select v-model="mode">
-              <option
-                v-for="value in (['highest_score', 'uniform_random', 'weighted_random'] as const)"
-                :key="value"
-                :value="value"
-              >
-                {{ t(`competitionsPanel.form.selectionModes.${value}`) }}
-              </option>
-            </select>
-          </FormField>
-          <FormField
+            <BaseComboBox
+              v-model="mode"
+              :options="selectionOptions"
+            />
+          </BaseFormRow>
+          <BaseFormRow
             v-if="!draw && (challenge || mode === 'highest_score')"
             :label="t('competitionsPanel.form.tiePolicy')"
+            stacked
           >
-            <select v-model="tiePolicy">
-              <option
-                v-for="value in (['stable', 'random', 'manual', 'no_winner'] as const)"
-                :key="value"
-                :value="value"
-              >
-                {{ t(`competitionsPanel.form.tiePolicies.${value}`) }}
-              </option>
-            </select>
-          </FormField>
-          <FormField
+            <BaseComboBox
+              v-model="tiePolicy"
+              :options="tieOptions"
+            />
+          </BaseFormRow>
+          <BaseFormRow
             v-if="userWinner"
             :label="t('competitionsPanel.form.userAction')"
+            stacked
           >
-            <select v-model="userActionId">
-              <option value="">
-                {{ t('competitionsPanel.form.noAction') }}
-              </option>
-              <option
-                v-for="available in actions"
-                :key="available.id"
-                :value="available.id"
-              >
-                {{ available.name || available.id }}
-              </option>
-            </select>
-          </FormField>
-        </div>
+            <BaseComboBox
+              v-model="userActionId"
+              :options="actionOptions"
+            />
+          </BaseFormRow>
+        </FieldRow>
         <BaseCheckbox
           v-if="!challenge"
           v-model="allowSwitch"
@@ -260,7 +260,7 @@ async function submit(): Promise<void> {
           @remove="options.splice(index, 1)"
         />
         <BaseButton
-          class="add-option"
+          class="competition-form__add-option"
           :disabled="options.length >= 256"
           @click="options.push(blankOption())"
         >
@@ -268,7 +268,7 @@ async function submit(): Promise<void> {
         </BaseButton>
       </FormSection>
 
-      <div class="actions">
+      <div class="competition-form__actions">
         <BaseButton
           type="submit"
           variant="primary"
@@ -286,9 +286,7 @@ async function submit(): Promise<void> {
 
 <style scoped>
 .competition-form { display: grid; gap: var(--space-4); }
-.competition-form__error { margin: 0; color: var(--color-danger, #fb7185); }
-.row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
-.hint { margin: 0; font-size: 12px; color: var(--color-text-muted); }
-.add-option { justify-self: start; }
-.actions { display: flex; gap: var(--space-2); }
+.competition-form__hint { margin: 0; font-size: 12px; color: var(--color-text-muted); }
+.competition-form__add-option { justify-self: start; }
+.competition-form__actions { display: flex; gap: var(--space-2); }
 </style>

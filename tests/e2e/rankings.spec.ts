@@ -67,6 +67,17 @@ declare global {
   }
 }
 
+/** BaseComboBox is a listbox, not a native select: open it through its label and pick the option by name. */
+interface ComboField {
+  name: string;
+  exact?: boolean;
+}
+
+async function choose(page: Page, field: ComboField, option: string) {
+  await page.getByRole('combobox', field).click();
+  await page.getByRole('option', { name: option, exact: true }).click();
+}
+
 const calls = (page: Page, method: string) =>
   page.evaluate(
     (name) =>
@@ -118,10 +129,10 @@ test('creates a leaderboard challenge without options', async ({ page }) => {
   await waitForFrontend(page);
   await page.getByRole('tab', { name: t('rankingsPage.tabs.competitions') }).click();
   await page.getByRole('button', { name: t('competitionsPanel.list.new') }).click();
-  await page.getByRole('combobox', { name: t('competitionsPanel.form.type') }).selectOption('leaderboard_challenge');
+  await choose(page, { name: t('competitionsPanel.form.type') }, t('competitionsPanel.types.leaderboard_challenge.name'));
   await page.getByLabel(t('competitionsPanel.form.name')).fill('Top gifter');
   await page.getByLabel(t('competitionsPanel.form.id')).fill('challenge');
-  await page.getByRole('combobox', { name: t('competitionsPanel.form.ranking'), exact: true }).selectOption('top-gifts');
+  await choose(page, { name: t('competitionsPanel.form.ranking'), exact: true }, 'top-gifts');
   await page.getByLabel(t('competitionsPanel.form.targetScore')).fill('500');
   await expect(page.getByText(t('competitionsPanel.form.step4'), { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: t('competitionsPanel.form.create') }).click();

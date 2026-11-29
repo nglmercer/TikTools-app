@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { MetricDescriptor, RankingDefinition } from '@/entities/ranking/types.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
+import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import { RankingController, parseRankingSnapshot, type RankingSnapshot } from '../../../../widgets/shared/ranking-controller.ts';
 import { rankingSummary } from '../lib/metric-labels.ts';
@@ -102,14 +103,11 @@ onBeforeUnmount(() => { disposed = true; request += 1; snapshotController?.dispo
 <template>
   <main class="rankings-page" data-guide-scope="rankings">
     <h1>{{ t('rankingsPage.title') }}</h1>
-    <p
+    <BaseAlert
       v-if="error || message"
-      class="notice"
-      :class="{ 'notice--error': error }"
-      :role="error ? 'alert' : 'status'"
-    >
-      {{ error || message }}
-    </p>
+      :tone="error ? 'error' : 'ok'"
+      :title="error || message"
+    />
     <BaseTabs
       v-model="tab"
       data-guide="rankings-tabs"
@@ -117,7 +115,7 @@ onBeforeUnmount(() => { disposed = true; request += 1; snapshotController?.dispo
     >
       <div
         v-if="tab === 'rankings'"
-        class="workspace"
+        class="rankings-page__workspace"
       >
         <EntityList
           data-guide="rankings-list"
@@ -162,8 +160,6 @@ onBeforeUnmount(() => { disposed = true; request += 1; snapshotController?.dispo
 <style scoped>
 .rankings-page { display: grid; align-content: start; gap: var(--space-3); box-sizing: border-box; width: 100%; max-width: 1400px; padding: var(--space-5); color: var(--color-text); }
 h1 { margin: 0; font-size: 22px; }
-.notice { margin: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: var(--color-bg-control); border: 1px solid var(--color-border); }
-.notice--error { color: var(--color-danger, #fb7185); border-color: currentColor; }
-.workspace { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: var(--space-4); align-items: start; padding-top: var(--space-3); }
-@media (max-width: 820px) { .workspace { grid-template-columns: 1fr; } }
+.rankings-page__workspace { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: var(--space-4); align-items: start; padding-top: var(--space-3); }
+@media (max-width: 820px) { .rankings-page__workspace { grid-template-columns: 1fr; } }
 </style>
