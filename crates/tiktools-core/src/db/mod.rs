@@ -47,7 +47,9 @@ pub use sqlite::DatabaseError;
 #[cfg(all(feature = "persistence", feature = "cloud-auth"))]
 pub(crate) use sqlite::PluginCutoverSource;
 #[cfg(feature = "persistence")]
-pub(crate) use sqlite::{ActionClaimOutcome, GiftInput, GiftOutcome, ScoredInput, ScoredOutcome};
+pub(crate) use sqlite::ActionClaimOutcome;
+#[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+pub(crate) use sqlite::{GiftInput, GiftOutcome, ScoredInput, ScoredOutcome};
 #[cfg(feature = "persistence")]
 pub(crate) use sqlite::{
     BehaviorApprovalActivation, BehaviorApprovalBinding, BehaviorApprovalEnableState,

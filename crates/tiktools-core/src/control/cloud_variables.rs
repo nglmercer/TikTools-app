@@ -10,7 +10,9 @@
 
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
-use serde_json::{json, Value};
+use serde_json::Value;
+#[cfg(any(test, feature = "persistence"))]
+use serde_json::json;
 
 use super::OperationError;
 use crate::AppCore;
@@ -28,6 +30,7 @@ pub enum VariableKind {
 }
 
 impl VariableKind {
+    #[cfg(any(test, feature = "persistence"))]
     fn wire(self) -> Option<&'static str> {
         match self {
             Self::Text => Some("text"),
@@ -92,6 +95,7 @@ pub struct SyncV2StageVariablesResult {
 
 /// What a request resolves to before any state is touched.
 #[derive(Debug, PartialEq)]
+#[cfg(any(test, feature = "persistence"))]
 pub(crate) struct VariablePlan {
     pub(crate) puts: Vec<(String, Value)>,
     pub(crate) removes: Vec<String>,
@@ -100,6 +104,7 @@ pub(crate) struct VariablePlan {
 }
 
 /// Pure planning: secrets are dropped here and nothing of them survives.
+#[cfg(any(test, feature = "persistence"))]
 pub(crate) fn plan(params: SyncV2StageVariablesParams) -> Result<VariablePlan, OperationError> {
     use cloud_client::{WorkspaceEdit, WorkspaceKey};
     let mut seen = std::collections::BTreeSet::new();
@@ -150,6 +155,7 @@ pub(crate) fn plan(params: SyncV2StageVariablesParams) -> Result<VariablePlan, O
     Ok(plan)
 }
 
+#[cfg(feature = "persistence")]
 fn unsupported(reason: &str) -> OperationError {
     OperationError {
         code: "capability_unavailable",
@@ -163,6 +169,7 @@ fn unsupported(reason: &str) -> OperationError {
 }
 
 /// `Ok` only when the instance announces the `variables` collection.
+#[cfg(feature = "persistence")]
 pub(crate) async fn require_variables(origin: &str) -> Result<(), OperationError> {
     let client = cloud_client::CloudCatalog::new(origin)
         .map_err(|_| OperationError::unavailable("Cloud origin is unavailable"))?;

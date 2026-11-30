@@ -71,9 +71,9 @@ impl AppCore {
         #[cfg(not(feature = "persistence"))]
         {
             let _ = index;
-            return Err(OperationError::unavailable(
+            Err(OperationError::unavailable(
                 "competition creation requires persistence",
-            ));
+            ))
         }
         #[cfg(feature = "persistence")]
         {
@@ -138,9 +138,9 @@ impl AppCore {
         #[cfg(not(feature = "persistence"))]
         {
             let _ = index;
-            return Err(OperationError::unavailable(
+            Err(OperationError::unavailable(
                 "competition update requires persistence",
-            ));
+            ))
         }
         #[cfg(feature = "persistence")]
         {

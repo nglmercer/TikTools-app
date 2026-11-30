@@ -37,8 +37,6 @@ pub mod cloud_publisher;
 pub mod cloud_remote_controller;
 #[cfg(all(feature = "cloud-auth", feature = "http"))]
 pub mod cloud_remote_host;
-#[cfg(all(feature = "cloud-auth", feature = "http"))]
-#[cfg(all(feature = "cloud-auth", feature = "http"))]
 #[cfg(feature = "cloud-sync")]
 pub mod cloud_sync;
 #[cfg(all(feature = "cloud-auth", feature = "http"))]
@@ -120,7 +118,7 @@ use crate::{
     },
 };
 
-#[cfg(any(test, feature = "native-tiktok", feature = "persistence"))]
+#[cfg(any(test, feature = "native-tiktok"))]
 use crate::services::{AwardOptions, PointAction};
 
 pub use services::{

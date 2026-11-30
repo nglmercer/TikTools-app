@@ -56,7 +56,7 @@ impl AppCore {
         self.publish_analytics_updated(&creator);
     }
 
-    #[cfg(feature = "persistence")]
+    #[cfg(all(feature = "persistence", feature = "native-tiktok"))]
     async fn submit_analytics(&self, record: crate::db::AnalyticsWrite) {
         if let Err(error) = self.analytics_writer.submit(record).await {
             tracing::error!(%error, "analytics record was not admitted");

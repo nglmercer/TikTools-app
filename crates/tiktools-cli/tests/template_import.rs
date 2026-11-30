@@ -502,3 +502,107 @@ fn profile_expansion_shares_one_aggregate_budget_across_actual_and_dry_run_entri
     no_import_effects(&home);
     let _ = std::fs::remove_dir_all(home);
 }
+
+#[test]
+fn template_export_writes_reimportable_template() {
+    let home = isolated_home("template-export-roundtrip");
+    let template = repo_path("tests/fixtures/templates/minecraft-gift-command.tiktemplate.json");
+    let imported = run_json(
+        &home,
+        &["template", "import", template.to_str().expect("utf8 path")],
+    );
+    let event_id = imported["imported"][0]["event"]["id"]
+        .as_str()
+        .expect("created event id");
+    let out = home.join("exported.tiktemplate.json");
+
+    let exported = run_json(
+        &home,
+        &[
+            "template",
+            "export",
+            "--event",
+            event_id,
+            "--out",
+            out.to_str().expect("utf8 path"),
+            "--title",
+            "Exported gift command",
+            "--id",
+            "exported-gift-command",
+        ],
+    );
+    assert_eq!(exported["template"], "exported-gift-command");
+    let document: Value = serde_json::from_str(
+        &std::fs::read_to_string(&out).expect("exported template is written"),
+    )
+    .expect("exported template is JSON");
+    assert_eq!(document["templateVersion"], 1);
+    assert_eq!(document["id"], "exported-gift-command");
+    assert_eq!(document["title"]["default"], "Exported gift command");
+    assert_eq!(document["event"]["trigger"], "tiktok.gift");
+    assert_eq!(document["actions"].as_array().unwrap().len(), 1);
+    assert_eq!(document["actions"][0]["typeId"], "core.fetch");
+    assert_eq!(
+        document["actions"][0]["config"]["url"],
+        "http://127.0.0.1:8080/api/chat"
+    );
+
+    let reimported = run_json(
+        &home,
+        &[
+            "template",
+            "import",
+            out.to_str().expect("utf8 path"),
+            "--no-save",
+        ],
+    );
+    assert_eq!(reimported["imported"].as_array().unwrap().len(), 1);
+    let list = run_json(&home, &["automation", "list", "--kind", "all"]);
+    assert_eq!(list["events"].as_array().unwrap().len(), 2);
+    assert_eq!(list["actions"].as_array().unwrap().len(), 2);
+    let _ = std::fs::remove_dir_all(home);
+}
+
+#[test]
+fn template_delete_removes_only_the_gallery_entry() {
+    let home = isolated_home("template-delete");
+    let template = repo_path("tests/fixtures/templates/minecraft-gift-command.tiktemplate.json");
+    run_json(
+        &home,
+        &["template", "import", template.to_str().expect("utf8 path")],
+    );
+
+    let deleted = run_json(&home, &["template", "delete", "minecraft-gift-command"]);
+    assert_eq!(deleted["deleted"], "minecraft-gift-command");
+    let gallery = run_json(&home, &["template", "list"]);
+    assert_eq!(gallery["templates"], serde_json::json!([]));
+    let list = run_json(&home, &["automation", "list", "--kind", "all"]);
+    assert_eq!(list["events"].as_array().unwrap().len(), 1);
+    assert_eq!(list["actions"].as_array().unwrap().len(), 1);
+    let native = run_json(&home, &["api", "call", "automation.library.get", "{}"]);
+    assert_eq!(native["recent"].as_array().unwrap().len(), 2);
+    assert_eq!(native["recent"][0]["intent"]["operation"], "delete-template");
+    assert_eq!(
+        deleted["acknowledgement"]["command"]["commandId"],
+        native["recent"][0]["intent"]["commandId"]
+    );
+
+    let (ok, stdout, stderr) = run(
+        &home,
+        &[
+            "--standalone",
+            "--json",
+            "template",
+            "delete",
+            "minecraft-gift-command",
+        ],
+    );
+    assert!(!ok, "missing template delete unexpectedly succeeded");
+    assert!(
+        format!("{stdout}{stderr}").contains("not in gallery"),
+        "stdout: {stdout}\nstderr: {stderr}"
+    );
+    let after = run_json(&home, &["api", "call", "automation.library.get", "{}"]);
+    assert_eq!(after["recent"].as_array().unwrap().len(), 2);
+    let _ = std::fs::remove_dir_all(home);
+}

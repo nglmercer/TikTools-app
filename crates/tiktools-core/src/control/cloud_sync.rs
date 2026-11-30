@@ -14,12 +14,12 @@ mod conflicts;
 mod identity;
 mod legacy;
 mod network;
+#[cfg(feature = "persistence")]
 mod projection;
 mod recovery;
 mod staging;
 
-// Keep the internal projection path available to non-persistent consumers.
-#[cfg_attr(not(feature = "persistence"), allow(unused_imports))]
+#[cfg(feature = "persistence")]
 pub(crate) use projection::v2_change_entry;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -181,6 +181,7 @@ pub struct V2ChangeEntry {
     pub has_newer: bool,
 }
 
+#[cfg(feature = "persistence")]
 pub(crate) struct V2ConflictHandle {
     token: String,
     session: std::sync::Arc<cloud_client::Session>,
@@ -202,5 +203,5 @@ fn sync_error(error: SyncCoordError) -> OperationError {
     operation
 }
 
-#[cfg(test)]
+#[cfg(all(test, feature = "persistence"))]
 mod change_entry_tests;
