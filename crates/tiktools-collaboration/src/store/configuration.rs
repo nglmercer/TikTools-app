@@ -1,5 +1,8 @@
 //! Configuration revisions, gateway status and disabling remote access.
-use super::*;
+use super::{
+    CollaborationService, Configuration, Connection, Error, GatewayStatus, IDLE_TTL,
+    PeerGatewayStatus, Status, TransactionBehavior, audit, now, params,
+};
 
 impl CollaborationService {
     pub fn status(&self) -> Result<Status, Error> {

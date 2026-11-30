@@ -1,5 +1,5 @@
 //! Bounded list pagination and SQLite row decoding.
-use super::*;
+use super::{ClientKind, Error, Grant, ListPage};
 
 /// Read lazily so large grants reduce a page rather than allocate every row.
 /// The envelope stays below the default 1 MiB transport budget.

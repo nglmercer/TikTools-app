@@ -1,5 +1,5 @@
 //! Package entry points, subpaths and conditional exports.
-use super::*;
+use super::{HostShared, Mode, Path, PathBuf, read_package_json, resolve_directory, resolve_path};
 
 pub(super) fn split_package(spec: &str) -> (&str, &str) {
     let name_end = if spec.starts_with('@') {

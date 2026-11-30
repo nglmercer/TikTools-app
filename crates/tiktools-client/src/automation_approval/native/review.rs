@@ -1,6 +1,9 @@
 //! Cross-bind the source displayed to an Owner with the reviewed manifest. A
 //! version envelope alone must not attach one body to another body's digest.
-use super::*;
+use super::{
+    BTreeSet, CallResult, ClientError, OwnerApprovalReviewParams, OwnerApprovalReviewResult, Value,
+    canonical, decimal, digest, exact, protocol, text,
+};
 use tiktools_control_api::modules::automation::{
     AutomationGetParams, AutomationManifestParams, AutomationReviewResult,
 };

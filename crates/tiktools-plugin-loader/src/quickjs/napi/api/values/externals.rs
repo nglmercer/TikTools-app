@@ -1,5 +1,7 @@
 //! Opaque native external values and finalizer records.
-use super::*;
+use super::{
+    Environment, Finalize, Handle, INVALID_ARG, c_void, check, external_rec, new_external, put, run,
+};
 
 pub(in super::super::super) unsafe extern "C" fn api_create_external(
     env: Environment,

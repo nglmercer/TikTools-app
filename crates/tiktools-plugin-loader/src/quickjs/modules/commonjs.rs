@@ -1,5 +1,9 @@
 //! CommonJS execution, partial-export cycles, require and allowlisted native aliases.
-use super::*;
+use super::{
+    Ctx, EVENTS_CAPABILITY, Exception, Function, HostShared, Mode, Object, Path, PathBuf,
+    Persistent, Rc, Resolved, Value, events_object, is_esm_file, node_module_object, read_source,
+    resolve_specifier,
+};
 
 pub(super) fn run_commonjs<'js>(
     ctx: &Ctx<'js>,

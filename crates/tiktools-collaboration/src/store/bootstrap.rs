@@ -1,5 +1,8 @@
 //! Private storage setup, schema initialization and exclusive host ownership.
-use super::*;
+use super::{
+    BTreeMap, CollaborationService, Configuration, Connection, Duration, Error, GatewayStatus,
+    Mutex, Path, PeerGatewayStatus, Uuid, fs, prune_audit,
+};
 
 /// Mirrors tiktools-core's `sqlite_synchronous`: `TIKTOOLS_SQLITE_SYNCHRONOUS`
 /// lets the test runner drop fsyncs for every crate's SQLite connections.
