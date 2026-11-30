@@ -122,7 +122,7 @@
     "crates/tiktools-cli/tests/client_integration.rs": "dee91b85964e4b68486a0910936ed54a8f93937c705e345506a3fe33a724c0b7",
     "crates/tiktools-cli/tests/globals.rs": "08e9975afcef53be7276f2dce197f41fcf139ec8705bec8607caea20dc26670c",
     "crates/tiktools-cli/tests/sandbox.rs": "110cff3579166d96171f5c2757492a64a51284d33952b6d5ef908636d0eedfa0",
-    "crates/tiktools-cli/tests/template_import.rs": "b2c839da814d0997d548b66da8a7a4fe7ca8a9bd775b13e34cd5d487876aa1cf",
+    "crates/tiktools-cli/tests/template_import.rs": "39687dd0e66e97b792e97758df2e3d2e1ba9096925cd50fc0a69e5378013bc21",
     "crates/tiktools-client/Cargo.toml": "a623b3f7464f382bc83bef1c502ad3d599477dc426b7b9dd2f0c7cf0f433caf2",
     "crates/tiktools-client/src/analytics.rs": "304dc3ece9131a29c8966f68ec97f1d3a0deab182fcf223c3b238403b62ab4f6",
     "crates/tiktools-client/src/app.rs": "e2f03b753d2f2b0fe0d537b515225f7bdbfd6f3d5cd1609429e45144483841a6",
