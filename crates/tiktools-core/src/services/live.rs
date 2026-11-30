@@ -27,7 +27,14 @@ impl Default for LiveService {
 
 impl LiveService {
     pub fn new() -> Self {
-        Self::with_native_config(NativeConfig::default())
+        #[cfg(feature = "native-tiktok")]
+        {
+            Self::with_native_config(NativeConfig::default())
+        }
+        #[cfg(not(feature = "native-tiktok"))]
+        {
+            Self::with_native_config(NativeConfig)
+        }
     }
 
     #[cfg(feature = "native-tiktok")]

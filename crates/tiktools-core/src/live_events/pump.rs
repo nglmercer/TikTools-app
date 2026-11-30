@@ -11,7 +11,7 @@ use crate::recover_rwlock_read;
 use crate::AppCore;
 #[cfg(feature = "native-tiktok")]
 use std::sync::atomic::Ordering;
-#[cfg(any(feature = "native-tiktok", test))]
+#[cfg(feature = "native-tiktok")]
 use std::sync::Arc;
 #[cfg(feature = "native-tiktok")]
 use std::time::Duration;
@@ -148,9 +148,6 @@ impl AppCore {
         *recover_mutex(&self.live_pump_task, "LIVE pump") = Some(pump);
         *recover_mutex(&self.live_ingress_task, "LIVE ingress worker") = Some(worker);
     }
-    #[cfg(all(not(feature = "native-tiktok"), test))]
-    pub(crate) fn start_live_event_pump(self: &Arc<Self>) {}
-
     /// Stops the LIVE pump and drains the ingress queue, in that order.
     ///
     /// 1. Close admission and join the pump. The pump's exit drops the queue

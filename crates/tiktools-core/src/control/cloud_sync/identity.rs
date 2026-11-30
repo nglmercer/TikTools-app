@@ -1,4 +1,5 @@
 //! Coordinator access and exact current v2 identity/consent capture.
+#[cfg(feature = "persistence")]
 use super::sync_error;
 use super::OperationError;
 use crate::AppCore;
@@ -64,6 +65,7 @@ impl AppCore {
         })
     }
 
+    #[cfg(feature = "persistence")]
     pub(in super::super) async fn v2_identity(
         self: &std::sync::Arc<Self>,
     ) -> Result<
@@ -106,6 +108,7 @@ impl AppCore {
         Ok((session, identity))
     }
 
+    #[cfg(feature = "persistence")]
     pub(in super::super) fn v2_epoch(
         &self,
         coordinator: &tiktools_cloud_sync::SyncCoordinator,

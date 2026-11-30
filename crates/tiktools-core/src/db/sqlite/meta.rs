@@ -63,6 +63,7 @@ impl DatabaseManager {
         )?;
         Ok(())
     }
+    #[cfg(feature = "native-tiktok")]
     pub(crate) fn save_creator(
         &self,
         unique_id: &str,
@@ -179,6 +180,7 @@ impl DatabaseManager {
         })?;
         Ok(rows.collect::<Result<Vec<_>, _>>()?)
     }
+    #[cfg(feature = "native-tiktok")]
     pub(crate) fn save_gift_catalog(&self, gifts: &[Value]) -> Result<(), DatabaseError> {
         let connection = self.open(&self.points_path())?;
         let now = now();
