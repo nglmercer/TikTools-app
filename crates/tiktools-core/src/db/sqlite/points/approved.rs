@@ -1,6 +1,9 @@
 //! Approved automation commits its private execution identity with the balance.
 //! The trusted admission callback holds saved authorization through `commit`.
-use super::*;
+use super::{
+    Connection, DatabaseError, DatabaseManager, PointsConfig, PointsWriteOp, Value, ViewerState,
+    apply_points_op_on, commands, now, params, versions,
+};
 use crate::{
     collaboration::{CommandState, ResourceKind, ResourceVersion, Versioned},
     services::{effects::ApprovedPointsKey, PointAward},

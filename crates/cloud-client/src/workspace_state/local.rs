@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Result, WorkspaceEdit, WorkspaceEntry, WorkspaceKey, WorkspaceLocalEdit, WorkspacePending,
+    WorkspacePendingStatus, WorkspaceState, WorkspaceStateError, remote_revision,
+};
 
 impl WorkspaceState {
     pub(super) fn index(&self, key: &WorkspaceKey) -> std::result::Result<usize, usize> {

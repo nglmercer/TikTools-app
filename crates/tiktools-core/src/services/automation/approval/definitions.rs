@@ -1,5 +1,8 @@
 //! Exact saved definition capture, provenance and borrowed current-state checks.
-use super::*;
+use super::{
+    AutomationFamily, BTreeSet, BehaviorIndex, DefinitionFence, ResourceKind, ResourceVersion,
+    RuntimeAuthority, Value, Versioned, json, manifest,
+};
 
 pub(super) fn provenance(authority: &RuntimeAuthority) -> Option<Value> {
     let generation = authority.provenance_generation()?.to_string();

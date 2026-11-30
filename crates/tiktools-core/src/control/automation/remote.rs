@@ -1,5 +1,7 @@
 //! Remote reads expose closed status summaries, never owner definition bodies.
-use super::*;
+use super::{AutomationKind, AutomationRecords, OperationError, automation_read_allowed};
+#[cfg(feature = "persistence")]
+use super::versioned;
 use crate::collaboration::{Grant, Versioned};
 use crate::AppCore;
 use serde_json::Value;

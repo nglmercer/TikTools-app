@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    AppCore, Arc, InstallConsent, InstallError, InstallErrorCode, JobKind, JobReporter, JobSnapshot,
+    JobStage, OFFICIAL_REGISTRY_NAME, OperationError, PackageOrigin, PackagePreview, PackageSpec,
+    PackageSpecInput, PluginPackages, PreparedPackage, UpdatePolicy,
+};
 
 impl AppCore {
     pub async fn plugin_package_inspect(

@@ -1,4 +1,4 @@
-use super::*;
+use super::{Value, ViewerState};
 
 impl ViewerState {
     /// Deterministic leaderboard order: points descending, then coins,

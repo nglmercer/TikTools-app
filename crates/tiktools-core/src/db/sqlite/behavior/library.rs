@@ -4,7 +4,11 @@ use super::super::automation_library::{
     catalog_on, source_budget, validate_catalog, write_catalog_on, LIBRARY_METHOD,
     RESULT_VERSIONS_BYTES, SNAPSHOT_BYTES,
 };
-use super::*;
+use super::{
+    BehaviorSave, Connection, DatabaseError, DatabaseManager, ResourceVersion, Transaction, Value,
+    Versioned, bool_int, delete_record, json, now, params, provenance, required_value_string,
+    save_record, set_enabled, versions,
+};
 use crate::{
     control::{
         owner_library_definition_digest, owner_library_digest, owner_library_versions_digest,

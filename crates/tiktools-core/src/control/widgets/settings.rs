@@ -1,5 +1,7 @@
 //! Host-internal gateway activation, loopback settings and raw credentials.
-use super::*;
+use super::{
+    GATEWAY_DEFAULT_PORT, GATEWAY_LOOPBACK_V4, GATEWAY_PLUGIN_ID, SECRET_SETTING_PLACEHOLDER,
+};
 use crate::{recover_rwlock_read, AppCore};
 use serde_json::Value;
 

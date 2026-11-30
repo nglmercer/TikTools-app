@@ -1,5 +1,9 @@
 //! Trusted sidecar projection. These values never come from editable JSON.
-use super::*;
+use super::{
+    AutomationService, BTreeMap, BehaviorIndex, Value, recover_rwlock_read, recover_rwlock_write,
+};
+#[cfg(feature = "persistence")]
+use super::approval;
 
 /// Exact host-owned identity behind a runtime record. An inline Owner has no
 /// persisted revision/generation; it is never represented as saved approval.

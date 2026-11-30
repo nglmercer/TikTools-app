@@ -1,6 +1,10 @@
 //! Separately bounded delegated script evaluation. Returned JSON is data;
 //! every intent still requires the saved parent approval and its own sink grant.
-use super::*;
+use super::{
+    Cell, Ctx, Duration, Function, INTERRUPT_BUDGET, Instant, JsValue, MAX_SOURCE_BYTES,
+    MEMORY_LIMIT_BYTES, Object, Rc, STACK_LIMIT_BYTES, ScriptService, Value, function_source,
+    new_context,
+};
 use std::{cell::RefCell, sync::Arc};
 
 #[derive(Debug, Clone, Copy, serde::Serialize)]

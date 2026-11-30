@@ -33,6 +33,9 @@ pub struct VariableSyncApply {
     pub review: String,
 }
 
+#[cfg(not(feature = "persistence"))]
+use crate::AppCore;
+
 #[cfg(feature = "persistence")]
 mod native {
     use super::{

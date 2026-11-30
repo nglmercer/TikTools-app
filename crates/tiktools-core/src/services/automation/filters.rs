@@ -5,7 +5,7 @@
 //! `event_record_matches` stays as a `bool` wrapper so existing call sites
 //! keep working.
 
-use super::*;
+use super::{BTreeMap, Value};
 
 /// Most captures one record may publish to action templates.
 pub(crate) const MAX_MATCH_CAPTURES: usize = 8;

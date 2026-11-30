@@ -1,5 +1,5 @@
 //! Competition generation and winner fences retained through execution admission.
-use super::*;
+use super::{AppCore, Authority, ExecutionAuthorizations, ExecutionContext};
 
 impl ExecutionContext {
     /// Records an inherited competition binding without making it an effect

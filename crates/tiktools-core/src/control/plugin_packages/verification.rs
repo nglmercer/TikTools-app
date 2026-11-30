@@ -1,4 +1,4 @@
-use super::*;
+use super::{InstallError, InstallErrorCode, PreparedPackage};
 
 /// The signed immutable registry grants trust; the live v2 catalog supplies
 /// current revocation/yank state for the exact selected artifact. Missing,

@@ -1,5 +1,8 @@
 //! Secret-free widget readiness derived from gateway state and bounded probes.
-use super::*;
+use super::{
+    GATEWAY_DEFAULT_PORT, GATEWAY_PLUGIN_ID, OperationError, ProbeOutcome, WidgetsState,
+    WidgetsStatusResult, probe_gateway,
+};
 use crate::AppCore;
 
 impl AppCore {

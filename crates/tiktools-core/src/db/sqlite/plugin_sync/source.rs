@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    DatabaseError, DatabaseManager, LocalPluginSyncIntent, TransactionBehavior,
+    advance_plugin_source, bool_int, now, package_source_available, params, valid_text,
+};
 
 impl DatabaseManager {
     /// Record the source state and its local Cloud candidate atomically.

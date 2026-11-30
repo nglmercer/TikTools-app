@@ -1,4 +1,6 @@
-use super::*;
+use super::{Duration, PointsService, Value};
+#[cfg(test)]
+use super::recover_mutex;
 use crate::{
     collaboration::{AdditiveCommandRequest, Versioned},
     control::PointsAdjustment,

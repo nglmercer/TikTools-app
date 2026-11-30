@@ -1,4 +1,4 @@
-use super::*;
+use super::{WorkspaceEntry, WorkspaceKey, WorkspacePendingStatus, WorkspaceRecord, WorkspaceState};
 
 impl WorkspaceState {
     pub fn entry(&self, key: &WorkspaceKey) -> Option<&WorkspaceEntry> {

@@ -1,6 +1,6 @@
 //! Editor-safe structure for fresh remote drafts. This does not grant execution
 //! authority or validate the effects of unknown plugin action/trigger names.
-use super::*;
+use super::{DatabaseError, Value, json, required_value_string};
 use crate::wire;
 use serde_json::Map;
 

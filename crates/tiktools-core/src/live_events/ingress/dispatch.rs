@@ -1,5 +1,5 @@
 //! Ordered ingress consumption with stale-generation fencing.
-use super::*;
+use super::{IngressItem, IngressLifecycle, Ordering};
 use crate::helpers::now_millis;
 use crate::AppCore;
 #[cfg(feature = "native-tiktok")]

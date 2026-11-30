@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    HashMap, PointsInner, PointsService, recover_mutex, recover_rwlock_read, recover_rwlock_write,
+};
+#[cfg(feature = "persistence")]
+use super::{Duration, Instant, Ordering};
 
 impl PointsInner {
     pub(super) fn with_capacity(capacity: usize) -> Self {

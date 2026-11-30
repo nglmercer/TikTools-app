@@ -1,7 +1,7 @@
 //! Optional v2 server barrier transport. This module does not persist requests,
 //! decide recovery, or enable product synchronization.
-use super::*;
-use serde::{de::Error as _, Deserialize, Deserializer, Serialize, Serializer};
+use super::{decode_with_limit, Method, Session, StatusCode, SyncError, Value, WorkspaceRecord};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 const EPOCH_HEADER: &str = "x-workspace-write-epoch";
 const MAX_EPOCH_RESPONSE: usize = 1024;
@@ -18,7 +18,8 @@ fn canonical_epoch(value: &str) -> Option<i64> {
 }
 
 mod epoch_string {
-    use super::*;
+    use super::{canonical_epoch, Deserialize, Deserializer, Serializer};
+    use serde::de::Error as _;
 
     pub fn serialize<S: Serializer>(value: &i64, serializer: S) -> Result<S::Ok, S::Error> {
         if *value < 0 {

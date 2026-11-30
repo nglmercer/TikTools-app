@@ -1,5 +1,5 @@
 //! Lazy host-owned collaboration storage and compiled gateway availability.
-use super::*;
+use super::{AppCore, Arc, Ordering, collaboration};
 
 impl AppCore {
     /// Open the private collaboration store on the caller's blocking pool.

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    PointsService, Value, ViewerState, clean_unique_id, recover_mutex, recover_rwlock_read,
+    recover_rwlock_write,
+};
 
 impl PointsService {
     /// Direct indexed lookup by identity: hot cache first, then one SQLite

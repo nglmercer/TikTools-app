@@ -1,5 +1,8 @@
 //! Bounded, account-bound sync and account exports.
-use super::*;
+use super::{
+    AccountExport, BTreeSet, MAX_ACCOUNT_EXPORT, Session, SyncError, SyncExport, decode_with_limit,
+    validate_record,
+};
 
 impl SyncExport {
     pub(super) fn validate(&self) -> Result<(), SyncError> {

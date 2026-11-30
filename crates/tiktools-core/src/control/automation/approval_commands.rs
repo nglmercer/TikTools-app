@@ -1,6 +1,8 @@
 //! Explicit Owner approval preserves delegated provenance and binds the final
 //! post-activation closure. Durable replay never reinstalls an older permit.
-use super::*;
+use super::OperationError;
+#[cfg(feature = "persistence")]
+use super::commands;
 use crate::collaboration::{CommandRequest, Versioned};
 use crate::control::{ApprovalActivateParams, ApprovalRevokeParams};
 use crate::AppCore;

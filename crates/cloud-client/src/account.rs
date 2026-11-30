@@ -1,5 +1,5 @@
 //! Account deletion blockers and explicit session revocation.
-use super::*;
+use super::{BTreeSet, DeletionBlockerPage, Deserialize, Session, StatusCode, SyncError, Uuid};
 
 impl DeletionBlockerPage {
     pub(super) fn validate(&self, after: Option<Uuid>) -> Result<(), SyncError> {

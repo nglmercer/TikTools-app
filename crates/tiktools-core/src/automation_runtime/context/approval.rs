@@ -1,5 +1,7 @@
 //! Resolution of saved approvals and inherited authors for queued rules and actions.
-use super::*;
+use super::{AppCore, ExecutionContext};
+#[cfg(feature = "persistence")]
+use super::Authority;
 
 impl AppCore {
     /// A queued/manual run keeps its original complete approval fence across

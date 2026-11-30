@@ -1,6 +1,8 @@
 //! Strict, byte-bounded anonymous catalog pagination. Catalog metadata never
 //! supplies the independent signatures or root pins required for installation.
-use super::*;
+use super::{
+    CloudCatalog, DeserializeOwned, SyncError, decode_with_limit, valid_catalog_id, valid_target,
+};
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
 use serde::{Deserialize, Deserializer, Serialize};
 

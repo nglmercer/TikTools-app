@@ -1,4 +1,4 @@
-use super::*;
+use super::{Digest, Engine, PROOF_DOMAIN, Sha256, URL_SAFE_NO_PAD, Value};
 
 /// Same canonical form the server digests: sorted keys, no insignificant whitespace.
 pub fn canonical_json(value: &Value) -> String {

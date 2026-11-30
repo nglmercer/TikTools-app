@@ -1,4 +1,9 @@
-use super::*;
+use super::PluginUiWindows;
+#[cfg(any(not(target_os = "linux"), test))]
+use super::{
+    DesktopCommand, DesktopEvent, EventLoopProxy, PluginWindowState, Rect, WindowEvent, WindowId,
+    WryPhysicalPosition, WryPhysicalSize, platform,
+};
 
 impl PluginUiWindows {
     /// Routes a window event to plugin windows. Returns true when a plugin

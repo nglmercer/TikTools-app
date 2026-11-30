@@ -1,5 +1,5 @@
 //! Monotonic approval generations, retirement and snapshot installation.
-use super::*;
+use super::{AutomationFamily, BTreeMap, BehaviorIndex, candidate_for_primary};
 
 fn approval_generation(approval: &crate::db::BehaviorApprovalSnapshot) -> Option<u64> {
     let generation = approval.generation.parse::<u64>().ok()?;

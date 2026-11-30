@@ -1,6 +1,9 @@
 //! Owner-compatible versioned record writes. Remote execution authority is a
 //! separate gate and remains unavailable until manifests are implemented.
-use super::*;
+use super::{
+    AutomationEnablementMiss, AutomationKind, AutomationRecords, AutomationSetEnablementResult,
+    DomainEvent, OperationError, clean_record_id, fresh_record_id,
+};
 use crate::collaboration::{ResourceKind, Versioned};
 use crate::AppCore;
 #[cfg(feature = "persistence")]

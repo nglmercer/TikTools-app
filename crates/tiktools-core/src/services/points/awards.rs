@@ -1,4 +1,10 @@
-use super::*;
+use super::{
+    AwardOptions, PointAction, PointAward, PointsService, clean_unique_id, new_viewer_state,
+    nonnegative_or_one, now_millis, recover_mutex, recover_rwlock_write, round_points,
+    update_existing_viewer,
+};
+#[cfg(feature = "persistence")]
+use super::{PointsWriteOp, ViewerState};
 
 impl PointsService {
     pub fn award_points(

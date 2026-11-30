@@ -1,5 +1,5 @@
 //! Owned dispatch/effect futures and shutdown-safe effect accounting guards.
-use super::*;
+use super::{IngressItem, IngressLifecycle, LiveIngressStats, Ordering, run_ingress_dispatch};
 use crate::AppCore;
 use std::sync::Arc;
 

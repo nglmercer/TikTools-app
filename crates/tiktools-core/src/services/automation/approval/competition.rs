@@ -1,5 +1,8 @@
 //! Competition operator and immutable winner bindings during authorization and admission.
-use super::*;
+use super::{
+    ApprovalCandidate, AutomationService, ExecutionIdentity, RuntimeApprovalPermit,
+    RuntimeOwnerRuleFence, Value, execution_chain_current, json, recover_rwlock_read,
+};
 
 impl ApprovalCandidate {
     /// Call inside the competition fence's current-subject transaction. The

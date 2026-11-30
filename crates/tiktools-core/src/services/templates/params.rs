@@ -1,5 +1,5 @@
 //! Creation-time parameter paths, scalar substitution and layer merging.
-use super::*;
+use super::{Map, Value};
 
 fn read_param_path(params: &Map<String, Value>, path: &str) -> Option<Value> {
     read_param_path_ref(params, path).cloned()
