@@ -28,7 +28,9 @@ function outcome(actionType: string): PluginActionOutcome {
   };
 }
 
-function context(execute: (actionType: string) => Promise<ReturnType<typeof outcome>> = (actionType) => Promise.resolve(outcome(actionType))): PluginUiContext {
+function context(
+  execute: (actionType: string) => Promise<ReturnType<typeof outcome>> = (actionType) => Promise.resolve(outcome(actionType)),
+): PluginUiContext {
   const drafts = new Map<string, JsonObject>();
   return {
     pluginId: 'tiktools.twitch',

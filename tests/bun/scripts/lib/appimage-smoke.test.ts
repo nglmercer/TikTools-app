@@ -16,7 +16,10 @@ describe('AppImage smoke launch modes', () => {
   });
 
   test('rejects unsupported platforms, incomplete arguments and arbitrary expected classifications', () => {
-    for (const args of [[], ['app'], ['app', '4.2.2', 'unknown'], ['app', '4.2.2', '--expected-type=unknown'], ['app', '4.2.2', '--extracted-mode', 'extra']]) {
+    for (const args of [
+      [], ['app'], ['app', '4.2.2', 'unknown'], ['app', '4.2.2', '--expected-type=unknown'],
+      ['app', '4.2.2', '--extracted-mode', 'extra'],
+    ]) {
       expect(() => parseAppImageSmokeArgs(args, 'linux')).toThrow('usage on Linux');
     }
     expect(() => parseAppImageSmokeArgs(['app', '4.2.2'], 'win32')).toThrow('usage on Linux');

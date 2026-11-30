@@ -255,8 +255,14 @@ test('two same-origin demo frames isolate preferences and reset preserves app pl
     await expect(secondSearch).toHaveValue('');
     await firstSearch.fill('only-first-frame');
     await secondSearch.fill('only-second-frame');
-    await expect.poll(() => page.evaluate((id) => localStorage.getItem(`tiktools.demo.${id}.tiktok-live-view-state`), firstId)).toContain('only-first-frame');
-    await expect.poll(() => page.evaluate((id) => localStorage.getItem(`tiktools.demo.${id}.tiktok-live-view-state`), secondId)).toContain('only-second-frame');
+    await expect.poll(() => page.evaluate(
+      (id) => localStorage.getItem(`tiktools.demo.${id}.tiktok-live-view-state`),
+      firstId,
+    )).toContain('only-first-frame');
+    await expect.poll(() => page.evaluate(
+      (id) => localStorage.getItem(`tiktools.demo.${id}.tiktok-live-view-state`),
+      secondId,
+    )).toContain('only-second-frame');
     await page.evaluate((ids) => {
       ids.forEach((id, index) => {
         const value = index === 0 ? 'first' : 'second';
