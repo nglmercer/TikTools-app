@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    AppCore, Arc, DomainEvent, Duration, InstallReceipt, LiveReleaseStatus, OperationError,
+    PackageOrigin, UpdateInfo, UpdateReport, installed_live_status, registry_package_live,
+    update_for_document,
+};
 
 impl AppCore {
     pub async fn plugin_updates_check(self: &Arc<Self>) -> Result<UpdateReport, OperationError> {

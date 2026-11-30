@@ -1,5 +1,5 @@
 //! Bounded UI batches with reliable-message delivery priority.
-use super::*;
+use super::{MAX_BATCH_BYTES, MAX_BATCH_PER_TICK, QueuedWebviewMessage, WebviewOutbox};
 
 impl WebviewOutbox {
     /// Takes at most one UI tick's worth of messages: reliable first,

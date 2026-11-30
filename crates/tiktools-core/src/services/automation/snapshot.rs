@@ -1,6 +1,13 @@
 //! Behavior snapshot index and plugin trigger ownership.
 
-use super::*;
+use super::{
+    AutomationService, BTreeMap, BehaviorIndex, IndexedRecord, RuntimeAuthorities, RuntimeAuthority,
+    Value, authority, recover_mutex, recover_rwlock_write,
+};
+#[cfg(feature = "persistence")]
+use super::approval;
+#[cfg(not(feature = "persistence"))]
+use super::recover_rwlock_read;
 
 impl AutomationService {
     pub fn replace_snapshot(&self, snapshot: &Value) {

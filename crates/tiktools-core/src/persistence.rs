@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AppCore, HostMessage, Value, builtin_action_types, builtin_rule_templates, builtin_translations,
+    empty_behavior_snapshot, is_identifier, json, localized,
+};
 
 impl AppCore {
     pub(super) fn emit_persisted_workflows(&self) {
@@ -788,6 +791,7 @@ mod translation_merge_tests {
 #[cfg(test)]
 mod runtime_catalog_tests {
     use super::*;
+    use std::sync::Arc;
     use tiktools_plugin_loader::{PluginManager, PluginRoot, PluginSource};
 
     struct NullEmitter;

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    DatabaseError, DatabaseManager, LocalPluginSyncIntent, OptionalExtension, TransactionBehavior,
+    UntrackedPluginReview, apply_history_allows_source, bool_int, params, valid_text,
+};
 
 impl DatabaseManager {
     pub(crate) fn has_untracked_plugin_sync(&self) -> Result<bool, DatabaseError> {

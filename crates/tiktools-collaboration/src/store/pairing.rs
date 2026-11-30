@@ -1,5 +1,9 @@
 //! Pairing request admission, host approval and credential collection.
-use super::*;
+use super::{
+    ClientKind, CollaborationService, Collect, Credentials, Error, INVITE_TTL, ListPage, ListQuery,
+    OptionalExtension, PairingRequest, Redeem, TransactionBehavior, Uuid, audit, enabled, grant,
+    hash_secret, issue, kind, now, page, params, parse_kind, rate, valid_secret,
+};
 
 impl CollaborationService {
     /// source is supplied by the trusted network boundary, never by the JSON

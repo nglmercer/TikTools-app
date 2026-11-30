@@ -1,5 +1,8 @@
 //! Queue health, reset and transport failure state.
-use super::*;
+use super::{
+    MAX_LOSSY_BYTES, MAX_OUTBOUND_BYTES, MAX_OWNER_RPC_BYTES, MAX_PENDING_WEBVIEW_MESSAGES,
+    MAX_RELIABLE_BYTES, MAX_RELIABLE_MESSAGES, WebviewOutbox,
+};
 
 impl WebviewOutbox {
     pub(crate) fn diagnostics(&self) -> serde_json::Value {

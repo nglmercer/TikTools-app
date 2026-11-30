@@ -1,5 +1,5 @@
 //! Bounded source reads and ES module/CommonJS classification.
-use super::*;
+use super::{HostShared, MAX_SOURCE_BYTES, Path, fs, read_package_json};
 
 fn nearest_package_type(shared: &HostShared, path: &Path) -> Option<String> {
     for dir in path.parent()?.ancestors() {

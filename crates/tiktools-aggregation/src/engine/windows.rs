@@ -1,5 +1,5 @@
 //! Host-clock expiry of rolling contributions and daily accounting windows.
-use super::*;
+use super::{Engine, Error, Ranking, Window};
 
 impl Engine {
     pub(super) fn expire_ranking(ranking: &mut Ranking, now: u64) -> Result<(), Error> {

@@ -1,5 +1,7 @@
 //! Ordered shutdown, durable writer draining and update-safety reporting.
-use super::*;
+use super::{AppCore, Arc, Ordering, recover_mutex};
+#[cfg(feature = "persistence")]
+use super::services;
 
 impl AppCore {
     pub async fn shutdown(self: &Arc<Self>) {

@@ -1,4 +1,11 @@
-use super::*;
+use super::{Ordering, PointsService};
+#[cfg(feature = "persistence")]
+use super::{
+    Duration, Instant, PointsWriteOp, WRITER_QUEUE_CAPACITY, WRITE_ADMISSION_POLL_MS,
+    queue_wait_timeout,
+};
+#[cfg(test)]
+use super::recover_mutex;
 
 impl PointsService {
     pub(super) fn next_seq(&self) -> u64 {

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    PluginUiWindows, PluginWindowState, RecoveryDecision, Value, WebviewLifecycle, WindowId,
+    failure_reasons,
+};
 
 impl PluginUiWindows {
     /// Bounded recovery poll for pop-out windows, run on the UI thread.

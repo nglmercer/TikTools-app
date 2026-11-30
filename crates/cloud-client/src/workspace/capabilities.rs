@@ -1,5 +1,5 @@
 //! Anonymous, bounded discovery of the v2 workspace contract.
-use super::*;
+use super::{CloudCatalog, SyncError, decode_with_limit, portable};
 use serde::Deserialize;
 
 /// Validated limits from the configured Cloud instance. This does not grant

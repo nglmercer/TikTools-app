@@ -1,7 +1,10 @@
 //! Writer admission and viewer write-back shared by every points mutation:
 //! LIVE commands, approved-effect adjustments and their durable drain.
 
-use super::*;
+use super::{
+    Arc, DatabaseManager, Duration, Instant, MutexGuard, Ordering, PointsService, ViewerState,
+    recover_rwlock_write,
+};
 use crate::db::DatabaseError;
 
 /// Proof that the mutation gate is held and the writer has drained every

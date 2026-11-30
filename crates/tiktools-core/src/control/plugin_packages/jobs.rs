@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    AppCore, Arc, CommitOptions, Consent, CoreActivation, InstallConsent, InstallError,
+    InstallErrorCode, InstallOutcome, JobHandle, JobKind, JobReporter, JobSnapshot, OperationError,
+    PackageOrigin, PackageSpec, PluginPackages, UpdatePolicy, verify_current_cloud_release,
+};
 
 impl AppCore {
     pub fn plugin_jobs(&self) -> Result<Vec<JobSnapshot>, OperationError> {

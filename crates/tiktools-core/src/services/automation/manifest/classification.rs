@@ -1,6 +1,9 @@
 //! Closed inventory of known host effects. Classification is not approval and
 //! unresolved dynamic targets never become an automatic execution permission.
-use super::*;
+use super::{
+    AutomationFamily, BTreeSet, Capability, EffectDecision, EffectKind, Entry, ManifestEffect,
+    ManifestReason, ManifestSubject, ResourceKind, Value, canonical_id,
+};
 use serde_json::Map;
 
 fn rendered_field(raw: &str) -> Option<String> {

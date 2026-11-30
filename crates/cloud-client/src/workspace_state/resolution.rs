@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    Result, Session, SyncError, WorkspaceEdit, WorkspaceKey, WorkspacePending,
+    WorkspacePendingStatus, WorkspaceRead, WorkspaceState, WorkspaceStateError, remote_revision,
+    valid_record,
+};
 
 impl WorkspaceState {
     pub fn observe_read(&mut self, read: &WorkspaceRead) -> Result<()> {

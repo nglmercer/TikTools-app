@@ -1,5 +1,8 @@
 //! API arguments, transport metadata and bounded command option validation.
-use super::*;
+use super::{
+    Command, CommandError, RequestMetadata, U_CALL, U_DOMAIN, U_EVENT_GET, U_SCHEMA, flag_value,
+    flag_values, json, parse_json_value, positional, split_first,
+};
 
 pub fn parse(args: &[String]) -> Result<Command, CommandError> {
     let (verb, rest) = split_first(args, U_DOMAIN)?;

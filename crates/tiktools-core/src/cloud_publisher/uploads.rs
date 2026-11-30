@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    CloudAuth, CloudPublisher, Deserialize, MAX_ARTIFACT_SIZE, PublisherUploadParams,
+    PublisherUploadResult, Serialize, Sha256Digest, UPLOAD_TIMEOUT, cloud_http,
+};
 
 impl CloudPublisher {
     /// Uploads a local `.plugin` artifact: reserves the upload, PUTs the

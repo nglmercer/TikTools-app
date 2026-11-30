@@ -1,4 +1,6 @@
-use super::*;
+use super::{PointsDiagnostics, PointsService, Value, json, recover_rwlock_read};
+#[cfg(feature = "persistence")]
+use super::Ordering;
 
 impl PointsDiagnostics {
     /// Machine-readable snapshot for `system.health`.

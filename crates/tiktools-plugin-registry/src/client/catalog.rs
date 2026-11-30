@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    BTreeSet, CatalogEntry, CatalogPage, KeyRole, MAX_CATALOG_PAGES, RegistryClient, RegistryError,
+    RegistrySource, SEARCH_PAGE_SIZE, SearchEntry, SearchQuery, SearchResults, join_url,
+};
 
 impl RegistryClient {
     pub async fn catalog_page(

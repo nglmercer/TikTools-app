@@ -1,5 +1,5 @@
 //! Bounded JSON encoding with separate owner-RPC and event budgets.
-use super::*;
+use super::{MAX_OUTBOUND_BYTES, MAX_OWNER_RPC_BYTES, Write};
 
 /// Stop serialization before a host-created JSON string exceeds its item
 /// budget. The source value is owned by its producer, not by this transport.

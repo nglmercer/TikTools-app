@@ -1,4 +1,4 @@
-use super::*;
+use super::{AppCore, Arc, CoreActivation, InstallError, JobKind, JobSnapshot, OperationError};
 
 impl AppCore {
     pub fn plugin_package_rollback(

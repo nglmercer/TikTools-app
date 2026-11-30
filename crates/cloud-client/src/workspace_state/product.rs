@@ -1,4 +1,8 @@
-use super::*;
+use super::{
+    Result, WorkspaceEdit, WorkspaceKey, WorkspacePendingStatus, WorkspaceProductProof,
+    WorkspaceProductReceipt, WorkspacePush, WorkspaceState, WorkspaceStateError,
+    WorkspaceWriteEpoch,
+};
 
 impl WorkspaceState {
     pub fn is_product_guarded(&self) -> bool {

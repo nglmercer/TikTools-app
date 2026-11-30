@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    RegistriesConfig, RegistryClient, RegistryDefaults, RegistryError, RegistrySource,
+    RegistryStatus, fs,
+};
 
 impl RegistryClient {
     pub fn config(&self) -> RegistriesConfig {

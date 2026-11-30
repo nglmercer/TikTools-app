@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    AppCore, Arc, AvailableRelease, InstallError, InstallReceipt, LiveReleaseStatus, OperationError,
+    PluginVersions, PolicyPatch, registry_package_live,
+};
 
 impl AppCore {
     pub async fn plugin_package_versions(

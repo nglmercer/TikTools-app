@@ -1,4 +1,9 @@
-use super::*;
+use super::{
+    PointAward, PointsInner, PointsService, clean_unique_id, now_millis, recover_mutex,
+    recover_rwlock_read, recover_rwlock_write, round_points,
+};
+#[cfg(feature = "persistence")]
+use super::{PointsWriteOp, ViewerState};
 
 impl PointsService {
     pub fn reset(&self, unique_id: Option<&str>) {

@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    PartialPointsConfig, PointsConfig, PointsService, recover_mutex, recover_rwlock_read,
+    recover_rwlock_write,
+};
 
 impl PointsService {
     pub fn config(&self) -> PointsConfig {

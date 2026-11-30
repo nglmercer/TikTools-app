@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Arc, KeyRole, RegistryClient, RegistryError, RegistrySource, RegistryTrustGuard, RwLock,
+    Sha256Digest, TrustStore, TrustedKey,
+};
 
 impl RegistryClient {
     pub fn trust(&self) -> Arc<RwLock<TrustStore>> {

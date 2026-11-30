@@ -1,4 +1,6 @@
-use super::*;
+use super::{
+    Duration, OpenOptionsExt, PAIRING_TTL_SECS, PairingSnapshot, Path, PathBuf, ResetSnapshot,
+};
 
 pub(super) fn pairing_file(port: u16) -> PathBuf {
     tiktools_core::paths::AppPaths::from_environment()

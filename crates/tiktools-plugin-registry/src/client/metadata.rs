@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    DetachedSignature, KeyRole, KeysDocument, REGISTRY_PROTOCOL_VERSION, RegistryClient,
+    RegistryConfigDocument, RegistryError, RegistrySource, RootDocument, TrustedKey, join_url, now,
+};
 
 impl RegistryClient {
     pub async fn fetch_root(&self, url: &str) -> Result<RootDocument, RegistryError> {

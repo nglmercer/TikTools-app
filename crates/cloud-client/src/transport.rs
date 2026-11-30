@@ -1,5 +1,9 @@
 //! Verified sessions, sensitive request headers and bounded HTTP response decoding.
-use super::*;
+use super::{
+    AUTHORIZATION, Client, Deserialize, Duration, HeaderValue, MAX_RESPONSE, Profile, Response,
+    SecretString, Session, StatusCode, SyncError, SyncState, Url,
+};
+use secrecy::ExposeSecret;
 
 impl Session {
     /// Explicitly connects and verifies the token. `origin` must be a trusted HTTPS origin;

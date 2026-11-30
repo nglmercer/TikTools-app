@@ -1,5 +1,5 @@
 //! Serialized native package install/removal and durable source fences.
-use super::*;
+use super::{AppCore, Arc, plugin_packages};
 
 impl AppCore {
     #[cfg(feature = "plugin-install")]

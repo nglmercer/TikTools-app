@@ -35,7 +35,10 @@ pub fn acquire() -> io::Result<Result<InstanceGuard, InstanceRole>> {
 
 #[cfg(unix)]
 mod platform {
-    use super::*;
+    use super::{
+        ACTIVATION_MESSAGE, Arc, CoalescedSignals, DesktopCommand, DesktopEvent, EventLoopProxy,
+        InstanceGuard, InstanceRole, io, thread,
+    };
     use std::{
         fs,
         io::{Read, Write},
@@ -198,7 +201,10 @@ mod tests {
 
 #[cfg(windows)]
 mod platform {
-    use super::*;
+    use super::{
+        Arc, CoalescedSignals, DesktopCommand, DesktopEvent, EventLoopProxy, InstanceGuard,
+        InstanceRole, io, thread,
+    };
     use std::{ptr, time::Duration};
     use windows_sys::Win32::{
         Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS, WAIT_OBJECT_0},
@@ -311,7 +317,7 @@ mod platform {
 
 #[cfg(not(any(unix, windows)))]
 mod platform {
-    use super::*;
+    use super::{DesktopEvent, EventLoopProxy, InstanceGuard, InstanceRole, io};
 
     pub struct PlatformGuard;
 

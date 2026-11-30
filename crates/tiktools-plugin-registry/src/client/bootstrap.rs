@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Arc, BTreeMap, Client, Mutex, PathBuf, REQUEST_TIMEOUT, RegistriesConfig, RegistryClient,
+    RegistryError, RegistrySource, RwLock, TrustStore,
+};
 
 impl RegistryClient {
     pub fn new(

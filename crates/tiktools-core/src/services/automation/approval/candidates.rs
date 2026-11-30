@@ -1,5 +1,9 @@
 //! Saved approval candidates, reusable preflight and pinned Owner rule closures.
-use super::*;
+use super::{
+    ApprovalCandidate, AutomationFamily, AutomationService, BTreeSet, BehaviorIndex,
+    ExecutionIdentity, MatchedRecord, RuntimeOwnerRuleFence, Value, capture, capture_review,
+    fence_current, manifest, recover_rwlock_read,
+};
 
 impl ApprovalCandidate {
     pub(in crate::services::automation) fn is_reusable(&self) -> bool {

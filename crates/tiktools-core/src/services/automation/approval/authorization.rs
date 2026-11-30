@@ -1,5 +1,8 @@
 //! Closed manifest authorization and retained subject/grant checks.
-use super::*;
+use super::{
+    ApprovalCandidate, AutomationFamily, ExecutionIdentity, RuntimeApprovalPermit, Value, json,
+    manifest,
+};
 
 impl ApprovalCandidate {
     pub(crate) fn required_subjects(&self) -> Result<Vec<(String, String)>, &'static str> {

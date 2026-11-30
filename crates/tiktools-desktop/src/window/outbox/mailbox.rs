@@ -1,5 +1,5 @@
 //! One-wake forward mailbox ownership and page retirement.
-use super::*;
+use super::{ForwardMailbox, QueuedWebviewMessage};
 
 impl ForwardMailbox {
     pub(crate) fn fail(&mut self) -> bool {

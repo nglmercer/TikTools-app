@@ -1,5 +1,9 @@
 //! Measure resolved source before cloning params or allocating expanded text.
-use super::*;
+use super::{
+    InstantiatedRule, MAX_ACTIONS, MAX_FILTERS, Map, RuleTemplate, RuleTemplateAction,
+    RuleTemplateEvent, Value, fresh_record_id, instantiate_template_with_ids, read_param_path_ref,
+    scan_params_span, sole_params_span,
+};
 use std::io::{self, Write};
 
 const RECORD_BYTES: usize = 256 * 1024;

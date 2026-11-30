@@ -1,6 +1,6 @@
 //! Capped automation run history and run id sequence.
 
-use super::*;
+use super::{AutomationService, Ordering, Value, recover_mutex};
 
 #[derive(Default)]
 pub(super) struct RunHistory {

@@ -1,7 +1,9 @@
 //! Behavior commands share IDs/capacity with workflows and points. Remote
 //! callers may remove/deactivate complete events, author disabled drafts, or
 //! create, edit and activate definitions under a current reusable delegation.
-use super::*;
+use super::{AutomationKind, OperationError, clean_record_id};
+#[cfg(feature = "persistence")]
+use super::{DomainEvent, versioned};
 use crate::AppCore;
 use crate::{collaboration::*, control::CommandCaller};
 #[cfg(feature = "persistence")]

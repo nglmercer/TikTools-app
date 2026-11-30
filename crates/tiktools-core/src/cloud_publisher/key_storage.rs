@@ -1,4 +1,4 @@
-use super::*;
+use super::{KeyId, SigningKey};
 
 pub(super) fn load_or_create_signing_key(
     path: &std::path::Path,

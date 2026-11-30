@@ -2,7 +2,9 @@
 //! roots never dispatch twice.
 use super::*;
 use crate::automation_runtime::context::ExecutionContext;
-use crate::control::EffectState;
+use crate::control::{AutomationKind, AutomationMutation, EffectState};
+use serde_json::json;
+use std::sync::Arc;
 
 fn activate(f: &Fixture, auth: &Authorization, id: &str, type_id: &str, config: Value) {
     f.draft(

@@ -2,7 +2,10 @@ use std::collections::BTreeMap;
 
 use tiktools_plugin_package::Sha256Digest;
 
-use super::*;
+use super::{
+    CatalogEntry, Deserialize, PackageDocument, RegistryClient, RegistryError, RegistrySource,
+    header,
+};
 use crate::github::{GitHubRepo, encode_registry, parse_artifact_name};
 
 #[derive(Debug, Deserialize)]

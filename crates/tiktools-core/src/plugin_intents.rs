@@ -4,7 +4,10 @@
 //! single place where a plugin result is checked against host capabilities and
 //! translated into application-owned operations.
 
-use super::*;
+use super::{
+    AppCore, Arc, AutomationEvent, MAX_PLUGIN_EVENT_BYTES, Value, declared_event_types, json,
+    normalize_emit_type, now_millis, recover_rwlock_read, render_json_map,
+};
 use crate::automation_runtime::context::ExecutionContext;
 
 impl AppCore {

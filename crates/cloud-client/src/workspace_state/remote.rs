@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Result, WorkspaceChanges, WorkspaceEntry, WorkspaceKey, WorkspacePendingStatus, WorkspaceRecord,
+    WorkspaceSnapshot, WorkspaceState, WorkspaceStateError, remote_revision, valid_record,
+};
 
 impl WorkspaceState {
     pub(super) fn apply_record(&mut self, record: WorkspaceRecord) -> Result<()> {

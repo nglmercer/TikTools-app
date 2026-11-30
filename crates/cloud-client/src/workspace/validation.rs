@@ -1,6 +1,9 @@
 //! Client-local response checks; the backend-owned interchange contract stays
 //! unchanged. Catalog metadata never supplies registry trust or executable URLs.
-use super::*;
+use super::{
+    DeserializeOwned, MAX_V2_RESPONSE, StatusCode, SyncError, Uuid, Value, WorkspaceRecord,
+    decode_with_limit, portable,
+};
 use serde::{Deserialize, Deserializer};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeSet;

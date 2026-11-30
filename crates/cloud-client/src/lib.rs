@@ -42,7 +42,7 @@ use reqwest::{
     header::{HeaderValue, AUTHORIZATION, IF_MATCH, IF_NONE_MATCH},
     Client, Response, StatusCode,
 };
-use secrecy::{ExposeSecret, SecretString};
+use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, BTreeSet},

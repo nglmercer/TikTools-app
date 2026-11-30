@@ -1,5 +1,5 @@
 //! Desktop-only updater initialization and access to its owned service.
-use super::*;
+use super::{AppCore, Arc};
 
 impl AppCore {
     /// Enable the desktop updater only from the native desktop host. The key is

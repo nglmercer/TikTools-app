@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    DEFAULT_PORT, MULTI_SESSION_ENV, PathBuf, SESSION_RESET_PATH, current_pairing_code,
+    current_reset_token, start,
+};
 use crate::commands::web::{U_PRINT_CODE, U_RESET_SESSION};
 use std::fmt::Write as _;
 use std::io::{Read, Write};

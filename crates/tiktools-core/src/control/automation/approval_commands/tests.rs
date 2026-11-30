@@ -8,6 +8,9 @@ use crate::{
 };
 
 use crate::control::approval_test_support::*;
+use crate::control::{AutomationKind, AutomationMutation};
+use serde_json::json;
+use std::sync::Arc;
 
 #[test]
 fn competition_winner_candidate_requires_every_inherited_operator_grant() {
