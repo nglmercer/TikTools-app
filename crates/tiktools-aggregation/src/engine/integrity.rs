@@ -1,5 +1,5 @@
 //! Health counters and explicit accounting gaps for incomplete input.
-use super::*;
+use super::{Diagnostics, Engine, Error};
 
 impl Engine {
     pub fn diagnostics(&self) -> Diagnostics {

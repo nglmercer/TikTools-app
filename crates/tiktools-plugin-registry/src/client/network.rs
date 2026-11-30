@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    MAX_DOCUMENT_BYTES, Path, RegistryClient, RegistryError, RegistrySource, Sha256Digest,
+    StatusCode, fs, header, join_url,
+};
 
 impl RegistryClient {
     pub(super) async fn cached_get(

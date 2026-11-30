@@ -3,7 +3,6 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 use super::{OperationError, RuntimeVariable};
-use crate::AppCore;
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
@@ -36,8 +35,11 @@ pub struct VariableSyncApply {
 
 #[cfg(feature = "persistence")]
 mod native {
-    use super::*;
-    use crate::control::{RuntimeVariableKind, RuntimeVariablesReplace};
+    use super::{
+        OperationError, RuntimeVariable, VariableSyncApply, VariableSyncChange, VariableSyncReview,
+    };
+    use crate::AppCore;
+    use crate::control::{RuntimeVariableKind, RuntimeVariablesReplace, RuntimeVariablesSnapshot};
     use cloud_client::{
         Session, WorkspaceEdit, WorkspaceEntry, WorkspaceKey, WorkspaceRecord, WorkspaceStore,
     };
@@ -232,6 +234,92 @@ mod native {
         }))
     }
 
+    fn variable_review_rows(
+        entries: BTreeMap<String, WorkspaceEntry>,
+        local: &RuntimeVariablesSnapshot,
+        session: &Arc<Session>,
+        context: &V2LocalEditContext,
+    ) -> Result<Vec<(VariableSyncChange, Review)>, tiktools_cloud_sync::WorkspaceCoordError> {
+        let names: BTreeSet<_> = local
+            .variables
+            .keys()
+            .chain(entries.keys())
+            .cloned()
+            .collect();
+        let mut rows = Vec::new();
+        for name in names {
+            let entry = entries.get(&name);
+            let variable = local.variables.get(&name);
+            let secret =
+                variable.is_some_and(|variable| variable.kind == RuntimeVariableKind::Secret);
+            let edit = variable.and_then(|variable| portable(&name, variable));
+            let blocked = variable.is_some() && edit.is_none() && !secret;
+            let remote = entry.and_then(|entry| entry.remote.as_ref());
+            let pending = entry.and_then(|entry| entry.pending.as_ref());
+            if pending.is_none()
+                && ((variable.is_none() && remote.is_none_or(|record| record.deleted))
+                    || (secret && remote.is_none_or(|record| record.deleted))
+                    || (edit
+                        .as_ref()
+                        .is_some_and(|edit| remote.is_some_and(|record| edit.matches(record)))))
+            {
+                continue;
+            }
+            let cloud = if secret || blocked {
+                None
+            } else {
+                cloud_variable(&name, remote)
+                    .map_err(|_| tiktools_cloud_sync::WorkspaceCoordError::Ineligible)?
+            };
+            let local_value = if edit.is_some() {
+                variable.cloned()
+            } else {
+                None
+            };
+            let can_apply = remote.is_some() && !secret && !blocked;
+            let change = VariableSyncChange {
+                review: String::new(),
+                name: name.clone(),
+                local: local_value,
+                cloud,
+                cloud_deleted: remote.is_some_and(|record| record.deleted),
+                local_secret: secret,
+                blocked_local: blocked,
+                pending_status: pending.map(|pending| {
+                    match pending.status {
+                        cloud_client::WorkspacePendingStatus::Queued => "queued",
+                        cloud_client::WorkspacePendingStatus::Conflict => "conflict",
+                        cloud_client::WorkspacePendingStatus::Unconfirmed => "unconfirmed",
+                    }
+                    .to_owned()
+                }),
+                can_send: edit.is_some(),
+                can_apply,
+                can_withdraw: remote.is_some_and(|record| !record.deleted) || pending.is_some(),
+            };
+            let bytes = serde_json::to_vec(&entry)
+                .map_err(|_| tiktools_cloud_sync::WorkspaceCoordError::Ineligible)?
+                .len()
+                + serde_json::to_vec(&change)
+                    .map_err(|_| tiktools_cloud_sync::WorkspaceCoordError::Ineligible)?
+                    .len()
+                + 4096;
+            let review = Review {
+                token: String::new(),
+                until: Instant::now() + REVIEW_TTL,
+                bytes,
+                session: session.clone(),
+                context: context.clone(),
+                local_revision: local.revision.clone(),
+                name,
+                entry: entry.cloned(),
+                can_apply,
+            };
+            rows.push((change, review));
+        }
+        Ok(rows)
+    }
+
     impl AppCore {
         fn take_variable_review(
             &self,
@@ -244,10 +332,9 @@ mod native {
                 .take(&params.review)
         }
 
-        async fn clear_reviewed_variable_pending(
+        async fn ensure_reviewed_variable_current(
             self: &Arc<Self>,
-            review: &mut Review,
-            clear_queued: bool,
+            review: &Review,
         ) -> Result<(), OperationError> {
             let core = self.clone();
             let checked = review.clone();
@@ -260,7 +347,106 @@ mod native {
                 })
             })
             .await
-            .map_err(|_| stale())??;
+            .map_err(|_| stale())?
+        }
+
+        async fn discard_reviewed_queued_pending(
+            self: &Arc<Self>,
+            review: &Review,
+            target: WorkspaceKey,
+        ) -> Result<Option<WorkspaceEntry>, OperationError> {
+            let core = self.clone();
+            let checked = review.clone();
+            tokio::task::spawn_blocking(move || {
+                with_reviewed_local(&core, &checked, |_, _| {
+                    let store = WorkspaceStore::open(
+                        core.db.paths().data.join("cloud-sync"),
+                        &checked.context.origin,
+                        &checked.context.account_id,
+                    )
+                    .map_err(|_| stale())?;
+                    let _operation = store
+                        .try_operation_lock()
+                        .map_err(|_| stale())?
+                        .ok_or_else(stale)?;
+                    let mut snapshot = store.load().map_err(|_| stale())?.ok_or_else(stale)?;
+                    if !snapshot.state.bootstrap_complete
+                        || snapshot.state.needs_rebuild
+                        || snapshot.state.entry(&target) != checked.entry.as_ref()
+                    {
+                        return Err(stale());
+                    }
+                    let proof = snapshot
+                        .state
+                        .product_queued_proof(&target)
+                        .ok_or_else(stale)?;
+                    snapshot
+                        .state
+                        .discard_product_queued(&proof)
+                        .map_err(|_| stale())?;
+                    core.cloud
+                        .auth()
+                        .with_current_session_permit(&checked.session, || {
+                            store
+                                .save(Some(snapshot.generation), &snapshot.state)
+                                .map_err(|_| stale())?;
+                            Ok(snapshot.state.entry(&target).cloned())
+                        })
+                        .map_err(|_| stale())?
+                })
+            })
+            .await
+            .map_err(|_| stale())?
+        }
+
+        async fn discard_reviewed_remote_pending(
+            self: &Arc<Self>,
+            review: &Review,
+            target: WorkspaceKey,
+        ) -> Result<Option<WorkspaceEntry>, OperationError> {
+            crate::control::cloud_variables::require_variables(&review.context.origin).await?;
+            let coordinator = self.sync_coordinator()?.clone();
+            let snapshot = coordinator
+                .review_v2_product(review.session.clone(), target.clone())
+                .await
+                .map_err(|_| stale())?;
+            if Some(&snapshot.entry) != review.entry.as_ref()
+                || snapshot.cloud_record.as_ref()
+                    != review
+                        .entry
+                        .as_ref()
+                        .and_then(|entry| entry.remote.as_ref())
+            {
+                return Err(stale());
+            }
+            let remote = snapshot.cloud_record.clone();
+            coordinator
+                .resolve_v2_product(
+                    review.session.clone(),
+                    Arc::new(ReviewedDiscardSource {
+                        core: self.clone(),
+                        review: review.clone(),
+                    }),
+                    target.clone(),
+                    snapshot,
+                    false,
+                )
+                .await
+                .map_err(|_| stale())?;
+            Ok(remote.map(|remote| WorkspaceEntry {
+                target,
+                remote: Some(remote),
+                pending: None,
+                next: None,
+            }))
+        }
+
+        async fn clear_reviewed_variable_pending(
+            self: &Arc<Self>,
+            review: &mut Review,
+            clear_queued: bool,
+        ) -> Result<(), OperationError> {
+            self.ensure_reviewed_variable_current(review).await?;
             let Some(pending) = review
                 .entry
                 .as_ref()
@@ -270,88 +456,11 @@ mod native {
             };
             let target = WorkspaceKey::new("variables", &review.name).map_err(|_| stale())?;
             if pending.status == cloud_client::WorkspacePendingStatus::Queued {
-                if !clear_queued {
-                    return Ok(());
+                if clear_queued {
+                    review.entry = self.discard_reviewed_queued_pending(review, target).await?;
                 }
-                let core = self.clone();
-                let checked = review.clone();
-                let entry = tokio::task::spawn_blocking(move || {
-                    with_reviewed_local(&core, &checked, |_, _| {
-                        let store = WorkspaceStore::open(
-                            core.db.paths().data.join("cloud-sync"),
-                            &checked.context.origin,
-                            &checked.context.account_id,
-                        )
-                        .map_err(|_| stale())?;
-                        let _operation = store
-                            .try_operation_lock()
-                            .map_err(|_| stale())?
-                            .ok_or_else(stale)?;
-                        let mut snapshot = store.load().map_err(|_| stale())?.ok_or_else(stale)?;
-                        if !snapshot.state.bootstrap_complete
-                            || snapshot.state.needs_rebuild
-                            || snapshot.state.entry(&target) != checked.entry.as_ref()
-                        {
-                            return Err(stale());
-                        }
-                        let proof = snapshot
-                            .state
-                            .product_queued_proof(&target)
-                            .ok_or_else(stale)?;
-                        snapshot
-                            .state
-                            .discard_product_queued(&proof)
-                            .map_err(|_| stale())?;
-                        core.cloud
-                            .auth()
-                            .with_current_session_permit(&checked.session, || {
-                                store
-                                    .save(Some(snapshot.generation), &snapshot.state)
-                                    .map_err(|_| stale())?;
-                                Ok(snapshot.state.entry(&target).cloned())
-                            })
-                            .map_err(|_| stale())?
-                    })
-                })
-                .await
-                .map_err(|_| stale())??;
-                review.entry = entry;
             } else {
-                crate::control::cloud_variables::require_variables(&review.context.origin).await?;
-                let coordinator = self.sync_coordinator()?.clone();
-                let snapshot = coordinator
-                    .review_v2_product(review.session.clone(), target.clone())
-                    .await
-                    .map_err(|_| stale())?;
-                if Some(&snapshot.entry) != review.entry.as_ref()
-                    || snapshot.cloud_record.as_ref()
-                        != review
-                            .entry
-                            .as_ref()
-                            .and_then(|entry| entry.remote.as_ref())
-                {
-                    return Err(stale());
-                }
-                let remote = snapshot.cloud_record.clone();
-                coordinator
-                    .resolve_v2_product(
-                        review.session.clone(),
-                        Arc::new(ReviewedDiscardSource {
-                            core: self.clone(),
-                            review: review.clone(),
-                        }),
-                        target.clone(),
-                        snapshot,
-                        false,
-                    )
-                    .await
-                    .map_err(|_| stale())?;
-                review.entry = remote.map(|remote| WorkspaceEntry {
-                    target,
-                    remote: Some(remote),
-                    pending: None,
-                    next: None,
-                });
+                review.entry = self.discard_reviewed_remote_pending(review, target).await?;
             }
             Ok(())
         }
@@ -477,84 +586,7 @@ mod native {
                     .filter(|entry| entry.target.collection == "variables")
                     .map(|entry| (entry.target.key.clone(), entry))
                     .collect();
-                let names: BTreeSet<_> = local
-                    .variables
-                    .keys()
-                    .chain(entries.keys())
-                    .cloned()
-                    .collect();
-                let mut rows = Vec::new();
-                for name in names {
-                    let entry = entries.get(&name);
-                    let variable = local.variables.get(&name);
-                    let secret = variable
-                        .is_some_and(|variable| variable.kind == RuntimeVariableKind::Secret);
-                    let edit = variable.and_then(|variable| portable(&name, variable));
-                    let blocked = variable.is_some() && edit.is_none() && !secret;
-                    let remote = entry.and_then(|entry| entry.remote.as_ref());
-                    let pending = entry.and_then(|entry| entry.pending.as_ref());
-                    if pending.is_none()
-                        && ((variable.is_none() && remote.is_none_or(|record| record.deleted))
-                            || (secret && remote.is_none_or(|record| record.deleted))
-                            || (edit.as_ref().is_some_and(|edit| {
-                                remote.is_some_and(|record| edit.matches(record))
-                            })))
-                    {
-                        continue;
-                    }
-                    let cloud = if secret || blocked {
-                        None
-                    } else {
-                        cloud_variable(&name, remote)
-                            .map_err(|_| tiktools_cloud_sync::WorkspaceCoordError::Ineligible)?
-                    };
-                    let local_value = if edit.is_some() {
-                        variable.cloned()
-                    } else {
-                        None
-                    };
-                    let can_apply = remote.is_some() && !secret && !blocked;
-                    let change = VariableSyncChange {
-                        review: String::new(),
-                        name: name.clone(),
-                        local: local_value,
-                        cloud,
-                        cloud_deleted: remote.is_some_and(|record| record.deleted),
-                        local_secret: secret,
-                        blocked_local: blocked,
-                        pending_status: pending.map(|pending| {
-                            match pending.status {
-                                cloud_client::WorkspacePendingStatus::Queued => "queued",
-                                cloud_client::WorkspacePendingStatus::Conflict => "conflict",
-                                cloud_client::WorkspacePendingStatus::Unconfirmed => "unconfirmed",
-                            }
-                            .to_owned()
-                        }),
-                        can_send: edit.is_some(),
-                        can_apply,
-                        can_withdraw: remote.is_some_and(|record| !record.deleted)
-                            || pending.is_some(),
-                    };
-                    let bytes = serde_json::to_vec(&entry)
-                        .map_err(|_| tiktools_cloud_sync::WorkspaceCoordError::Ineligible)?
-                        .len()
-                        + serde_json::to_vec(&change)
-                            .map_err(|_| tiktools_cloud_sync::WorkspaceCoordError::Ineligible)?
-                            .len()
-                        + 4096;
-                    let review = Review {
-                        token: String::new(),
-                        until: Instant::now() + REVIEW_TTL,
-                        bytes,
-                        session: session.clone(),
-                        context: context.clone(),
-                        local_revision: local.revision.clone(),
-                        name,
-                        entry: entry.cloned(),
-                        can_apply,
-                    };
-                    rows.push((change, review));
-                }
+                let rows = variable_review_rows(entries, &local, session, &context)?;
                 core.sync
                     .variable_reviews
                     .lock()

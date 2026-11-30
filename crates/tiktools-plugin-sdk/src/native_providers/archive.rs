@@ -1,5 +1,6 @@
-use super::*;
-
+use super::{
+    Component, MAX_EXTRACTED_BYTES, MAX_EXTRACTED_FILES, NativeProviderError, PathBuf, Read,
+};
 /// Extract an npm tarball (`package/...` entries) into memory. Rejects
 /// absolute paths, `..` segments, symlinks, hardlinks, non-regular
 /// files, and anything outside `package/`; enforces file-count and

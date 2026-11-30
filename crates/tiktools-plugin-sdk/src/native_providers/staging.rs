@@ -1,5 +1,8 @@
-use super::*;
-
+use super::{
+    FetchAndStage, NativeFetchReport, NativeLibDeclaration, NativeProviderError,
+    NativeStageRequest, Path, check_lock_matches, current_napi_target, fetch_native_lib, io_error,
+    is_known_napi_target, stage_native_package,
+};
 pub(super) fn write_source_file(
     dest: &Path,
     relative: &str,

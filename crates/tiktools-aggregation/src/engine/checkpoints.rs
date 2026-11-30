@@ -1,5 +1,5 @@
 //! Complete checkpoint export and atomic recovery of bounded accounting state.
-use super::*;
+use super::{Aggregation, Engine, Error, HashMap, SessionCheckpoint, Window};
 
 impl Engine {
     /// Export all bounded accounting state, including rolling expiry and limits.
@@ -65,7 +65,7 @@ impl Engine {
         }
         match ranking.definition.window {
             Window::Session | Window::Daily { .. } if !checkpoint.window_events.is_empty() => {
-                return Err(Error::IncompatibleDefinition)
+                return Err(Error::IncompatibleDefinition);
             }
             Window::Rolling { max_events, .. } => {
                 if checkpoint.window_events.len() > max_events {
@@ -105,7 +105,7 @@ impl Engine {
                             || limits.max_contributions.is_some_and(|max| user.count > max)
                     }) =>
             {
-                return Err(Error::IncompatibleDefinition)
+                return Err(Error::IncompatibleDefinition);
             }
             _ => {}
         }

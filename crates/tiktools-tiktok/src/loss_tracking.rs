@@ -6,10 +6,11 @@
 use std::{
     collections::{BTreeMap, BTreeSet, VecDeque},
     sync::{
-        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
         Arc, Mutex,
+        atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering},
     },
 };
+use tiktools_plugin_api::sync::recover_mutex;
 use tokio::sync::broadcast;
 
 use crate::{ClientEvent, StampedClientEvent};
@@ -210,10 +211,7 @@ impl LossTracker {
         &self,
         sender: &broadcast::Sender<StampedClientEvent>,
     ) -> TrackedReceiver {
-        let history = self
-            .history
-            .lock()
-            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        let history = recover_mutex(&self.history, "tiktok loss history");
         // Snapshot before subscribing: a producer that fails try_lock during
         // either step changes this epoch before it emits its untracked event.
         let uncertainty = self.uncertainty.load(Ordering::SeqCst);

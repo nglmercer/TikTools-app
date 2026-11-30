@@ -1,4 +1,7 @@
-use super::*;
+use super::{
+    Arc, KeyRole, PackageDocument, RegistryClient, RegistryError, RegistrySource,
+    RegistryTrustGuard, shard_path,
+};
 
 impl RegistryClient {
     pub async fn package(

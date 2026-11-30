@@ -1,5 +1,5 @@
 //! Bounded presentation metadata, change tokens and ranking projections.
-use super::*;
+use super::{Engine, EntryMetadata, Error, Snapshot};
 
 impl Engine {
     /// Update presentation for an existing entry without creating a score.

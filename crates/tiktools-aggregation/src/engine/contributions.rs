@@ -1,5 +1,7 @@
 //! Canonical event admission, bounded user decisions and atomic score accounting.
-use super::*;
+use super::{
+    Contribution, Engine, EntryMetadata, Error, GroupBy, Ranking, UserDecision, UserState, Window,
+};
 
 impl Engine {
     /// Returns failures per ranking so overload and arithmetic errors cannot

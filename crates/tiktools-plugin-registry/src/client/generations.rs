@@ -1,4 +1,4 @@
-use super::*;
+use super::{Arc, RegistryClient, RegistryError, RegistrySource, RegistryTrustGuard};
 
 impl RegistryClient {
     /// Recheck the active Cloud generation under the same local trust lease,

@@ -37,10 +37,10 @@ pub struct ControlHostGuard {
 
 #[cfg(windows)]
 mod platform {
-    use super::*;
+    use super::io;
     use std::ptr;
     use windows_sys::Win32::{
-        Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS},
+        Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError},
         System::Threading::CreateMutexW,
     };
 
@@ -105,7 +105,7 @@ mod platform {
 
 #[cfg(unix)]
 mod platform {
-    use super::*;
+    use super::io;
     use std::os::unix::io::AsRawFd;
 
     #[derive(Debug)]
@@ -172,7 +172,7 @@ mod platform {
 
 #[cfg(not(any(windows, unix)))]
 mod platform {
-    use super::*;
+    use super::io;
 
     pub struct PlatformGuard {
         _private: (),
