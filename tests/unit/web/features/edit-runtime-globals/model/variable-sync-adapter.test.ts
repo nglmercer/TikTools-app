@@ -83,7 +83,10 @@ describe('native Variables Changes adapter', () => {
     ]);
     const result = await adapter.list();
     expect(JSON.stringify(result)).not.toContain('PRIVATE');
-    expect(result[0]).toMatchObject({ valuesHidden: true, canSend: false, canApply: false, canResolveLocal: false, canResolveCloud: false, canWithdraw: true });
+    expect(result[0]).toMatchObject({
+      valuesHidden: true, canSend: false, canApply: false, canResolveLocal: false,
+      canResolveCloud: false, canWithdraw: true,
+    });
   });
   it('does not read or fall back on older or undiscovered hosts', async () => {
     for (const support of [false, undefined]) {

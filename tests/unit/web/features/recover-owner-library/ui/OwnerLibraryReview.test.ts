@@ -52,7 +52,10 @@ test('a lost graph reply retains its reviewed source and current comparison with
   // Arrange: a template mutation frozen at request time, so later local edits must not reach the review
   const mutation: LibraryMutation = { operation: LIBRARY_OPERATION.applyTemplate, profileId: 'default', entry: {
     actions: [
-      { schemaVersion: 2, id: FIXTURE_ID.actFrozen, name: 'Frozen action', enabled: false, typeId: ACTION_TYPE.coreLog, config: { message: 'private-source' } },
+      {
+        schemaVersion: 2, id: FIXTURE_ID.actFrozen, name: 'Frozen action', enabled: false,
+        typeId: ACTION_TYPE.coreLog, config: { message: 'private-source' },
+      },
     ],
     event: {
       schemaVersion: 1, id: 'evt-frozen', name: 'Frozen event', enabled: false, trigger: EVENT_KIND.tiktokChat,
