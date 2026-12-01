@@ -315,6 +315,7 @@ function onMenu(action: MenuAction): void {
 
 .live-feed__stream {
   height: 100%;
+  overflow-x: hidden;
   overflow-y: auto;
   /* The feed pins the scroll itself; native anchoring would fight it. */
   overflow-anchor: none;
