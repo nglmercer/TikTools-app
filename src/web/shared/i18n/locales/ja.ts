@@ -719,7 +719,7 @@ export default {
       counts: "イベント{events}件・アクション{actions}件",
       available: "利用可能なプロファイル",
       search: "プロファイルを検索…",
-      profileCount: "プロファイル{count}件",
+      profileCount: "プロファイル{count}件 | プロファイル{count}件",
       moreMembers: "ほか{count}件",
       noMatches: "一致するプロファイルがありません: {query}",
       emptyMembers: "イベントやアクションはまだありません。",

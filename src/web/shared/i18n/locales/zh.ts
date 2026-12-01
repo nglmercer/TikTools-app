@@ -719,7 +719,7 @@ export default {
       counts: "{events} 个事件 · {actions} 个操作",
       available: "可用配置方案",
       search: "搜索配置方案…",
-      profileCount: "{count} 个配置方案",
+      profileCount: "{count} 个配置方案 | {count} 个配置方案",
       moreMembers: "另有 {count} 项",
       noMatches: "没有匹配的配置方案：“{query}”。",
       emptyMembers: "还没有事件或操作。",
