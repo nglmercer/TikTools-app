@@ -42,18 +42,20 @@ impl RegistryClient {
         Ok(documents
             .into_iter()
             .filter_map(|document| {
+                // Repositories often publish a subset of platforms. Offer the
+                // newest release this host can actually install, so a plugin
+                // whose latest version lacks a compatible artifact still
+                // surfaces its older compatible versions instead of vanishing.
+                let compatible = |release: &&crate::Release| {
+                    release.artifacts.iter().any(|artifact| {
+                        artifact.target == host_target || artifact.target == crate::ANY_TARGET
+                    })
+                };
                 let release = document
                     .releases
                     .iter()
+                    .filter(compatible)
                     .max_by_key(|release| release.semver())?;
-                // Repositories often publish a subset of platforms: a plugin
-                // with no artifact this host can install is noise in the list.
-                let installable = release.artifacts.iter().any(|artifact| {
-                    artifact.target == host_target || artifact.target == crate::ANY_TARGET
-                });
-                if !installable {
-                    return None;
-                }
                 Some(CatalogEntry {
                     id: document.id.clone(),
                     name: document.name.clone(),
