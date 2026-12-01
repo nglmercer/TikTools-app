@@ -49,10 +49,11 @@ describe('PluginsPage install', () => {
         'dist-tags': { stable: '2.0.0' },
         releases: [
           { version: '1.2.0', channel: 'stable', publishedAt: 0, yanked: false, runtime: 'process', permissions: [], capabilities: [] },
-          { version: '2.0.0', channel: 'stable', publishedAt: 1, yanked: false, runtime: 'process', permissions: [], capabilities: [] },
+          { version: '1.5.0', channel: 'stable', publishedAt: 1, yanked: false, runtime: 'process', permissions: [], capabilities: [] },
+          { version: '2.0.0', channel: 'stable', publishedAt: 2, yanked: false, runtime: 'process', permissions: [], capabilities: [] },
         ],
       },
-      liveStatuses: { '1.2.0': 'approved', '2.0.0': 'incompatible' },
+      liveStatuses: { '1.2.0': 'approved', '1.5.0': 'key-revoked', '2.0.0': 'incompatible' },
     };
     const { wrapper, calls } = await mountPage(undefined, undefined, undefined, undefined, undefined, undefined, (method) => {
       if (method === 'registry.package') return twoReleases;

@@ -25,21 +25,6 @@ const view = computed(() => packages.remotePackages[key.value]);
 const document = computed(() => view.value?.document);
 const error = computed(() => packages.remoteErrors[key.value]);
 const releases = computed(() => [...(document.value?.releases ?? [])].reverse());
-/**
- * The primary install action targets the newest release this host can run:
- * a release the host cannot install (`incompatible`) never wins over an
- * older compatible one, mirroring how the catalog list picks `latest`.
- */
-const latest = computed(() => {
-  const statuses = view.value?.liveStatuses ?? {};
-  const installable = (version: string | undefined): boolean =>
-    version !== undefined && statuses[version] !== 'incompatible' && statuses[version] !== 'yanked';
-  const stable = document.value?.['dist-tags']?.stable;
-  if (installable(stable)) return stable;
-  const candidates = releases.value.filter((release) => !release.yanked);
-  const compatible = candidates.find((release) => installable(release.version));
-  return compatible?.version ?? stable ?? candidates[0]?.version;
-});
 const githubSource = computed(() => props.registry.startsWith('gh-'));
 
 function canInstall(version: string): boolean {
@@ -47,6 +32,18 @@ function canInstall(version: string): boolean {
   if (status === 'incompatible' || status === 'yanked') return false;
   return githubSource.value || status === 'approved';
 }
+
+/**
+ * The primary install action targets the newest release `canInstall` accepts:
+ * an incompatible, revoked or otherwise blocked release never wins over an
+ * older installable one, mirroring how the catalog list picks `latest`.
+ */
+const latest = computed(() => {
+  const candidates = releases.value.filter((release) => !release.yanked);
+  const stable = document.value?.['dist-tags']?.stable;
+  if (stable && canInstall(stable)) return stable;
+  return candidates.find((release) => canInstall(release.version))?.version ?? stable ?? candidates[0]?.version;
+});
 
 function load(): void {
   void packages.loadRemotePackage(props.registry, props.pluginId);
