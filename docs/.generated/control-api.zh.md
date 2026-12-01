@@ -30089,6 +30089,11 @@ Searches enabled registries' catalogs
           },
           "type": "array"
         },
+        "channel": {
+          "default": "stable",
+          "description": "Release channel of `latest` (`stable` when omitted by older documents).",
+          "type": "string"
+        },
         "description": {
           "type": [
             "string",

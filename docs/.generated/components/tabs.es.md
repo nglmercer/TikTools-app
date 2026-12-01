@@ -7,6 +7,7 @@
 | --- | --- | --- | --- |
 | `tabs` | `readonly TabOption<T>[]` | Obligatoria | `—` |
 | `label` | `string` | Opcional | `undefined` |
+| `collapseUnselectedLabels` | `boolean` | Opcional | `false` |
 | `listEnd` | `boolean` | Opcional | `false` |
 
 Eventos propios (los atributos de control nativo se reenvían según el componente):
