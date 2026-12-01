@@ -106,6 +106,16 @@ jobs:
         timeout-minutes: 10
         run: bun scripts/task.ts e2e
 
+      - name: Retain browser-spec failure artifacts
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-e2e-test-results-${{ github.sha }}
+          path: test-results/
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Verify universal widget contracts
         run: bun scripts/check-universal.mjs
 

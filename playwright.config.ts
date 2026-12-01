@@ -38,6 +38,12 @@ export default defineConfig({
       use: {
         ...devices['Desktop Chrome'],
         viewport: { width: 1440, height: 900 },
+        launchOptions: {
+          // Headless Chromium otherwise takes LCD/hinting decisions from the
+          // host fontconfig setup. Pin them so the self-hosted e2e fonts rasterize
+          // the same way on a developer machine and on the Ubuntu runner.
+          args: ['--disable-lcd-text', '--font-render-hinting=none'],
+        },
       },
     },
   ],
