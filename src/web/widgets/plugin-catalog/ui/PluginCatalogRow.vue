@@ -103,6 +103,12 @@ function rowSub(row: CatalogRow): string {
 
     <template v-else-if="row.kind === 'remote'">
       <span class="plugin-catalog__meta plugin-catalog__mono">{{ row.entry.latest }}</span>
+      <span
+        v-if="row.entry.channel === 'beta'"
+        class="plugin-catalog__chip plugin-catalog__chip--warning"
+      >
+        {{ t('plugins.catalog.betaChannel') }}
+      </span>
       <BaseIconButton
         class="plugin-catalog__control"
         :label="t('plugins.catalog.installPlugin', { name: rowName(row) })"

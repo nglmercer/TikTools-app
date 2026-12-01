@@ -244,6 +244,8 @@ export interface CatalogEntry {
   tags?: string[];
   latest: string;
   runtime: string;
+  /** Release channel of `latest`; absent on older hosts means stable. */
+  channel?: string;
   updatedAt: number;
 }
 

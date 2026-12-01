@@ -110,6 +110,22 @@ describe('PluginsPage catalog', () => {
       expect(wrapper.find('.explore-list').exists()).toBe(false);
     });
 
+    it('marks beta channel entries from a repository release', async () => {
+      const betaEntry = { registry: 'gh-aa', id: 'beta.tool', name: 'Beta Tool', latest: '0.3.0', runtime: 'process', updatedAt: 0, channel: 'beta' };
+      const { wrapper } = await explore((method) => {
+        if (method === RPC.catalogItems) return { items: cloudItems, nextCursor: null };
+        if (method === RPC.registrySearch) return { entries: [betaEntry], total: 1, page: 1, pages: 1 };
+        return undefined;
+      });
+      await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
+      await wrapper.get('input[type="search"]').setValue('acme/beta-plugins');
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await flushPromises();
+      const row = wrapper.get('.plugin-catalog__row');
+      expect(row.text()).toContain('Beta Tool');
+      expect(row.text()).toContain(t('plugins.catalog.betaChannel'));
+    });
+
     it('searches only the Cloud catalog for plain text, never the registry', async () => {
       const { wrapper, calls } = await explore();
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));

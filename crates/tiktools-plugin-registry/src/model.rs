@@ -236,8 +236,15 @@ pub struct CatalogEntry {
     pub tags: Vec<String>,
     pub latest: String,
     pub runtime: String,
+    /// Release channel of `latest` (`stable` when omitted by older documents).
+    #[serde(default = "default_entry_channel")]
+    pub channel: String,
     #[serde(default)]
     pub updated_at: u64,
+}
+
+fn default_entry_channel() -> String {
+    "stable".to_owned()
 }
 
 impl CatalogEntry {

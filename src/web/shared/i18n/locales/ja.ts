@@ -1551,6 +1551,7 @@ export default {
       emptyBrowse: "表示するプラグインはありません。",
       emptyBrowseHint: "名前で検索するか、.pluginファイルをインストールしてください。",
       githubEmpty: 'そのリポジトリにプラグインはありません。',
+      betaChannel: 'ベータ',
       githubEmptyHint: 'owner/repo と GitHub Releases の .plugin アーカイブを確認してください。',
       marketplaceUnavailable: "公式マーケットプレイスはまだ公開されていません。",
       marketplaceUnavailableHint: ".pluginファイルからプラグインをインストールできます。",

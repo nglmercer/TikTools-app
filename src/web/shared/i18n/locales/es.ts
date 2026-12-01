@@ -1553,6 +1553,7 @@ export default {
       emptyBrowse: 'No hay plugins para mostrar.',
       emptyBrowseHint: 'Busca por nombre o instala un archivo .plugin.',
       githubEmpty: 'No se encontraron plugins en ese repositorio.',
+      betaChannel: 'beta',
       githubEmptyHint: 'Revisa el owner/repo y que sus GitHub Releases publiquen archivos .plugin.',
       marketplaceUnavailable: 'El marketplace oficial todavía no está publicado.',
       marketplaceUnavailableHint: 'Puedes instalar plugins desde un archivo .plugin.',

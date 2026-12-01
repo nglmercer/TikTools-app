@@ -37,6 +37,7 @@ impl RegistryClient {
         &self,
         repo: &GitHubRepo,
     ) -> Result<Vec<CatalogEntry>, RegistryError> {
+        let host_target = tiktools_plugin_api::manifest::current_target();
         let documents = self.github_documents(repo, None).await?;
         Ok(documents
             .into_iter()
@@ -45,6 +46,14 @@ impl RegistryClient {
                     .releases
                     .iter()
                     .max_by_key(|release| release.semver())?;
+                // Repositories often publish a subset of platforms: a plugin
+                // with no artifact this host can install is noise in the list.
+                let installable = release.artifacts.iter().any(|artifact| {
+                    artifact.target == host_target || artifact.target == crate::ANY_TARGET
+                });
+                if !installable {
+                    return None;
+                }
                 Some(CatalogEntry {
                     id: document.id.clone(),
                     name: document.name.clone(),
@@ -55,6 +64,7 @@ impl RegistryClient {
                     tags: vec!["github".to_owned()],
                     latest: release.version.clone(),
                     runtime: release.runtime.clone(),
+                    channel: release.channel.clone(),
                     updated_at: release.published_at,
                 })
             })
