@@ -453,6 +453,7 @@ fn catalog_entry(document: &PackageDocument) -> Option<CatalogEntry> {
         tags: document.tags.clone(),
         latest: latest.version.clone(),
         runtime: latest.runtime.clone(),
+        channel: latest.channel.clone(),
         updated_at: latest.published_at,
     })
 }

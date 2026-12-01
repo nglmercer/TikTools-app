@@ -10,8 +10,6 @@ import { isPluginCommand, pluginMenu, type PluginCommand } from '@/entities/plug
 import { OFFICIAL_REGISTRY, remoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
 import ExploreList from '@/features/explore-catalog/ui/ExploreList.vue';
 import ExploreToolbar from '@/features/explore-catalog/ui/ExploreToolbar.vue';
-import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
-import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { isGitHubQuery } from '@/entities/plugin-package/lib/github-query.ts';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
@@ -51,12 +49,7 @@ const remoteQuery = defineModel<string>('remoteQuery', { default: '' });
 const processorQuery = defineModel<string>('processorQuery', { default: '' });
 
 const { t } = useI18n();
-const guideCapabilities = useCapabilityStore();
-let installedBeforeRequest = new Set<string>();
-const installRequested = ref(false);
 function requestInstall(): void {
-  installedBeforeRequest = new Set(props.plugins.filter((plugin) => plugin.installed).map((plugin) => plugin.descriptor.id));
-  installRequested.value = true;
   emit('install-package');
 }
 const moreOpen = ref(false);
@@ -226,11 +219,6 @@ function openCatalogPlugin(id: string, installed: boolean): void {
             >
               {{ t('plugins.install.button') }}
             </BaseButton>
-            <GuideButton
-              tour="plugin"
-              :capabilities="guideCapabilities"
-              :task-state="() => ({ 'plugin.installed': installRequested && plugins.some(plugin => plugin.installed && !installedBeforeRequest.has(plugin.descriptor.id)) })"
-            />
             <BaseIconButton
               :label="t('syncChanges.more')"
               size="sm"

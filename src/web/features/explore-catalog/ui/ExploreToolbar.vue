@@ -113,7 +113,7 @@ onBeforeUnmount(() => clearTimeout(timer));
 .explore-toolbar__search {
   flex: 1;
   min-width: 0;
-  max-width: 320px;
+  max-width: 420px;
   margin: 0;
 }
 

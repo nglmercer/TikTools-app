@@ -34,15 +34,15 @@
   flex: 1 1 440px;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
   min-width: min(100%, 440px);
-  padding-bottom: var(--space-2);
+  padding-bottom: var(--space-1);
 }
 
 .plugin-catalog__search {
   flex: 1;
   min-width: 0;
-  max-width: 320px;
+  max-width: 420px;
   margin: 0;
 }
 
@@ -84,8 +84,8 @@
   position: relative;
   display: flex;
   align-items: center;
-  gap: var(--space-4);
-  min-height: calc(var(--control-height-lg) + var(--space-3));
+  gap: var(--space-3);
+  min-height: calc(var(--control-height-md) + var(--space-2));
   padding: 0 var(--space-4);
 }
 
@@ -104,7 +104,7 @@
   flex-direction: column;
   gap: var(--space-1);
   min-width: 0;
-  padding: var(--space-3) 0;
+  padding: var(--space-2) 0;
   border: 0;
   background: transparent;
   color: inherit;
@@ -176,6 +176,27 @@
 .plugin-catalog__chip--warning {
   border: var(--border-width) solid var(--color-warning);
   color: var(--color-warning);
+}
+
+/* Origin marker for community sources: quiet until the row is inspected. */
+.plugin-catalog__chip--muted {
+  border: var(--border-width) solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  padding: 0 var(--space-2);
+}
+
+/* Secondary details stay out of the way until the row is hovered or focused. */
+.plugin-catalog__hover-detail {
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.plugin-catalog__row:hover .plugin-catalog__hover-detail,
+.plugin-catalog__row:focus-within .plugin-catalog__hover-detail {
+  opacity: 1;
 }
 
 .plugin-catalog__chevron {
