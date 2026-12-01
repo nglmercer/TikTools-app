@@ -50,7 +50,7 @@ test('Variables Changes adopts a reviewed value and withdraws a secret without r
       RPC.globalsTypedList,
       RPC.globalsTypedReplace,
       RPC.syncStatus,
-      'sync.v2.selected',
+      RPC.syncV2Selected,
       'sync.v2.variables.review',
       RPC.syncV2VariablesSend,
       'sync.v2.variables.fetch',

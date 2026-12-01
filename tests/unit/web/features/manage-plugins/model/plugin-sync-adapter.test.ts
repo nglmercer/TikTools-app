@@ -26,8 +26,8 @@ function setup(
   } = {},
 ) {
   const { client, calls } = createFakeControlClient((method) => {
-    if (method === 'sync.v2.selected') return overrides.selected ?? true;
-    if (method === 'sync.v2.changes.list') return entries;
+    if (method === RPC.syncV2Selected) return overrides.selected ?? true;
+    if (method === RPC.syncV2ChangesList) return entries;
     if (method === RPC.syncV2Section) return { pushed: 1 };
     if (method === 'sync.v2.conflict.review') return { handle: 'h'.repeat(64) };
     if (method === 'sync.v2.conflict.resolve') return 'resolved';

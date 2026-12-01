@@ -3,21 +3,26 @@ import type { PluginCatalogProps } from '../model/catalog-types.ts';
 import { usePluginCatalogRows } from '../model/use-plugin-catalog-rows.ts';
 import PluginCatalogRow from './PluginCatalogRow.vue';
 
-import { computed, ref, useId, watch } from 'vue';
+import { computed, ref, useId, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import { isPluginCommand, pluginMenu, type PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
 import { OFFICIAL_REGISTRY, remoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
 import ExploreList from '@/features/explore-catalog/ui/ExploreList.vue';
 import ExploreToolbar from '@/features/explore-catalog/ui/ExploreToolbar.vue';
+import SyncButton from '@/features/sync-changes/ui/SyncButton.vue';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { isGitHubQuery } from '@/entities/plugin-package/lib/github-query.ts';
+import { useElementWidth } from '@/shared/lib/element-width.ts';
+import { useMediaQuery } from '@/shared/lib/media-query.ts';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import IconCloudUpload from '@/shared/ui/icon/icons/IconCloudUpload.vue';
 import IconCompass from '@/shared/ui/icon/icons/IconCompass.vue';
+import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import IconGear from '@/shared/ui/icon/icons/IconGear.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
@@ -25,7 +30,7 @@ import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import IconUpload from '@/shared/ui/icon/icons/IconUpload.vue';
 import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
-import type { MenuAction } from '@/shared/ui/menu/menu-types.ts';
+import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
@@ -37,6 +42,7 @@ const emit = defineEmits<{
   'check-updates': [];
   update: [id: string, version?: string];
   'update-all': [];
+  rescan: [];
   'refresh-processors': [];
   preferences: [];
   open: [key: string];
@@ -54,8 +60,35 @@ function requestInstall(): void {
 }
 const moreOpen = ref(false);
 const moreAnchor = ref<HTMLElement | null>(null);
-const moreItems = computed(() => [{ id: 'preferences', label: t('plugins.catalog.preferences'), icon: IconGear }]);
+const catalogElement = useTemplateRef<HTMLElement>('catalog');
+const catalogWidth = useElementWidth(catalogElement);
+const compactViewport = useMediaQuery('(width < 700px)');
+const compact = computed(() => compactViewport.value || (catalogWidth.value > 0 && catalogWidth.value < 700));
+type SyncButtonHandle = { open: () => void; menuLabel: string; disabled: boolean };
+const syncButton = ref<SyncButtonHandle | null>(null);
+const moreItems = computed<MenuEntry[]>(() => {
+  const entries: MenuEntry[] = [];
+  if (compact.value) {
+    entries.push({ id: 'install', label: t('plugins.install.button'), icon: IconDownload, disabled: props.installDisabled });
+    if (props.syncAdapter) {
+      entries.push({
+        id: 'sync',
+        label: syncButton.value?.menuLabel ?? t('syncChanges.changes'),
+        icon: IconCloudUpload,
+        disabled: syncButton.value?.disabled ?? false,
+      });
+    }
+    entries.push({ type: 'separator', id: 'compact-tools' });
+  }
+  entries.push({ id: 'preferences', label: t('plugins.catalog.preferences'), icon: IconGear });
+  return entries;
+});
 function toggleMore(event: MouseEvent): void { moreAnchor.value = event.currentTarget as HTMLElement; moreOpen.value = !moreOpen.value; }
+function onMore(action: MenuAction): void {
+  if (action.id === 'install') requestInstall();
+  else if (action.id === 'sync') syncButton.value?.open();
+  else if (action.id === 'preferences') emit('preferences');
+}
 const titleId = useId();
 const { rows, installedCount, pendingUpdates, exploring, installedIds, listedLocally } = usePluginCatalogRows(props, tab, query);
 /** Key of the row a context menu was opened on; never the open plugin, which has its own panel. */
@@ -137,7 +170,9 @@ function openCatalogPlugin(id: string, installed: boolean): void {
 
 <template>
   <section
+    ref="catalog"
     class="plugin-catalog"
+    :class="{ 'plugin-catalog--compact': compact }"
     data-guide-scope="plugins"
     :aria-labelledby="titleId"
   >
@@ -151,6 +186,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
       v-model="tab"
       class="plugin-catalog__tabs"
       :tabs="tabs"
+      :collapse-unselected-labels="compact"
     >
       <template #bar>
         <div class="plugin-catalog__bar">
@@ -178,7 +214,26 @@ function openCatalogPlugin(id: string, installed: boolean): void {
             </BaseTextField>
           </form>
           <span class="plugin-catalog__tools">
-            <slot name="tools" />
+            <BaseButton
+              class="plugin-catalog__rescan"
+              size="sm"
+              :aria-label="t('plugins.tools.rescan')"
+              :title="t('plugins.tools.rescan')"
+              :disabled="rescanning"
+              @click="emit('rescan')"
+            >
+              <template #icon>
+                <IconRefresh />
+              </template>
+              {{ t('plugins.tools.rescan') }}
+            </BaseButton>
+            <SyncButton
+              v-if="syncAdapter"
+              ref="syncButton"
+              :adapter="syncAdapter"
+              size="sm"
+              :hide-button="compact"
+            />
             <template v-if="tab === 'updates'">
               <BaseIconButton
                 :label="checkingUpdates ? t('plugins.catalog.checking') : t('plugins.catalog.checkUpdates')"
@@ -210,6 +265,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
               <IconRefresh />
             </BaseIconButton>
             <BaseButton
+              v-if="!compact"
               variant="primary"
               size="sm"
               data-guide="plugins-install"
@@ -230,7 +286,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
               v-model:open="moreOpen"
               :items="moreItems"
               :anchor="moreAnchor"
-              @select="emit('preferences')"
+              @select="onMore"
             />
           </span>
         </div>

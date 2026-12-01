@@ -19,7 +19,7 @@ const status = (enabled: boolean): SyncStatus => ({ enabled, signedIn: true, syn
 
 async function mount(adapter: SyncAdapter, accountState: AccountStatus['state'] = ACCOUNT_STATE.signedIn, enabled = true) {
   const { client } = createFakeControlClient((method) => {
-    if (method === 'sync.v2.selected') return enabled;
+    if (method === RPC.syncV2Selected) return enabled;
     if (method === RPC.cloudStatus) return account(accountState);
     if (method === RPC.syncStatus) return status(enabled);
     throw new Error(`unexpected ${method}`);

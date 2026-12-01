@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { computed, inject, nextTick, onMounted, ref, useTemplateRef, watch } from 'vue';
-import { useI18n } from 'vue-i18n';
 import { routeLocationKey, routerKey } from 'vue-router';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
 import InstallPluginDialog from '@/features/install-plugin/ui/InstallPluginDialog.vue';
@@ -12,13 +11,10 @@ import { useProcessorsStore } from '@/entities/processor/model/processors-store.
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
-import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { usePluginSyncAdapter } from '@/features/manage-plugins/model/use-plugin-sync-adapter.ts';
 import { useGuideActions } from '@/features/guided-help/model/use-guide-actions.ts';
 import { guideAction, guideScope as guideScopeNames } from '@/features/guided-help/model/guide-vocabulary.ts';
-import SyncButton from '@/features/sync-changes/ui/SyncButton.vue';
 import PluginCatalog from '@/widgets/plugin-catalog/ui/PluginCatalog.vue';
 import type { PluginDetailsRequest, PluginDetailsTab } from '@/widgets/plugin-details/model/details-tab.ts';
 import PluginDetails from '@/widgets/plugin-details/ui/PluginDetails.vue';
@@ -30,7 +26,6 @@ import RemotePluginDetails from '@/widgets/plugin-remote-details/ui/RemotePlugin
 
 type PluginsView = 'plugins' | 'processors';
 
-const { t } = useI18n();
 const control = useControlClient();
 const plugins = usePluginControls();
 const syncAdapter = usePluginSyncAdapter();
@@ -288,7 +283,10 @@ watch(activeView, () => { processorSelected.value = null; });
       :marketplace-available="marketplaceAvailable"
       :explore-catalog="exploreCatalog"
       :install-disabled="packages.review.open"
+      :rescanning="rescanning"
+      :sync-adapter="syncAdapter"
       @install-package="plugins.installPackage()"
+      @rescan="rescan"
       @search="search"
       @check-updates="packages.checkUpdates()"
       @update="(id, version) => packages.updatePlugin(id, version)"
@@ -298,22 +296,6 @@ watch(activeView, () => { processorSelected.value = null; });
       @open="openPlugin"
       @command="runCommand"
     >
-      <template #tools>
-        <BaseButton
-          size="sm"
-          :disabled="rescanning"
-          @click="rescan()"
-        >
-          <template #icon>
-            <IconRefresh />
-          </template>
-          {{ t('plugins.tools.rescan') }}
-        </BaseButton>
-        <SyncButton
-          :adapter="syncAdapter"
-          size="sm"
-        />
-      </template>
       <template #processors>
         <ProcessorsPanel
           :plugins="behavior.plugins"

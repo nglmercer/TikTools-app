@@ -11,7 +11,10 @@ import SyncSetup from './SyncSetup.vue';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import SyncPanel from './SyncPanel.vue';
 
-const props = withDefaults(defineProps<{ adapter: SyncAdapter; size?: 'sm' | 'md'; blockedReason?: string }>(), { size: 'md', blockedReason: undefined });
+const props = withDefaults(
+  defineProps<{ adapter: SyncAdapter; size?: 'sm' | 'md'; blockedReason?: string; hideButton?: boolean }>(),
+  { size: 'md', blockedReason: undefined, hideButton: false },
+);
 const { t } = useI18n();
 const account = useAccountStore();
 const sync = useSyncStore();
@@ -49,11 +52,20 @@ const reason = computed<string | null>(() => {
 const usable = computed(() => reason.value === null);
 const { count } = useSyncChanges(props.adapter, usable);
 const label = computed(() => (count.value > 0 ? t('syncChanges.buttonCount', { count: count.value }) : t('syncChanges.button')));
+const buttonText = computed(() => (count.value > 0 ? t('syncChanges.changesCount', { count: count.value }) : t('syncChanges.changes')));
+function openPanel(): void {
+  if (usable.value) void show();
+}
+defineExpose({ open: openPanel, menuLabel: buttonText, disabled: computed(() => !usable.value) });
 </script>
 
 <template>
-  <span class="sync-button">
+  <span
+    class="sync-button"
+    :class="{ 'sync-button--hidden': hideButton }"
+  >
     <BaseButton
+      v-if="!hideButton"
       data-guide="changes"
       :aria-label="label"
       :title="reason ?? undefined"
@@ -61,9 +73,9 @@ const label = computed(() => (count.value > 0 ? t('syncChanges.buttonCount', { c
       variant="default"
       :size="size"
       :disabled="!usable"
-      @click="show"
+      @click="openPanel"
     >
-      {{ count > 0 ? t('syncChanges.changesCount', { count }) : t('syncChanges.changes') }}
+      {{ buttonText }}
     </BaseButton>
     <SyncPanel
       v-if="usable"
@@ -85,6 +97,10 @@ const label = computed(() => (count.value > 0 ? t('syncChanges.buttonCount', { c
 .sync-button {
   position: relative;
   display: inline-flex;
+}
+
+.sync-button--hidden {
+  display: contents;
 }
 
 </style>

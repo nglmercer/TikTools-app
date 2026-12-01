@@ -1,4 +1,5 @@
 import type { ActionTypeDefinition, PluginStatus } from '../../../../automation/behavior/types.ts';
+import type { SyncAdapter } from '@/entities/cloud-sync/api/sync-adapter.ts';
 import type { SearchEntry, UpdateInfo } from '@/entities/plugin-package/api/package-types.ts';
 
 export type CatalogRow =
@@ -24,4 +25,6 @@ export interface PluginCatalogProps {
   exploreCatalog?: boolean;
   /** The package review is open: a second .plugin cannot be chosen yet. */
   installDisabled?: boolean;
+  rescanning?: boolean;
+  syncAdapter?: SyncAdapter;
 }

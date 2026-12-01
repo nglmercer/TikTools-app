@@ -48,6 +48,8 @@ export const RPC = {
   integrationsDisconnect: 'integrations.disconnect',
   catalogItem: 'catalog.item',
   syncV2Section: 'sync.v2.section',
+  syncV2Selected: 'sync.v2.selected',
+  syncV2ChangesList: 'sync.v2.changes.list',
   syncV2VariablesApply: 'sync.v2.variables.apply',
   automationLibrarySnapshot: 'automation.library.snapshot',
   pluginsSettingsGet: 'plugins.settings.get',

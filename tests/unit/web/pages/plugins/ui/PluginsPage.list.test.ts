@@ -18,7 +18,7 @@ import {
   menuItems,
   menuItem,
 } from '../../../../../../src/web/pages/plugins/ui/plugins-page-fixture.ts';
-import { EVENT_KIND, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
+import { ACCOUNT_STATE, EVENT_KIND, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
 
 describe('PluginsPage list', () => {
   it('saves the current view on leaving and cannot overwrite a later view from a delayed callback', async () => {
@@ -90,6 +90,54 @@ describe('PluginsPage list', () => {
     // No master/detail, so no placeholder waiting for a selection either.
     expect(wrapper.text()).not.toContain(t('plugins.details.empty'));
     expect(wrapper.find('.master-detail').exists()).toBe(false);
+  });
+
+  it('moves install and sync into the overflow menu on narrow screens', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      const { wrapper, calls } = await mountPage();
+      expect(buttonByLabel(wrapper, t('plugins.install.package')).exists()).toBe(false);
+      expect(wrapper.find('button[aria-label^="Sync changes"]').exists()).toBe(false);
+      expect(buttonByLabel(wrapper, t('plugins.tools.rescan')).exists()).toBe(true);
+      await buttonByLabel(wrapper, t('syncChanges.more')).trigger('click');
+      const items = menuItems();
+      expect(items.map((item) => item.textContent?.trim())).toEqual([
+        t('plugins.install.button'),
+        t('syncChanges.changes'),
+        t('plugins.catalog.preferences'),
+      ]);
+      expect(defined(items[1]).getAttribute('aria-disabled')).toBe('true');
+      defined(items[0]).click();
+      await flushPromises();
+      expect(calls.some((call) => call.method === 'media.pick')).toBe(true);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('opens the sync panel from the overflow menu when sync is available', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }));
+    try {
+      const signedInSync = (method: string): unknown => {
+        if (method === RPC.cloudStatus || method === RPC.cloudRestore) {
+          return { origin: 'http://127.0.0.1:3000', state: ACCOUNT_STATE.signedIn, accountId: 'tester', persistence: ACCOUNT_STATE.memoryOnly, error: null };
+        }
+        if (method === RPC.syncStatus) return { enabled: true, signedIn: true, syncing: false, pending: 0, conflicts: [], lastError: null, lastSyncedAt: null };
+        if (method === RPC.syncV2Selected) return true;
+        if (method === RPC.syncV2ChangesList) return [];
+        return undefined;
+      };
+      const { wrapper } = await mountPage(undefined, undefined, undefined, undefined, [], '', signedInSync);
+      await buttonByLabel(wrapper, t('syncChanges.more')).trigger('click');
+      const syncItem = defined(menuItems().find((item) => item.textContent?.trim() === t('syncChanges.changes')));
+      expect(syncItem.getAttribute('aria-disabled')).toBeNull();
+      syncItem.click();
+      await flushPromises();
+      expect(wrapper.find('dialog[open]').exists()).toBe(true);
+      expect(wrapper.text()).toContain(`${t('syncChanges.title')} · ${t('syncChanges.scopes.plugins')}`);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it('has a sync button in the tools that explains why it is disabled while signed out', async () => {

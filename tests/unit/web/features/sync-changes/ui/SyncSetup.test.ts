@@ -20,7 +20,7 @@ it('retains the migration blocker and never migrates without a successful review
     };
     if (method === 'sync.enable') enabled = true;
     if (method === RPC.syncStatus || method === 'sync.enable') return { enabled, signedIn: true, syncing: false, pending: 1, conflicts: [], lastError: null };
-    if (method === 'sync.v2.selected') return false;
+    if (method === RPC.syncV2Selected) return false;
     if (method === 'sync.v2.discover') return { state: 'backendCompatible', selected: false, desktopSyncAvailable: false };
     if (method === 'sync.v2.preview') throw new Error('Cloud migration review blocked: installed_plugin_missing');
     throw new Error(`unexpected ${method}`);
@@ -54,7 +54,7 @@ it('requires explicit confirmation of the reviewed inventory and rechecks migrat
       conflicts: ['legacy.plugin'],
       lastError: null,
     };
-    if (method === 'sync.v2.selected') return false;
+    if (method === RPC.syncV2Selected) return false;
     if (method === 'sync.v2.discover') return { state: 'backendCompatible', selected: false, desktopSyncAvailable: false };
     if (method === 'sync.v2.preview') {
       if (!repaired) throw new Error('Cloud migration review blocked: installed_plugin_missing');

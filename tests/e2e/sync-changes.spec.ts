@@ -77,8 +77,8 @@ test('Plugins send the whole pass and resolve a conflict through the v2 contract
       RPC.cloudStatus,
       RPC.syncStatus,
       RPC.syncV2Section,
-      'sync.v2.selected',
-      'sync.v2.changes.list',
+      RPC.syncV2Selected,
+      RPC.syncV2ChangesList,
       RPC.syncV2Now,
       'sync.v2.conflict.review',
       'sync.v2.conflict.resolve',
@@ -144,7 +144,7 @@ test('Plugins send the whole pass and resolve a conflict through the v2 contract
 
 test('the Plugins button explains why it is disabled when sync is off', async ({ page }) => {
   const state = sonicboomConnectedState();
-  state.announcedMethods = [RPC.cloudStatus, RPC.syncStatus, RPC.syncV2Section, 'sync.v2.changes.list'];
+  state.announcedMethods = [RPC.cloudStatus, RPC.syncStatus, RPC.syncV2Section, RPC.syncV2ChangesList];
   state.sync = { signedIn: true, enabled: false, entries: [], resolved: [] };
   const capture = await installFakeHost(page, state);
   await openApp(page, ROUTE.plugins);

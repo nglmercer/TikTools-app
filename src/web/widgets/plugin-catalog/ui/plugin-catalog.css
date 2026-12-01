@@ -31,19 +31,27 @@
 .plugin-catalog__bar {
   display: flex;
   min-height: var(--control-height-md);
-  flex: 1 1 440px;
+  flex: 1 1 600px;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  min-width: min(100%, 440px);
+  min-width: min(100%, 600px);
   padding-bottom: var(--space-1);
 }
 
 .plugin-catalog__search {
-  flex: 1;
-  min-width: 0;
-  max-width: 420px;
+  flex: 1 1 240px;
+  min-width: 160px;
+  max-width: none;
   margin: 0;
+}
+
+.plugin-catalog__bar .base-text-field {
+  width: 100%;
+}
+
+.plugin-catalog .plugin-catalog__bar .explore-toolbar__search {
+  max-width: none;
 }
 
 .plugin-catalog__tools {
@@ -204,12 +212,30 @@
   color: var(--color-text-muted);
 }
 
-@media (width < 600px) {
-  .plugin-catalog__bar {
-    flex-basis: 100%;
-  }
+.plugin-catalog--compact .plugin-catalog__bar {
+  flex-basis: 100%;
+  min-width: 0;
+}
 
-  .plugin-catalog__search {
-    max-width: none;
-  }
+.plugin-catalog--compact .plugin-catalog__search {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.plugin-catalog--compact .plugin-catalog__rescan {
+  position: relative;
+  width: var(--control-height-sm);
+  flex: none;
+  gap: 0;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.plugin-catalog--compact .plugin-catalog__rescan .base-button__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

@@ -8,6 +8,7 @@ const props = defineProps<{
   tabs: readonly TabOption<T>[];
   /** Accessible name of the tab list, when the surrounding heading does not already name it. */
   label?: string;
+  collapseUnselectedLabels?: boolean;
   /**
    * Render the tab list after the #bar slot content instead of before it —
    * for headers that merge navigation and controls into a single row with
@@ -80,7 +81,11 @@ function onKeydown(event: KeyboardEvent): void {
   <div class="base-tabs">
     <div
       class="base-tabs__bar"
-      :class="{ 'base-tabs__bar--solo': !$slots.bar, 'base-tabs__bar--list-end': listEnd }"
+      :class="{
+        'base-tabs__bar--solo': !$slots.bar,
+        'base-tabs__bar--list-end': listEnd,
+        'base-tabs__bar--collapse-unselected': collapseUnselectedLabels,
+      }"
     >
       <div
         ref="listElement"
@@ -103,6 +108,7 @@ function onKeydown(event: KeyboardEvent): void {
           :tabindex="index === selectedIndex ? 0 : -1"
           :disabled="tab.disabled"
           :data-guide="tab.guide"
+          :title="collapseUnselectedLabels && index !== selectedIndex ? tab.label : undefined"
           @click="select(index)"
         >
           <component
@@ -110,7 +116,7 @@ function onKeydown(event: KeyboardEvent): void {
             v-if="tab.icon"
             class="base-tabs__icon"
           />
-          {{ tab.label }}
+          <span class="base-tabs__label">{{ tab.label }}{{ ' ' }}</span>
           <span
             v-if="tab.badge !== undefined"
             class="base-tabs__badge"
@@ -246,6 +252,20 @@ function onKeydown(event: KeyboardEvent): void {
   background: transparent;
   color: var(--color-text-disabled);
   cursor: default;
+}
+
+.base-tabs__bar--collapse-unselected .base-tabs__tab:not([aria-selected='true']) {
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
+}
+
+.base-tabs__bar--collapse-unselected .base-tabs__tab:not([aria-selected='true']) .base-tabs__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .base-tabs__panel {

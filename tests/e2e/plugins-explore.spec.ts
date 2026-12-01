@@ -86,3 +86,64 @@ test('the templates dialog has Templates, Cloud and Import tabs, and ?view=cloud
   await expect(dialog.getByText(t('importDialog.dropTitle'))).toBeVisible();
   capture.assertClean();
 });
+
+test('the plugins toolbar uses the narrow layout with overflow actions', async ({ page }) => {
+  await page.setViewportSize({ width: 560, height: 760 });
+  const capture = await installFakeHost(page, emptyState());
+  await openApp(page, ROUTE.plugins);
+
+  const search = page.getByRole('searchbox', { name: t('plugins.catalog.search') });
+  await expect(search).toBeVisible();
+  expect(defined(await search.boundingBox()).width).toBeGreaterThan(300);
+  await expect(page.getByRole('button', { name: t('plugins.install.package') })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Sync changes/ })).toHaveCount(0);
+
+  const rescan = page.getByRole('button', { name: t('plugins.tools.rescan') });
+  await expect(rescan).toBeVisible();
+  expect(defined(await rescan.boundingBox()).width).toBeLessThan(48);
+  const selectedLabel = page.getByRole('tab', { selected: true }).locator('.base-tabs__label');
+  const browseLabel = page.getByRole('tab', { name: t(RPC.pluginsCatalogBrowse) }).locator('.base-tabs__label');
+  expect(defined(await selectedLabel.boundingBox()).width).toBeGreaterThan(30);
+  expect(defined(await browseLabel.boundingBox()).width).toBeLessThan(2);
+
+  await page.getByRole('button', { name: t('syncChanges.more') }).click();
+  await expect(page.getByRole('menuitem', { name: t('plugins.install.button') })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: t('syncChanges.changes') })).toBeVisible();
+  capture.assertClean();
+});
+
+test('the plugins toolbar keeps full tab labels on desktop and reflows the search row', async ({ page }) => {
+  await page.setViewportSize({ width: 1166, height: 728 });
+  const capture = await installFakeHost(page, emptyState());
+  await openApp(page, ROUTE.plugins);
+
+  const unselectedLabels = page.locator('[role="tab"][aria-selected="false"] .base-tabs__label');
+  await expect(unselectedLabels).toHaveCount(3);
+  for (const label of await unselectedLabels.all()) {
+    expect(defined(await label.boundingBox()).width).toBeGreaterThan(30);
+  }
+  const search = page.getByRole('searchbox', { name: t('plugins.catalog.search') });
+  await expect(search).toBeVisible();
+  expect(defined(await search.boundingBox()).width).toBeGreaterThan(300);
+  const rescan = page.getByRole('button', { name: t('plugins.tools.rescan') });
+  await expect(rescan).toBeVisible();
+  expect(defined(await rescan.boundingBox()).width).toBeGreaterThan(80);
+  await expect(page.getByRole('button', { name: t('plugins.install.package') })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Sync changes/ })).toBeVisible();
+  capture.assertClean();
+});
+
+test('the narrow overflow menu opens the plugin sync panel', async ({ page }) => {
+  await page.setViewportSize({ width: 560, height: 760 });
+  const state = emptyState();
+  state.announcedMethods = [RPC.syncStatus, RPC.syncV2Section, RPC.syncV2ChangesList];
+  state.sync = { signedIn: true, enabled: true, lastSyncedAt: null, entries: [], resolved: [] };
+  const capture = await installFakeHost(page, state);
+  await openApp(page, ROUTE.plugins);
+
+  await page.getByRole('button', { name: t('syncChanges.more') }).click();
+  await page.getByRole('menuitem', { name: t('syncChanges.changes') }).click();
+  const title = `${t('syncChanges.title')} · ${t('syncChanges.scopes.plugins')}`;
+  await expect(page.getByRole('dialog', { name: title })).toBeVisible();
+  capture.assertClean();
+});
