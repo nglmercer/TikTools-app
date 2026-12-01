@@ -28,7 +28,7 @@
     "@vitejs/plugin-vue": "^6.1.0",
     "@vue/test-utils": "^2.6.0",
     "happy-dom": "^21.0.4",
-    "oxlint": "1.94.0",
+    "oxlint": "1.95.0",
     "oxlint-plugin-vize": "0.819.0",
     "typescript": "^6.0.3",
     "typescript-vize": "npm:typescript@7.1.0-dev.20261130.1",
