@@ -1,0 +1,1 @@
+var e={currencyName:`Points`,pointsPerCoin:1,pointsPerCoinEnabled:!0,pointsPerShare:3,pointsPerShareEnabled:!0,pointsPerChat:1,pointsPerChatEnabled:!0,pointsPerLike:.1,pointsPerLikeEnabled:!0,pointsPerFollow:5,pointsPerFollowEnabled:!0,pointsPerJoin:.5,pointsPerJoinEnabled:!1,subBonusMultiplier:0,pointsPerLevel:100};export{e as t};

@@ -1,0 +1,1 @@
+import{F as e,R as t,p as n,t as r}from"./_plugin-vue_export-helper-CUeNeS3K.js";var i={},a={class:`base-form-grid`};function o(r,i){return e(),n(`div`,a,[t(r.$slots,`default`,{},void 0,!0)])}var s=r(i,[[`render`,o],[`__scopeId`,`data-v-26e6dfea`]]);export{s as t};

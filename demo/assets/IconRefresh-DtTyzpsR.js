@@ -1,0 +1,1 @@
+import{F as e,Q as t,d as n,u as r,y as i}from"./_plugin-vue_export-helper-CUeNeS3K.js";import{t as a}from"./BaseIcon-B-gdB5Ta.js";var o=i({__name:`IconRefresh`,setup(i){return(i,o)=>(e(),n(a,null,{default:t(()=>[...o[0]||=[r(`path`,{d:`M13 8a5 5 0 1 1-1.46-3.54`},null,-1),r(`path`,{d:`M13 2.75V5.5h-2.75`},null,-1)]]),_:1}))}});export{o as t};

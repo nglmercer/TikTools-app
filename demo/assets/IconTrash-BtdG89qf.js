@@ -1,0 +1,1 @@
+import{F as e,Q as t,d as n,u as r,y as i}from"./_plugin-vue_export-helper-CUeNeS3K.js";import{t as a}from"./BaseIcon-B-gdB5Ta.js";var o=i({__name:`IconTrash`,setup(i){return(i,o)=>(e(),n(a,null,{default:t(()=>[...o[0]||=[r(`path`,{d:`M2.5 4.5h11M6 4.5V2.75h4V4.5M4 4.5l.7 8.6a1 1 0 0 0 1 .9h4.6a1 1 0 0 0 1-.9l.7-8.6M6.75 7v4.25M9.25 7v4.25`},null,-1)]]),_:1}))}});export{o as t};
