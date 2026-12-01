@@ -120,6 +120,7 @@ watch(() => route?.query.createAction, (requested) => {
 }, { immediate: true });
 watch(pickerOpen, (open) => { if (!open) pickerQuery.value = ''; });
 const snapshot = computed(() => automation.snapshot.value);
+const profileRecords = computed(() => ({ events: snapshot.value.events, actions: snapshot.value.actions }));
 const deleteTarget = ref<{ kind: LibraryTab; id: string; name: string } | null>(null);
 const deleteDialogOpen = computed({
   get: () => !!deleteTarget.value,
@@ -223,6 +224,7 @@ onBeforeUnmount(() => {
         :packs="packs"
         :active-id="automation.activeProfileId.value"
         :disabled="automation.profileLoading.value"
+        :records="profileRecords"
         @switch="switchProfile"
         @create="createProfile"
         @delete="deleteProfile"

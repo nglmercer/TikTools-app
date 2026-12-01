@@ -31,11 +31,9 @@ it('blocks profile and template changes until the initial coherent library is re
     const held = new Promise<never>((_resolve, fail) => { reject = fail; });
     let blocked = true;
     const f = await mountPage((method) => method === RPC.automationSnapshot && blocked ? held : undefined, false);
-    const profile = f.wrapper.get('.profile-toolbar [role="combobox"]');
-    const menu = f.wrapper.get('.profile-toolbar [aria-haspopup="menu"]');
+    const trigger = f.wrapper.get('.profile-toolbar__trigger');
     // Assert: until the library is read, the profile and template controls stay disabled
-    expect(profile.attributes('disabled')).toBeDefined();
-    expect(menu.attributes('disabled')).toBeDefined();
+    expect(trigger.attributes('disabled')).toBeDefined();
     expect(buttonByLabel(f.wrapper, t('automations.templates.open')).attributes('disabled')).toBeDefined();
     expect(f.wrapper.get('[data-test="library-loading"]').text()).toContain('Loading saved profiles');
     expect(f.calls.some((call) => call.method === RPC.automationLibrarySubmit)).toBe(false);
@@ -47,19 +45,19 @@ it('blocks profile and template changes until the initial coherent library is re
     await f.initializing;
     await flushPromises();
     expect(f.wrapper.text()).toContain('initial snapshot unavailable');
-    expect(menu.attributes('disabled')).toBeDefined();
+    expect(trigger.attributes('disabled')).toBeDefined();
     // Act: a read-only retry succeeds, so the controls unlock without sending any write
     await f.wrapper.get('[data-test="library-retry-loading"]').trigger('click');
     await flushPromises();
-    expect(profile.attributes('disabled')).toBeUndefined();
-    expect(menu.attributes('disabled')).toBeUndefined();
+    expect(trigger.attributes('disabled')).toBeUndefined();
     expect(buttonByLabel(f.wrapper, t('automations.templates.open')).attributes('disabled')).toBeUndefined();
     expect(f.wrapper.find('[data-test="library-loading"]').exists()).toBe(false);
     expect(f.wrapper.text()).not.toContain('initial snapshot unavailable');
     expect(f.calls.some((call) => call.method === RPC.automationLibrarySubmit || call.method === RPC.appStateSet)).toBe(false);
-    await menu.trigger('click');
+    await trigger.trigger('click');
     await nextTick();
-    defined(Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'))
+    const panel = defined(document.querySelector('.profile-panel'), 'profile panel');
+    defined(Array.from(panel.querySelectorAll<HTMLButtonElement>('button'))
       .find((entry) => entry.textContent?.trim() === t('automations.profile.create')))
       .click();
     await flushPromises();

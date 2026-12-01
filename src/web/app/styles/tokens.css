@@ -14,6 +14,14 @@
   --color-bg-selected: #2a4ab4;
   --color-bg-selected-hover: #3457c4;
 
+  /* Profile picker selection: its own small blue scale, bright enough to read
+     on dark panels. Scoped on purpose: tuning these never shifts the shared
+     selection colors used by tables, lists and menus. */
+  --color-profile-active-bg: #3a5bd0;
+  --color-profile-active-border: #6d8cf0;
+  --color-profile-active-bar: #9ebcff;
+  --color-profile-active-muted: #ccd9f8;
+
   --color-border: #3f4350;
   --color-border-strong: #555a6a;
   --color-border-subtle: #30333c;
@@ -145,6 +153,12 @@
   --color-bg-hover: #eceff5;
   --color-bg-selected: #dbe5ff;
   --color-bg-selected-hover: #cadaff;
+
+  /* Profile picker selection, light theme counterparts. */
+  --color-profile-active-bg: #c7d6ff;
+  --color-profile-active-border: #4a6fd8;
+  --color-profile-active-bar: #2a4ab4;
+  --color-profile-active-muted: #4c5876;
 
   --color-border: #c9cfdb;
   --color-border-strong: #aab3c4;
