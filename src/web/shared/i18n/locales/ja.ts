@@ -1550,6 +1550,8 @@ export default {
       searching: "検索中…",
       emptyBrowse: "表示するプラグインはありません。",
       emptyBrowseHint: "名前で検索するか、.pluginファイルをインストールしてください。",
+      githubEmpty: 'そのリポジトリにプラグインはありません。',
+      githubEmptyHint: 'owner/repo と GitHub Releases の .plugin アーカイブを確認してください。',
       marketplaceUnavailable: "公式マーケットプレイスはまだ公開されていません。",
       marketplaceUnavailableHint: ".pluginファイルからプラグインをインストールできます。",
       bundled: "同梱",

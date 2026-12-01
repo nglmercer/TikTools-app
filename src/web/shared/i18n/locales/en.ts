@@ -1550,6 +1550,8 @@ export default {
       searching: 'Searching…',
       emptyBrowse: 'No plugins to show.',
       emptyBrowseHint: 'Search by name, or install a .plugin file.',
+      githubEmpty: 'No plugins found in that repository.',
+      githubEmptyHint: 'Check the owner/repo name and that its GitHub Releases publish .plugin archives.',
       marketplaceUnavailable: "The official marketplace isn't published yet.",
       marketplaceUnavailableHint: 'You can still install plugins from a .plugin file.',
       bundled: 'Bundled',

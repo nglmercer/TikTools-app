@@ -3,7 +3,7 @@ import type { PluginCatalogProps } from '../model/catalog-types.ts';
 import { usePluginCatalogRows } from '../model/use-plugin-catalog-rows.ts';
 import PluginCatalogRow from './PluginCatalogRow.vue';
 
-import { computed, ref, useId } from 'vue';
+import { computed, ref, useId, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { type PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import { isPluginCommand, pluginMenu, type PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
@@ -12,6 +12,8 @@ import ExploreList from '@/features/explore-catalog/ui/ExploreList.vue';
 import ExploreToolbar from '@/features/explore-catalog/ui/ExploreToolbar.vue';
 import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
+import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
+import { isGitHubQuery } from '@/entities/plugin-package/lib/github-query.ts';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -116,6 +118,23 @@ const searchLabel = computed(() =>
 function submitSearch(): void {
   if (tab.value === 'browse') emit('search');
 }
+
+/**
+ * On Cloud hosts the Explore search box belongs to the Cloud catalog, but text
+ * naming a GitHub repository (`owner/repo`, URLs) resolves through the registry
+ * search instead. While it does, the cloud list steps aside and the results
+ * render as normal catalog rows — one box, no extra components.
+ */
+const catalogStore = useCatalogStore();
+const githubMode = computed(() => tab.value === 'browse' && exploring.value && isGitHubQuery(catalogStore.filters.text));
+watch(
+  () => catalogStore.filters.text,
+  (text) => {
+    if (!githubMode.value) return;
+    remoteQuery.value = text.trim();
+    emit('search');
+  },
+);
 
 /** A catalog plugin opens its own details when installed, otherwise the details of the Cloud release. */
 function openCatalogPlugin(id: string, installed: boolean): void {
@@ -238,7 +257,7 @@ function openCatalogPlugin(id: string, installed: boolean): void {
           {{ t('plugins.catalog.marketplaceUnavailable') }}
         </p>
         <p
-          v-if="tab === 'browse' && !exploring && searchError"
+          v-if="tab === 'browse' && (!exploring || githubMode) && searchError"
           class="plugin-catalog__error"
           role="alert"
         >
@@ -317,11 +336,20 @@ function openCatalogPlugin(id: string, installed: boolean): void {
             </BaseButton>
           </BaseEmptyState>
           <BaseEmptyState
+            v-else-if="tab === 'browse' && exploring && githubMode"
+            :title="searching ? t('plugins.catalog.searching') : t('plugins.catalog.githubEmpty')"
+            :description="searching ? undefined : t('plugins.catalog.githubEmptyHint')"
+          >
+            <template #icon>
+              <IconSearch :size="28" />
+            </template>
+          </BaseEmptyState>
+          <BaseEmptyState
             v-else-if="tab === 'updates'"
             :title="filtering ? t('plugins.catalog.noMatches', { query: query.trim() }) : t('plugins.catalog.emptyUpdates')"
           />
           <ExploreList
-            v-if="exploring"
+            v-if="exploring && !githubMode"
             plugins-only
             :installed-ids="installedIds"
             :hidden-ids="listedLocally"

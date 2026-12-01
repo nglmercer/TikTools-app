@@ -3,6 +3,7 @@ import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { catalogPlugins, type PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import type { UpdateInfo } from '@/entities/plugin-package/api/package-types.ts';
 import { remoteSelection } from '@/entities/plugin-package/lib/package-format.ts';
+import { isGitHubQuery } from '@/entities/plugin-package/lib/github-query.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import type { CatalogRow, PluginCatalogProps } from './catalog-types.ts';
 
@@ -37,11 +38,20 @@ export function usePluginCatalogRows(props: Readonly<PluginCatalogProps>, tab: R
       // Bundled plugins that are not installed yet stay here; the Cloud catalog lists the rest below them.
       const { type, view, text } = catalogStore.filters;
       if (view === 'mine' || (type !== 'all' && type !== 'plugin')) return [];
-      return catalogPlugins(props.plugins, 'browse', props.actionTypes, text, localizedText).map((plugin) => ({
+      const local = catalogPlugins(props.plugins, 'browse', props.actionTypes, text, localizedText).map((plugin) => ({
         key: plugin.descriptor.id,
         kind: 'local' as const,
         plugin,
       }));
+      // GitHub Releases resolution answers through the registry search even on
+      // Cloud hosts: while the search text names a repository, its entries join
+      // the same rows above the cloud list. Other text never shows stale results.
+      if (!isGitHubQuery(text)) return local;
+      const known = new Set(props.plugins.map((plugin) => plugin.descriptor.id));
+      const remote = props.remote
+        .filter((entry) => !known.has(entry.id))
+        .map((entry) => ({ key: remoteSelection(entry.registry, entry.id), kind: 'remote' as const, entry }));
+      return [...local, ...remote];
     }
     const local = catalogPlugins(props.plugins, tab.value === 'installed' ? 'installed' : 'browse', props.actionTypes, query.value, localizedText).map(
       (plugin) => ({ key: plugin.descriptor.id, kind: 'local' as const, plugin }),

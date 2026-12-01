@@ -1550,6 +1550,8 @@ export default {
       searching: "正在搜索…",
       emptyBrowse: "没有可显示的插件。",
       emptyBrowseHint: "按名称搜索，或安装 .plugin 文件。",
+      githubEmpty: '那个仓库中没有找到插件。',
+      githubEmptyHint: '请检查 owner/repo 以及 GitHub Releases 中的 .plugin 。',
       marketplaceUnavailable: "官方市场尚未发布。",
       marketplaceUnavailableHint: "你仍可从 .plugin 文件安装插件。",
       bundled: "随附",
