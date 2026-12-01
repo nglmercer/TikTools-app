@@ -95,6 +95,31 @@ describe('PluginsPage catalog', () => {
       expect(wrapper.find('.explore-toolbar').exists()).toBe(true);
     });
 
+    it('resolves a repository search through the registry and renders its plugins as rows', async () => {
+      // GitHub Releases integration: `owner/repo` text bypasses the Cloud list
+      // and the registry answers with the repository release entries.
+      const { wrapper, calls } = await explore();
+      await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
+      await wrapper.get('input[type="search"]').setValue('hernan-lc/plugins-example-tiktools');
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await flushPromises();
+      const search = calls.find((call) => call.method === RPC.registrySearch);
+      expect(search?.params?.query).toBe('hernan-lc/plugins-example-tiktools');
+      const rows = wrapper.findAll('.plugin-catalog__row').map((row) => row.text());
+      expect(rows).toEqual([expect.stringContaining('Acme TTS')]);
+      expect(wrapper.find('.explore-list').exists()).toBe(false);
+    });
+
+    it('searches only the Cloud catalog for plain text, never the registry', async () => {
+      const { wrapper, calls } = await explore();
+      await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
+      await wrapper.get('input[type="search"]').setValue('acme');
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      await flushPromises();
+      expect(methods(calls)).not.toContain(RPC.registrySearch);
+      expect(calls.some((call) => call.method === RPC.catalogItems && call.params?.query === 'acme')).toBe(true);
+    });
+
     it('falls back to the registry search when the host does not announce the catalog', async () => {
       const { wrapper, calls } = await explore(undefined, REGISTRY_HOST);
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
