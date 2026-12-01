@@ -1549,7 +1549,7 @@ export default {
       review: "审查",
       searching: "正在搜索…",
       emptyBrowse: "没有可显示的插件。",
-      emptyBrowseHint: "按名称搜索，或安装 .plugin 文件。",
+      emptyBrowseHint: "按名称或 owner/repo 搜索，或安装 .plugin 文件。",
       githubEmpty: '那个仓库中没有找到插件。',
       betaChannel: '测试版',
       githubEmptyHint: '请检查 owner/repo 以及 GitHub Releases 中的 .plugin 。',

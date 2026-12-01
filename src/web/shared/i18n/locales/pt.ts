@@ -1551,7 +1551,7 @@ export default {
       review: 'Revisar',
       searching: 'Pesquisando…',
       emptyBrowse: 'Nenhum plugin para mostrar.',
-      emptyBrowseHint: 'Pesquise pelo nome ou instale um arquivo .plugin.',
+      emptyBrowseHint: 'Pesquise por nome ou owner/repo, ou instale um arquivo .plugin.',
       githubEmpty: 'Nenhum plugin encontrado nesse repositório.',
       betaChannel: 'beta',
       githubEmptyHint: 'Verifique o owner/repo e se os GitHub Releases publicam arquivos .plugin.',

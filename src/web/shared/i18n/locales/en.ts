@@ -1549,7 +1549,7 @@ export default {
       review: 'Review',
       searching: 'Searching…',
       emptyBrowse: 'No plugins to show.',
-      emptyBrowseHint: 'Search by name, or install a .plugin file.',
+      emptyBrowseHint: 'Search by name or owner/repo, or install a .plugin file.',
       githubEmpty: 'No plugins found in that repository.',
       betaChannel: 'beta',
       githubEmptyHint: 'Check the owner/repo name and that its GitHub Releases publish .plugin archives.',

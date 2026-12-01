@@ -71,7 +71,7 @@ function rowSub(row: CatalogRow): string {
       <template v-if="tab === 'installed'">
         <span
           v-tooltip="t('plugins.details.actions')"
-          class="plugin-catalog__meta plugin-catalog__control"
+          class="plugin-catalog__meta plugin-catalog__control plugin-catalog__hover-detail"
           role="img"
           :aria-label="`${t('plugins.details.actions')}: ${row.plugin.descriptor.actionTypeIds.length}`"
         >
@@ -79,7 +79,7 @@ function rowSub(row: CatalogRow): string {
         </span>
         <span
           v-tooltip="t('plugins.details.events')"
-          class="plugin-catalog__meta plugin-catalog__control"
+          class="plugin-catalog__meta plugin-catalog__control plugin-catalog__hover-detail"
           role="img"
           :aria-label="`${t('plugins.details.events')}: ${row.plugin.descriptor.eventTypeIds.length}`"
         >
@@ -103,6 +103,12 @@ function rowSub(row: CatalogRow): string {
 
     <template v-else-if="row.kind === 'remote'">
       <span class="plugin-catalog__meta plugin-catalog__mono">{{ row.entry.latest }}</span>
+      <span
+        v-if="row.entry.registry.startsWith('gh-')"
+        class="plugin-catalog__chip plugin-catalog__chip--muted"
+      >
+        gh
+      </span>
       <span
         v-if="row.entry.channel === 'beta'"
         class="plugin-catalog__chip plugin-catalog__chip--warning"
