@@ -25,7 +25,21 @@ const view = computed(() => packages.remotePackages[key.value]);
 const document = computed(() => view.value?.document);
 const error = computed(() => packages.remoteErrors[key.value]);
 const releases = computed(() => [...(document.value?.releases ?? [])].reverse());
-const latest = computed(() => document.value?.['dist-tags']?.stable ?? releases.value.find((release) => !release.yanked)?.version);
+/**
+ * The primary install action targets the newest release this host can run:
+ * a release the host cannot install (`incompatible`) never wins over an
+ * older compatible one, mirroring how the catalog list picks `latest`.
+ */
+const latest = computed(() => {
+  const statuses = view.value?.liveStatuses ?? {};
+  const installable = (version: string | undefined): boolean =>
+    version !== undefined && statuses[version] !== 'incompatible' && statuses[version] !== 'yanked';
+  const stable = document.value?.['dist-tags']?.stable;
+  if (installable(stable)) return stable;
+  const candidates = releases.value.filter((release) => !release.yanked);
+  const compatible = candidates.find((release) => installable(release.version));
+  return compatible?.version ?? stable ?? candidates[0]?.version;
+});
 const githubSource = computed(() => props.registry.startsWith('gh-'));
 
 function canInstall(version: string): boolean {

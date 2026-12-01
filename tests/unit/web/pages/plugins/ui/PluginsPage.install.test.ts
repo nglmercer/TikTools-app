@@ -36,6 +36,39 @@ describe('PluginsPage install', () => {
     });
   });
 
+  it('targets the newest compatible release when the latest one cannot run on this host', async () => {
+    // A plugin whose newest release lacks an artifact for this host must not
+    // dead-end the primary install button on that incompatible version.
+    const twoReleases = {
+      registry: 'official',
+      document: {
+        id: PLUGIN_ID.acmeTts,
+        name: 'Acme TTS',
+        publisher: 'acme',
+        description: 'Reads chat aloud.',
+        'dist-tags': { stable: '2.0.0' },
+        releases: [
+          { version: '1.2.0', channel: 'stable', publishedAt: 0, yanked: false, runtime: 'process', permissions: [], capabilities: [] },
+          { version: '2.0.0', channel: 'stable', publishedAt: 1, yanked: false, runtime: 'process', permissions: [], capabilities: [] },
+        ],
+      },
+      liveStatuses: { '1.2.0': 'approved', '2.0.0': 'incompatible' },
+    };
+    const { wrapper, calls } = await mountPage(undefined, undefined, undefined, undefined, undefined, undefined, (method) => {
+      if (method === 'registry.package') return twoReleases;
+      return undefined;
+    });
+    await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
+    await selectPlugin(wrapper, 'Acme TTS');
+    await flushPromises();
+    expect(buttonByText(wrapper, t('packages.remote.install')).attributes('disabled')).toBeUndefined();
+    await buttonByText(wrapper, t('packages.remote.install')).trigger('click');
+    await flushPromises();
+    expect(calls.filter((call) => call.method === RPC.pluginsPackagesInspect).at(-1)?.params).toEqual({
+      spec: { kind: 'registry', id: PLUGIN_ID.acmeTts, version: '1.2.0', registry: 'official' },
+    });
+  });
+
   it('blocks remote review when current status is missing or the key is revoked', async () => {
     for (const [liveStatuses, expected] of [
       [{}, t('packages.liveStatus.unknown')],
