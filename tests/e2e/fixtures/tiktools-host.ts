@@ -15,6 +15,7 @@
 import { fileURLToPath } from 'node:url';
 import type { Page } from '@playwright/test';
 import { ROUTE, STORAGE_KEY } from '../../shared/index.ts';
+import { installDeterministicFonts, waitForDeterministicFonts } from './deterministic-fonts.ts';
 import type { VariableComparison } from '../../../src/web/features/edit-runtime-globals/model/variable-sync-adapter.ts';
 import type { RuntimeVariable } from '../../../src/web/entities/runtime-global/lib/runtime-variable.ts';
 
@@ -242,6 +243,7 @@ export async function installFakeHost(
   page.on('pageerror', (error) => {
     errors.push(error instanceof Error ? error.message : String(error));
   });
+  await installDeterministicFonts(page);
   await page.addInitScript(
     ({ initial, locale, theme, localeKey }) => {
       window.__TIKTOOLS_E2E_STATE__ = initial;
@@ -335,4 +337,5 @@ export async function waitForFrontend(page: Page): Promise<void> {
 export async function openApp(page: Page, route: string = ROUTE.root): Promise<void> {
   await page.goto(route);
   await waitForFrontend(page);
+  await waitForDeterministicFonts(page);
 }

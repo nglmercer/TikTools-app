@@ -19,6 +19,8 @@
     "e2e:sync": "bun scripts/e2e/two-workspace-sync.ts"
   },
   "devDependencies": {
+    "@fontsource/noto-sans": "5.3.0",
+    "@fontsource/noto-sans-mono": "5.3.0",
     "@playwright/test": "^1.65.1",
     "@tiktools/plugin-sdk": "workspace:*",
     "@tiktools/plugin-ui": "workspace:*",
