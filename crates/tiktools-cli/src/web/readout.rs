@@ -1,5 +1,5 @@
 use super::{
-    Duration, OpenOptionsExt, PAIRING_TTL_SECS, PairingSnapshot, Path, PathBuf, ResetSnapshot,
+    Duration, OpenOptionsExt, PairingSnapshot, Path, PathBuf, ResetSnapshot, PAIRING_TTL_SECS,
 };
 
 pub(super) fn pairing_file(port: u16) -> PathBuf {

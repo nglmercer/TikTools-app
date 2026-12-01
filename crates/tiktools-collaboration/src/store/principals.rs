@@ -1,7 +1,7 @@
 //! Principal lookup, grant revisions and principal-wide revocation.
 use super::{
-    CollaborationService, Error, GrantSet, ListPage, ListQuery, OptionalExtension, Principal,
-    TransactionBehavior, audit, grant, page, params, parse_kind,
+    audit, grant, page, params, parse_kind, CollaborationService, Error, GrantSet, ListPage,
+    ListQuery, OptionalExtension, Principal, TransactionBehavior,
 };
 
 impl CollaborationService {

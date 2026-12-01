@@ -1,9 +1,9 @@
 //! Value classification, boolean access, coercions and strict equality.
 use super::{
-    BOOLEAN_EXPECTED, Environment, Handle, INVALID_ARG, Owned, TYPE_BIGINT, TYPE_BOOLEAN,
+    bool_value, check, external_rec, global_get, is_object, number, put, qjs, run, run_js,
+    Environment, Handle, Owned, BOOLEAN_EXPECTED, INVALID_ARG, TYPE_BIGINT, TYPE_BOOLEAN,
     TYPE_EXTERNAL, TYPE_FUNCTION, TYPE_NULL, TYPE_NUMBER, TYPE_OBJECT, TYPE_STRING, TYPE_SYMBOL,
-    TYPE_UNDEFINED, bool_value, check, external_rec, global_get, is_object, number, put, qjs, run,
-    run_js,
+    TYPE_UNDEFINED,
 };
 
 pub(in super::super::super) unsafe extern "C" fn api_get_boolean(

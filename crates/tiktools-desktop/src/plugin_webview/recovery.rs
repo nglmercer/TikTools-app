@@ -1,6 +1,6 @@
 use super::{
-    PluginUiWindows, PluginWindowState, RecoveryDecision, Value, WebviewLifecycle, WindowId,
-    failure_reasons,
+    failure_reasons, PluginUiWindows, PluginWindowState, RecoveryDecision, Value, WebviewLifecycle,
+    WindowId,
 };
 
 impl PluginUiWindows {

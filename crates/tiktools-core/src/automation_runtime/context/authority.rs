@@ -1,5 +1,5 @@
 //! Current authority checks, public event projection and host dispatch guards.
-use super::{AppCore, Authority, DEPTH_LIMIT, ExecutionContext};
+use super::{AppCore, Authority, ExecutionContext, DEPTH_LIMIT};
 
 impl ExecutionContext {
     pub(crate) fn is_owner(&self) -> bool {

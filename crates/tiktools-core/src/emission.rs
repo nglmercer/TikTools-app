@@ -1,5 +1,5 @@
 //! Host message forwarding and bounded leaderboard snapshot publication.
-use super::{AppCore, HostMessage, Ordering, now_millis};
+use super::{now_millis, AppCore, HostMessage, Ordering};
 
 impl AppCore {
     pub fn emit(&self, message: HostMessage) {

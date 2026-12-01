@@ -1,7 +1,7 @@
 //! Host-owned authority. Editable behavior JSON is never an authority source.
 use super::{
-    Connection, DatabaseError, DatabaseManager, OptionalExtension, Value, Versioned, now, params,
-    versions,
+    now, params, versions, Connection, DatabaseError, DatabaseManager, OptionalExtension, Value,
+    Versioned,
 };
 use crate::collaboration::{Authenticated, Authorization, Capability, ResourceKind};
 use serde::Serialize;

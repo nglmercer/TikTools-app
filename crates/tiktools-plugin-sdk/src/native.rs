@@ -1,13 +1,13 @@
 //! Native ABI adapter used by `tiktools_export_native_plugin!`.
 
-use super::{Plugin, PluginCall, PluginContext, PluginError, dispatch_plugin_call};
+use super::{dispatch_plugin_call, Plugin, PluginCall, PluginContext, PluginError};
 use std::{
     ffi::c_void,
     mem::ManuallyDrop,
-    panic::{AssertUnwindSafe, catch_unwind},
+    panic::{catch_unwind, AssertUnwindSafe},
     slice,
 };
-use tiktools_plugin_api::{MAX_FRAME_BYTES, PluginBuffer, PluginStatus};
+use tiktools_plugin_api::{PluginBuffer, PluginStatus, MAX_FRAME_BYTES};
 
 struct NativePluginState<P: Plugin> {
     plugin: P,

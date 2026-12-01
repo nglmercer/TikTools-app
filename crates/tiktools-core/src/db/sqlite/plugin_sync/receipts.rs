@@ -1,6 +1,6 @@
 use super::{
-    DatabaseError, DatabaseManager, OptionalExtension, PluginSyncOutboxEntry, TransactionBehavior,
-    bool_int, params, valid_runtime_epoch,
+    bool_int, params, valid_runtime_epoch, DatabaseError, DatabaseManager, OptionalExtension,
+    PluginSyncOutboxEntry, TransactionBehavior,
 };
 
 impl DatabaseManager {

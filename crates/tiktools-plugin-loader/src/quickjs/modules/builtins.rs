@@ -1,7 +1,7 @@
 //! Capability-bound events and the restricted node:module interface.
 use super::{
-    Arc, Ctx, Declarations, EVENTS_CAPABILITY, Exception, Exports, Function, HostShared, ModuleDef,
-    Object, Opt, Path, Rc, Value, make_require, path_from_url_or_path, shared_of,
+    make_require, path_from_url_or_path, shared_of, Arc, Ctx, Declarations, Exception, Exports,
+    Function, HostShared, ModuleDef, Object, Opt, Path, Rc, Value, EVENTS_CAPABILITY,
 };
 
 pub(super) struct EventsModule;

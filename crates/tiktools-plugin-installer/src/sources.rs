@@ -1,19 +1,19 @@
 use std::{
     path::PathBuf,
-    sync::{Arc, atomic::AtomicBool},
+    sync::{atomic::AtomicBool, Arc},
 };
 
 use tiktools_plugin_api::HostCompat;
 use tiktools_plugin_package::Sha256Digest;
 use tiktools_plugin_registry::{
-    DownloadRequest, Downloader, RegistryClient, RegistryError, Release, ResolveRequest, join_url,
-    resolve,
+    join_url, resolve, DownloadRequest, Downloader, RegistryClient, RegistryError, Release,
+    ResolveRequest,
 };
 
 use crate::{
-    InstallError, InstallErrorCode, PackageOrigin, PackageSpec, PreparedPackage, SignaturePolicy,
     jobs::{JobReporter, JobStage},
     spec::is_exact,
+    InstallError, InstallErrorCode, PackageOrigin, PackageSpec, PreparedPackage, SignaturePolicy,
 };
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -348,9 +348,9 @@ fn resolve_package(
 
 #[cfg(test)]
 mod fixed_source_tests {
-    use super::{PackageSources, fixed_artifact_path, fixed_cloud_signer, resolve_package};
+    use super::{fixed_artifact_path, fixed_cloud_signer, resolve_package, PackageSources};
     use crate::{NoopReporter, PackageSpec};
-    use std::sync::{Arc, RwLock, atomic::AtomicBool};
+    use std::sync::{atomic::AtomicBool, Arc, RwLock};
     use tiktools_plugin_api::HostCompat;
     use tiktools_plugin_package::TrustStore;
     use tiktools_plugin_registry::{Downloader, RegistryClient};
@@ -456,17 +456,15 @@ mod fixed_source_tests {
         .unwrap();
         let downloader = Downloader::new_fixed(root.path().join("fixed-cache")).unwrap();
         let sources = PackageSources::new_fixed(Arc::new(registry), downloader);
-        assert!(
-            sources
-                .fetch(
-                    &spec,
-                    "stable",
-                    &HostCompat::new(semver::Version::new(4, 0, 2)),
-                    &NoopReporter,
-                    &AtomicBool::new(false),
-                )
-                .await
-                .is_err()
-        );
+        assert!(sources
+            .fetch(
+                &spec,
+                "stable",
+                &HostCompat::new(semver::Version::new(4, 0, 2)),
+                &NoopReporter,
+                &AtomicBool::new(false),
+            )
+            .await
+            .is_err());
     }
 }

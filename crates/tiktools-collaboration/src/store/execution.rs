@@ -1,7 +1,7 @@
 //! Persistent execution-subject lookup. Call on a blocking pool.
 use super::{
-    Arc, CollaborationService, Error, Grant, IDLE_TTL, OptionalExtension, Uuid, config_revision,
-    enabled, now, params, parse_kind, peers,
+    config_revision, enabled, now, params, parse_kind, peers, Arc, CollaborationService, Error,
+    Grant, OptionalExtension, Uuid, IDLE_TTL,
 };
 use crate::{ExecutionAuthorization, ExecutionAuthorizations, ExecutionIdentity};
 use std::collections::BTreeSet;

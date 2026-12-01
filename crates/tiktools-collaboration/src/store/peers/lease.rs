@@ -1,4 +1,4 @@
-use super::{Connection, Error, OptionalExtension, params};
+use super::{params, Connection, Error, OptionalExtension};
 use crate::peer_clock::PeerLease;
 
 /// No binding means a legacy session. A peer binding without clock evidence is

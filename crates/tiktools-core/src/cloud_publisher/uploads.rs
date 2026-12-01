@@ -1,6 +1,6 @@
 use super::{
-    CloudAuth, CloudPublisher, Deserialize, MAX_ARTIFACT_SIZE, PublisherUploadParams,
-    PublisherUploadResult, Serialize, Sha256Digest, UPLOAD_TIMEOUT, cloud_http,
+    cloud_http, CloudAuth, CloudPublisher, Deserialize, PublisherUploadParams,
+    PublisherUploadResult, Serialize, Sha256Digest, MAX_ARTIFACT_SIZE, UPLOAD_TIMEOUT,
 };
 
 impl CloudPublisher {

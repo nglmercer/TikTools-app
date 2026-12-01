@@ -1,7 +1,7 @@
 //! Typed API command dispatch through the selected client.
 use super::{
-    CallArgs, ClientError, Command, Output, SchemaParams, TikToolsClient, execute_call,
-    execute_verify, get_event, result_value, stream_events,
+    execute_call, execute_verify, get_event, result_value, stream_events, CallArgs, ClientError,
+    Command, Output, SchemaParams, TikToolsClient,
 };
 
 pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Output, ClientError> {

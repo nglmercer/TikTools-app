@@ -12,7 +12,7 @@ use tiktools_control_api::modules::settings::{PluginSettingsGet, PluginSettingsS
 
 use super::args::{flag_value, kv_map, one_arg, parse_json_value, split_first};
 use super::spec::{DomainSpec, VerbSpec};
-use super::{CommandError, result_value};
+use super::{result_value, CommandError};
 
 pub enum Command {
     List,

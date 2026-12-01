@@ -1,5 +1,5 @@
 //! Bounded NDJSON event streaming and client-side topic filters.
-use super::{ClientError, ControlEvent, Duration, TikToolsClient, Value, json};
+use super::{json, ClientError, ControlEvent, Duration, TikToolsClient, Value};
 
 /// Streams NDJSON events until `--max-events`, `--timeout`, the host going
 /// away, or Ctrl-C. Every line is `{topic, data}`; local or host gaps

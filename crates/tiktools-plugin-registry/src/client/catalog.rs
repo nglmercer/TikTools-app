@@ -1,6 +1,6 @@
 use super::{
-    BTreeSet, CatalogEntry, CatalogPage, KeyRole, MAX_CATALOG_PAGES, RegistryClient, RegistryError,
-    RegistrySource, SEARCH_PAGE_SIZE, SearchEntry, SearchQuery, SearchResults, join_url,
+    join_url, BTreeSet, CatalogEntry, CatalogPage, KeyRole, RegistryClient, RegistryError,
+    RegistrySource, SearchEntry, SearchQuery, SearchResults, MAX_CATALOG_PAGES, SEARCH_PAGE_SIZE,
 };
 
 impl RegistryClient {

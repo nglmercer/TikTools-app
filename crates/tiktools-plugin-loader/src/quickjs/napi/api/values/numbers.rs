@@ -1,5 +1,5 @@
 //! Numeric value creation and checked primitive extraction.
-use super::{Env, Environment, Handle, JSValue, NUMBER_EXPECTED, put, qjs, run};
+use super::{put, qjs, run, Env, Environment, Handle, JSValue, NUMBER_EXPECTED};
 
 pub(super) fn number(value: f64) -> JSValue {
     qjs::JS_NewFloat64(value)

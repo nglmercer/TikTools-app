@@ -1,6 +1,8 @@
 //! Owner source and retained approval identity share a single read snapshot.
 //! The returned binding is private evidence for comparison, never a permit.
-use super::{DatabaseError, DatabaseManager, Value, Versioned, approvals, params, review, versions};
+use super::{
+    approvals, params, review, versions, DatabaseError, DatabaseManager, Value, Versioned,
+};
 use crate::control::{OwnerApprovalStatus, OwnerApprovalStatusKind};
 
 pub(crate) struct BehaviorApprovalReviewSnapshot {

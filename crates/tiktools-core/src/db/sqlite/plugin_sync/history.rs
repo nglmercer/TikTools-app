@@ -1,4 +1,4 @@
-use super::{DatabaseError, OptionalExtension, params};
+use super::{params, DatabaseError, OptionalExtension};
 
 // A package's files and runtime can be between states while this journal is
 // active. Treat an invalid NULL identity as global uncertainty, not absence.

@@ -1,4 +1,4 @@
-use super::{Connection, DatabaseError, DatabaseManager, Value, commands, params};
+use super::{commands, params, Connection, DatabaseError, DatabaseManager, Value};
 use crate::collaboration::{Grant, ResourceKind, ResourceVersion, Versioned};
 use rusqlite::OptionalExtension;
 

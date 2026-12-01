@@ -1,5 +1,5 @@
 use super::{
-    Component, MAX_EXTRACTED_BYTES, MAX_EXTRACTED_FILES, NativeProviderError, PathBuf, Read,
+    Component, NativeProviderError, PathBuf, Read, MAX_EXTRACTED_BYTES, MAX_EXTRACTED_FILES,
 };
 /// Extract an npm tarball (`package/...` entries) into memory. Rejects
 /// absolute paths, `..` segments, symlinks, hardlinks, non-regular

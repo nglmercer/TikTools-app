@@ -1,5 +1,5 @@
 //! Canonical plugin-root containment, extension probing and file URL handling.
-use super::{EXTENSIONS, HostShared, Path, PathBuf, fs};
+use super::{fs, HostShared, Path, PathBuf, EXTENSIONS};
 
 pub(super) fn contained(shared: &HostShared, path: &Path, spec: &str) -> Result<PathBuf, String> {
     let canonical = fs::canonicalize(path)

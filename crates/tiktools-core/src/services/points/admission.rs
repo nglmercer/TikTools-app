@@ -2,8 +2,8 @@
 //! LIVE commands, approved-effect adjustments and their durable drain.
 
 use super::{
-    Arc, DatabaseManager, Duration, Instant, MutexGuard, Ordering, PointsService, ViewerState,
-    recover_rwlock_write,
+    recover_rwlock_write, Arc, DatabaseManager, Duration, Instant, MutexGuard, Ordering,
+    PointsService, ViewerState,
 };
 use crate::db::DatabaseError;
 

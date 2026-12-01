@@ -1,10 +1,10 @@
 use super::{
-    ActiveEventLoop, Arc, AtomicU64, DesktopCommand, DesktopEvent, HashSet, INIT_SCRIPT,
-    NEXT_PAGE_GENERATION, NEXT_WINDOW_OWNER, Ordering, PLUGIN_ASSET_SCHEME, PluginAssetServer,
-    PluginPageSupervisor, PluginUiBroker, PluginUiHost, PluginUiWindow, PluginUiWindows,
-    PluginWindowState, Rect, Value, WebViewBuilder, WebviewLifecycle, Window, WryPhysicalPosition,
-    WryPhysicalSize, allows_navigation, failure_reasons, init_script_available, is_valid_ui_id,
-    platform, plugin_page_url,
+    allows_navigation, failure_reasons, init_script_available, is_valid_ui_id, platform,
+    plugin_page_url, ActiveEventLoop, Arc, AtomicU64, DesktopCommand, DesktopEvent, HashSet,
+    Ordering, PluginAssetServer, PluginPageSupervisor, PluginUiBroker, PluginUiHost,
+    PluginUiWindow, PluginUiWindows, PluginWindowState, Rect, Value, WebViewBuilder,
+    WebviewLifecycle, Window, WryPhysicalPosition, WryPhysicalSize, INIT_SCRIPT,
+    NEXT_PAGE_GENERATION, NEXT_WINDOW_OWNER, PLUGIN_ASSET_SCHEME,
 };
 
 impl PluginUiWindows {

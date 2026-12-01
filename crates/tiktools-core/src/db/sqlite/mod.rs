@@ -64,9 +64,9 @@ pub(crate) use competitions::{CompetitionActivation, CompetitionActivationTarget
 #[cfg(any(test, feature = "native-tiktok"))]
 mod gift_accounting;
 pub(crate) use competitions::ActionClaimOutcome;
+pub(crate) use competitions::{CompetitionExecutionAdmission, CompetitionExecutionFence};
 #[cfg(feature = "native-tiktok")]
 pub(crate) use competitions::{GiftInput, GiftOutcome, ScoredInput, ScoredOutcome};
-pub(crate) use competitions::{CompetitionExecutionAdmission, CompetitionExecutionFence};
 mod meta;
 mod owner_adoption;
 mod owner_approval;

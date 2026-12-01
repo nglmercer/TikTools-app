@@ -1,8 +1,8 @@
 use super::*;
 use crate::store::{issue, secret};
 use crate::{
-    Capability, ClientKind, Collect, Configuration, Credentials, GrantSet, InviteCreate, Redeem,
-    hash_secret,
+    hash_secret, Capability, ClientKind, Collect, Configuration, Credentials, GrantSet,
+    InviteCreate, Redeem,
 };
 use std::time::Duration;
 use std::{
@@ -58,8 +58,8 @@ fn subject(c: &Credentials) -> (String, String) {
 }
 
 #[test]
-fn context_intersections_keep_every_subject_and_reject_distinct_admission_locks_even_for_equal_host_labels()
- {
+fn context_intersections_keep_every_subject_and_reject_distinct_admission_locks_even_for_equal_host_labels(
+) {
     let (_dir, s) = service();
     let a = pair(&s);
     let b = pair(&s);
@@ -98,8 +98,8 @@ fn activity(s: &CollaborationService, c: &Credentials) -> i64 {
 }
 
 #[test]
-fn saved_identity_is_independent_of_bearer_expiry_rotation_and_socket_lifetime_without_touching_activity()
- {
+fn saved_identity_is_independent_of_bearer_expiry_rotation_and_socket_lifetime_without_touching_activity(
+) {
     let (_dir, s) = service();
     let c = pair(&s);
     let live = s.authenticate_live(&c.access_token, false, false).unwrap();
@@ -128,14 +128,12 @@ fn saved_identity_is_independent_of_bearer_expiry_rotation_and_socket_lifetime_w
     drop(live);
     assert_eq!(refreshed.session_id, c.session_id);
     let before = activity(&s, &c);
-    assert!(
-        saved
-            .snapshot()
-            .unwrap()
-            .grant()
-            .capabilities
-            .contains(&Capability::LiveRead)
-    );
+    assert!(saved
+        .snapshot()
+        .unwrap()
+        .grant()
+        .capabilities
+        .contains(&Capability::LiveRead));
     assert_eq!(activity(&s, &c), before);
     let socket = s
         .authenticate_live(&refreshed.access_token, false, false)
@@ -208,15 +206,13 @@ fn exact_principal_session_and_host_binding_prevent_cross_identity_substitution(
     assert_eq!(subjects[1].principal_id(), a.principal_id);
     s.revoke_session(&a.session_id, "local-owner").unwrap();
     let ran = AtomicBool::new(false);
-    assert!(
-        all.with_current(|_| ran.store(true, Ordering::SeqCst))
-            .is_err()
-    );
+    assert!(all
+        .with_current(|_| ran.store(true, Ordering::SeqCst))
+        .is_err());
     assert!(!ran.load(Ordering::SeqCst));
-    assert!(
-        s.execution_authorization(&b.principal_id, &b.session_id)
-            .is_ok()
-    );
+    assert!(s
+        .execution_authorization(&b.principal_id, &b.session_id)
+        .is_ok());
 }
 
 #[test]
@@ -252,11 +248,9 @@ fn execution_does_not_keep_idle_sessions_alive_and_never_outlives_absolute_expir
             _ => unreachable!(),
         }
         let ran = AtomicBool::new(false);
-        assert!(
-            handle
-                .with_current(|_| ran.store(true, Ordering::SeqCst))
-                .is_err()
-        );
+        assert!(handle
+            .with_current(|_| ran.store(true, Ordering::SeqCst))
+            .is_err());
         assert!(!ran.load(Ordering::SeqCst));
         if expires == "disable" {
             s.configure(Configuration {

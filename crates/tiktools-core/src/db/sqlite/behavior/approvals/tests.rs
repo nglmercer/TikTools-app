@@ -1,7 +1,7 @@
+use super::super::{provenance, save_record, BehaviorAuthority, BehaviorSave};
 use super::*;
 use crate::control::test_support::pair_service;
 use crate::{collaboration::*, services::automation_manifest as manifest};
-use super::super::{BehaviorAuthority, BehaviorSave, provenance, save_record};
 use std::sync::Arc;
 
 struct Fixture {

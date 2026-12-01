@@ -1,6 +1,6 @@
-use super::{PluginUiWindows, PluginWindowState, failure_reasons};
 #[cfg(test)]
 use super::{broker, Value};
+use super::{failure_reasons, PluginUiWindows, PluginWindowState};
 
 impl PluginUiWindows {
     /// Plugin event topics have no general loss/resync contract. Keep these

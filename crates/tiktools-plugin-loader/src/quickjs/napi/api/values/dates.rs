@@ -1,5 +1,5 @@
 //! Date creation, classification and timestamp extraction.
-use super::{DATE_EXPECTED, Environment, Handle, put, qjs, run, run_js};
+use super::{put, qjs, run, run_js, Environment, Handle, DATE_EXPECTED};
 
 pub(in super::super::super) unsafe extern "C" fn api_create_date(
     env: Environment,

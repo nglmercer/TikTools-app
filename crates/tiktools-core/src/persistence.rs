@@ -1,6 +1,6 @@
 use super::{
-    AppCore, HostMessage, Value, builtin_action_types, builtin_rule_templates, builtin_translations,
-    empty_behavior_snapshot, is_identifier, json, localized,
+    builtin_action_types, builtin_rule_templates, builtin_translations, empty_behavior_snapshot,
+    is_identifier, json, localized, AppCore, HostMessage, Value,
 };
 
 impl AppCore {

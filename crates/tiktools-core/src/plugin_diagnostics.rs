@@ -5,7 +5,7 @@
 //! the small hotkey chord projection. No keyboard history is persisted and
 //! no key contents are logged.
 
-use super::{AppCore, BTreeMap, Ordering, Value, json, now_millis, recover_mutex};
+use super::{json, now_millis, recover_mutex, AppCore, BTreeMap, Ordering, Value};
 
 /// Last validated event received from one plugin. The `detail` projection
 /// carries only the small hotkey chord fields (`key`, `modifiers`,

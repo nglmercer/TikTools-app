@@ -1,9 +1,9 @@
 use super::{
-    Arc, AtomicU64, DEFAULT_HOT_VIEWER_CAPACITY, DatabaseManager, Mutex, PointsConfig, PointsInner,
-    PointsService, RwLock, recover_mutex,
+    recover_mutex, Arc, AtomicU64, DatabaseManager, Mutex, PointsConfig, PointsInner,
+    PointsService, RwLock, DEFAULT_HOT_VIEWER_CAPACITY,
 };
 #[cfg(feature = "persistence")]
-use super::{Ordering, PointsWriterShared, ViewerState, run_points_writer};
+use super::{run_points_writer, Ordering, PointsWriterShared, ViewerState};
 
 impl Default for PointsService {
     fn default() -> Self {

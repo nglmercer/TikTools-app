@@ -1,7 +1,6 @@
 use super::{
-    Result, Session, SyncError, WorkspaceEdit, WorkspaceKey, WorkspacePending,
-    WorkspacePendingStatus, WorkspaceRead, WorkspaceState, WorkspaceStateError, remote_revision,
-    valid_record,
+    remote_revision, valid_record, Result, Session, SyncError, WorkspaceEdit, WorkspaceKey,
+    WorkspacePending, WorkspacePendingStatus, WorkspaceRead, WorkspaceState, WorkspaceStateError,
 };
 
 impl WorkspaceState {

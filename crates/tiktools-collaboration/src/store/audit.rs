@@ -1,7 +1,7 @@
 //! Bounded audit import, retention and history queries.
 use super::{
-    AuditEntry, AuditQuery, AuditRecord, CollaborationService, Connection, Error, IDLE_TTL,
-    OptionalExtension, TransactionBehavior, hash_secret, now, params,
+    hash_secret, now, params, AuditEntry, AuditQuery, AuditRecord, CollaborationService,
+    Connection, Error, OptionalExtension, TransactionBehavior, IDLE_TTL,
 };
 
 impl CollaborationService {

@@ -43,13 +43,11 @@ pub(crate) use sqlite::validate_owner_approval_input;
 #[cfg(feature = "persistence")]
 pub(crate) use sqlite::validate_owner_definition_input;
 #[cfg(feature = "persistence")]
+pub(crate) use sqlite::ActionClaimOutcome;
+#[cfg(feature = "persistence")]
 pub use sqlite::DatabaseError;
 #[cfg(all(feature = "persistence", feature = "cloud-auth"))]
 pub(crate) use sqlite::PluginCutoverSource;
-#[cfg(feature = "persistence")]
-pub(crate) use sqlite::ActionClaimOutcome;
-#[cfg(all(feature = "persistence", feature = "native-tiktok"))]
-pub(crate) use sqlite::{GiftInput, GiftOutcome, ScoredInput, ScoredOutcome};
 #[cfg(feature = "persistence")]
 pub(crate) use sqlite::{
     BehaviorApprovalActivation, BehaviorApprovalBinding, BehaviorApprovalEnableState,
@@ -65,6 +63,8 @@ pub(crate) use sqlite::{CompetitionActivation, CompetitionActivationTarget};
 pub(crate) use sqlite::{CompetitionExecutionAdmission, CompetitionExecutionFence};
 #[cfg(feature = "persistence")]
 pub(crate) use sqlite::{DeliveryToken, PendingDelivery};
+#[cfg(all(feature = "persistence", feature = "native-tiktok"))]
+pub(crate) use sqlite::{GiftInput, GiftOutcome, ScoredInput, ScoredOutcome};
 #[cfg(all(feature = "persistence", feature = "cloud-auth"))]
 pub(crate) use sqlite::{LocalPluginSyncIntent, PluginSyncOutboxEntry, UntrackedPluginReview};
 #[cfg(all(

@@ -1,7 +1,7 @@
 use super::{
-    BTreeSet, ReliableEvent, ResourceVersion, ResumeParams, ResumeResult, SNAPSHOT_SECONDS,
-    STREAM_BYTES, STREAM_EVENTS, STREAM_SECONDS, StreamActor, StreamDomain, SubscribeParams,
-    SubscribeResult, stream_sequence,
+    stream_sequence, BTreeSet, ReliableEvent, ResourceVersion, ResumeParams, ResumeResult,
+    StreamActor, StreamDomain, SubscribeParams, SubscribeResult, SNAPSHOT_SECONDS, STREAM_BYTES,
+    STREAM_EVENTS, STREAM_SECONDS,
 };
 use crate::{Authenticated, Capability, CoordinationEvent, Error, RemoteLimits, ResourceKind};
 use std::{

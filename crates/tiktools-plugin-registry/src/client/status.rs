@@ -1,4 +1,4 @@
-use super::{RegistryClient, RegistryError, RegistrySource, RegistryStatus, now};
+use super::{now, RegistryClient, RegistryError, RegistrySource, RegistryStatus};
 
 impl RegistryClient {
     pub fn statuses(&self) -> Vec<RegistryStatus> {

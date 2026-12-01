@@ -1,7 +1,7 @@
 //! Complete native-host authority snapshot. This is not an address directory.
 use super::{
-    CloudAuth, CloudTeams, Deserialize, JsonSchema, Method, OperationError, Serialize, Value,
-    credentials, decode, send, valid_uuid,
+    credentials, decode, send, valid_uuid, CloudAuth, CloudTeams, Deserialize, JsonSchema, Method,
+    OperationError, Serialize, Value,
 };
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]

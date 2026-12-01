@@ -1,6 +1,6 @@
 use super::{
-    PointAward, PointsInner, PointsService, clean_unique_id, now_millis, recover_mutex,
-    recover_rwlock_read, recover_rwlock_write, round_points,
+    clean_unique_id, now_millis, recover_mutex, recover_rwlock_read, recover_rwlock_write,
+    round_points, PointAward, PointsInner, PointsService,
 };
 #[cfg(feature = "persistence")]
 use super::{PointsWriteOp, ViewerState};

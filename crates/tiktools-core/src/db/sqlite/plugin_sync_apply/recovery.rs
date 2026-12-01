@@ -1,6 +1,6 @@
 use super::{
-    DatabaseError, DatabaseManager, OptionalExtension, PluginApplyRecoveryPage,
-    StoredPluginApplyIntent, StoredRow, V1LocalEditContext, decode_stored, params, valid_token,
+    decode_stored, params, valid_token, DatabaseError, DatabaseManager, OptionalExtension,
+    PluginApplyRecoveryPage, StoredPluginApplyIntent, StoredRow, V1LocalEditContext,
 };
 
 impl DatabaseManager {

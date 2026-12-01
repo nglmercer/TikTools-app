@@ -1,5 +1,5 @@
 //! Depth-preserving context inheritance and conjunctive authority intersection.
-use super::{Authority, DEPTH_LIMIT, ExecutionContext};
+use super::{Authority, ExecutionContext, DEPTH_LIMIT};
 
 impl ExecutionContext {
     pub(crate) fn depth(&self) -> u8 {

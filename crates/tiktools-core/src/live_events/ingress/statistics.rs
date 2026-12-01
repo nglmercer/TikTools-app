@@ -1,7 +1,7 @@
 //! Shared atomic accounting, lifecycle observations and bounded overload diagnostics.
 use super::{
-    AtomicU64, AtomicU8, INGRESS_QUEUE_CAPACITY, IngressLifecycle, LiveIngressStats,
-    OVERLOAD_WARN_INTERVAL_MS, Ordering,
+    AtomicU64, AtomicU8, IngressLifecycle, LiveIngressStats, Ordering, INGRESS_QUEUE_CAPACITY,
+    OVERLOAD_WARN_INTERVAL_MS,
 };
 use crate::helpers::now_millis;
 use serde_json::{json, Value};

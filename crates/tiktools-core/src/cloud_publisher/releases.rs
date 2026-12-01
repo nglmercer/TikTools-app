@@ -1,6 +1,7 @@
 use super::{
-    CloudAuth, CloudPublisher, Deserialize, PublisherPublicationResult, PublisherReleaseParams,
-    PublisherReleaseResult, PublisherReleaseView, PublisherSubmitParams, Serialize, default_target,
+    default_target, CloudAuth, CloudPublisher, Deserialize, PublisherPublicationResult,
+    PublisherReleaseParams, PublisherReleaseResult, PublisherReleaseView, PublisherSubmitParams,
+    Serialize,
 };
 
 impl CloudPublisher {

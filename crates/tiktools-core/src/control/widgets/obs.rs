@@ -1,7 +1,7 @@
 //! Host-only OBS URL construction and clipboard writes.
 use super::{
-    GATEWAY_LOOPBACK_V4, GATEWAY_PLUGIN_ID, ObsRankingDisplay, OperationError, VALID_WIDGETS,
-    WidgetsCopyResult, portable_design,
+    portable_design, ObsRankingDisplay, OperationError, WidgetsCopyResult, GATEWAY_LOOPBACK_V4,
+    GATEWAY_PLUGIN_ID, VALID_WIDGETS,
 };
 use crate::AppCore;
 

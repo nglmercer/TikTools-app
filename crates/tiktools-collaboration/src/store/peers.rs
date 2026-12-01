@@ -1,9 +1,9 @@
 //! Native-host bridge from freshly verified Cloud grants to local authority.
 use super::configuration::config;
 use super::{
-    Arc, Authenticated, Authorization, BTreeMap, ClientKind, CollaborationService, Connection,
-    Error, Grant, MINUTE, OptionalExtension, TransactionBehavior, Uuid, Weak, audit, enabled,
-    grant, hash_secret, kind, now, params, parse_kind, secret,
+    audit, enabled, grant, hash_secret, kind, now, params, parse_kind, secret, Arc, Authenticated,
+    Authorization, BTreeMap, ClientKind, CollaborationService, Connection, Error, Grant,
+    OptionalExtension, TransactionBehavior, Uuid, Weak, MINUTE,
 };
 pub(crate) mod lease;
 mod reconciliation;

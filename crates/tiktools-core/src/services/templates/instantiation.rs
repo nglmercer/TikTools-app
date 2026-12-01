@@ -1,7 +1,7 @@
 //! Fresh behavior record identities and resolved event/action instantiation.
 use super::{
-    InstantiatedRule, Map, RuleTemplate, Value, fresh_record_id, read_param_path_ref,
-    sole_params_span, substitute_params, substitute_string,
+    fresh_record_id, read_param_path_ref, sole_params_span, substitute_params, substitute_string,
+    InstantiatedRule, Map, RuleTemplate, Value,
 };
 
 /// Instantiates behavior records with fresh ids and resolved params.

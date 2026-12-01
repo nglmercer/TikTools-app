@@ -3,8 +3,8 @@ use super::authority::owner_record_allowed;
 use super::filters::{event_record_matches, event_record_outcome, number_u64, FilterOutcome};
 use super::snapshot::trigger_allowed;
 use super::{
-    AutomationService, BTreeMap, BehaviorIndex, MatchedAction, MatchedRecord, Value,
-    recover_rwlock_read,
+    recover_rwlock_read, AutomationService, BTreeMap, BehaviorIndex, MatchedAction, MatchedRecord,
+    Value,
 };
 
 impl AutomationService {

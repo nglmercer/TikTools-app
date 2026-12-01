@@ -1,6 +1,6 @@
 use super::{
-    Arc, KeyRole, PackageDocument, RegistryClient, RegistryError, RegistrySource,
-    RegistryTrustGuard, shard_path,
+    shard_path, Arc, KeyRole, PackageDocument, RegistryClient, RegistryError, RegistrySource,
+    RegistryTrustGuard,
 };
 
 impl RegistryClient {

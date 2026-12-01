@@ -40,7 +40,7 @@ mod platform {
     use super::io;
     use std::ptr;
     use windows_sys::Win32::{
-        Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError},
+        Foundation::{CloseHandle, GetLastError, ERROR_ALREADY_EXISTS},
         System::Threading::CreateMutexW,
     };
 

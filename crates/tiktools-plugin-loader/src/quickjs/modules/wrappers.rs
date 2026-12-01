@@ -1,5 +1,5 @@
 //! Synthetic ES exports for already-evaluated CommonJS and native values.
-use super::{Ctx, Declarations, Exception, Exports, ModuleDef, Value, shared_of};
+use super::{shared_of, Ctx, Declarations, Exception, Exports, ModuleDef, Value};
 
 /// ES view of an already-evaluated CommonJS module or native addon:
 /// `default` is `module.exports` and every identifier-named own key is

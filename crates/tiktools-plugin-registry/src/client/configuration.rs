@@ -1,6 +1,6 @@
 use super::{
-    RegistriesConfig, RegistryClient, RegistryDefaults, RegistryError, RegistrySource,
-    RegistryStatus, fs,
+    fs, RegistriesConfig, RegistryClient, RegistryDefaults, RegistryError, RegistrySource,
+    RegistryStatus,
 };
 
 impl RegistryClient {

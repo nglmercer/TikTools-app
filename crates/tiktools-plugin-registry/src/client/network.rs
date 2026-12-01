@@ -1,6 +1,6 @@
 use super::{
-    MAX_DOCUMENT_BYTES, Path, RegistryClient, RegistryError, RegistrySource, Sha256Digest,
-    StatusCode, fs, header, join_url,
+    fs, header, join_url, Path, RegistryClient, RegistryError, RegistrySource, Sha256Digest,
+    StatusCode, MAX_DOCUMENT_BYTES,
 };
 
 impl RegistryClient {

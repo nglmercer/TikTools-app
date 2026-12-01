@@ -6,10 +6,10 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-use reqwest::{Client, StatusCode, header};
-use tiktools_plugin_package::{PACKAGE_EXTENSION, Sha256Digest};
+use reqwest::{header, Client, StatusCode};
+use tiktools_plugin_package::{Sha256Digest, PACKAGE_EXTENSION};
 
-use crate::{RegistryError, url_policy::checked_url};
+use crate::{url_policy::checked_url, RegistryError};
 
 pub const MAX_DOWNLOAD_BYTES: u64 = 512 * 1024 * 1024;
 const DOWNLOAD_TIMEOUT: Duration = Duration::from_secs(30 * 60);
@@ -329,8 +329,8 @@ impl Downloader {
 mod fixed_tests {
     use super::*;
     use std::sync::{
-        Arc,
         atomic::{AtomicUsize, Ordering},
+        Arc,
     };
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 

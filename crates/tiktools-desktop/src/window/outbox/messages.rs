@@ -1,7 +1,7 @@
 //! Single-pass message classification, routing and escaped UI payload preparation.
 use super::{
-    PluginRoute, QueuedWebviewMessage, WebviewMessageClass, encode_bounded, encode_with_limit,
-    message_limit,
+    encode_bounded, encode_with_limit, message_limit, PluginRoute, QueuedWebviewMessage,
+    WebviewMessageClass,
 };
 
 impl QueuedWebviewMessage {

@@ -1,6 +1,6 @@
 use super::{
-    MAX_ENTRIES, Result, VALUE_BYTES, Value, WorkspaceEntry, WorkspaceKey, WorkspacePendingStatus,
-    WorkspaceRecord, WorkspaceState, WorkspaceStateError,
+    Result, Value, WorkspaceEntry, WorkspaceKey, WorkspacePendingStatus, WorkspaceRecord,
+    WorkspaceState, WorkspaceStateError, MAX_ENTRIES, VALUE_BYTES,
 };
 
 impl WorkspaceState {

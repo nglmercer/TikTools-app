@@ -1,8 +1,8 @@
 //! Additive commands share the balance transaction, never the optimistic queue.
 //! The service drains earlier snapshots under its mutation gate before entry.
 use super::{
-    Connection, DatabaseError, DatabaseManager, PointsConfig, PointsWriteOp, VIEWER_COLUMNS_SQL,
-    Value, ViewerState, apply_points_op_on, now, row_to_viewer_value, versions,
+    apply_points_op_on, now, row_to_viewer_value, versions, Connection, DatabaseError,
+    DatabaseManager, PointsConfig, PointsWriteOp, Value, ViewerState, VIEWER_COLUMNS_SQL,
 };
 use crate::{
     collaboration::{AdditiveCommandRequest, ResourceKind, ResourceVersion, Versioned},

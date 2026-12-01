@@ -1,5 +1,5 @@
-use super::*;
 use super::super::parse_rule_template;
+use super::*;
 use serde_json::json;
 
 fn template(config: Value) -> RuleTemplate {

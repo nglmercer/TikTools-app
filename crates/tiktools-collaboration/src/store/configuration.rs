@@ -1,7 +1,7 @@
 //! Configuration revisions, gateway status and disabling remote access.
 use super::{
-    CollaborationService, Configuration, Connection, Error, GatewayStatus, IDLE_TTL,
-    PeerGatewayStatus, Status, TransactionBehavior, audit, now, params,
+    audit, now, params, CollaborationService, Configuration, Connection, Error, GatewayStatus,
+    PeerGatewayStatus, Status, TransactionBehavior, IDLE_TTL,
 };
 
 impl CollaborationService {

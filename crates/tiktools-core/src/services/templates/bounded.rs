@@ -1,8 +1,8 @@
 //! Measure resolved source before cloning params or allocating expanded text.
 use super::{
-    InstantiatedRule, MAX_ACTIONS, MAX_FILTERS, Map, RuleTemplate, RuleTemplateAction,
-    RuleTemplateEvent, Value, fresh_record_id, instantiate_template_with_ids, read_param_path_ref,
-    scan_params_span, sole_params_span,
+    fresh_record_id, instantiate_template_with_ids, read_param_path_ref, scan_params_span,
+    sole_params_span, InstantiatedRule, Map, RuleTemplate, RuleTemplateAction, RuleTemplateEvent,
+    Value, MAX_ACTIONS, MAX_FILTERS,
 };
 use std::io::{self, Write};
 

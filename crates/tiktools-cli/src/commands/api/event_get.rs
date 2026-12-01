@@ -1,6 +1,6 @@
 //! Client-side lookup over the bounded feed journal (`ui.feed.backfill`).
 //! No new RPC is needed: the host already pages LIVE render events by cursor.
-use super::{ClientError, Output, TikToolsClient, Value, json};
+use super::{json, ClientError, Output, TikToolsClient, Value};
 use tiktools_control_api::modules::ui::{FeedBackfill, FeedBackfillParams};
 
 /// Small seam for the paginated journal read so the paging/limit logic can be

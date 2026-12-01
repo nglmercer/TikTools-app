@@ -1,6 +1,6 @@
 use super::{
-    DatabaseError, DatabaseManager, PluginApplyIntent, TransactionBehavior, V1LocalEditContext,
-    bool_int, matches_context, params, payload, valid_token,
+    bool_int, matches_context, params, payload, valid_token, DatabaseError, DatabaseManager,
+    PluginApplyIntent, TransactionBehavior, V1LocalEditContext,
 };
 
 impl DatabaseManager {

@@ -1,7 +1,7 @@
 use super::{
-    Arc, AtomicU64, Condvar, DatabaseManager, Duration, Instant, Mutex, MutexGuard, Ordering,
-    PointsQueueState, PointsWriteOp, PointsWriterShared, VecDeque, WRITER_BATCH_SIZE,
-    WRITE_ADMISSION_TIMEOUT_MS, WRITE_BATCH_RETRIES, WRITE_RETRY_BACKOFF_MS, recover_mutex,
+    recover_mutex, Arc, AtomicU64, Condvar, DatabaseManager, Duration, Instant, Mutex, MutexGuard,
+    Ordering, PointsQueueState, PointsWriteOp, PointsWriterShared, VecDeque, WRITER_BATCH_SIZE,
+    WRITE_ADMISSION_TIMEOUT_MS, WRITE_BATCH_RETRIES, WRITE_RETRY_BACKOFF_MS,
 };
 
 impl PointsWriteOp {

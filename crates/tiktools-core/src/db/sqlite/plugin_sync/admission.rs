@@ -1,7 +1,6 @@
 use super::{
-    DatabaseError, DatabaseManager, LocalPluginSyncIntent, TransactionBehavior,
     advance_plugin_source, apply_history_allows_source, bool_int, now, params, valid_runtime_epoch,
-    valid_text,
+    valid_text, DatabaseError, DatabaseManager, LocalPluginSyncIntent, TransactionBehavior,
 };
 
 impl DatabaseManager {

@@ -1,5 +1,5 @@
 //! Suspend stale Cloud projections without changing local Owner grants.
-use super::{BTreeMap, CollaborationService, Error, TransactionBehavior, Uuid, audit, hash_secret};
+use super::{audit, hash_secret, BTreeMap, CollaborationService, Error, TransactionBehavior, Uuid};
 
 #[derive(Clone)]
 pub struct CloudPeerSource {

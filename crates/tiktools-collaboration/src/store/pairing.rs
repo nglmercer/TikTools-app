@@ -1,8 +1,8 @@
 //! Pairing request admission, host approval and credential collection.
 use super::{
-    ClientKind, CollaborationService, Collect, Credentials, Error, INVITE_TTL, ListPage, ListQuery,
-    OptionalExtension, PairingRequest, Redeem, TransactionBehavior, Uuid, audit, enabled, grant,
-    hash_secret, issue, kind, now, page, params, parse_kind, rate, valid_secret,
+    audit, enabled, grant, hash_secret, issue, kind, now, page, params, parse_kind, rate,
+    valid_secret, ClientKind, CollaborationService, Collect, Credentials, Error, ListPage,
+    ListQuery, OptionalExtension, PairingRequest, Redeem, TransactionBehavior, Uuid, INVITE_TTL,
 };
 
 impl CollaborationService {

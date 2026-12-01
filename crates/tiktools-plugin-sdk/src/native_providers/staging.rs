@@ -1,7 +1,7 @@
 use super::{
-    FetchAndStage, NativeFetchReport, NativeLibDeclaration, NativeProviderError,
-    NativeStageRequest, Path, check_lock_matches, current_napi_target, fetch_native_lib, io_error,
-    is_known_napi_target, stage_native_package,
+    check_lock_matches, current_napi_target, fetch_native_lib, io_error, is_known_napi_target,
+    stage_native_package, FetchAndStage, NativeFetchReport, NativeLibDeclaration,
+    NativeProviderError, NativeStageRequest, Path,
 };
 pub(super) fn write_source_file(
     dest: &Path,

@@ -41,8 +41,8 @@ mod native {
     use super::{
         OperationError, RuntimeVariable, VariableSyncApply, VariableSyncChange, VariableSyncReview,
     };
-    use crate::AppCore;
     use crate::control::{RuntimeVariableKind, RuntimeVariablesReplace, RuntimeVariablesSnapshot};
+    use crate::AppCore;
     use cloud_client::{
         Session, WorkspaceEdit, WorkspaceEntry, WorkspaceKey, WorkspaceRecord, WorkspaceStore,
     };

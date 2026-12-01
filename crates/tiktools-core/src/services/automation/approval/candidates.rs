@@ -1,8 +1,8 @@
 //! Saved approval candidates, reusable preflight and pinned Owner rule closures.
 use super::{
-    ApprovalCandidate, AutomationFamily, AutomationService, BTreeSet, BehaviorIndex,
-    ExecutionIdentity, MatchedRecord, RuntimeOwnerRuleFence, Value, capture, capture_review,
-    fence_current, manifest, recover_rwlock_read,
+    capture, capture_review, fence_current, manifest, recover_rwlock_read, ApprovalCandidate,
+    AutomationFamily, AutomationService, BTreeSet, BehaviorIndex, ExecutionIdentity, MatchedRecord,
+    RuntimeOwnerRuleFence, Value,
 };
 
 impl ApprovalCandidate {

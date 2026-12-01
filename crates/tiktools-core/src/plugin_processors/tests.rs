@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    BTreeMap, CapabilityBroker, Mutex, PluginHealth, PluginManager, json, plugin_backoff_seconds,
+    json, plugin_backoff_seconds, BTreeMap, CapabilityBroker, Mutex, PluginHealth, PluginManager,
 };
 use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};

@@ -1,5 +1,5 @@
 //! Stamped event admission, bounded backpressure and explicit overload loss.
-use super::{CRITICAL_SEND_TIMEOUT, DataClass, IngressItem, LiveIngressStats, Ordering};
+use super::{DataClass, IngressItem, LiveIngressStats, Ordering, CRITICAL_SEND_TIMEOUT};
 use crate::{recover_rwlock_read, AppCore};
 #[cfg(feature = "native-tiktok")]
 use crate::{ClientEvent, NativeLiveEvent};

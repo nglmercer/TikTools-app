@@ -1,6 +1,7 @@
 use super::{
-    DetachedSignature, KeyRole, KeysDocument, REGISTRY_PROTOCOL_VERSION, RegistryClient,
-    RegistryConfigDocument, RegistryError, RegistrySource, RootDocument, TrustedKey, join_url, now,
+    join_url, now, DetachedSignature, KeyRole, KeysDocument, RegistryClient,
+    RegistryConfigDocument, RegistryError, RegistrySource, RootDocument, TrustedKey,
+    REGISTRY_PROTOCOL_VERSION,
 };
 
 impl RegistryClient {

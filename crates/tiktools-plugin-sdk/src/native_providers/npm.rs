@@ -1,8 +1,8 @@
 use super::{
-    BTreeMap, Client, LockedNativeLib, MAX_DOWNLOAD_BYTES, MAX_METADATA_BYTES,
-    NativeLibDeclaration, NativeLibProvider, NativeProviderError, Path, ProviderEndpoints,
     extract_npm_tarball, fetch_capped, metadata_error, sha256_pin, trim_base, verify_asset,
-    verify_integrity, write_source_file,
+    verify_integrity, write_source_file, BTreeMap, Client, LockedNativeLib, NativeLibDeclaration,
+    NativeLibProvider, NativeProviderError, Path, ProviderEndpoints, MAX_DOWNLOAD_BYTES,
+    MAX_METADATA_BYTES,
 };
 pub(super) async fn pin_npm(
     client: &Client,

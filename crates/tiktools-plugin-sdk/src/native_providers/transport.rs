@@ -1,4 +1,4 @@
-use super::{Client, FETCH_TIMEOUT, NativeProviderError, StatusCode};
+use super::{Client, NativeProviderError, StatusCode, FETCH_TIMEOUT};
 /// HTTP client for provider downloads: rustls, per-request timeout,
 /// default redirect policy. Integrity pins authenticate every byte, so
 /// transport is untrusted by design.

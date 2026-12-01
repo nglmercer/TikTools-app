@@ -1,6 +1,6 @@
 use super::{
-    DatabaseError, PluginApplyIntent, PluginApplyReason, PluginSelection, SyncState, V1Edit,
-    valid_token,
+    valid_token, DatabaseError, PluginApplyIntent, PluginApplyReason, PluginSelection, SyncState,
+    V1Edit,
 };
 
 pub(super) fn valid_intent(intent: &PluginApplyIntent) -> bool {

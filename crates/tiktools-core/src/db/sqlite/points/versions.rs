@@ -1,6 +1,6 @@
 //! Viewer versions and invalidations belong to the balance transaction. The
 //! cache is optimistic; a projection always describes committed SQLite state.
-use super::{Connection, DatabaseError, PointsWriteOp, now, params};
+use super::{now, params, Connection, DatabaseError, PointsWriteOp};
 use rusqlite::OptionalExtension;
 
 // Exhaustion deliberately violates NOT NULL, rolling back the entire

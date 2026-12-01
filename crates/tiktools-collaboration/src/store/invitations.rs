@@ -1,8 +1,8 @@
 //! Creation, listing and revocation of one-use pairing invitations.
 use super::{
-    CollaborationService, Error, INVITE_TTL, Invitation, InviteCreate, InviteSecret, ListPage,
-    ListQuery, TransactionBehavior, Uuid, audit, enabled, grant, hash_secret, now, page, params,
-    rate, secret,
+    audit, enabled, grant, hash_secret, now, page, params, rate, secret, CollaborationService,
+    Error, Invitation, InviteCreate, InviteSecret, ListPage, ListQuery, TransactionBehavior, Uuid,
+    INVITE_TTL,
 };
 
 impl CollaborationService {

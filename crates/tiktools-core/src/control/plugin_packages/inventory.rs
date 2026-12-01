@@ -1,6 +1,6 @@
 use super::{
-    AppCore, Arc, AvailableRelease, InstallError, InstallReceipt, LiveReleaseStatus, OperationError,
-    PluginVersions, PolicyPatch, registry_package_live,
+    registry_package_live, AppCore, Arc, AvailableRelease, InstallError, InstallReceipt,
+    LiveReleaseStatus, OperationError, PluginVersions, PolicyPatch,
 };
 
 impl AppCore {

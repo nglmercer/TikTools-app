@@ -1,6 +1,6 @@
 use super::{
-    CloudAuth, FailureEnvelope, HTTP_LIMITS, Method, NativeToken, NoContent, OperationError,
-    StatusCode, Value, cloud_http,
+    cloud_http, CloudAuth, FailureEnvelope, Method, NativeToken, NoContent, OperationError,
+    StatusCode, Value, HTTP_LIMITS,
 };
 
 pub(crate) async fn credentials(auth: &CloudAuth) -> Result<(String, NativeToken), OperationError> {

@@ -6,7 +6,7 @@
 //! Filters that cannot describe one complete portal chord deliberately keep
 //! the raw-input backend enabled.
 
-use super::{AppCore, Arc, Ordering, Value, json, now_millis, recover_mutex};
+use super::{json, now_millis, recover_mutex, AppCore, Arc, Ordering, Value};
 use std::collections::BTreeSet;
 
 const HOTKEY_PLUGIN_ID: &str = "hotkeys";

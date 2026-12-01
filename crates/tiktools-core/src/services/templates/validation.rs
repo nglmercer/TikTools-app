@@ -1,8 +1,8 @@
 //! Closed rule/profile document validation and bounded list imports.
 use super::{
-    MAX_ACTIONS, MAX_FILTERS, MAX_IMPORT_DOCS, Map, OPERATORS, PROFILE_VERSION, Profile,
-    ProfileEntry, RULE_TEMPLATE_VERSION, RuleTemplate, RuleTemplateAction, RuleTemplateEvent,
-    RuleTemplateFilter, TemplateErrors, TemplateText, Value,
+    Map, Profile, ProfileEntry, RuleTemplate, RuleTemplateAction, RuleTemplateEvent,
+    RuleTemplateFilter, TemplateErrors, TemplateText, Value, MAX_ACTIONS, MAX_FILTERS,
+    MAX_IMPORT_DOCS, OPERATORS, PROFILE_VERSION, RULE_TEMPLATE_VERSION,
 };
 
 fn read_text(value: Option<&Value>, max: usize) -> Option<String> {

@@ -1,7 +1,7 @@
 use super::{
-    AppCore, OFFICIAL_REGISTRY_NAME, OperationError, RegistryAddInput, RegistryDefaults,
-    RegistryPackageView, RegistryRootKey, RegistryRootPreview, RegistrySource, RegistryStatus,
-    SearchQuery, SearchResults, registry_error, registry_package_error, registry_package_live,
+    registry_error, registry_package_error, registry_package_live, AppCore, OperationError,
+    RegistryAddInput, RegistryDefaults, RegistryPackageView, RegistryRootKey, RegistryRootPreview,
+    RegistrySource, RegistryStatus, SearchQuery, SearchResults, OFFICIAL_REGISTRY_NAME,
 };
 
 impl AppCore {
@@ -107,13 +107,11 @@ impl AppCore {
         }
         let packages = self.packages()?;
         match name {
-            Some(name) => Ok(vec![
-                packages
-                    .registry()
-                    .refresh(name)
-                    .await
-                    .map_err(registry_error)?,
-            ]),
+            Some(name) => Ok(vec![packages
+                .registry()
+                .refresh(name)
+                .await
+                .map_err(registry_error)?]),
             None => Ok(packages.registry().refresh_all().await),
         }
     }

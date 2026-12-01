@@ -3,7 +3,7 @@
 //! Mirrors the native sync transport used by `selection_sync` but targets the
 //! one record stored under the `library` key instead of the plugin-selection
 //! collection.
-use super::{Deserialize, Head, IF_MATCH, IF_NONE_MATCH, Serialize, Session, SyncError, decode};
+use super::{decode, Deserialize, Head, Serialize, Session, SyncError, IF_MATCH, IF_NONE_MATCH};
 
 const LIBRARY_COLLECTION: &str = "automation-profiles";
 const LIBRARY_KEY: &str = "library";

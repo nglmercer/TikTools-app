@@ -1,8 +1,8 @@
 //! Reliable and lossy lane admission, coalescing and overflow accounting.
 use super::{
-    MAX_LOSSY_BYTES, MAX_OUTBOUND_BYTES, MAX_OWNER_RPC_BYTES, MAX_PENDING_WEBVIEW_MESSAGES,
-    MAX_RELIABLE_BYTES, MAX_RELIABLE_MESSAGES, MAX_RELIABLE_WEBVIEW_BACKLOG, QueuedWebviewMessage,
-    WebviewMessageClass, WebviewOutbox, encode_with_limit,
+    encode_with_limit, QueuedWebviewMessage, WebviewMessageClass, WebviewOutbox, MAX_LOSSY_BYTES,
+    MAX_OUTBOUND_BYTES, MAX_OWNER_RPC_BYTES, MAX_PENDING_WEBVIEW_MESSAGES, MAX_RELIABLE_BYTES,
+    MAX_RELIABLE_MESSAGES, MAX_RELIABLE_WEBVIEW_BACKLOG,
 };
 
 impl WebviewOutbox {

@@ -1,8 +1,8 @@
 //! Typed native discovery and dual-key registration through authenticated Cloud.
 use super::{
+    binding_digest, credentials, decode, json, one_of, proof_message, send, str_field, valid_uuid,
     CloudAuth, CloudTeams, Deserialize, Engine, JsonSchema, Method, OperationError, Serialize,
-    URL_SAFE_NO_PAD, Value, binding_digest, credentials, decode, json, one_of, proof_message, send,
-    str_field, valid_uuid,
+    Value, URL_SAFE_NO_PAD,
 };
 
 /// Native signing callback; the private transport key never enters Cloud JSON.

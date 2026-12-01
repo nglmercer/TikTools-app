@@ -1,6 +1,6 @@
 use super::{
-    PointsService, Value, ViewerState, clean_unique_id, recover_mutex, recover_rwlock_read,
-    recover_rwlock_write,
+    clean_unique_id, recover_mutex, recover_rwlock_read, recover_rwlock_write, PointsService,
+    Value, ViewerState,
 };
 
 impl PointsService {

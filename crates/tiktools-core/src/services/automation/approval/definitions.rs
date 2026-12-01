@@ -1,7 +1,7 @@
 //! Exact saved definition capture, provenance and borrowed current-state checks.
 use super::{
-    AutomationFamily, BTreeSet, BehaviorIndex, DefinitionFence, ResourceKind, ResourceVersion,
-    RuntimeAuthority, Value, Versioned, json, manifest,
+    json, manifest, AutomationFamily, BTreeSet, BehaviorIndex, DefinitionFence, ResourceKind,
+    ResourceVersion, RuntimeAuthority, Value, Versioned,
 };
 
 pub(super) fn provenance(authority: &RuntimeAuthority) -> Option<Value> {

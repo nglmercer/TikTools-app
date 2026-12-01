@@ -25,7 +25,7 @@ mod status;
 mod tests;
 mod types;
 
-use super::{AppCore, Arc, AutomationEvent, Value, recover_rwlock_read, recover_rwlock_write};
+use super::{recover_rwlock_read, recover_rwlock_write, AppCore, Arc, AutomationEvent, Value};
 
 #[cfg(test)]
 pub(crate) use execution::resolve_processor_inputs;

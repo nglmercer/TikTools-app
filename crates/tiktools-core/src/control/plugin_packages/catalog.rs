@@ -1,6 +1,6 @@
 use super::{
-    BTreeMap, BTreeSet, Duration, LiveArtifactStatus, OperationError, PackageDocument,
-    PluginPackages, RegistrySource, classify_live_releases, registry_error,
+    classify_live_releases, registry_error, BTreeMap, BTreeSet, Duration, LiveArtifactStatus,
+    OperationError, PackageDocument, PluginPackages, RegistrySource,
 };
 
 /// Load one signed document and query current Cloud status while retaining

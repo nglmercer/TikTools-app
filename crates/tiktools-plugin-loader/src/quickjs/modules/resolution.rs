@@ -1,8 +1,8 @@
 //! Deny-by-default guest specifiers and QuickJS resolver integration.
 use super::{
-    Ctx, EVENTS_CAPABILITY, Exception, HostShared, ImportAttributes, Mode, NATIVE_ALIAS_PREFIX,
-    NODE_MODULE, Path, PathBuf, PluginResolver, Resolved, Resolver, base_dir_of, contained,
-    resolve_package, resolve_path,
+    base_dir_of, contained, resolve_package, resolve_path, Ctx, Exception, HostShared,
+    ImportAttributes, Mode, Path, PathBuf, PluginResolver, Resolved, Resolver, EVENTS_CAPABILITY,
+    NATIVE_ALIAS_PREFIX, NODE_MODULE,
 };
 
 fn is_relative(spec: &str) -> bool {

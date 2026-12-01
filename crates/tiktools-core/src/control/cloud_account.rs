@@ -6,12 +6,12 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use super::OperationError;
+#[cfg(feature = "cloud-sync")]
+use crate::events::{DomainEvent, EventBus};
 use crate::{
     cloud_account::{AuthError, CloudLoginBegin},
     AppCore,
 };
-#[cfg(feature = "cloud-sync")]
-use crate::events::{DomainEvent, EventBus};
 
 /// Best-effort, nonsecret invalidation for other clients of this AppCore.
 /// This is not an acknowledgment or a cross-process authorization fence.

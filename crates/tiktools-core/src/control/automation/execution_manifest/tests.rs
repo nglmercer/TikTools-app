@@ -2,7 +2,11 @@ use super::*;
 use crate::control::test_support::pair_authorization;
 use crate::services::NoopMediaHost;
 use crate::HostEmitter;
-use crate::{collaboration::*, control::{AutomationMutation, CommandCaller}, paths::AppPaths};
+use crate::{
+    collaboration::*,
+    control::{AutomationMutation, CommandCaller},
+    paths::AppPaths,
+};
 use serde_json::json;
 use std::sync::Arc;
 

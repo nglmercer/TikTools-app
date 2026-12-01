@@ -1,5 +1,5 @@
 use super::{
-    HashMap, PointsInner, PointsService, recover_mutex, recover_rwlock_read, recover_rwlock_write,
+    recover_mutex, recover_rwlock_read, recover_rwlock_write, HashMap, PointsInner, PointsService,
 };
 #[cfg(feature = "persistence")]
 use super::{Duration, Instant, Ordering};

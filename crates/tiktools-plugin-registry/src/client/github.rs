@@ -3,10 +3,10 @@ use std::collections::BTreeMap;
 use tiktools_plugin_package::Sha256Digest;
 
 use super::{
-    CatalogEntry, Deserialize, PackageDocument, RegistryClient, RegistryError, RegistrySource,
-    header,
+    header, CatalogEntry, Deserialize, PackageDocument, RegistryClient, RegistryError,
+    RegistrySource,
 };
-use crate::github::{GitHubRepo, encode_registry, parse_artifact_name};
+use crate::github::{encode_registry, parse_artifact_name, GitHubRepo};
 
 #[derive(Debug, Deserialize)]
 struct GitHubRelease {

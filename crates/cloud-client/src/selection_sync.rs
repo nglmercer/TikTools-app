@@ -1,7 +1,7 @@
 //! Selection change pages, compare-and-set pushes and atomic state rebuilding.
 use super::{
-    COLLECTION, Edit, Head, IF_MATCH, IF_NONE_MATCH, Listing, MAX_PAGES, Page, Record, Session,
-    StatusCode, SyncError, SyncState, decode, matches_edit, valid_key, validate_record,
+    decode, matches_edit, valid_key, validate_record, Edit, Head, Listing, Page, Record, Session,
+    StatusCode, SyncError, SyncState, COLLECTION, IF_MATCH, IF_NONE_MATCH, MAX_PAGES,
 };
 
 impl Session {

@@ -1,6 +1,6 @@
 use super::{
-    Arc, BTreeMap, Client, Mutex, PathBuf, REQUEST_TIMEOUT, RegistriesConfig, RegistryClient,
-    RegistryError, RegistrySource, RwLock, TrustStore,
+    Arc, BTreeMap, Client, Mutex, PathBuf, RegistriesConfig, RegistryClient, RegistryError,
+    RegistrySource, RwLock, TrustStore, REQUEST_TIMEOUT,
 };
 
 impl RegistryClient {

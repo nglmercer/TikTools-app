@@ -1,6 +1,6 @@
 use super::{
-    PartialPointsConfig, PointsConfig, PointsService, recover_mutex, recover_rwlock_read,
-    recover_rwlock_write,
+    recover_mutex, recover_rwlock_read, recover_rwlock_write, PartialPointsConfig, PointsConfig,
+    PointsService,
 };
 
 impl PointsService {

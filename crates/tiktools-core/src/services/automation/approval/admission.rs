@@ -1,7 +1,7 @@
 //! Current definition and approval fences held through synchronous effect sinks.
 use super::{
-    AutomationFamily, AutomationService, BehaviorIndex, RuntimeApprovalPermit,
-    RuntimeOwnerRuleFence, Value, candidate_current, fence_current, recover_rwlock_read,
+    candidate_current, fence_current, recover_rwlock_read, AutomationFamily, AutomationService,
+    BehaviorIndex, RuntimeApprovalPermit, RuntimeOwnerRuleFence, Value,
 };
 
 impl RuntimeOwnerRuleFence {

@@ -1,8 +1,8 @@
 //! Owner review reads the selected definition and every direct action dependency
 //! from one read snapshot. It does not install or repair runtime authority.
 use super::{
-    BehaviorProvenance, Connection, DatabaseError, DatabaseManager, OptionalExtension,
-    ResourceVersion, Value, Versioned, json, params, provenance, versions,
+    json, params, provenance, versions, BehaviorProvenance, Connection, DatabaseError,
+    DatabaseManager, OptionalExtension, ResourceVersion, Value, Versioned,
 };
 use std::collections::HashSet;
 

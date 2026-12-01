@@ -1,6 +1,6 @@
-use super::{AppCore, Arc, HostMessage, PageMessage, Value};
 #[cfg(feature = "native-tiktok")]
 use super::clean_unique_id;
+use super::{AppCore, Arc, HostMessage, PageMessage, Value};
 
 use tiktools_plugin_api::MediaPickerOptions;
 

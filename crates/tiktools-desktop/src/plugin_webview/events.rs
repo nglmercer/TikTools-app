@@ -1,8 +1,8 @@
 use super::PluginUiWindows;
 #[cfg(any(not(target_os = "linux"), test))]
 use super::{
-    DesktopCommand, DesktopEvent, EventLoopProxy, PluginWindowState, Rect, WindowEvent, WindowId,
-    WryPhysicalPosition, WryPhysicalSize, platform,
+    platform, DesktopCommand, DesktopEvent, EventLoopProxy, PluginWindowState, Rect, WindowEvent,
+    WindowId, WryPhysicalPosition, WryPhysicalSize,
 };
 
 impl PluginUiWindows {

@@ -1,7 +1,7 @@
 //! Per-event cooldown windows (per-viewer or global).
 
 use super::filters::{event_record_matches, number_u64};
-use super::{AutomationService, Value, recover_mutex};
+use super::{recover_mutex, AutomationService, Value};
 
 const MAX_COOLDOWN_MS: u64 = 24 * 60 * 60 * 1_000;
 /// Sweep the map only once it reaches this size: expiry is still enforced

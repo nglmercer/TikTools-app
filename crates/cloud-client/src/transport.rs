@@ -1,7 +1,7 @@
 //! Verified sessions, sensitive request headers and bounded HTTP response decoding.
 use super::{
-    AUTHORIZATION, Client, Deserialize, Duration, HeaderValue, MAX_RESPONSE, Profile, Response,
-    SecretString, Session, StatusCode, SyncError, SyncState, Url,
+    Client, Deserialize, Duration, HeaderValue, Profile, Response, SecretString, Session,
+    StatusCode, SyncError, SyncState, Url, AUTHORIZATION, MAX_RESPONSE,
 };
 use secrecy::ExposeSecret;
 

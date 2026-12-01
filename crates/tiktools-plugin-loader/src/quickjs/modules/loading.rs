@@ -1,8 +1,8 @@
 //! QuickJS module declarations and synthetic interop selection.
 use super::{
-    Ctx, EVENTS_CAPABILITY, EventsModule, Exception, HostShared, ImportAttributes, Loader, Module,
-    NATIVE_ALIAS_PREFIX, NODE_MODULE, NodeModuleModule, Path, PathBuf, Persistent, PluginLoader,
-    Rc, WrappedModule, file_url, is_esm_file, load_alias, read_source, run_commonjs,
+    file_url, is_esm_file, load_alias, read_source, run_commonjs, Ctx, EventsModule, Exception,
+    HostShared, ImportAttributes, Loader, Module, NodeModuleModule, Path, PathBuf, Persistent,
+    PluginLoader, Rc, WrappedModule, EVENTS_CAPABILITY, NATIVE_ALIAS_PREFIX, NODE_MODULE,
 };
 
 /// Declares the plugin's entry module (ES module or CommonJS).

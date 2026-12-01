@@ -1,4 +1,4 @@
-use super::{Connection, DatabaseError, OptionalExtension, Value, bool_int, params, provenance};
+use super::{bool_int, params, provenance, Connection, DatabaseError, OptionalExtension, Value};
 use crate::collaboration::{ResourceKind, ResourceVersion, Versioned};
 
 pub(super) fn scope(table: &str) -> Result<&'static str, DatabaseError> {

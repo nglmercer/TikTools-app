@@ -1,5 +1,5 @@
 //! Offline selection staging, explicit conflict resolution and record validation.
-use super::{BTreeMap, COLLECTION, Edit, Pending, Record, SyncError, SyncState};
+use super::{BTreeMap, Edit, Pending, Record, SyncError, SyncState, COLLECTION};
 
 impl SyncState {
     pub fn new(origin: String, account_id: String) -> Self {

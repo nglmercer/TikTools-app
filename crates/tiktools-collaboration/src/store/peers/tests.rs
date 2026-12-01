@@ -139,23 +139,20 @@ fn another_boot_requires_fresh_cloud_validation_without_replacing_the_session() 
     drop(s);
     let s = Arc::new(CollaborationService::open(&path).unwrap());
     assert!(s.authenticate_peer(&g.endpoint_id).is_err());
-    assert!(
-        s.execution_authorization(&first.principal_id, &first.session_id)
-            .is_err()
-    );
+    assert!(s
+        .execution_authorization(&first.principal_id, &first.session_id)
+        .is_err());
     let renewed = s.apply_cloud_peer_grant(g.clone()).unwrap();
     assert_eq!(first.session_id, renewed.session_id);
     assert_eq!(first.principal_id, renewed.principal_id);
-    assert!(
-        s.authenticate_peer(&g.endpoint_id)
-            .unwrap()
-            .snapshot()
-            .is_ok()
-    );
-    assert!(
-        s.execution_authorization(&first.principal_id, &first.session_id)
-            .is_ok()
-    );
+    assert!(s
+        .authenticate_peer(&g.endpoint_id)
+        .unwrap()
+        .snapshot()
+        .is_ok());
+    assert!(s
+        .execution_authorization(&first.principal_id, &first.session_id)
+        .is_ok());
 }
 
 #[test]
@@ -170,10 +167,9 @@ fn old_peer_bindings_without_clock_evidence_need_fresh_validation() {
         .execute("DELETE FROM cloud_peer_leases", [])
         .unwrap();
     assert!(s.authenticate_peer(&g.endpoint_id).is_err());
-    assert!(
-        s.execution_authorization(&first.principal_id, &first.session_id)
-            .is_err()
-    );
+    assert!(s
+        .execution_authorization(&first.principal_id, &first.session_id)
+        .is_err());
     let renewed = s.apply_cloud_peer_grant(g.clone()).unwrap();
     assert_eq!(first.session_id, renewed.session_id);
     assert!(s.authenticate_peer(&g.endpoint_id).is_ok());
@@ -182,10 +178,9 @@ fn old_peer_bindings_without_clock_evidence_need_fresh_validation() {
         .execute("UPDATE cloud_peer_leases SET until_ms=issued_ms", [])
         .unwrap();
     assert!(s.authenticate_peer(&g.endpoint_id).is_err());
-    assert!(
-        s.execution_authorization(&first.principal_id, &first.session_id)
-            .is_err()
-    );
+    assert!(s
+        .execution_authorization(&first.principal_id, &first.session_id)
+        .is_err());
 }
 
 #[test]
@@ -378,26 +373,20 @@ fn rtc_binding_requires_exact_cloud_source_device_and_revision() {
         account_id: binding.account_id.clone(),
         host_id: binding.host_id.clone(),
     };
-    assert!(
-        service
-            .authenticate_rtc_peer(&binding.endpoint_id, &source, &binding.device_id, 1)
-            .is_ok()
-    );
-    assert!(
-        service
-            .authenticate_rtc_peer(&binding.endpoint_id, &source, &binding.device_id, 2)
-            .is_err()
-    );
-    assert!(
-        service
-            .authenticate_rtc_peer(
-                &binding.endpoint_id,
-                &source,
-                &Uuid::new_v4().to_string(),
-                1
-            )
-            .is_err()
-    );
+    assert!(service
+        .authenticate_rtc_peer(&binding.endpoint_id, &source, &binding.device_id, 1)
+        .is_ok());
+    assert!(service
+        .authenticate_rtc_peer(&binding.endpoint_id, &source, &binding.device_id, 2)
+        .is_err());
+    assert!(service
+        .authenticate_rtc_peer(
+            &binding.endpoint_id,
+            &source,
+            &Uuid::new_v4().to_string(),
+            1
+        )
+        .is_err());
     for wrong in [
         CloudPeerSource {
             origin: "https://other.example".into(),
@@ -412,10 +401,8 @@ fn rtc_binding_requires_exact_cloud_source_device_and_revision() {
             ..source.clone()
         },
     ] {
-        assert!(
-            service
-                .authenticate_rtc_peer(&binding.endpoint_id, &wrong, &binding.device_id, 1)
-                .is_err()
-        );
+        assert!(service
+            .authenticate_rtc_peer(&binding.endpoint_id, &wrong, &binding.device_id, 1)
+            .is_err());
     }
 }

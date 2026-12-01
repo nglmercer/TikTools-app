@@ -1,5 +1,5 @@
 //! Private effect execution identity and stable child occurrence slots.
-use super::{ExecutionContext};
+use super::ExecutionContext;
 
 impl ExecutionContext {
     #[cfg_attr(not(feature = "persistence"), allow(dead_code))]

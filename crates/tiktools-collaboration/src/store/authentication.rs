@@ -1,8 +1,8 @@
 //! Bearer authentication and shared, immediately revocable authorization views.
 use super::{
-    Arc, Authenticated, Authorization, BROWSER_SESSION_MAX, ClientKind, CollaborationService,
-    Connection, Error, IDLE_TTL, OptionalExtension, Weak, enabled, grant, hash_secret, now, params,
-    parse_kind, valid_secret,
+    enabled, grant, hash_secret, now, params, parse_kind, valid_secret, Arc, Authenticated,
+    Authorization, ClientKind, CollaborationService, Connection, Error, OptionalExtension, Weak,
+    BROWSER_SESSION_MAX, IDLE_TTL,
 };
 
 impl CollaborationService {

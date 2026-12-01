@@ -532,10 +532,9 @@ fn template_export_writes_reimportable_template() {
         ],
     );
     assert_eq!(exported["template"], "exported-gift-command");
-    let document: Value = serde_json::from_str(
-        &std::fs::read_to_string(&out).expect("exported template is written"),
-    )
-    .expect("exported template is JSON");
+    let document: Value =
+        serde_json::from_str(&std::fs::read_to_string(&out).expect("exported template is written"))
+            .expect("exported template is JSON");
     assert_eq!(document["templateVersion"], 1);
     assert_eq!(document["id"], "exported-gift-command");
     assert_eq!(document["title"]["default"], "Exported gift command");
@@ -581,7 +580,10 @@ fn template_delete_removes_only_the_gallery_entry() {
     assert_eq!(list["actions"].as_array().unwrap().len(), 1);
     let native = run_json(&home, &["api", "call", "automation.library.get", "{}"]);
     assert_eq!(native["recent"].as_array().unwrap().len(), 2);
-    assert_eq!(native["recent"][0]["intent"]["operation"], "delete-template");
+    assert_eq!(
+        native["recent"][0]["intent"]["operation"],
+        "delete-template"
+    );
     assert_eq!(
         deleted["acknowledgement"]["command"]["commandId"],
         native["recent"][0]["intent"]["commandId"]

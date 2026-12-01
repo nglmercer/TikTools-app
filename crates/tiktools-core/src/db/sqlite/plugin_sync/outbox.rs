@@ -1,7 +1,7 @@
 use super::{
-    DatabaseError, DatabaseManager, OptionalExtension, PluginSyncOutboxEntry, TransactionBehavior,
     apply_history_allows_source, bool_int, package_source_available, params, valid_runtime_epoch,
-    valid_text,
+    valid_text, DatabaseError, DatabaseManager, OptionalExtension, PluginSyncOutboxEntry,
+    TransactionBehavior,
 };
 
 impl DatabaseManager {

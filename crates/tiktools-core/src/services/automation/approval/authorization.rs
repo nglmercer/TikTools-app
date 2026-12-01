@@ -1,7 +1,7 @@
 //! Closed manifest authorization and retained subject/grant checks.
 use super::{
-    ApprovalCandidate, AutomationFamily, ExecutionIdentity, RuntimeApprovalPermit, Value, json,
-    manifest,
+    json, manifest, ApprovalCandidate, AutomationFamily, ExecutionIdentity, RuntimeApprovalPermit,
+    Value,
 };
 
 impl ApprovalCandidate {

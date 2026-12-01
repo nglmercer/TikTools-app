@@ -1,8 +1,9 @@
 //! Retained Owner approvals. Every admission uses the business writer's own
 //! reservation; the collaboration authorization lock spans the actual commit.
 use super::{
-    Connection, DatabaseError, DatabaseManager, OptionalExtension, ResourceVersion, Transaction,
-    TransactionBehavior, Value, Versioned, bool_int, json, now, params, review, toggle, versions,
+    bool_int, json, now, params, review, toggle, versions, Connection, DatabaseError,
+    DatabaseManager, OptionalExtension, ResourceVersion, Transaction, TransactionBehavior, Value,
+    Versioned,
 };
 use crate::collaboration::{ExecutionAuthorizations, ExecutionIdentity};
 use crate::wire;

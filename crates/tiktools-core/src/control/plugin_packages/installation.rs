@@ -1,7 +1,7 @@
 use super::{
-    AppCore, Arc, InstallConsent, InstallError, InstallErrorCode, JobKind, JobReporter, JobSnapshot,
-    JobStage, OFFICIAL_REGISTRY_NAME, OperationError, PackageOrigin, PackagePreview, PackageSpec,
-    PackageSpecInput, PluginPackages, PreparedPackage, UpdatePolicy,
+    AppCore, Arc, InstallConsent, InstallError, InstallErrorCode, JobKind, JobReporter,
+    JobSnapshot, JobStage, OperationError, PackageOrigin, PackagePreview, PackageSpec,
+    PackageSpecInput, PluginPackages, PreparedPackage, UpdatePolicy, OFFICIAL_REGISTRY_NAME,
 };
 
 impl AppCore {

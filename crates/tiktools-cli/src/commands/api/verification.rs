@@ -1,5 +1,5 @@
 //! Read-only registry coverage and bounded smoke verification.
-use super::{ClientError, Duration, Output, TikToolsClient, Value, json};
+use super::{json, ClientError, Duration, Output, TikToolsClient, Value};
 
 /// Read-only smoke calls: every entry must succeed with fixed safe
 /// params on any healthy host. Coverage of mutating methods belongs to

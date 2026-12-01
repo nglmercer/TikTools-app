@@ -1,7 +1,8 @@
 use super::{
-    AppCore, Arc, CommitOptions, Consent, CoreActivation, InstallConsent, InstallError,
-    InstallErrorCode, InstallOutcome, JobHandle, JobKind, JobReporter, JobSnapshot, OperationError,
-    PackageOrigin, PackageSpec, PluginPackages, UpdatePolicy, verify_current_cloud_release,
+    verify_current_cloud_release, AppCore, Arc, CommitOptions, Consent, CoreActivation,
+    InstallConsent, InstallError, InstallErrorCode, InstallOutcome, JobHandle, JobKind,
+    JobReporter, JobSnapshot, OperationError, PackageOrigin, PackageSpec, PluginPackages,
+    UpdatePolicy,
 };
 
 impl AppCore {

@@ -1,4 +1,4 @@
-use super::{Duration, PointAward, PointsService, valid_viewer_id};
+use super::{valid_viewer_id, Duration, PointAward, PointsService};
 use crate::db::DatabaseError;
 use crate::services::effects::ApprovedPointsKey;
 

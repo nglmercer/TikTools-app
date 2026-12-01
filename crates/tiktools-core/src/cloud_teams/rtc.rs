@@ -1,7 +1,7 @@
 //! Read the operator's ICE discovery services without persisting them in profiles.
 use super::{
-    CloudAuth, CloudTeams, Deserialize, JsonSchema, Method, OperationError, Serialize, credentials,
-    decode, send,
+    credentials, decode, send, CloudAuth, CloudTeams, Deserialize, JsonSchema, Method,
+    OperationError, Serialize,
 };
 #[derive(Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]

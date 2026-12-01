@@ -1,6 +1,6 @@
 use super::{
-    LOCKFILE_VERSION, LockedNativeLib, NativeLibDeclaration, NativeLibProvider, NativeLibsLockfile,
-    NativeProviderError, Path, io_error,
+    io_error, LockedNativeLib, NativeLibDeclaration, NativeLibProvider, NativeLibsLockfile,
+    NativeProviderError, Path, LOCKFILE_VERSION,
 };
 /// Read and validate a lockfile. Unknown schema versions fail closed:
 /// an unreadable lockfile never degrades into an unpinned download.

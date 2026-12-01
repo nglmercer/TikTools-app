@@ -1,7 +1,7 @@
 use super::{
-    CloudAuth, MAX_NAME_CHARS, Method, OperationError, PROTOCOL_VERSION, TeamCreateParams, TeamHost,
-    TeamHostList, TeamHostParams, TeamUpdateParams, Value, bounded_text, credentials, decode, json,
-    one_of, send, valid_uuid,
+    bounded_text, credentials, decode, json, one_of, send, valid_uuid, CloudAuth, Method,
+    OperationError, TeamCreateParams, TeamHost, TeamHostList, TeamHostParams, TeamUpdateParams,
+    Value, MAX_NAME_CHARS, PROTOCOL_VERSION,
 };
 
 pub async fn hosts(auth: &CloudAuth) -> Result<TeamHostList, OperationError> {

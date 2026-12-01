@@ -1,7 +1,7 @@
 //! Private storage setup, schema initialization and exclusive host ownership.
 use super::{
-    BTreeMap, CollaborationService, Configuration, Connection, Duration, Error, GatewayStatus,
-    Mutex, Path, PeerGatewayStatus, Uuid, fs, prune_audit,
+    fs, prune_audit, BTreeMap, CollaborationService, Configuration, Connection, Duration, Error,
+    GatewayStatus, Mutex, Path, PeerGatewayStatus, Uuid,
 };
 
 /// Mirrors tiktools-core's `sqlite_synchronous`: `TIKTOOLS_SQLITE_SYNCHRONOUS`

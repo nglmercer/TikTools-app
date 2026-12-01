@@ -1,8 +1,8 @@
 //! Approved automation commits its private execution identity with the balance.
 //! The trusted admission callback holds saved authorization through `commit`.
 use super::{
-    Connection, DatabaseError, DatabaseManager, PointsConfig, PointsWriteOp, Value, ViewerState,
-    apply_points_op_on, commands, now, params, versions,
+    apply_points_op_on, commands, now, params, versions, Connection, DatabaseError,
+    DatabaseManager, PointsConfig, PointsWriteOp, Value, ViewerState,
 };
 use crate::{
     collaboration::{CommandState, ResourceKind, ResourceVersion, Versioned},

@@ -1,6 +1,6 @@
 //! Symbol creation and global symbol registry access.
 use super::{
-    CString, Environment, Handle, INVALID_ARG, c_char, put, qjs, read_bytes, run, string_bytes,
+    c_char, put, qjs, read_bytes, run, string_bytes, CString, Environment, Handle, INVALID_ARG,
 };
 
 pub(in super::super::super) unsafe extern "C" fn api_create_symbol(
