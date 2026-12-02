@@ -33,12 +33,12 @@
     "chokidar": "5.0.0",
     "happy-dom": "^21.0.4",
     "oxlint": "1.94.0",
-    "oxlint-plugin-vize": "0.819.0",
+    "oxlint-plugin-vize": "0.834.0",
     "typescript": "^6.0.3",
     "typescript-vize": "npm:typescript@7.1.0-dev.20261130.1",
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
-    "vize": "0.819.0",
+    "vize": "0.834.0",
     "vue-tsc": "^3.3.14"
   },
   "dependencies": {
@@ -49,5 +49,8 @@
     "vue": "^3.5.46",
     "vue-i18n": "^11.4.24",
     "vue-router": "^5.5.3"
+  },
+  "patchedDependencies": {
+    "@vue/test-utils@2.6.0": "patches/@vue%2Ftest-utils@2.6.0.patch"
   }
 }

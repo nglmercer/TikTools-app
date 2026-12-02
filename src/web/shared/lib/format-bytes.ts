@@ -1,3 +1,5 @@
+import { cachedNumberFormat } from './intl.ts';
+
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'];
 
 /** Human-readable size in the given locale, e.g. `1,5 MB`. */
@@ -9,6 +11,6 @@ export function formatBytes(value: number, locale: string): string {
     unit += 1;
   }
   const digits = unit === 0 ? 0 : 1;
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
+  const number = cachedNumberFormat(locale, { maximumFractionDigits: digits, minimumFractionDigits: digits });
   return `${number.format(amount)} ${UNITS[unit]}`;
 }

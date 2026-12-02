@@ -1,4 +1,4 @@
-import { intlLocale } from '@/shared/lib/intl.ts';
+import { cachedDateTimeFormat, intlLocale } from '@/shared/lib/intl.ts';
 
 export type AnalyticsRangeKey = 'today' | '7d' | '30d' | '90d' | 'custom';
 
@@ -18,12 +18,16 @@ const presetLengths: Record<Exclude<AnalyticsRangeKey, 'custom'>, number> = {
   '90d': 90,
 };
 
+let cachedTimeZone: string | undefined;
+
 export function systemTimeZone(): string {
+  if (cachedTimeZone !== undefined) return cachedTimeZone;
   try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    cachedTimeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   } catch {
-    return 'UTC';
+    cachedTimeZone = 'UTC';
   }
+  return cachedTimeZone;
 }
 
 export function systemDay(unixMs: number): number {
@@ -65,16 +69,18 @@ export function isoDateToDay(iso: string): number | null {
 }
 
 export function formatDayLabel(day: number, locale: string): string {
-  return new Date(day * DAY_MS).toLocaleDateString(intlLocale(locale), { month: 'short', day: 'numeric', timeZone: 'UTC' });
+  return cachedDateTimeFormat(locale, { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(
+    day * DAY_MS,
+  );
 }
 
 export function formatDayDate(day: number, locale: string): string {
-  return new Date(day * DAY_MS).toLocaleDateString(intlLocale(locale), {
+  return cachedDateTimeFormat(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
     timeZone: 'UTC',
-  });
+  }).format(day * DAY_MS);
 }
 
 export function formatSpan(span: AnalyticsDaySpan, locale: string): string {
@@ -97,10 +103,10 @@ export function formatZoneShort(locale: string): string {
 
 export function formatClockTime(unixSecs: number, locale: string): string {
   if (!Number.isFinite(unixSecs) || unixSecs <= 0) return '—';
-  return new Date(unixSecs * 1_000).toLocaleTimeString(intlLocale(locale), {
+  return cachedDateTimeFormat(locale, {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
     timeZone: systemTimeZone(),
-  });
+  }).format(unixSecs * 1_000);
 }

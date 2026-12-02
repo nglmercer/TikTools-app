@@ -1,0 +1,60 @@
+diff --git a/dist/vue-test-utils.cjs.js b/dist/vue-test-utils.cjs.js
+index fbd35ebb1ac1eef3d6daa046f4e21a52e76f0472..e3ac703597809d8c39a9fcd9482bad9dca09c010 100644
+--- a/dist/vue-test-utils.cjs.js
++++ b/dist/vue-test-utils.cjs.js
+@@ -1251,10 +1251,21 @@ function isLegacyFunctionalComponent(component) {
+ 	return Boolean(component && typeof component === "object" && hasOwnProperty(component, "functional") && component.functional);
+ }
+ // src/utils/componentName.ts
+-const getComponentNameInSetup = (instance, type) => Object.keys((instance === null || instance === void 0 ? void 0 : instance.setupState) || {}).find((key) => {
+-	var _Object$getOwnPropert;
+-	return ((_Object$getOwnPropert = Object.getOwnPropertyDescriptor(instance.setupState, key)) === null || _Object$getOwnPropert === void 0 ? void 0 : _Object$getOwnPropert.value) === type;
+-});
++const setupComponentNameCache = /* @__PURE__ */ new WeakMap();
++const getComponentNameInSetup = (instance, type) => {
++	if (!instance || !instance.setupState) return undefined;
++	let names = setupComponentNameCache.get(instance);
++	if (!names) {
++		names = new Map();
++		for (const key of Object.keys(instance.setupState)) {
++			const descriptor = Object.getOwnPropertyDescriptor(instance.setupState, key);
++			const value = descriptor === null || descriptor === void 0 ? void 0 : descriptor.value;
++			if ((typeof value === "object" || typeof value === "function") && value !== null && !names.has(value)) names.set(value, key);
++		}
++		setupComponentNameCache.set(instance, names);
++	}
++	return names.get(type);
++};
+ const getComponentRegisteredName = (instance, type) => {
+ 	if (!instance || !instance.parent) return null;
+ 	const registry = instance.type.components;
+diff --git a/dist/vue-test-utils.esm-bundler.mjs b/dist/vue-test-utils.esm-bundler.mjs
+index abd3faae526f807b271944279ac78ec14ed2aa9e..e51334e6f540bdb710c4eb0c19f3ad6357d1da82 100644
+--- a/dist/vue-test-utils.esm-bundler.mjs
++++ b/dist/vue-test-utils.esm-bundler.mjs
+@@ -1250,10 +1250,21 @@ function isLegacyFunctionalComponent(component) {
+ 	return Boolean(component && typeof component === "object" && hasOwnProperty(component, "functional") && component.functional);
+ }
+ // src/utils/componentName.ts
+-const getComponentNameInSetup = (instance, type) => Object.keys((instance === null || instance === void 0 ? void 0 : instance.setupState) || {}).find((key) => {
+-	var _Object$getOwnPropert;
+-	return ((_Object$getOwnPropert = Object.getOwnPropertyDescriptor(instance.setupState, key)) === null || _Object$getOwnPropert === void 0 ? void 0 : _Object$getOwnPropert.value) === type;
+-});
++const setupComponentNameCache = /* @__PURE__ */ new WeakMap();
++const getComponentNameInSetup = (instance, type) => {
++	if (!instance || !instance.setupState) return undefined;
++	let names = setupComponentNameCache.get(instance);
++	if (!names) {
++		names = new Map();
++		for (const key of Object.keys(instance.setupState)) {
++			const descriptor = Object.getOwnPropertyDescriptor(instance.setupState, key);
++			const value = descriptor === null || descriptor === void 0 ? void 0 : descriptor.value;
++			if ((typeof value === "object" || typeof value === "function") && value !== null && !names.has(value)) names.set(value, key);
++		}
++		setupComponentNameCache.set(instance, names);
++	}
++	return names.get(type);
++};
+ const getComponentRegisteredName = (instance, type) => {
+ 	if (!instance || !instance.parent) return null;
+ 	const registry = instance.type.components;

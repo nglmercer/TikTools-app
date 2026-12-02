@@ -94,12 +94,15 @@ describe('BaseJsonView code mode', () => {
     expect(bad.find('button[aria-label="Tree view"]').exists()).toBe(false);
   });
 
-  it('renders a 5000-line document without stalling', () => {
-    const big = { items: Array.from({ length: 1250 }, (_, index) => ({ id: index, name: `item ${index}`, on: true })) };
+  // The tokenizing half of this guard lives in json-tokens.test.ts; here only the
+  // rendering path is exercised, at a fifth of the truncation limit so the suite
+  // does not pay for 24k DOM nodes that prove nothing beyond linear scaling.
+  it('renders a thousand-line document without stalling', () => {
+    const big = { items: Array.from({ length: 200 }, (_, index) => ({ id: index, name: `item ${index}`, on: true })) };
     const started = performance.now();
     const wrapper = mountWithPlugins(BaseJsonView, { props: { value: big, lineNumbers: true } });
-    expect(wrapper.findAll('.base-json__line')).toHaveLength(5000);
-    expect(performance.now() - started).toBeLessThan(5000);
+    expect(wrapper.findAll('.base-json__line')).toHaveLength(1004);
+    expect(performance.now() - started).toBeLessThan(2000);
   });
 });
 

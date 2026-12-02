@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { intlLocale } from '@/shared/lib/intl.ts';
+import { cachedDateTimeFormat } from '@/shared/lib/intl.ts';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 
 /**
@@ -40,21 +40,21 @@ function isToday(date: Date): boolean {
 function datePart(unixSecs: number, utc: boolean, compact: boolean): string {
   const date = new Date(unixSecs * 1_000);
   const dropYear = compact && sameYear(date, new Date());
-  return date.toLocaleDateString(intlLocale(locale.value), {
+  return cachedDateTimeFormat(locale.value, {
     month: 'short',
     day: 'numeric',
     ...(dropYear ? {} : { year: 'numeric' }),
     ...zone(utc),
-  });
+  }).format(date);
 }
 
 function timePart(unixSecs: number, utc: boolean): string {
-  return new Date(unixSecs * 1_000).toLocaleTimeString(intlLocale(locale.value), {
+  return cachedDateTimeFormat(locale.value, {
     hour: '2-digit',
     minute: '2-digit',
     hourCycle: 'h23',
     ...zone(utc),
-  });
+  }).format(unixSecs * 1_000);
 }
 
 function format(unixSecs: number, compact: boolean): string {
@@ -76,18 +76,18 @@ function formatSpanValue(compact: boolean): string {
 
 function verbose(unixSecs: number): string {
   const date = new Date(unixSecs * 1_000);
-  const day = date.toLocaleDateString(intlLocale(locale.value), {
+  const day = cachedDateTimeFormat(locale.value, {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     year: 'numeric',
     ...zone(props.utc),
-  });
+  }).format(date);
   if (props.mode === 'date') return day;
   if (props.mode === 'time') return timePart(unixSecs, props.utc);
   const zoneName = props.utc
     ? 'UTC'
-    : new Intl.DateTimeFormat(intlLocale(locale.value), { timeZoneName: 'short' })
+    : cachedDateTimeFormat(locale.value, { timeZoneName: 'short' })
         .formatToParts(date)
         .find((part) => part.type === 'timeZoneName')?.value ?? '';
   return `${day} · ${timePart(unixSecs, props.utc)}${zoneName ? ` ${zoneName}` : ''}`;

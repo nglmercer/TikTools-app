@@ -1,4 +1,4 @@
-import { intlLocale } from '@/shared/lib/intl.ts';
+import { cachedDateTimeFormat } from '@/shared/lib/intl.ts';
 import type { DisplayEvent } from '@/types.ts';
 
 type Translate = (key: string, params?: Record<string, unknown>) => string;
@@ -54,23 +54,16 @@ export function displayName(handle: string, nickname?: string): string {
   return nickname && nickname !== handle ? nickname : `@${handle}`;
 }
 
-const timeFormatters = new Map<string, Intl.DateTimeFormat>();
-
 export function formatEventTime(value: number, locale: string): string {
-  let formatter = timeFormatters.get(locale);
-  if (!formatter) {
-    formatter = new Intl.DateTimeFormat(intlLocale(locale), { hour: '2-digit', minute: '2-digit' });
-    timeFormatters.set(locale, formatter);
-  }
-  return formatter.format(value);
+  return cachedDateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(value);
 }
 
 export function formatEventStamp(value: number, locale: string): string {
-  return new Date(value).toLocaleString(intlLocale(locale), {
+  return cachedDateTimeFormat(locale, {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  });
+  }).format(value);
 }
