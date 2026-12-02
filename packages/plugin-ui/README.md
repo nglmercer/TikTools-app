@@ -36,6 +36,7 @@ const stop = broker.subscribe('plugin.settings-changed', () => location.reload()
 | `executeAction(action, config)` | `actions.execute`, restricted to this plugin's own actions |
 | `getOptions(source, refresh?, context?)` | `options.get`, restricted to this plugin's option sources; `context` feeds `optionSources.*.params` templates (bounded scalars) |
 | `subscribe(event, listener)` | `events.subscribe` / `events.unsubscribe` |
+| `pickMedia(options?)` | `media.pick`, the host-native file/directory picker; resolves with the user-selected reference or `null` when cancelled |
 | `getLocale()` / `getTheme()` | `host.locale` / `host.theme` |
 
 `BROKER_API_VERSION` is `1`. Envelopes with another version are ignored, so a

@@ -58,6 +58,10 @@ function fakeBackend(): BrokerBackend & { calls: string[] } {
       calls.push(`options.get:${source}:${refresh}`);
       return { options: [], selected: null };
     },
+    async pickMedia(options) {
+      calls.push(`media.pick:${options.kind ?? ''}:${(options.extensions ?? []).join(',')}`);
+      return { selection: null };
+    },
     async getLocale() {
       return 'en';
     },
@@ -98,6 +102,19 @@ test('routes known methods to the backend with correlated ids', async () => {
   expect(ok(posted[5]).result).toBe('dark');
   expect(backend.calls).toContain(RPC.settingsGet);
   expect(backend.calls).toContain('actions.execute:owner.plugin.speak');
+});
+
+test('routes media.pick with a whitelisted typed option surface', async () => {
+  const { posted, send, backend } = harness();
+  await send('1', 'media.pick', { mode: 'file', kind: 'audio', extensions: ['wav', 'mp3'], title: 'Pick' });
+  expect(reply(posted[0]).ok).toBe(true);
+  expect(ok(posted[0]).result).toEqual({ selection: null });
+  expect(backend.calls).toContain('media.pick:audio:wav,mp3');
+  // Extensions must be a bounded string array; anything else is a correlated error.
+  await send('2', 'media.pick', { extensions: 'wav' });
+  expect(reply(posted[1]).ok).toBe(false);
+  await send('3', 'media.pick', { mode: 3 });
+  expect(reply(posted[2]).ok).toBe(false);
 });
 
 test('drops foreign sources, versions, and malformed envelopes', async () => {

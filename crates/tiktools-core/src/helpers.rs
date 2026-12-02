@@ -560,6 +560,12 @@ pub(crate) fn parse_polled_events(
 ) -> ParsedPolledEvents {
     let mut parsed = ParsedPolledEvents::default();
     for event in response.events.iter() {
+        // The reserved progress type is host-consumed telemetry parsed by
+        // `parse_plugin_progress`: it is neither an automation event nor
+        // undeclared noise, so it must not inflate drop counters or warnings.
+        if event.event_type == PLUGIN_PROGRESS_EVENT_TYPE {
+            continue;
+        }
         if parsed.events.len() + (parsed.undeclared as usize + parsed.invalid as usize)
             >= MAX_POLLED_EVENTS_PER_RESPONSE
         {
@@ -618,7 +624,7 @@ mod tests {
         assert_eq!(update.message, "Downloading model");
         let parsed = parse_polled_events(&[], &response);
         assert!(parsed.events.is_empty());
-        assert_eq!(parsed.undeclared, 1);
+        assert_eq!(parsed.undeclared, 0);
     }
 
     #[test]

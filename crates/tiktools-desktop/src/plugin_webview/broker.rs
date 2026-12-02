@@ -94,6 +94,7 @@ impl PluginUiBroker {
             "settings.set" => (self.settings_set(&id, &params).await, None),
             "actions.execute" => (self.action_execute(&id, &params).await, None),
             "options.get" => (self.options_get(&id, &params).await, None),
+            "media.pick" => (self.media_pick(&id, &params).await, None),
             "events.subscribe" => self.subscribe(&id, &params, true),
             "events.unsubscribe" => self.subscribe(&id, &params, false),
             "host.locale" => (ok_response(&id, Value::String(host_locale())), None),
@@ -214,6 +215,38 @@ impl PluginUiBroker {
                 "selected": result.get("selected").cloned().unwrap_or(Value::Null),
             })
         })
+    }
+
+    /// Proxies the host-native media picker. The dialog itself is the user
+    /// consent boundary, so no extra capability is required; the broker only
+    /// whitelists known option keys and the control layer validates their
+    /// values downstream.
+    async fn media_pick(&self, id: &str, params: &Value) -> String {
+        let mut picker = serde_json::Map::new();
+        for key in ["mode", "kind", "title", "initialDirectory"] {
+            if let Some(value) = params.get(key).and_then(Value::as_str) {
+                picker.insert(key.to_owned(), Value::String(value.to_owned()));
+            }
+        }
+        if let Some(extensions) = params.get("extensions").and_then(Value::as_array) {
+            let extensions = extensions
+                .iter()
+                .filter_map(|value| value.as_str().map(str::to_owned))
+                .take(32)
+                .map(Value::String)
+                .collect::<Vec<_>>();
+            picker.insert("extensions".to_owned(), Value::Array(extensions));
+        }
+        let response = self
+            .control
+            .execute_value(&serde_json::json!({
+                "jsonrpc": "2.0",
+                "id": id,
+                "method": "media.pick",
+                "params": Value::Object(picker),
+            }))
+            .await;
+        project_response(id, &response, |result| result.clone())
     }
 
     fn subscribe(
@@ -408,6 +441,36 @@ mod tests {
         let response: Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(response["ok"], false);
         assert_eq!(response["id"], "big");
+    }
+
+    #[tokio::test]
+    async fn media_pick_routes_to_the_control_layer() {
+        let broker = broker_for("owner");
+        let (raw, effect) = broker
+            .handle(&request(
+                "1",
+                "media.pick",
+                serde_json::json!({
+                    "mode": "file",
+                    "kind": "audio",
+                    "title": "Voice reference",
+                    "extensions": ["wav", "mp3"],
+                    // Unknown keys never reach the control layer: the broker
+                    // whitelists the picker option surface before proxying.
+                    "method": "plugins.uninstall",
+                }),
+            ))
+            .await;
+        assert!(effect.is_none());
+        let response: Value = serde_json::from_str(&raw).unwrap();
+        // Headless test hosts have no dialog backend, so the control layer
+        // answers capability_unavailable or a validation outcome. What must
+        // never happen is the broker itself rejecting a known method.
+        let error = response["error"].as_str().unwrap_or_default();
+        assert!(
+            !error.contains("unknown broker method"),
+            "media.pick must route through the broker: {raw}"
+        );
     }
 
     #[tokio::test]

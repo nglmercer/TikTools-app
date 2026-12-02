@@ -30,6 +30,7 @@
       actions: { execute: unavailable },
       options: { get: unavailable },
       events: { subscribe: function () { return function () {}; } },
+      media: { pick: unavailable },
       host: { locale: unavailable, theme: unavailable }
     };
     return;
@@ -148,6 +149,19 @@
         }
         call('events.subscribe', { topics: names }).catch(unsubscribe);
         return unsubscribe;
+      }
+    },
+    media: {
+      pick: function (options) {
+        var params = {};
+        if (options && typeof options === 'object' && !Array.isArray(options)) {
+          if (typeof options.mode === 'string') params.mode = options.mode;
+          if (typeof options.kind === 'string') params.kind = options.kind;
+          if (typeof options.title === 'string') params.title = options.title;
+          if (typeof options.initialDirectory === 'string') params.initialDirectory = options.initialDirectory;
+          if (Array.isArray(options.extensions)) params.extensions = options.extensions.filter(function (extension) { return typeof extension === 'string'; }).slice(0, 32);
+        }
+        return call('media.pick', params);
       }
     },
     host: {

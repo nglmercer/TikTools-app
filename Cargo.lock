@@ -4831,6 +4831,7 @@ dependencies = [
  "open",
  "percent-encoding",
  "rcgen",
+ "reqwest",
  "rfd",
  "ring",
  "rustls",

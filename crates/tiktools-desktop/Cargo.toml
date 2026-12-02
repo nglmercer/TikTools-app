@@ -46,6 +46,9 @@ open = "5.4.5"
 
 [dev-dependencies]
 rcgen = "=0.14.10"
+# Tests build real control-layer clients; rustls gets its aws-lc-rs provider
+# in test builds only, exactly like tiktools-core's own test harness.
+reqwest = { workspace = true, features = ["rustls"] }
 ring.workspace = true
 tempfile = "3"
 tiktools-plugin-loader = { path = "../tiktools-plugin-loader" }

@@ -13,6 +13,7 @@ export type BrokerMethod =
   | 'options.get'
   | 'events.subscribe'
   | 'events.unsubscribe'
+  | 'media.pick'
   | 'host.locale'
   | 'host.theme';
 
@@ -48,6 +49,30 @@ export interface OptionsResult {
 }
 
 export type Unsubscribe = () => void;
+export interface MediaPickOptions {
+  mode?: 'file' | 'directory';
+  kind?: 'audio' | 'video' | 'image' | 'other';
+  title?: string;
+  initialDirectory?: string;
+  extensions?: string[];
+}
+
+export interface MediaFileResult {
+  referenceVersion: number;
+  path: string;
+  directory: string;
+  name: string;
+  extension: string;
+  kind?: string;
+  sizeBytes: number;
+  modifiedAt?: number;
+  mimeType?: string;
+}
+
+export type MediaPickResult =
+  | { type: 'file'; file: MediaFileResult }
+  | { type: 'directory'; directory: { referenceVersion: number; path: string; name: string } };
+
 export interface NativeTikTools {
   settings: {
     get(): Promise<Record<string, unknown>>;
@@ -61,6 +86,9 @@ export interface NativeTikTools {
   };
   events: {
     subscribe(topics: string[], listener: (event: string, data: unknown) => void): Unsubscribe;
+  };
+  media?: {
+    pick(options?: MediaPickOptions): Promise<unknown>;
   };
   host: {
     locale(): Promise<string>;
@@ -183,6 +211,12 @@ export class PluginBroker {
         return native.host.locale() as Promise<unknown>;
       case 'host.theme':
         return native.host.theme() as Promise<unknown>;
+      case 'media.pick': {
+        if (!native.media || typeof native.media.pick !== 'function') {
+          return Promise.reject(new Error('native media picker is unavailable'));
+        }
+        return native.media.pick(params as MediaPickOptions) as Promise<unknown>;
+      }
       case 'events.subscribe':
       case 'events.unsubscribe':
         return Promise.reject(new Error(`${method} uses subscribe(), not post()`));
@@ -208,6 +242,19 @@ export class PluginBroker {
       options: Array.isArray(result.options) ? result.options : [],
       selected: typeof result.selected === 'string' ? result.selected : null,
     };
+  }
+
+  /// Opens the host-native media picker and resolves with the selection
+  /// (`{ selection: MediaPickResult | null }` on the wire). Null means the
+  /// user cancelled; desktop hosts without a picker reject with
+  /// `capability_unavailable`. The dialog itself is the consent boundary:
+  /// the plugin only ever receives the path the user explicitly chose.
+  async pickMedia(options: MediaPickOptions = {}): Promise<MediaPickResult | null> {
+    const result = (await this.post('media.pick', { ...options })) as { selection?: MediaPickResult | null } | MediaPickResult | null;
+    if (result && typeof result === 'object' && 'selection' in result) {
+      return (result as { selection?: MediaPickResult | null }).selection ?? null;
+    }
+    return (result as MediaPickResult | null) ?? null;
   }
 
   async getLocale(): Promise<string> {

@@ -12,6 +12,7 @@ export type BrokerMethod =
   | 'options.get'
   | 'events.subscribe'
   | 'events.unsubscribe'
+  | 'media.pick'
   | 'host.locale'
   | 'host.theme';
 
@@ -22,6 +23,7 @@ const BROKER_METHODS: readonly string[] = [
   'options.get',
   'events.subscribe',
   'events.unsubscribe',
+  'media.pick',
   'host.locale',
   'host.theme',
 ];
@@ -55,8 +57,17 @@ export interface BrokerEvent {
   data: unknown;
 }
 
+export interface MediaPickOptions {
+  mode?: string;
+  kind?: string;
+  title?: string;
+  initialDirectory?: string;
+  extensions?: string[];
+}
+
 export interface BrokerBackend {
   getSettings(signal?: AbortSignal): Promise<Record<string, unknown>>;
+  pickMedia(options: MediaPickOptions, signal?: AbortSignal): Promise<unknown>;
   setSettings(values: Record<string, unknown>, signal?: AbortSignal): Promise<Record<string, unknown>>;
   executeAction(action: string, config: Record<string, unknown>, signal?: AbortSignal): Promise<unknown>;
   getOptions(source: string, refresh: boolean, context?: JsonObject, signal?: AbortSignal): Promise<{ options: unknown[]; selected: string | null }>;
@@ -176,6 +187,9 @@ export function controlBackend(
         options: Array.isArray(result.options) ? result.options : [],
         selected: typeof result.selected === 'string' ? result.selected : null,
       };
+    },
+    async pickMedia(options: MediaPickOptions, signal?: AbortSignal): Promise<unknown> {
+      return control.call('media.pick', { ...options }, { signal });
     },
     async getLocale(): Promise<string> {
       return locale();
@@ -395,6 +409,26 @@ export class PluginWebviewHost {
           effect: method === 'events.subscribe' ? 'subscribed' : 'unsubscribed',
           topics: topics as string[],
         };
+      }
+      case 'media.pick': {
+        const options: MediaPickOptions = {};
+        for (const key of ['mode', 'kind', 'title', 'initialDirectory'] as const) {
+          const value = params[key];
+          if (value !== undefined) {
+            if (typeof value !== 'string') throw new Error(`media.pick ${key} must be a string`);
+            options[key] = value;
+          }
+        }
+        if (params.extensions !== undefined) {
+          if (!Array.isArray(params.extensions) || params.extensions.length > 32) {
+            throw new Error('media.pick extensions must be an array of at most 32 entries');
+          }
+          for (const extension of params.extensions) {
+            if (typeof extension !== 'string') throw new Error('media.pick extensions must be strings');
+          }
+          options.extensions = params.extensions as string[];
+        }
+        return { value: await backend.pickMedia(options, signal), topics: [] };
       }
       case 'host.locale':
         return { value: await backend.getLocale(), topics: [] };
