@@ -32,11 +32,10 @@ Two distinct failure modes were conflated as "hot reload does not work":
   - Watch `PluginStatus.running` in the behavior projection: a
     `false → true` transition reloads the frame. Covers restarts and
     crash recovery *when the runtime flag is populated*.
-  - Watch `PluginStatus.enabled`: `false → true` schedules a reload
-    after a 2500 ms process-startup grace delay. Enabled state is
-    configuration, so this signal is guaranteed live even if `running`
-    is never populated; the delay is the honest cost of not having a
-    real "process is up" signal.
+  - Watch `PluginStatus.enabled`: `false → true` starts a 500 ms
+    readiness poll — the frame reloads the moment `running` reports
+    true, with a 15 s bailout so a failed start still surfaces a fresh
+    handshake error. No fixed startup-delay guessing remains.
 
 ## Known limitations of the current mechanism
 
@@ -51,17 +50,14 @@ Two distinct failure modes were conflated as "hot reload does not work":
 - Dev UI rebuilds without a plugin restart still require the manual
   button: no file-watching exists anywhere in the chain.
 
-## Phase 2 — authoritative lifecycle push (planned)
+## Phase 2 — authoritative lifecycle push (partially superseded)
 
-Replace the heuristic with real signals:
-
-1. Rust host emits a plugin lifecycle event on the control channel
-   (`plugin.started` / `plugin.stopped` with `pluginId` and a generation
-   counter) at the points that already log `plugin started/stopped`.
-2. Frontend listens (the control client already fan-outs pushes) and
-   PluginInlineFrame reloads exactly when its plugin's generation
-   changes — no delay guessing, crash recovery included.
-3. The enabled-watcher and its timer are deleted.
+The readiness polling shipped in phase 1 removes the startup-delay
+guessing for the enable path, which was the painful case. The remaining
+value of a Rust-side lifecycle push (`plugin.started/stopped` with a
+generation counter on the control channel) is exact crash-recovery
+detection when `running` is not populated, and dropping the 15 s poll.
+It is now a refinement rather than a requirement.
 
 ## Phase 3 — dev-loop file watching (planned)
 

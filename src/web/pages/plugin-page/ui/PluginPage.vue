@@ -65,20 +65,32 @@ watch(
 );
 /// Enable lives in the configuration projection, so this signal is always
 /// live even when the runtime `running` flag is not populated. Re-enabling
-/// starts the process asynchronously: the reload waits for the process to
-/// come up before renegotiating the broker handshake.
-let enableReloadTimer: ReturnType<typeof setTimeout> | undefined;
+/// starts the process asynchronously: instead of guessing a fixed startup
+/// delay, poll the runtime state — the frame reloads the moment the process
+/// actually reports running, or after the 15s bailout whatever state it is
+/// in (a failed start still deserves a fresh handshake error surface).
+let enablePollTimer: ReturnType<typeof setInterval> | undefined;
+let enablePollDeadline = 0;
+function stopEnablePoll(): void {
+  clearInterval(enablePollTimer);
+  enablePollTimer = undefined;
+}
 watch(
   () => pluginRuntimeEntry()?.enabled,
   (enabled, wasEnabled) => {
     if (enabled !== true || wasEnabled !== false || !frameSrc.value) return;
-    clearTimeout(enableReloadTimer);
-    enableReloadTimer = setTimeout(() => {
-      frameReload.value += 1;
-    }, 2500);
+    stopEnablePoll();
+    enablePollDeadline = Date.now() + 15_000;
+    enablePollTimer = setInterval(() => {
+      const running = pluginRuntimeEntry()?.running;
+      if (running === true || Date.now() > enablePollDeadline) {
+        stopEnablePoll();
+        frameReload.value += 1;
+      }
+    }, 500);
   },
 );
-onBeforeUnmount(() => clearTimeout(enableReloadTimer));
+onBeforeUnmount(stopEnablePoll);
 
 const pages = pluginPages as unknown as Readonly<Ref<PluginPageDescriptor[]>>;
 const uis = pluginUis as unknown as Readonly<Ref<PluginUiDescriptor[]>>;
