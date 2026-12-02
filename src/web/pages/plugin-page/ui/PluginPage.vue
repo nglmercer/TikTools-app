@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, type Ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import type { PluginPageDescriptor, PluginStatus } from '../../../../automation/behavior/types.ts';
@@ -48,6 +48,37 @@ const windowOpen = ref(false);
 /// iframe has no navigation of its own and the plugin broker handshake dies
 /// with the plugin process, so reload is the only recovery after a restart.
 const frameReload = ref(0);
+
+/// Full hot-reload: the behavior projection carries the live runtime state
+/// per plugin. When the process transitions into running (enable, restart,
+/// crash recovery), the frame reloads itself — the freshly loaded document
+/// re-negotiates the broker handshake against the new process. Manual reload
+/// stays available for dev UI rebuilds, which change no runtime state.
+function pluginRuntimeEntry() {
+  return plugins.behavior.value.plugins.find((entry) => entry.descriptor.id === pluginId.value);
+}
+watch(
+  () => pluginRuntimeEntry()?.running,
+  (running, wasRunning) => {
+    if (running === true && wasRunning === false && frameSrc.value) frameReload.value += 1;
+  },
+);
+/// Enable lives in the configuration projection, so this signal is always
+/// live even when the runtime `running` flag is not populated. Re-enabling
+/// starts the process asynchronously: the reload waits for the process to
+/// come up before renegotiating the broker handshake.
+let enableReloadTimer: ReturnType<typeof setTimeout> | undefined;
+watch(
+  () => pluginRuntimeEntry()?.enabled,
+  (enabled, wasEnabled) => {
+    if (enabled !== true || wasEnabled !== false || !frameSrc.value) return;
+    clearTimeout(enableReloadTimer);
+    enableReloadTimer = setTimeout(() => {
+      frameReload.value += 1;
+    }, 2500);
+  },
+);
+onBeforeUnmount(() => clearTimeout(enableReloadTimer));
 
 const pages = pluginPages as unknown as Readonly<Ref<PluginPageDescriptor[]>>;
 const uis = pluginUis as unknown as Readonly<Ref<PluginUiDescriptor[]>>;
