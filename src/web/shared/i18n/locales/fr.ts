@@ -293,7 +293,6 @@ export default {
   },
   analytics: {
     comparePrevious: 'Période précédente',
-    noHourly: 'Le détail horaire n’est disponible que pour l’activité enregistrée avec la version actuelle.',
     contributorsShare: 'Part',
     insights: {
       title: 'Points clés',
@@ -349,6 +348,7 @@ export default {
       patternHint: 'Totaux de chaque heure de la journée additionnés sur tous les jours de la période — quand votre audience se connecte.',
       weekdayPattern: 'Tendance par jour de la semaine',
       weekdayPatternHint: 'Activité moyenne de chaque jour de la semaine sur la période — quels jours votre audience se connecte.',
+      noHourly: 'Le détail horaire n’est disponible que pour l’activité enregistrée avec la version actuelle.',
       approximate: 'Approximatif : les données plus anciennes sont regroupées par heure de dernière activité de chaque spectateur.',
     },
     tabs: {
@@ -972,6 +972,16 @@ export default {
       'tiktok-room_stats': 'Statistiques du salon',
       'tiktok-connected': 'Connecté',
       'tiktok-disconnected': 'Déconnecté',
+      'live-chat': 'Quelqu’un commente',
+      'live-follow': 'Quelqu’un suit',
+      'live-subscription': 'Quelqu’un s’abonne',
+      'live-gift': 'Quelqu’un envoie un cadeau',
+      'live-like': 'Quelqu’un aime',
+      'live-share': 'Quelqu’un partage',
+      'live-join': 'Quelqu’un rejoint le LIVE',
+      'live-room_stats': 'Statistiques du salon',
+      'live-connected': 'Connecté',
+      'live-disconnected': 'Déconnecté',
       'points-awarded': 'Points attribués',
       'competition-started': 'Le concours commence',
       'competition-paused': 'Le concours est suspendu',

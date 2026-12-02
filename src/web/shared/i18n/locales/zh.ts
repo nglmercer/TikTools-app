@@ -291,7 +291,6 @@ export default {
   },
   analytics: {
     comparePrevious: '',
-    noHourly: '。',
     contributorsShare: '',
     insights: {
       title: '',
@@ -347,6 +346,7 @@ export default {
       patternHint: '范围内所有天的每小时总量之和：了解受众何时连接。',
       weekdayPattern: '星期分布',
       weekdayPatternHint: '范围内每个星期几的平均活动：了解受众在哪几天连接。',
+      noHourly: "小时详情仅适用于使用当前版本记录的活动。",
       approximate: "近似数据：较早的数据按每位观众最后活跃的小时分组。",
     },
     tabs: {
@@ -970,6 +970,16 @@ export default {
       'tiktok-room_stats': "直播间统计",
       'tiktok-connected': "已连接",
       'tiktok-disconnected': "已断开连接",
+      'live-chat': "有人评论",
+      'live-follow': "有人关注",
+      'live-subscription': "有人订阅",
+      'live-gift': "有人送礼",
+      'live-like': "有人点赞",
+      'live-share': "有人分享",
+      'live-join': "有人进入直播间",
+      'live-room_stats': "直播间统计",
+      'live-connected': "已连接",
+      'live-disconnected': "已断开连接",
       'points-awarded': "已发放积分",
       'competition-started': "竞赛开始",
       'competition-paused': "竞赛暂停",

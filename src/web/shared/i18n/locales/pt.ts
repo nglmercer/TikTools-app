@@ -293,7 +293,6 @@ export default {
   },
   analytics: {
     comparePrevious: 'Período anterior',
-    noHourly: 'O detalhe por hora só está disponível para atividade registada com a versão atual.',
     contributorsShare: 'Parte',
     insights: {
       title: 'Destaques',
@@ -349,6 +348,7 @@ export default {
       patternHint: 'Totais de cada hora do dia somados em todos os dias do período — quando sua audiência se conecta.',
       weekdayPattern: 'Padrão por dia da semana',
       weekdayPatternHint: 'Atividade média de cada dia da semana no período — em quais dias sua audiência se conecta.',
+      noHourly: 'O detalhe por hora só está disponível para atividade registada com a versão atual.',
       approximate: 'Aproximado: os dados antigos são agrupados pela hora da última atividade de cada espectador.',
     },
     tabs: {
@@ -972,6 +972,16 @@ export default {
       'tiktok-room_stats': 'Estatísticas da sala',
       'tiktok-connected': 'Conectado',
       'tiktok-disconnected': 'Desconectado',
+      'live-chat': 'Alguém comenta',
+      'live-follow': 'Alguém segue',
+      'live-subscription': 'Alguém se inscreve',
+      'live-gift': 'Alguém envia um presente',
+      'live-like': 'Alguém curte',
+      'live-share': 'Alguém compartilha',
+      'live-join': 'Alguém entra na LIVE',
+      'live-room_stats': 'Estatísticas da sala',
+      'live-connected': 'Conectado',
+      'live-disconnected': 'Desconectado',
       'points-awarded': 'Pontos concedidos',
       'competition-started': 'Competição começa',
       'competition-paused': 'Competição pausa',

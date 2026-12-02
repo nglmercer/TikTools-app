@@ -253,7 +253,6 @@ it('limits the catalog to the caller tours and preselects the recommended one', 
 it('uses the host interactive demo frame when a preview URL is supplied', async () => {
   const previewUrl = vi.fn(() => '/demo/?scenario=connection#/connections');
   const wrapper = mountWithPlugins(TutorialCatalogDialog, {
-    attachTo: document.body,
     props: { open: true, initialTour: 'connection', previewUrl },
   });
   await flushPromises();

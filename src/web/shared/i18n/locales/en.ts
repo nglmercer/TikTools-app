@@ -291,7 +291,6 @@ export default {
   },
   analytics: {
     comparePrevious: 'Previous period',
-    noHourly: 'Hourly detail is only available for activity recorded with the current version.',
     contributorsShare: 'Share',
     insights: {
       title: 'Insights',
@@ -347,6 +346,7 @@ export default {
       patternHint: 'Totals for each hour of the day summed across every day in the range — when your audience connects.',
       weekdayPattern: 'Weekday pattern',
       weekdayPatternHint: 'Average activity on each weekday across the range — which days your audience connects.',
+      noHourly: 'Hourly detail is only available for activity recorded with the current version.',
       approximate: 'Approximate: older data is grouped by each viewer’s last activity hour.',
     },
     tabs: {
@@ -970,6 +970,16 @@ export default {
       'tiktok-room_stats': 'Room stats',
       'tiktok-connected': 'Connected',
       'tiktok-disconnected': 'Disconnected',
+      'live-chat': 'Someone comments',
+      'live-follow': 'Someone follows',
+      'live-subscription': 'Someone subscribes',
+      'live-gift': 'Someone sends a gift',
+      'live-like': 'Someone likes',
+      'live-share': 'Someone shares',
+      'live-join': 'Someone joins the LIVE',
+      'live-room_stats': 'Room stats',
+      'live-connected': 'Connected',
+      'live-disconnected': 'Disconnected',
       'points-awarded': 'Points awarded',
       'competition-started': 'Competition starts',
       'competition-paused': 'Competition pauses',

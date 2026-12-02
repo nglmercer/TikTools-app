@@ -291,7 +291,6 @@ export default {
   },
   analytics: {
     comparePrevious: '前期',
-    noHourly: '時間別の詳細は現在のバージョンで記録されたアクティビティのみ利用できます。',
     contributorsShare: 'シェア',
     insights: {
       title: 'インサイト',
@@ -347,6 +346,7 @@ export default {
       patternHint: '範囲内のすべての日の時間帯ごとの合計：視聴者がつながる時間帯がわかります。',
       weekdayPattern: '曜日パターン',
       weekdayPatternHint: '期間内の曜日ごとの平均アクティビティ：視聴者がつながる曜日がわかります。',
+      noHourly: "'時間別の詳細は現在のバージョンで記録されたアクティビティのみ利用できます。'",
       approximate: "概算値：古いデータは各視聴者の最終アクティビティ時刻でグループ化されています。",
     },
     tabs: {
@@ -970,6 +970,16 @@ export default {
       'tiktok-room_stats': "ルーム統計",
       'tiktok-connected': "接続したとき",
       'tiktok-disconnected': "切断したとき",
+      'live-chat': "コメントされたとき",
+      'live-follow': "フォローされたとき",
+      'live-subscription': "サブスクライブされたとき",
+      'live-gift': "ギフトが贈られたとき",
+      'live-like': "いいねされたとき",
+      'live-share': "シェアされたとき",
+      'live-join': "LIVEに入室したとき",
+      'live-room_stats': "ルーム統計",
+      'live-connected': "接続したとき",
+      'live-disconnected': "切断したとき",
       'points-awarded': "ポイントが付与されたとき",
       'competition-started': "コンテスト開始時",
       'competition-paused': "コンテスト一時停止時",

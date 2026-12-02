@@ -1,4 +1,4 @@
-import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { computed, onScopeDispose, ref, watch, type Ref } from 'vue';
 import type { JsonObject } from '../../../../automation/types.ts';
 import type { PluginConnectionState } from '../../../../automation/plugins/declarative.ts';
 import type { PluginSettingValues } from '../../../../shared/messages.ts';
@@ -150,7 +150,7 @@ export function useConnectionAutosave(source: AutosaveSource) {
     editing.value = !connection.ok;
   });
 
-  onBeforeUnmount(clearTimers);
+  onScopeDispose(clearTimers);
 
   return { draft, editing, testing, saveState, values, url, urlKey, urlInvalid, dirty, summary, edit, flush, reset, clearTimers };
 }
