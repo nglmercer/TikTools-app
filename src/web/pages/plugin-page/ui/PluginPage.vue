@@ -44,6 +44,10 @@ const localeStore = useLocaleStore();
 const local = ref<Record<string, string | number | boolean>>({});
 const drafts = ref<Record<string, JsonObject>>({});
 const windowOpen = ref(false);
+/// Bump to force the inline frame to remount and reload its document: the
+/// iframe has no navigation of its own and the plugin broker handshake dies
+/// with the plugin process, so reload is the only recovery after a restart.
+const frameReload = ref(0);
 
 const pages = pluginPages as unknown as Readonly<Ref<PluginPageDescriptor[]>>;
 const uis = pluginUis as unknown as Readonly<Ref<PluginUiDescriptor[]>>;
@@ -234,10 +238,20 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
           </template>
           {{ t('plugins.page.reloadWindow') }}
         </BaseButton>
+        <BaseButton
+          v-if="frameSrc"
+          size="sm"
+          @click="frameReload += 1"
+        >
+          <template #icon>
+            <IconRefresh />
+          </template>
+          {{ t('plugins.page.reloadWindow') }}
+        </BaseButton>
       </template>
       <PluginInlineFrame
         v-if="frameSrc && backend"
-        :key="`${pluginId}:${frameSrc}`"
+        :key="`${pluginId}:${frameSrc}:${frameReload}`"
         :plugin-id="pluginId"
         :src="frameSrc"
         :backend="backend.backend"
