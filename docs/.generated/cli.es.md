@@ -155,7 +155,6 @@
 | `tiktools automation disable <id> [--kind event&#124;action]` | desactivar una regla |
 | `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | probar una regla en seco contra un evento de muestra |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | disparar un trigger manualmente |
-| `tiktools automation moderation-penalty --points <delta>` | aplicar una penalización de moderación en puntos |
 
 ### `tiktools globals` — globales clave/valor compartidos entre plugins
 

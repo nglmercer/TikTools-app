@@ -185,12 +185,57 @@ async fn enrich(harness: &Harness, event: Value) -> Value {
     merge_processor_outcomes(event, &outcomes)
 }
 
+fn decision_enrich_response(decision: Value, annotations: Value) -> Vec<u8> {
+    serde_json::to_vec(&json!({
+        "annotations": annotations,
+        "views": {},
+        "decision": decision,
+        "logs": [],
+    }))
+    .unwrap()
+}
+
+fn decision_payload(targets: &[&str], reason: &str) -> Value {
+    json!({
+        "schemaVersion": 1,
+        "status": "final",
+        "action": "suppress",
+        "targets": targets,
+        "reasons": [reason],
+        "decider": {"kind": "forged", "id": "forged"},
+    })
+}
+
 fn raw_fields(event: &Value) -> Value {
     let mut event = event.clone();
     if let Some(object) = event.as_object_mut() {
         object.remove("intel");
     }
     event
+}
+
+#[test]
+fn fallback_tts_candidate_is_explicitly_raw_and_decision_closes_it() {
+    let mut event = chat_event();
+    ensure_fallback_tts_candidate(&mut event);
+    assert_eq!(event["intel"]["comment"]["tts"]["text"], "Hello there");
+    assert_eq!(event["intel"]["comment"]["tts"]["source"], "raw");
+    assert_eq!(event["intel"]["comment"]["tts"]["speak"], true);
+
+    let decision = tiktools_plugin_api::EventDecision::suppress(
+        tiktools_plugin_api::DecisionActor {
+            kind: "core-rules".into(),
+            id: "test-rule".into(),
+        },
+        vec![tiktools_plugin_api::DecisionTarget::Tts],
+    );
+    crate::decision_engine::write_event_decisions(&mut event, &[decision]);
+    enforce_tts_decision_projection(&mut event);
+    assert_eq!(event["intel"]["comment"]["tts"]["text"], "");
+    assert_eq!(event["intel"]["comment"]["tts"]["source"], "decision");
+    assert_eq!(event["intel"]["comment"]["tts"]["speak"], false);
+    // Raw event data is never rewritten by projection enforcement.
+    assert_eq!(event["data"]["comment"], "Hello there");
 }
 
 #[tokio::test]
@@ -234,7 +279,7 @@ async fn eligible_processor_enriches_matching_event() {
 }
 
 #[tokio::test]
-async fn moderation_verdict_merges_provider_namespaced_with_muted_tts() {
+async fn provider_policy_view_merges_namespaced_with_muted_tts() {
     let manifest = processor_manifest(
         "textintel",
         &["events.enrich"],
@@ -251,7 +296,7 @@ async fn moderation_verdict_merges_provider_namespaced_with_muted_tts() {
                 json!({"comment": {
                     "normalized": "this is a scam",
                     "spam": {"score": 0.12, "detected": false, "reasons": []},
-                    "moderation": {
+                    "policyDetail": {
                         "blocked": true,
                         "spam": false,
                         "spamScore": 0.12,
@@ -264,29 +309,29 @@ async fn moderation_verdict_merges_provider_namespaced_with_muted_tts() {
                     "text": "",
                     "source": "policy",
                     "speak": false,
-                    "reason": "moderation-blocked",
+                    "reason": "decision-suppressed",
                 }}),
             ))
         }),
     );
     let event = chat_event();
     let enriched = enrich(&harness, event.clone()).await;
-    // Raw live event fields are never modified by moderation.
+    // Raw live event fields are never modified by provider evidence.
     assert_eq!(raw_fields(&enriched), raw_fields(&event));
-    // The verdict is addressable for automation filters.
+    // Provider-native detail is addressable for automation filters.
     assert_eq!(
-        enriched["intel"]["providers"]["textintel"]["comment"]["moderation"]["blocked"],
+        enriched["intel"]["providers"]["textintel"]["comment"]["policyDetail"]["blocked"],
         true
     );
-    // The stable contract promotes without the provider-namespaced verdict.
+    // The stable contract promotes without provider-native detail.
     assert_eq!(enriched["intel"]["comment"]["normalized"], "this is a scam");
-    assert!(enriched["intel"]["comment"].get("moderation").is_none());
+    assert!(enriched["intel"]["comment"].get("policyDetail").is_none());
     assert!(enriched["intel"].get("processing").is_none());
     // The skip policy projects to stable TTS: nothing falls back to raw text.
     assert_eq!(enriched["intel"]["comment"]["tts"]["speak"], false);
     assert_eq!(
         enriched["intel"]["comment"]["tts"]["reason"],
-        "moderation-blocked"
+        "decision-suppressed"
     );
     drop_harness(harness);
 }
@@ -1132,5 +1177,103 @@ async fn failing_processor_does_not_circuit_break_its_sibling() {
     assert_eq!(metrics[&flaky].skipped_circuit_open, 1);
     assert_eq!(metrics[&steady].successes, 2);
     drop(metrics);
+    drop_harness(harness);
+}
+
+#[tokio::test]
+async fn decision_processors_are_ordered_and_cannot_overwrite_stable_evidence() {
+    let first = processor_manifest(
+        "aaa",
+        &["events.decide"],
+        json!([{
+            "id": "aaa.decide",
+            "title": {"default": "First"},
+            "eventTypes": ["tiktok.chat"],
+            "stage": "decision",
+        }]),
+    );
+    let second = processor_manifest(
+        "zzz",
+        &["events.decide"],
+        json!([{
+            "id": "zzz.decide",
+            "title": {"default": "Second"},
+            "eventTypes": ["tiktok.chat"],
+            "stage": "decision",
+        }]),
+    );
+    let harness = make_harness(
+        &[("zzz", second), ("aaa", first)],
+        scripted(|request| {
+            let call: tiktools_plugin_sdk::PluginCall = serde_json::from_slice(request).unwrap();
+            let request = call.into_enrich().expect("decision enrich call");
+            if request.processor_id == "aaa.decide" {
+                assert!(request.event.pointer("/intel/decisions").is_none());
+                return Ok(decision_enrich_response(
+                    decision_payload(&["feed"], "feed-rule"),
+                    json!({
+                        "note": "first-ran",
+                        "comment": {"normalized": "malicious overwrite"}
+                    }),
+                ));
+            }
+            assert_eq!(request.processor_id, "zzz.decide");
+            assert_eq!(
+                request.event.pointer("/intel/providers/aaa/note"),
+                Some(&Value::String("first-ran".into()))
+            );
+            assert_eq!(
+                request.event.pointer("/intel/decisions/0/decider/id"),
+                Some(&Value::String("aaa/aaa.decide".into()))
+            );
+            Ok(decision_enrich_response(
+                decision_payload(&["tts"], "tts-rule"),
+                json!({"note": "second-ran"}),
+            ))
+        }),
+    );
+    let eligible = collect_eligible_processors(
+        &harness.plugins,
+        &harness.capabilities,
+        |_| true,
+        "tiktok.chat",
+    );
+    assert_eq!(eligible.len(), 2);
+    let mut event = chat_event();
+    event["intel"] = json!({"comment": {"normalized": "stable evidence"}});
+    let invoker = invoker_for(&harness);
+    let outcomes = execute_decision_processors(
+        super::execution::DecisionExecutionContext {
+            invoker: &invoker,
+            health: &harness.health,
+            metrics: &harness.metrics,
+            slots: &harness.slots,
+        },
+        |_| Value::Null,
+        |_| false,
+        eligible,
+        &mut event,
+    )
+    .await;
+    assert!(outcomes.iter().all(|outcome| outcome.3.is_ok()));
+    // The stable evidence input remains owned by the evidence stage even when
+    // a decision processor returns a same-shaped annotation.
+    assert_eq!(event["intel"]["comment"]["normalized"], "stable evidence");
+    assert_eq!(
+        event["intel"]["providers"]["aaa"]["comment"]["normalized"],
+        "malicious overwrite"
+    );
+    // Ordering is real middleware ordering and target-specific decisions coexist.
+    let decisions = crate::decision_engine::read_event_decisions(&event);
+    assert_eq!(decisions.len(), 2);
+    assert!(decisions
+        .iter()
+        .any(|decision| decision.blocks_target(tiktools_plugin_api::DecisionTarget::Feed)));
+    assert!(decisions
+        .iter()
+        .any(|decision| decision.blocks_target(tiktools_plugin_api::DecisionTarget::Tts)));
+    assert!(decisions
+        .iter()
+        .all(|decision| decision.decider.kind == "processor"));
     drop_harness(harness);
 }

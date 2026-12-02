@@ -55,9 +55,10 @@ pub(crate) fn reusable_preflight(
                 EffectKind::Audio => Allowed::Audio,
                 EffectKind::Emit => Allowed::Emit,
                 EffectKind::Script => Allowed::Script,
-                EffectKind::Plugin | EffectKind::Unknown | EffectKind::MissingDefinition => {
-                    return Err("unsupported_closure")
-                }
+                EffectKind::Plugin
+                | EffectKind::Decision
+                | EffectKind::Unknown
+                | EffectKind::MissingDefinition => return Err("unsupported_closure"),
             };
             if !policy.effects.contains(&class)
                 || effect.dynamic_target && !policy.allow_dynamic_targets

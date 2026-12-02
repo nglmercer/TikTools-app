@@ -8,6 +8,7 @@
 pub mod abi;
 pub mod capabilities;
 pub mod compat;
+pub mod decision;
 pub mod events;
 pub mod intel;
 pub mod manifest;
@@ -20,6 +21,10 @@ pub mod ui;
 pub use abi::{PluginBuffer, PluginInit, PluginStatus, TikToolsPluginApi};
 pub use capabilities::{CapabilityId, CapabilitySet, PermissionSet};
 pub use compat::{CompatRequirements, HostCompat, Incompatibility};
+pub use decision::{
+    canonical_event_decision, DecisionAction, DecisionActor, DecisionError, DecisionPolicyRef,
+    DecisionStatus, DecisionTarget, EventDecision, EVENT_DECISION_SCHEMA_VERSION,
+};
 pub use events::{event_subscription_matches, DomainEventEnvelope};
 pub use intel::{
     canonical_stable_comment, canonical_stable_user, EventIntel, IntelComment, IntelComposition,

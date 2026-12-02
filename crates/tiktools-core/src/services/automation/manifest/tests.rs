@@ -717,6 +717,35 @@ fn known_effects_are_classified_without_claiming_unsupported_policies_or_plugin_
 }
 
 #[test]
+fn decision_classification_matches_runtime_target_and_confidence_validation() {
+    let valid = owner(&action_review(
+        action(
+            "decision",
+            "core.decision",
+            json!({"action":"suppress","targets":["feed",""],"confidence":"0.5"}),
+        ),
+        None,
+    ));
+    assert!(!valid.effects[0]
+        .reasons
+        .contains(&ManifestReason::InvalidConfiguration));
+
+    for config in [
+        json!({"action":"suppress","targets":[42]}),
+        json!({"action":"suppress","confidence":"not-a-number"}),
+        json!({"action":"suppress","confidence":"2"}),
+    ] {
+        let manifest = owner(&action_review(
+            action("decision", "core.decision", config),
+            None,
+        ));
+        assert!(manifest.effects[0]
+            .reasons
+            .contains(&ManifestReason::InvalidConfiguration));
+    }
+}
+
+#[test]
 fn render_inventory_does_not_turn_global_or_malformed_expressions_into_an_allowlist() {
     for (text, reason) in [
         (

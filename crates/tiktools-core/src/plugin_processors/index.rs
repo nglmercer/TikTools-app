@@ -8,7 +8,7 @@
 use super::EligibleProcessor;
 use crate::services::CapabilityBroker;
 use tiktools_plugin_api::{
-    capabilities::EVENTS_ENRICH,
+    capabilities::{EVENTS_DECIDE, EVENTS_ENRICH},
     manifest::{validate_processor_type, PluginManifest, PluginProcessorDescriptor},
 };
 use tiktools_plugin_loader::PluginManager;
@@ -53,19 +53,24 @@ pub(crate) fn collect_indexed_processors(
         if !ready(&plugin_id) {
             continue;
         }
-        if capabilities
-            .require_capability(&plugin.manifest, EVENTS_ENRICH)
-            .is_err()
-        {
-            if !plugin.manifest.processor_types.is_empty() {
+        for descriptor in declared_processors(&plugin.manifest) {
+            let capability = if descriptor.stage.is_decision() {
+                EVENTS_DECIDE
+            } else {
+                EVENTS_ENRICH
+            };
+            if capabilities
+                .require_capability(&plugin.manifest, capability)
+                .is_err()
+            {
                 tracing::debug!(
                     plugin = %plugin_id,
-                    "skipping processors: events.enrich capability not declared"
+                    processor = %descriptor.id,
+                    capability,
+                    "skipping processor: capability not declared"
                 );
+                continue;
             }
-            continue;
-        }
-        for descriptor in declared_processors(&plugin.manifest) {
             eligible.push(EligibleProcessor {
                 plugin_id: plugin_id.clone(),
                 processor_id: descriptor.id.clone(),

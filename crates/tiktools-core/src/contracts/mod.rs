@@ -61,7 +61,7 @@ pub struct AutomationEvent {
     pub points: Option<AutomationPoints>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub source_event_id: Option<String>,
-    /// Provider-neutral pre-filter enrichment. Always optional: the base
+    /// Provider-neutral evidence enrichment. Always optional: the base
     /// trigger contract works with no processor installed.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub intel: Option<EventIntel>,

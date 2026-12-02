@@ -663,9 +663,11 @@ export default {
       medium: "内容管理：中",
       mediumDesc: "均衡模式：识别疑似垃圾消息。",
       high: "内容管理：高",
-      highDesc: "严格模式：较低阈值加上标记的垃圾消息。",
+      highDesc: "严格模式：较低的重复阈值加上较高的垃圾消息评分。",
       threshold: "重复阈值",
       thresholdHint: "评分达到或超过此值即通过。",
+      spamThreshold: "垃圾消息阈值",
+      spamThresholdHint: "垃圾消息评分达到或超过此值即通过。",
     },
     library: {
       events: "事件",

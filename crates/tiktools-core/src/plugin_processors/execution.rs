@@ -125,6 +125,92 @@ pub(crate) async fn execute_processors(
     outcomes
 }
 
+/// Shared runtime dependencies for sequential decision middleware. Grouping
+/// these references keeps the execution signature explicit without widening
+/// plugin authority or hiding mutable event state inside the context.
+pub(crate) struct DecisionExecutionContext<'a> {
+    pub(crate) invoker: &'a PluginInvoker,
+    pub(crate) health: &'a Mutex<BTreeMap<ProcessorKey, PluginHealth>>,
+    pub(crate) metrics: &'a Mutex<BTreeMap<ProcessorKey, ProcessorMetrics>>,
+    pub(crate) slots: &'a Arc<Semaphore>,
+}
+
+/// Executes decision-stage processors sequentially. Unlike evidence fan-out,
+/// each decision processor receives the event after all previous evidence and
+/// decisions have merged, so a decider can consume the evidence it depends on.
+/// The processor still cannot execute effects: its typed decision is only a
+/// proposal for the host enforcement layer.
+pub(crate) async fn execute_decision_processors(
+    context: DecisionExecutionContext<'_>,
+    load_settings: impl Fn(&str) -> Value,
+    quarantined: impl Fn(&str) -> bool,
+    eligible: Vec<EligibleProcessor>,
+    event: &mut Value,
+) -> Vec<ProcessorOutcome> {
+    let DecisionExecutionContext {
+        invoker,
+        health,
+        metrics,
+        slots,
+    } = context;
+    let mut outcomes = Vec::with_capacity(eligible.len());
+    for (index, processor) in eligible.into_iter().enumerate() {
+        let key = ProcessorKey::of(&processor);
+        let outcome = if !processor_retry_allowed(health, &key) {
+            Err(ProcessorError::CircuitOpen)
+        } else {
+            match slots.clone().try_acquire_owned() {
+                Ok(permit) => {
+                    let _permit = permit;
+                    let deadline = processor.descriptor.timeout();
+                    let settings = load_settings(&processor.plugin_id);
+                    call_processor_once(invoker, &processor, event, settings, deadline).await
+                }
+                Err(_) => Err(ProcessorError::Overloaded),
+            }
+        };
+        let outcome = (index, processor.plugin_id, processor.processor_id, outcome);
+        // Decision processors may also contribute explanatory annotations or
+        // views. Merge each successful/failed outcome before the next decider
+        // so ordering is real middleware ordering rather than parallel fan-out.
+        // A result from an instance quarantined while its call was pending is
+        // still recorded in health/metrics, but never enters the event.
+        if !quarantined(&outcome.1) {
+            *event = super::merge::merge_decision_processor_outcome(event.clone(), &outcome);
+            // Typed decisions are host-owned data, not annotations. Add and
+            // reduce each valid decision immediately so the next sequential
+            // decider can inspect the actual operative state. Reduction is
+            // target-aware: final manual rules outrank plugin proposals only
+            // for the targets they cover, while independent target-specific
+            // decisions coexist instead of erasing one another.
+            if let Ok(enrichment) = &outcome.3 {
+                if let Some(candidate) = enrichment.result.decision.clone().and_then(|decision| {
+                    crate::decision_engine::stamp_processor_decision(
+                        decision, &outcome.1, &outcome.2,
+                    )
+                }) {
+                    crate::decision_engine::extend_event_decisions(event, [candidate]);
+                }
+            }
+        }
+        outcomes.push(outcome);
+    }
+    for (_, plugin_id, processor_id, outcome) in &outcomes {
+        let key = ProcessorKey::new(plugin_id, processor_id);
+        let duration_ms = match outcome {
+            Ok(enrichment) => enrichment.duration_ms,
+            Err(_) => 0,
+        };
+        record_processor_metrics(metrics, &key, outcome, duration_ms);
+        match outcome {
+            Ok(_) => record_processor_success(health, &key),
+            Err(ProcessorError::CircuitOpen | ProcessorError::Overloaded) => {}
+            Err(error) => record_processor_failure(health, &key, error.to_string()),
+        }
+    }
+    outcomes
+}
+
 async fn call_processor_once(
     invoker: &PluginInvoker,
     processor: &EligibleProcessor,
@@ -221,11 +307,6 @@ pub(crate) async fn run_single_processor(
                 Err(ProcessorError::Unavailable(format!(
                     "plugin `{plugin_id}` is not installed, enabled, or available"
                 )))
-            } else if let Err(error) = capabilities.require_capability(
-                &plugin.manifest,
-                tiktools_plugin_api::capabilities::EVENTS_ENRICH,
-            ) {
-                Err(ProcessorError::CapabilityDenied(error.to_string()))
             } else {
                 match super::declared_processors(&plugin.manifest)
                     .into_iter()
@@ -235,7 +316,16 @@ pub(crate) async fn run_single_processor(
                         "processor `{processor_id}` is not declared by plugin `{plugin_id}`"
                     ))),
                     Some(descriptor) => {
-                        if !event.is_object() {
+                        let capability = if descriptor.stage.is_decision() {
+                            tiktools_plugin_api::capabilities::EVENTS_DECIDE
+                        } else {
+                            tiktools_plugin_api::capabilities::EVENTS_ENRICH
+                        };
+                        if let Err(error) =
+                            capabilities.require_capability(&plugin.manifest, capability)
+                        {
+                            Err(ProcessorError::CapabilityDenied(error.to_string()))
+                        } else if !event.is_object() {
                             Err(ProcessorError::InvalidResponse(
                                 "test event must be a JSON object".to_owned(),
                             ))

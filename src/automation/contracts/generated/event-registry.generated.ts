@@ -519,7 +519,6 @@ const SHARED_REGISTRY_33 = {
   },
   "spam": {
     "calibrated": false,
-    "detected": false,
     "model": "sample",
     "reasons": [],
     "score": 1
@@ -553,6 +552,7 @@ const SHARED_REGISTRY_35 = {
 
 const SHARED_REGISTRY_36 = {
   "comment": SHARED_REGISTRY_33,
+  "decisions": [],
   "processing": {
     "status": "sample"
   },
@@ -1940,10 +1940,10 @@ export const GENERATED_EVENT_REGISTRY = {
             },
             "spam": {
               "calibrated": false,
-              "detected": false,
               "model": "sample",
               "reasons": [],
-              "score": 0.04
+              "score": 0.04,
+              "detected": false
             },
             "truncated": false,
             "tts": {
@@ -1969,6 +1969,7 @@ export const GENERATED_EVENT_REGISTRY = {
               "suspicious": false
             }
           },
+          "decisions": [],
           "processing": {
             "status": "sample"
           },
@@ -2462,21 +2463,6 @@ export const GENERATED_EVENT_REGISTRY = {
           "sample": false
         },
         {
-          "path": "event.intel.comment.spam.detected",
-          "tsType": "boolean | null",
-          "kind": "boolean",
-          "optional": true,
-          "label": {
-            "en": "Detected",
-            "es": "Detected"
-          },
-          "hint": {
-            "en": "EventIntel.comment.spam.detected",
-            "es": "EventIntel.comment.spam.detected"
-          },
-          "sample": false
-        },
-        {
           "path": "event.intel.comment.spam.model",
           "tsType": "string | null",
           "kind": "string",
@@ -2775,6 +2761,21 @@ export const GENERATED_EVENT_REGISTRY = {
             "es": "EventIntel.comment.unicode.suspicious"
           },
           "sample": false
+        },
+        {
+          "path": "event.intel.decisions",
+          "tsType": "{ \"action\": string | string | string | string | string; \"confidence\": number | null; \"decider\": { \"id\": string; \"kind\": string }; \"evidenceRefs\": string[]; \"policy\": { \"id\": string; \"revision\": number | null } | null; \"reasons\": string[]; \"schemaVersion\": number; \"status\": string | string | string | string | string; \"targets\": string | string | string | string[] }[]",
+          "kind": "array",
+          "optional": true,
+          "label": {
+            "en": "Decisions",
+            "es": "Decisions"
+          },
+          "hint": {
+            "en": "EventIntel.decisions",
+            "es": "EventIntel.decisions"
+          },
+          "sample": []
         },
         SHARED_REGISTRY_14,
         SHARED_REGISTRY_15,

@@ -30,7 +30,7 @@ export function commentIntel(parts: CommentIntelParts = {}): NonNullable<Automat
     urls: null,
     ...parts.composition,
   };
-  const spam: Spam = { calibrated: null, detected: null, model: null, reasons: null, score: null, ...parts.spam };
+  const spam: Spam = { calibrated: null, model: null, reasons: null, score: null, ...parts.spam };
   return {
     comment: {
       casefolded: null,
@@ -46,6 +46,7 @@ export function commentIntel(parts: CommentIntelParts = {}): NonNullable<Automat
       tts: null,
       unicode: null,
     },
+    decisions: [],
     processing: null,
     providers: {},
     user: null,

@@ -69,8 +69,8 @@ describe('operatorsForPath', () => {
   test('custom paths offer text operators plus boolean assertions', () => {
     // Provider-namespaced enrichment is deliberately absent from the
     // registry; the advanced custom path still needs `is-true` so the
-    // moderation `blocked` verdict stays filterable and editable.
-    const path = 'event.intel.providers.textintel.comment.moderation.blocked';
+    // calibrated spam evidence stays filterable and editable.
+    const path = 'event.intel.providers.textintel.comment.spam.calibrated';
     expect(findField(EVENT_KIND.tiktokChat, path)).toBeUndefined();
     expect(operatorsForPath(EVENT_KIND.tiktokChat, path)).toEqual([
       'eq',

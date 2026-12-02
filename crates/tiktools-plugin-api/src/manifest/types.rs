@@ -19,7 +19,7 @@ pub const MAX_PLUGIN_ACTION_TIMEOUT_MS: u64 = 180_000;
 /// never silently inherit a multi-minute deadline.
 pub const MAX_DECLARATIVE_HTTP_TIMEOUT_MS: u64 = 180_000;
 
-/// Default deadline for one pre-filter processor call. Processors run on the
+/// Default deadline for one evidence processor call. Processors run on the
 /// live-message hot path and fail open, so the default stays far below the
 /// action timeout. Tune after benchmarking local processor latency.
 pub const DEFAULT_PLUGIN_PROCESSOR_TIMEOUT_MS: u64 = 250;
@@ -257,7 +257,7 @@ pub struct PluginManifest {
     /// a namespace wildcard such as `live.*`.
     #[serde(rename = "eventSubscriptions")]
     pub event_subscriptions: Vec<String>,
-    /// JSON processor descriptors a plugin offers for pre-filter event
+    /// JSON processor descriptors a plugin offers for evidence event
     /// enrichment. Like `event_types`, entries are validated when the host
     /// builds its processor catalog; the raw list is kept here so discovery
     /// never fails on a single bad entry.

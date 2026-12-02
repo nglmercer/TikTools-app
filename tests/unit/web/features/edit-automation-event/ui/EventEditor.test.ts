@@ -118,7 +118,7 @@ it('configures a condition template and discards it with the other unsaved edits
   expect(changed.name).toBe(t('packages.categories.moderation'));
   expect(changed.filters).toEqual([
     { path: 'event.intel.comment.composition.repetitionScore', operator: 'gte', value: '0.75' },
-    { path: 'event.intel.comment.spam.detected', operator: 'is-true', value: '' },
+    { path: 'event.intel.comment.spam.score', operator: 'gte', value: '0.8' },
   ]);
   expect(event.filters).toEqual([]);
   expect(wrapper.emitted('save')).toBeUndefined();

@@ -16,7 +16,6 @@ mod filters;
 #[cfg(feature = "persistence")]
 pub(crate) mod manifest;
 mod matching;
-pub(crate) mod moderation;
 mod runs;
 mod snapshot;
 #[cfg(test)]

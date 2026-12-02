@@ -663,9 +663,11 @@ export default {
       medium: "モデレーション：中",
       mediumDesc: "バランス重視：スパムの可能性が高いものを検出します。",
       high: "モデレーション：高",
-      highDesc: "厳格：低いしきい値と、フラグ付きのスパムを使用します。",
+      highDesc: "厳格：低い繰り返ししきい値と高いスパムスコアを使用します。",
       threshold: "繰り返しのしきい値",
       thresholdHint: "スコアがこの値以上の場合に条件を満たします。",
+      spamThreshold: "スパムしきい値",
+      spamThresholdHint: "スパムスコアがこの値以上の場合に条件を満たします。",
     },
     library: {
       events: "イベント",

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1df2c0f55bbf108c633ad923d4d6a07c14b42c079fd62b5a684138a3c415cd98"
-translationRevision: "1df2c0f55bbf108c633ad923d4d6a07c14b42c079fd62b5a684138a3c415cd98"
+sourceRevision: "246a3f2c83ff7f630106422ad5d597148417ea3a4e930a1dbefa9b96d1591fea"
+translationRevision: "246a3f2c83ff7f630106422ad5d597148417ea3a4e930a1dbefa9b96d1591fea"
 order: 10
 ---
 
@@ -63,7 +63,7 @@ These optional plugins are published in the separate plugins repository. What Ex
 | PEAK Game (`peak.game`) | Controls PEAK through its local PEAKapi: spawn items, entities and hazards, and clear what the API created. | Start PEAK with BepInEx and PEAKapi once, then use **Connect automatically** on its connection page to import the token. |
 | R.E.P.O. Game (`repo.game`) | Controls R.E.P.O. through its local REST API: spawn enemies, items, valuables and upgrades, heal or revive a player, and clear API-spawned enemies. | Start R.E.P.O. with REPOapi once, then use **Connect automatically** on its connection page. |
 | Sonora (`sonora`) | Controls a running Sonora music player: search and play, search and queue, play, pause, next and previous track. | Leave the socket path empty to use the default control socket of the player. |
-| Text Intelligence (`textintel`) | A pre-filter processor that analyzes chat comments and viewer names with a local engine before automation filters run. Annotations appear under `event.intel` and raw fields are never changed. | Choose what to analyze in its settings. If analysis fails, the original event passes through unchanged. |
+| Text Intelligence (`textintel`) | An evidence processor that analyzes chat comments and viewer names with a local engine before automation filters run. Annotations appear under `event.intel` and raw fields are never changed. | Choose what to analyze in its settings. If analysis fails, the original event passes through unchanged. |
 
 ## Expected result and status {#expected-result-and-status}
 

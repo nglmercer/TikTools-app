@@ -81,10 +81,15 @@ impl AppCore {
         let event = envelope.payload();
         if let Some(event_type) = event.get("type").and_then(Value::as_str) {
             if event_type.starts_with("tiktok.") {
+                // `live.event` is the raw admission stream. Fast-lane decisions
+                // travel on the automation envelope for enforcement, but host
+                // control metadata is not part of the raw event itself.
+                let mut raw_event = event.clone();
+                crate::decision_engine::strip_host_intel(&mut raw_event);
                 self.events
                     .publish_domain(crate::events::DomainEvent::LiveEvent {
                         event_type: event_type.to_owned(),
-                        event: event.clone(),
+                        event: raw_event,
                     });
             }
             // Validated plugin events are first-class domain events,
@@ -104,6 +109,50 @@ impl AppCore {
         }
         true
     }
+
+    /// Publishes the post-evidence/post-decision automation-shaped event for
+    /// consumers that must not read raw text directly (notably speech). The
+    /// immediate `live.event` stream remains the raw authoritative original.
+    pub(crate) fn publish_enriched_live_domain_event(&self, envelope: &AutomationEvent) {
+        if self.execution_context_guard(envelope.context()).is_err()
+            || envelope.context().depth() >= 3
+        {
+            return;
+        }
+        let event = envelope.payload();
+        let Some(event_type) = event.get("type").and_then(Value::as_str) else {
+            return;
+        };
+        if event_type.starts_with("tiktok.") || event_type.starts_with("live.") {
+            self.events
+                .publish_domain(crate::events::DomainEvent::LiveEnrichedEvent {
+                    event_type: event_type.to_owned(),
+                    event: event.clone(),
+                });
+        }
+    }
+
+    /// Runs automation unless the operative host decision suppresses the
+    /// automation target. The enriched event is still remembered and published
+    /// so operators and consumers can distinguish suppressed from unevaluated.
+    async fn run_automation_unless_suppressed(self: &Arc<Self>, enriched: AutomationEvent) {
+        self.remember_automation_event(&enriched);
+        if crate::decision_engine::decision_blocks_target(
+            enriched.payload(),
+            tiktools_plugin_api::DecisionTarget::Automation,
+        ) {
+            self.automation_state
+                .events_completed
+                .fetch_add(1, Ordering::Relaxed);
+            tracing::debug!(
+                event_type = ?enriched.payload().get("type"),
+                "automation suppressed by host decision"
+            );
+            return;
+        }
+        Box::pin(self.run_automation_event(enriched)).await;
+    }
+
     pub(crate) async fn publish_automation_event(self: &Arc<Self>, event: AutomationEvent) {
         if !self.publish_live_domain_event(&event) {
             return;
@@ -111,8 +160,8 @@ impl AppCore {
         let Ok(enriched) = self.enrich_automation_event(event).await else {
             return;
         };
-        self.remember_automation_event(&enriched);
-        Box::pin(self.run_automation_event(enriched)).await;
+        self.publish_enriched_live_domain_event(&enriched);
+        self.run_automation_unless_suppressed(enriched).await;
     }
     // Only native LIVE ingestion and persisted competitions queue events.
     #[cfg_attr(
@@ -163,8 +212,8 @@ impl AppCore {
             if shutdown.is_cancelled() {
                 return;
             }
-            core.remember_automation_event(&enriched);
-            Box::pin(core.run_automation_event(enriched)).await;
+            core.publish_enriched_live_domain_event(&enriched);
+            core.run_automation_unless_suppressed(enriched).await;
             drop(permit);
         });
     }

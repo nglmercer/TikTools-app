@@ -665,9 +665,11 @@ export default {
       medium: 'Modération : moyenne',
       mediumDesc: 'Équilibrée : détecte le spam probable.',
       high: 'Modération : élevée',
-      highDesc: 'Stricte : seuil bas et spam signalé.',
+      highDesc: 'Stricte : seuil de répétition bas plus un score de spam élevé.',
       threshold: 'Seuil de répétition',
       thresholdHint: 'Les scores égaux ou supérieurs à cette valeur sont acceptés.',
+      spamThreshold: 'Seuil de spam',
+      spamThresholdHint: 'Les scores de spam égaux ou supérieurs à cette valeur sont acceptés.',
     },
     library: {
       events: 'Événements',

@@ -455,6 +455,53 @@ fn classify_audio(
     }
 }
 
+fn classify_decision(
+    result: &mut ManifestEffect,
+    config: &Map<String, Value>,
+    reasons: &mut BTreeSet<ManifestReason>,
+) {
+    result.kind = EffectKind::Decision;
+    let valid_action = config
+        .get("action")
+        .and_then(Value::as_str)
+        .is_some_and(|action| {
+            matches!(action, "allow" | "review" | "redact" | "suppress" | "drop")
+        });
+    if !valid_action {
+        reasons.insert(ManifestReason::InvalidConfiguration);
+    }
+    let valid_targets = match config.get("targets") {
+        None | Some(Value::Null) => true,
+        Some(Value::String(targets)) => targets
+            .split(',')
+            .all(|target| matches!(target.trim(), "" | "feed" | "tts" | "automation" | "points")),
+        Some(Value::Array(targets)) => targets.iter().all(|target| {
+            target.as_str().is_some_and(|target| {
+                matches!(target.trim(), "" | "feed" | "tts" | "automation" | "points")
+            })
+        }),
+        _ => false,
+    };
+    if !valid_targets {
+        reasons.insert(ManifestReason::InvalidConfiguration);
+    }
+    let valid_confidence = match config.get("confidence") {
+        None | Some(Value::Null) => true,
+        Some(Value::Number(_)) => config
+            .get("confidence")
+            .and_then(Value::as_f64)
+            .is_some_and(|confidence| (0.0..=1.0).contains(&confidence)),
+        Some(Value::String(confidence)) => confidence
+            .trim()
+            .parse::<f64>()
+            .is_ok_and(|confidence| (0.0..=1.0).contains(&confidence)),
+        Some(_) => false,
+    };
+    if !valid_confidence {
+        reasons.insert(ManifestReason::InvalidConfiguration);
+    }
+}
+
 fn classify_plugin(
     result: &mut ManifestEffect,
     config: &Map<String, Value>,
@@ -526,6 +573,7 @@ pub(super) fn classify(entry: &Entry<'_>, subjects: &[ManifestSubject<'_>]) -> M
             &mut reasons,
         ),
         Some("core.delay") => classify_delay(&mut result, config, &mut reasons),
+        Some("core.decision") => classify_decision(&mut result, config, &mut reasons),
         Some("core.code") => classify_script(&mut result, config, &mut reasons),
         Some("core.fetch") => {
             classify_http(&mut result, config, subjects, &mut fields, &mut reasons)

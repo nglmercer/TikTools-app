@@ -4089,7 +4089,7 @@
       "matches": true
     },
     {
-      "label": "moderation-low defaults: score 0.8 spam False",
+      "label": "moderation-low defaults: score 0.8 spam score 0.2",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4099,7 +4099,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": false
+              "score": 0.2
             }
           }
         }
@@ -4116,7 +4116,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-low defaults: score 0.8 spam True",
+      "label": "moderation-low defaults: score 0.8 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4126,7 +4126,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4143,7 +4143,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-low defaults: score 0.9 spam True",
+      "label": "moderation-low defaults: score 0.9 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4153,7 +4153,7 @@
               "repetitionScore": 0.9
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4170,7 +4170,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-low defaults: score 0.2 spam True",
+      "label": "moderation-low defaults: score 0.2 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4180,7 +4180,7 @@
               "repetitionScore": 0.2
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4197,7 +4197,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-medium defaults: score 0.8 spam False",
+      "label": "moderation-medium defaults: score 0.8 spam score 0.2",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4207,7 +4207,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": false
+              "score": 0.2
             }
           }
         }
@@ -4224,7 +4224,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-medium defaults: score 0.8 spam True",
+      "label": "moderation-medium defaults: score 0.8 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4234,7 +4234,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4251,7 +4251,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-medium defaults: score 0.9 spam True",
+      "label": "moderation-medium defaults: score 0.9 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4261,7 +4261,7 @@
               "repetitionScore": 0.9
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4278,7 +4278,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-medium defaults: score 0.2 spam True",
+      "label": "moderation-medium defaults: score 0.2 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4288,7 +4288,7 @@
               "repetitionScore": 0.2
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4305,7 +4305,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-high defaults: score 0.8 spam False",
+      "label": "moderation-high defaults: repetition 0.8 spam score 0.7",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4315,7 +4315,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": false
+              "score": 0.7
             }
           }
         }
@@ -4327,9 +4327,9 @@
           "value": "0.5"
         },
         {
-          "path": "event.intel.comment.spam.detected",
-          "operator": "is-true",
-          "value": ""
+          "path": "event.intel.comment.spam.score",
+          "operator": "gte",
+          "value": "0.8"
         }
       ],
       "matches": false,
@@ -4337,7 +4337,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-high defaults: score 0.8 spam True",
+      "label": "moderation-high defaults: repetition 0.8 spam score 0.8",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4347,7 +4347,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": true
+              "score": 0.8
             }
           }
         }
@@ -4359,9 +4359,9 @@
           "value": "0.5"
         },
         {
-          "path": "event.intel.comment.spam.detected",
-          "operator": "is-true",
-          "value": ""
+          "path": "event.intel.comment.spam.score",
+          "operator": "gte",
+          "value": "0.8"
         }
       ],
       "matches": true,
@@ -4369,7 +4369,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-high defaults: score 0.9 spam True",
+      "label": "moderation-high defaults: repetition 0.9 spam score 1.0",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4379,7 +4379,7 @@
               "repetitionScore": 0.9
             },
             "spam": {
-              "detected": true
+              "score": 1.0
             }
           }
         }
@@ -4391,9 +4391,9 @@
           "value": "0.5"
         },
         {
-          "path": "event.intel.comment.spam.detected",
-          "operator": "is-true",
-          "value": ""
+          "path": "event.intel.comment.spam.score",
+          "operator": "gte",
+          "value": "0.8"
         }
       ],
       "matches": true,
@@ -4401,7 +4401,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-high defaults: score 0.2 spam True",
+      "label": "moderation-high defaults: repetition 0.2 spam score 1.0",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4411,7 +4411,7 @@
               "repetitionScore": 0.2
             },
             "spam": {
-              "detected": true
+              "score": 1.0
             }
           }
         }
@@ -4423,9 +4423,9 @@
           "value": "0.5"
         },
         {
-          "path": "event.intel.comment.spam.detected",
-          "operator": "is-true",
-          "value": ""
+          "path": "event.intel.comment.spam.score",
+          "operator": "gte",
+          "value": "0.8"
         }
       ],
       "matches": false,
@@ -4433,7 +4433,7 @@
       "answers": {}
     },
     {
-      "label": "moderation-medium {'threshold': '0.75'}: score 0.8 spam False",
+      "label": "moderation-medium {'threshold': '0.75'}: score 0.8 spam score 0.2",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4443,7 +4443,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": false
+              "score": 0.2
             }
           }
         }
@@ -4462,7 +4462,7 @@
       }
     },
     {
-      "label": "moderation-medium {'threshold': '0.75'}: score 0.8 spam True",
+      "label": "moderation-medium {'threshold': '0.75'}: score 0.8 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4472,7 +4472,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4491,7 +4491,7 @@
       }
     },
     {
-      "label": "moderation-medium {'threshold': '0.75'}: score 0.9 spam True",
+      "label": "moderation-medium {'threshold': '0.75'}: score 0.9 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4501,7 +4501,7 @@
               "repetitionScore": 0.9
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4520,7 +4520,7 @@
       }
     },
     {
-      "label": "moderation-medium {'threshold': '0.75'}: score 0.2 spam True",
+      "label": "moderation-medium {'threshold': '0.75'}: score 0.2 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4530,7 +4530,7 @@
               "repetitionScore": 0.2
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4549,7 +4549,7 @@
       }
     },
     {
-      "label": "moderation-medium {'threshold': '0.85'}: score 0.8 spam False",
+      "label": "moderation-medium {'threshold': '0.85'}: score 0.8 spam score 0.2",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4559,7 +4559,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": false
+              "score": 0.2
             }
           }
         }
@@ -4578,7 +4578,7 @@
       }
     },
     {
-      "label": "moderation-medium {'threshold': '0.85'}: score 0.8 spam True",
+      "label": "moderation-medium {'threshold': '0.85'}: score 0.8 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4588,7 +4588,7 @@
               "repetitionScore": 0.8
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4607,7 +4607,7 @@
       }
     },
     {
-      "label": "moderation-medium {'threshold': '0.85'}: score 0.9 spam True",
+      "label": "moderation-medium {'threshold': '0.85'}: score 0.9 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4617,7 +4617,7 @@
               "repetitionScore": 0.9
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4636,7 +4636,7 @@
       }
     },
     {
-      "label": "moderation-medium {'threshold': '0.85'}: score 0.2 spam True",
+      "label": "moderation-medium {'threshold': '0.85'}: score 0.2 spam score 0.9",
       "event": {
         "type": "tiktok.chat",
         "data": {},
@@ -4646,7 +4646,7 @@
               "repetitionScore": 0.2
             },
             "spam": {
-              "detected": true
+              "score": 0.9
             }
           }
         }
@@ -4694,9 +4694,9 @@
           "value": "0.5"
         },
         {
-          "path": "event.intel.comment.spam.detected",
-          "operator": "is-true",
-          "value": ""
+          "path": "event.intel.comment.spam.score",
+          "operator": "gte",
+          "value": "0.8"
         }
       ],
       "matches": false,

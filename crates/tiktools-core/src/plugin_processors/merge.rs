@@ -41,13 +41,36 @@ pub(crate) fn merge_processor_outcomes(mut event: Value, outcomes: &[ProcessorOu
         }
     }
     if any_failure {
-        let intel = ensure_child_object(&mut event, "intel");
-        let processing = ensure_child_object(intel, "processing");
-        if let Some(object) = processing.as_object_mut() {
-            object.insert("status".to_owned(), Value::String("degraded".to_owned()));
-        }
+        mark_processing_degraded(&mut event);
     }
     event
+}
+
+/// Merges one decision-stage outcome without promoting stable evidence.
+/// Decision processors may explain themselves under their provider namespace,
+/// but the stable `comment`/`user`/TTS evidence ownership established by the
+/// evidence fan-out is immutable input to the decision pipeline. Allowing a
+/// sequential decider to rewrite that evidence would let middleware destroy
+/// or spoof the very facts later deciders and enforcement consume.
+pub(crate) fn merge_decision_processor_outcome(
+    mut event: Value,
+    outcome: &ProcessorOutcome,
+) -> Value {
+    match &outcome.3 {
+        Ok(enrichment) => {
+            merge_provider_result(&mut event, &outcome.1, &enrichment.result);
+        }
+        Err(_) => mark_processing_degraded(&mut event),
+    }
+    event
+}
+
+fn mark_processing_degraded(event: &mut Value) {
+    let intel = ensure_child_object(event, "intel");
+    let processing = ensure_child_object(intel, "processing");
+    if let Some(object) = processing.as_object_mut() {
+        object.insert("status".to_owned(), Value::String("degraded".to_owned()));
+    }
 }
 
 #[derive(Default)]

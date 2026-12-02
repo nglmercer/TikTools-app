@@ -2,86 +2,180 @@
   "schemaVersion": 2,
   "id": "textintel",
   "name": "Text Intelligence",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "publisher": "tiktools",
   "license": "MIT",
-  "engines": { "tiktools": ">=0.3.3, <5.0.0" },
-  "categories": ["ai", "chat"],
+  "engines": {
+    "tiktools": ">=0.3.3, <5.0.0"
+  },
+  "categories": [
+    "ai",
+    "chat"
+  ],
   "repository": "https://github.com/nglmercer/plugins-example-tiktools",
-  "description": "Reference pre-filter processor: analyzes chat comments and viewer names with a local textintel engine before automation filters run.",
-  "longDescription": "Reference pre-filter processor: analyzes chat comments and viewer names with a local textintel engine before automation filters run.\n\n- Annotations merge under `event.intel`; raw fields are never modified\n- Failures fail open and pass the original event through",
+  "description": "Reference evidence processor: extracts deterministic local text intelligence for host decision rules.",
+  "longDescription": "Reference evidence processor: extracts deterministic local text intelligence for host decision rules.\n\n- Annotations merge under `event.intel`; raw fields are never modified\n- TextIntel emits evidence only; moderation decisions and enforcement belong to host `core.decision` rules\n- Failures fail open and pass the original event through",
   "icon": "format",
-  "tags": ["text", "analysis", "chat"],
+  "tags": [
+    "text",
+    "analysis",
+    "chat"
+  ],
   "runtime": "process",
   "trust": "trusted",
   "entry": "tiktools-textintel",
   "protocolVersion": 1,
-  "capabilities": ["events.enrich"],
+  "capabilities": [
+    "events.enrich"
+  ],
   "processorTypes": [
     {
       "id": "textintel.analyze",
-      "title": {"default": "Text Intelligence"},
-      "description": {"default": "Analyze comments and viewer names before automation filters."},
-      "eventTypes": ["tiktok.chat"],
-      "stage": "pre-filter",
+      "title": {
+        "default": "Text Intelligence"
+      },
+      "description": {
+        "default": "Extract deterministic comment and viewer-name evidence for host decision rules."
+      },
+      "eventTypes": [
+        "tiktok.chat"
+      ],
+      "stage": "evidence",
       "timeoutMs": 250,
       "failureMode": "pass-through",
       "inputs": [
-        {"path": "event.data.comment", "role": "message"},
-        {"path": "event.user.nickname", "role": "display-name"}
+        {
+          "path": "event.data.comment",
+          "role": "message"
+        },
+        {
+          "path": "event.user.nickname",
+          "role": "display-name"
+        },
+        {
+          "path": "event.user.uniqueId",
+          "role": "unique-id"
+        }
       ]
     }
   ],
   "autocomplete": [
     {
       "id": "stable-views",
-      "prefixes": ["event.intel.comment.", "event.intel.user."]
-    },
-    {
-      "id": "moderation",
-      "fields": [
-        {
-          "path": "event.intel.providers.textintel.comment.moderation.blocked",
-          "kind": "boolean",
-          "label": {"default": "Moderation blocked"},
-          "hint": {"default": "True when TextIntel blocked this chat message (spam or bad words)."}
-        }
-      ],
-      "triggers": ["tiktok.chat"]
+      "prefixes": [
+        "event.intel.comment.",
+        "event.intel.user."
+      ]
     }
   ],
   "settings": {
     "schema": {
       "type": "object",
       "properties": {
-        "analyzeComments": {"type": "boolean", "default": true, "description": "Analyze chat comments."},
-        "analyzeNicknames": {"type": "boolean", "default": true, "description": "Analyze viewer display names for TTS pronunciation."},
-        "analyzeUsernames": {"type": "boolean", "default": false, "description": "Also analyze stable handles (language/composition only, never spoken)."},
-        "unicodeNormalization": {"type": "boolean", "default": true, "description": "Expose normalized/nfc/nfkc/casefolded views."},
-        "languageDetection": {"type": "boolean", "default": true, "description": "Detect language with confidence evidence."},
-        "rebus": {"type": "boolean", "default": true, "description": "Expose rebus decoding candidates."},
-        "obfuscation": {"type": "boolean", "default": true, "description": "Expose obfuscation evidence (leet, repetition, confusables)."},
-        "spam": {"type": "boolean", "default": true, "description": "Expose heuristic spam scores (filtering stays user-controlled)."},
-        "filterSpam": {"type": "boolean", "default": false, "description": "Mark messages as blocked when the TextIntel spam score reaches the configured threshold."},
-        "spamThreshold": {"type": "number", "minimum": 0, "maximum": 1, "multipleOf": 0.05, "default": 0.7, "description": "Spam score required to block a message when spam filtering is enabled."},
-        "filterBadWords": {"type": "boolean", "default": false, "description": "Block messages containing configured words or phrases after TextIntel normalization."},
-        "badWords": {"type": "array", "items": {"type": "string"}, "default": [], "description": "Words or phrases to block. Matching uses TextIntel normalized and anti-obfuscation views."},
-        "muteBlockedTts": {"type": "boolean", "default": true, "description": "Prevent blocked messages from being spoken by TTS."},
-        "phonetic": {"type": "boolean", "default": true, "description": "Expose phonetic/IPA evidence for nicknames."},
-        "ttsCandidate": {"type": "boolean", "default": true, "description": "Resolve spoken TTS candidates with confidence."},
-        "engineMode": {"type": "string", "enum": ["default", "production-local-lite", "production-local"], "default": "production-local-lite", "description": "Textintel engine preset (offline only). Lite is default: default mode is much slower on long input."},
-        "minimumTtsConfidence": {"type": "number", "minimum": 0, "maximum": 1, "multipleOf": 0.05, "default": 0.7, "description": "Minimum spoken-candidate confidence before falling back to raw text."},
-        "minimumRebusConfidence": {"type": "number", "minimum": 0, "maximum": 1, "multipleOf": 0.05, "default": 0.5, "description": "Minimum rebus score before exposing a candidate."},
-        "maxInputChars": {"type": "integer", "minimum": 1, "maximum": 4000, "default": 500, "description": "Truncate analyzed text to this many characters."},
-        "emojiMode": {"type": "string", "enum": ["keep", "describe", "remove", "skip-message-if-emoji-only"], "default": "keep", "description": "Emoji policy for the spoken TTS text."}
+        "analyzeComments": {
+          "type": "boolean",
+          "default": true,
+          "description": "Analyze chat comments."
+        },
+        "analyzeNicknames": {
+          "type": "boolean",
+          "default": true,
+          "description": "Analyze viewer display names for TTS pronunciation."
+        },
+        "analyzeUsernames": {
+          "type": "boolean",
+          "default": false,
+          "description": "Also analyze stable handles (language/composition only, never spoken)."
+        },
+        "unicodeNormalization": {
+          "type": "boolean",
+          "default": true,
+          "description": "Expose normalized/nfc/nfkc/casefolded views."
+        },
+        "languageDetection": {
+          "type": "boolean",
+          "default": true,
+          "description": "Detect language with confidence evidence."
+        },
+        "rebus": {
+          "type": "boolean",
+          "default": true,
+          "description": "Expose rebus decoding candidates."
+        },
+        "obfuscation": {
+          "type": "boolean",
+          "default": true,
+          "description": "Expose obfuscation evidence (leet, repetition, confusables)."
+        },
+        "spam": {
+          "type": "boolean",
+          "default": true,
+          "description": "Expose calibrated spam evidence. Thresholds and actions belong to host decision rules."
+        },
+        "phonetic": {
+          "type": "boolean",
+          "default": true,
+          "description": "Expose phonetic/IPA evidence for nicknames."
+        },
+        "ttsCandidate": {
+          "type": "boolean",
+          "default": true,
+          "description": "Resolve spoken TTS candidates with confidence."
+        },
+        "engineMode": {
+          "type": "string",
+          "enum": [
+            "default",
+            "production-local-lite",
+            "production-local"
+          ],
+          "default": "production-local-lite",
+          "description": "Textintel engine preset (offline only). Lite is default: default mode is much slower on long input."
+        },
+        "minimumTtsConfidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "multipleOf": 0.05,
+          "default": 0.7,
+          "description": "Minimum spoken-candidate confidence before falling back to raw text."
+        },
+        "minimumRebusConfidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "multipleOf": 0.05,
+          "default": 0.5,
+          "description": "Minimum rebus score before exposing a candidate."
+        },
+        "maxInputChars": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4000,
+          "default": 500,
+          "description": "Truncate analyzed text to this many characters."
+        },
+        "emojiMode": {
+          "type": "string",
+          "enum": [
+            "keep",
+            "describe",
+            "remove",
+            "skip-message-if-emoji-only"
+          ],
+          "default": "keep",
+          "description": "Emoji policy for the spoken TTS text."
+        }
       }
     },
     "uiHints": {
       "fields": {
-        "minimumTtsConfidence": {"kind": "range"},
-        "minimumRebusConfidence": {"kind": "range"},
-        "spamThreshold": {"kind": "range"},
-        "badWords": {"kind": "tags"}
+        "minimumTtsConfidence": {
+          "kind": "range"
+        },
+        "minimumRebusConfidence": {
+          "kind": "range"
+        }
       }
     }
   }

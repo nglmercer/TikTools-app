@@ -332,19 +332,53 @@ impl AppCore {
             });
         let topic = event.payload.event_type();
         let event_id = format!("platform-{}-{}", event.connection_id, self.next_sequence());
-        let automation = automation_envelope(&event, &event_id);
+        let mut automation = automation_envelope(&event, &event_id);
+        // The same host-owned fast decision lane covers platform producers:
+        // raw-field rules run before feed presentation, while evidence rules
+        // are evaluated again after asynchronous enrichment.
+        if matches!(
+            automation.get("type").and_then(Value::as_str),
+            Some("live.chat" | "tiktok.chat")
+        ) {
+            let decisions = self.evaluate_fast_lane_decision_rules(&automation);
+            crate::decision_engine::write_event_decisions(&mut automation, &decisions);
+        }
+        let admission_decisions = crate::decision_engine::read_event_decisions(&automation);
         if event.is_history {
+            let mut raw_event = automation;
+            crate::decision_engine::strip_host_intel(&mut raw_event);
             self.events.publish_domain(events::DomainEvent::LiveEvent {
                 event_type: topic.into(),
-                event: automation,
+                event: raw_event,
             });
         } else {
             self.queue_automation_event(AutomationEvent::owner_without_delegation(automation));
         }
-        if let Some(ui) = ui_event(&event, &event_id) {
+        if let Some(mut ui) = ui_event(&event, &event_id) {
             let creator = identity_key(&event.platform, &event.channel.id);
-            self.events
-                .publish_live_event_from_creator(ui, Some(&creator));
+            let suppress_feed = admission_decisions
+                .iter()
+                .any(|decision| decision.blocks_target(tiktools_plugin_api::DecisionTarget::Feed));
+            if admission_decisions
+                .iter()
+                .any(|decision| decision.redacts_target(tiktools_plugin_api::DecisionTarget::Feed))
+                && ui["kind"] == "chat"
+            {
+                ui["text"] = json!("");
+                ui["i18nParams"]["comment"] = json!("");
+                ui["moderation"] = json!({
+                    "action": "redact",
+                    "reasons": admission_decisions
+                        .iter()
+                        .find(|decision| decision.redacts_target(tiktools_plugin_api::DecisionTarget::Feed))
+                        .map(|decision| decision.reasons.clone())
+                        .unwrap_or_default(),
+                });
+            }
+            if !suppress_feed {
+                self.events
+                    .publish_live_event_from_creator(ui, Some(&creator));
+            }
         }
         if event.is_history {
             return Ok(());
@@ -365,6 +399,12 @@ impl AppCore {
                     });
                 return Err("platform analytics persistence failed".into());
             }
+        }
+        let suppress_points = admission_decisions
+            .iter()
+            .any(|decision| decision.blocks_target(tiktools_plugin_api::DecisionTarget::Points));
+        if suppress_points {
+            return Ok(());
         }
         let Some(user) = event.user else {
             return Ok(());

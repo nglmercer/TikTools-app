@@ -55,9 +55,6 @@ pub enum Command {
         event: Option<Value>,
         record: Option<Value>,
     },
-    ModerationPenalty {
-        points: f64,
-    },
 }
 
 const U_GET: &str = "automation get <id> [--kind event|action]";
@@ -88,11 +85,6 @@ pub(crate) const SPEC: DomainSpec = DomainSpec {
             "fire",
             "automation fire --trigger <type> [--event json] [--record json]",
             "fire a trigger manually",
-        ),
-        VerbSpec::new(
-            "moderation-penalty",
-            "automation moderation-penalty --points <delta>",
-            "apply a moderation penalty in points",
         ),
     ],
 };
@@ -168,17 +160,6 @@ pub fn parse(args: &[String]) -> Result<Command, CommandError> {
                 event,
                 record,
             })
-        }
-        "moderation-penalty" => {
-            let raw = flag_value(rest, "--points").ok_or_else(|| {
-                "automation moderation-penalty needs --points <delta> (e.g. --points -10)"
-                    .to_owned()
-            })?;
-            let points: f64 = raw
-                .parse()
-                .map_err(|_| format!("--points must be a number, got `{raw}`"))?;
-            tiktools_core::services::validate_penalty_points(points)?;
-            Ok(Command::ModerationPenalty { points })
         }
         other => Err(format!("unknown automation verb `{other}`").into()),
     }
@@ -273,59 +254,5 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
                 })
                 .await?,
         ),
-        Command::ModerationPenalty { points } => {
-            // Two typed calls sharing one validated amount: the action first
-            // (the host generates its id), then the event referencing it.
-            // Both records come from the core builders so the CLI can never
-            // drift from the behavior-record schema.
-            let action_record = tiktools_core::services::moderation_penalty_action_record(points)
-                .map_err(|message| ClientError::new("invalid_params", message))?;
-            let action = client
-                .automation_create(AutomationCreateParams {
-                    kind: Some("action".to_owned()),
-                    record: action_record,
-                })
-                .await?;
-            let action_id = action.get("id").and_then(Value::as_str).ok_or_else(|| {
-                ClientError::new("protocol", "created action has no id".to_owned())
-            })?;
-            let event_record = tiktools_core::services::moderation_penalty_event_record(action_id)
-                .map_err(|message| ClientError::new("invalid_params", message))?;
-            let event = client
-                .automation_create(AutomationCreateParams {
-                    kind: Some("event".to_owned()),
-                    record: event_record,
-                })
-                .await?;
-            result_value(serde_json::json!({"action": action, "event": event}))
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::parse;
-    use super::Command;
-
-    fn args(words: &[&str]) -> Vec<String> {
-        words.iter().map(ToString::to_string).collect()
-    }
-
-    #[test]
-    fn moderation_penalty_parses_points() {
-        // `CommandError` has no Debug (it prints usage instead), so match
-        // rather than unwrap.
-        assert!(matches!(
-            parse(&args(&["moderation-penalty", "--points", "-10"])),
-            Ok(Command::ModerationPenalty { points }) if points == -10.0
-        ));
-    }
-
-    #[test]
-    fn moderation_penalty_rejects_missing_or_invalid_points() {
-        assert!(parse(&args(&["moderation-penalty"])).is_err());
-        assert!(parse(&args(&["moderation-penalty", "--points", "abc"])).is_err());
-        assert!(parse(&args(&["moderation-penalty", "--points", "0"])).is_err());
-        assert!(parse(&args(&["moderation-penalty", "--points", "nan"])).is_err());
     }
 }

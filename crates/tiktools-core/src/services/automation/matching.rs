@@ -15,16 +15,29 @@ impl AutomationService {
             .collect()
     }
     pub(crate) fn matching_records(&self, event: &Value) -> Vec<MatchedRecord> {
-        self.matching_records_for_input(event, false)
+        self.matching_records_for_input(event, false, false)
+    }
+
+    /// Matches only event rules carrying at least one enabled `core.decision`
+    /// action. Decision admission uses this narrowed candidate set so ordinary
+    /// automation filters never run in the pre-publication lane.
+    pub(crate) fn matching_decision_records(&self, event: &Value) -> Vec<MatchedRecord> {
+        self.matching_records_for_input(event, false, true)
     }
     #[cfg(feature = "persistence")]
     pub(crate) fn matching_records_scoped(&self, event: &Value) -> Vec<MatchedRecord> {
         self.matching_records_for_input(
             &crate::services::automation_approval_policy::project_event(event),
             true,
+            false,
         )
     }
-    fn matching_records_for_input(&self, event: &Value, scoped: bool) -> Vec<MatchedRecord> {
+    fn matching_records_for_input(
+        &self,
+        event: &Value,
+        scoped: bool,
+        decision_only: bool,
+    ) -> Vec<MatchedRecord> {
         let index = recover_rwlock_read(&self.index, "automation index");
         let Some(catalog_epoch) = index.catalog_epoch else {
             return Vec::new();
@@ -56,6 +69,7 @@ impl AutomationService {
                     )
                     || !input_source_allowed(&index, &r.definition, scoped)
                     || (scoped && !public_filter_paths(&r.definition))
+                    || (decision_only && !record_has_decision_action(&index, &r.definition))
                 {
                     return None;
                 }
@@ -76,6 +90,14 @@ impl AutomationService {
                 }
                 #[cfg(not(feature = "persistence"))]
                 if !owner {
+                    return None;
+                }
+                // `core.decision` changes global enforcement planes (feed,
+                // speech, automation and points). It is deliberately outside
+                // delegated reusable execution, so delegated/approved records
+                // must never become moderation authority through the decision
+                // shortcut even though ordinary approved effects can execute.
+                if decision_only && !owner {
                     return None;
                 }
                 let outcome =
@@ -491,6 +513,22 @@ fn record_event_outcome_cached(
         FilterOutcome::default()
     }
 }
+
+fn record_has_decision_action(index: &BehaviorIndex, record: &Value) -> bool {
+    record
+        .get("actionIds")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .filter_map(|id| index.actions.get(id))
+        .any(|action| {
+            action.definition.get("enabled").and_then(Value::as_bool) != Some(false)
+                && action.definition.get("typeId").and_then(Value::as_str)
+                    == Some(crate::decision_engine::CORE_DECISION_ACTION_TYPE)
+        })
+}
+
 fn select_actions(index: &BehaviorIndex, record: &Value) -> Vec<MatchedAction> {
     let mut selected: Vec<_> = record
         .get("actionIds")
@@ -508,8 +546,17 @@ fn select_actions(index: &BehaviorIndex, record: &Value) -> Vec<MatchedAction> {
         })
         .collect();
     if record.get("runMode").and_then(Value::as_str) == Some("random") && selected.len() > 1 {
-        let i = fastrand::usize(..selected.len());
-        selected = vec![selected.swap_remove(i)];
+        let (decisions, mut executable): (Vec<_>, Vec<_>) =
+            selected.into_iter().partition(|action| {
+                action.definition.get("typeId").and_then(Value::as_str)
+                    == Some(crate::decision_engine::CORE_DECISION_ACTION_TYPE)
+            });
+        if executable.len() > 1 {
+            let i = fastrand::usize(..executable.len());
+            executable = vec![executable.swap_remove(i)];
+        }
+        selected = decisions;
+        selected.extend(executable);
     }
     selected
 }

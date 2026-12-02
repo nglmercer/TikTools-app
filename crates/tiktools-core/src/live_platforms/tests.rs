@@ -49,14 +49,33 @@ fn session_start() -> Value {
 }
 
 fn chat(source: &str) -> Value {
+    chat_text(source, "hello")
+}
+
+fn chat_text(source: &str, text: &str) -> Value {
     json!({
         "kind":"event",
         "stream":"main",
         "event":{
             "sourceEventId":source,
             "user":{"id":"user-1","handle":"viewer","displayName":"Viewer"},
-            "payload":{"kind":"chat","comment":"hello"}
+            "payload":{"kind":"chat","comment":text}
         }
+    })
+}
+
+fn decision_snapshot(action: &str, targets: &str) -> Value {
+    json!({
+        "actions": [{
+            "id":"decide", "name":"Decide", "enabled": true,
+            "typeId":"core.decision",
+            "config":{"action":action,"targets":targets,"reason":"bad-term"}
+        }],
+        "events": [{
+            "id":"decision-rule", "enabled":true, "trigger":"live.chat",
+            "filters":[{"path":"event.data.comment","operator":"contains","value":"bad"}],
+            "actionIds":["decide"]
+        }]
     })
 }
 
@@ -122,5 +141,68 @@ async fn ingest_requires_capability_validates_payloads_and_never_accepts_raw_liv
         .expect("per-message validation outcome");
     assert_eq!(outcome.accepted, 2);
     assert_eq!(outcome.rejected, 1);
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn fast_decision_lane_suppresses_platform_feed_rows() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    core.automation
+        .replace_snapshot(&decision_snapshot("suppress", "feed"));
+    let outcome = core
+        .ingest_live_platform_batch(
+            "acme.twitch",
+            batch(json!([session_start(), chat_text("bad-1", "bad hello")])),
+        )
+        .await
+        .expect("valid batch");
+    assert_eq!(outcome.accepted, 2);
+
+    let creator = identity_key("acme.twitch", "channel-1");
+    let feed = core
+        .events
+        .creator_feed(&creator, None, 0, 10, 64 * 1024)
+        .expect("creator feed");
+    assert!(!feed.events.iter().any(|event| event.text == "bad hello"));
+    assert_eq!(
+        core.automation_state
+            .decision_fast_hidden
+            .load(std::sync::atomic::Ordering::Relaxed),
+        1
+    );
+    let _ = std::fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn fast_decision_lane_redacts_platform_feed_text_without_hiding_shell() {
+    let (core, root) = fixture(vec!["events.publish", "live.ingest"]);
+    core.automation
+        .replace_snapshot(&decision_snapshot("redact", "feed"));
+    let outcome = core
+        .ingest_live_platform_batch(
+            "acme.twitch",
+            batch(json!([session_start(), chat_text("bad-1", "bad hello")])),
+        )
+        .await
+        .expect("valid batch");
+    assert_eq!(outcome.accepted, 2);
+
+    let creator = identity_key("acme.twitch", "channel-1");
+    let feed = core
+        .events
+        .creator_feed(&creator, None, 0, 10, 64 * 1024)
+        .expect("creator feed");
+    let row = feed
+        .events
+        .iter()
+        .find(|event| event.kind == "chat")
+        .expect("redacted chat shell remains in feed");
+    assert_eq!(row.text, "");
+    assert_eq!(
+        core.automation_state
+            .decision_fast_redacted
+            .load(std::sync::atomic::Ordering::Relaxed),
+        1
+    );
     let _ = std::fs::remove_dir_all(root);
 }

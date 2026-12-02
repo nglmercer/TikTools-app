@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3e39c947b170f92475e3ccbbcd579c67f16a5d241954285c740aaca66e196bd3"
-translationRevision: "b4daeff977a79f94bea7e42c1588d7e00a52ff9bdec31aa73030b239de11f329"
+sourceRevision: "75ba752b19880bdbe4d104ec14c2ecd41e7374f94e9fc79af9a82e95701f397c"
+translationRevision: "392ae3c045eb6ca11a94aa397eac0189732a682699430b1f1c857f55e9459f8b"
 order: 150
 ---
 
@@ -77,7 +77,7 @@ Em um conflito, compare os registros atuais sem perder a candidata. Um rascunho 
 
 O grafo abaixo usa portas v1 do catálogo trigger → transform → log e está desativado. Salve como `docs-graph.json` e confira versões/portas com `automation.nodes.list`. `workflow save --record` persiste; `workflow get` e enable/disable com metadados verificam estado salvo. Use revisões recém-lidas. Persistir/habilitar não prova executor completo ou editor visual em toda build: o runtime normal deste checkout executa Events/Actions de comportamento. Use o template de log de [templates](templates.md#operational-details), revise, habilite ambos intencionalmente e teste chat saneado para observar um efeito inofensivo. Salvar grafo não comprova execução LIVE.
 
-Para enriquecimento, instale/habilite TextIntel com `events.enrich`, confira estado/métricas em Processors e teste sua amostra. Inspecione `event.intel.providers.textintel.comment.moderation.blocked` antes de criar filtro is-true para `core.log`; ausência do campo não significa evidência falsa. Circuito aberto ou saturação podem pular processadores. Amostra não comprova LIVE completo.
+Para enriquecimento, instale/habilite TextIntel com `events.enrich`, confira estado/métricas em Processors e teste sua amostra. Processadores de evidência executam primeiro; processadores `stage: "decision"` com `events.decide` executam depois em ordem e podem propor decisões tipadas, enquanto o host controla resolução de conflitos e aplicação. Inspecione evidências como `event.intel.comment.spam.score` e crie uma regra com a ação de controle incorporada `core.decision`. `live.event` continua sendo o fluxo bruto de admissão; consumidores que precisam de evidência pós-decisão usam `live.enriched-event`. Ausência do campo não significa evidência falsa. Circuito aberto ou saturação podem pular processadores. Amostra não comprova LIVE completo.
 
 Para trabalho incerto consulte `automation.library.get`, `automation.definition.get`, `automation.adoption.get` ou `automation.approval.get`. Preserve pending.commandId, host e candidato. Resolva a operação original (`*.resolve`); se unknown, revise estado atual antes de `*.review_unknown` com ID original e confirmação explícita. Adoção exige nova revisão de autoridade/dependências, não só inspect/preview. `automation.effects.get {effectId}` inspeciona efeito externo retido: não autoriza despacho nem repetição cega. Preserve resultados desconhecidos para reconciliação operacional.
 

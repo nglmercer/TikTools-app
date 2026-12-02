@@ -1,5 +1,7 @@
 {
   "en": {
+    "automation.action.core.decision.title": "Decision",
+    "automation.action.core.decision.description": "Set the host moderation decision for matching messages.",
     "automation.action.core.fetch.title": "Call a URL",
     "automation.action.core.fetch.description": "POST or GET event data to a server or webhook.",
     "automation.action.core.emit.title": "Emit an internal event",
@@ -18,6 +20,8 @@
     "automation.action.core.code.description": "Run bounded JavaScript in napi-vm and return a JSON intent."
   },
   "es": {
+    "automation.action.core.decision.title": "Decisión",
+    "automation.action.core.decision.description": "Define la decisión de moderación del host para los mensajes coincidentes.",
     "automation.action.core.fetch.title": "Llamar a una URL",
     "automation.action.core.fetch.description": "Envía los datos del evento a un servidor o webhook.",
     "automation.action.core.emit.title": "Emitir evento interno",
@@ -36,6 +40,8 @@
     "automation.action.core.code.description": "Ejecuta JavaScript acotado en napi-vm y devuelve una intención JSON."
   },
   "pt": {
+    "automation.action.core.decision.title": "Decisão",
+    "automation.action.core.decision.description": "Define a decisão de moderação do host para mensagens correspondentes.",
     "automation.action.core.fetch.title": "Chamar uma URL",
     "automation.action.core.fetch.description": "Envia os dados do evento para um servidor ou webhook.",
     "automation.action.core.emit.title": "Emitir evento interno",
@@ -54,6 +60,8 @@
     "automation.action.core.code.description": "Executa JavaScript limitado no napi-vm e devolve uma intenção JSON."
   },
   "fr": {
+    "automation.action.core.decision.title": "Décision",
+    "automation.action.core.decision.description": "Définit la décision de modération de l’hôte pour les messages correspondants.",
     "automation.action.core.fetch.title": "Appeler une URL",
     "automation.action.core.fetch.description": "Envoie les données de l'événement à un serveur ou webhook.",
     "automation.action.core.emit.title": "Émettre un événement interne",
@@ -72,6 +80,8 @@
     "automation.action.core.code.description": "Exécute du JavaScript borné dans napi-vm et renvoie une intention JSON."
   },
   "zh": {
+    "automation.action.core.decision.title": "决策",
+    "automation.action.core.decision.description": "为匹配的消息设置宿主审核决策。",
     "automation.action.core.fetch.title": "请求 URL",
     "automation.action.core.fetch.description": "通过 POST 或 GET 将事件数据发送到服务器或网络钩子。",
     "automation.action.core.emit.title": "发送内部事件",
@@ -90,6 +100,8 @@
     "automation.action.core.code.description": "在 napi-vm 中运行受限的 JavaScript，并返回 JSON 格式的操作意图。"
   },
   "ja": {
+    "automation.action.core.decision.title": "判定",
+    "automation.action.core.decision.description": "一致したメッセージに対するホストのモデレーション判定を設定します。",
     "automation.action.core.fetch.title": "URLを呼び出す",
     "automation.action.core.fetch.description": "POSTまたはGETでイベントデータをサーバーやWebhookに送信します。",
     "automation.action.core.emit.title": "内部イベントを発行",

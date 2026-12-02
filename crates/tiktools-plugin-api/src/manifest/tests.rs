@@ -185,7 +185,7 @@ fn rejects_traversal() {
 #[test]
 fn reads_processor_types_and_validates_them() {
     let manifest = PluginManifest::from_json_str(
-        r#"{"schemaVersion": 2, "id": "textintel", "name": "Text Intelligence", "version": "0.1.0", "runtime": "process", "entry": "tiktools-textintel", "capabilities": ["events.enrich"], "processorTypes": [{"id": "textintel.analyze", "title": {"default": "Text Intelligence"}, "description": {"default": "Analyze comments."}, "eventTypes": ["tiktok.chat"], "stage": "pre-filter", "timeoutMs": 75, "failureMode": "pass-through", "inputs": [{"path": "event.data.comment", "role": "message"}, {"path": "event.user.nickname", "role": "display-name"}]}]}"#,
+        r#"{"schemaVersion": 2, "id": "textintel", "name": "Text Intelligence", "version": "0.1.0", "runtime": "process", "entry": "tiktools-textintel", "capabilities": ["events.enrich"], "processorTypes": [{"id": "textintel.analyze", "title": {"default": "Text Intelligence"}, "description": {"default": "Analyze comments."}, "eventTypes": ["tiktok.chat"], "stage": "evidence", "timeoutMs": 75, "failureMode": "pass-through", "inputs": [{"path": "event.data.comment", "role": "message"}, {"path": "event.user.nickname", "role": "display-name"}]}]}"#,
     )
     .unwrap();
     assert_eq!(manifest.processor_types.len(), 1);
@@ -198,7 +198,7 @@ fn reads_processor_types_and_validates_them() {
     });
     assert!(validate_processor_type(&minimal).is_ok());
     let typed: PluginProcessorDescriptor = serde_json::from_value(minimal).unwrap();
-    assert_eq!(typed.stage, ProcessorStage::PreFilter);
+    assert_eq!(typed.stage, ProcessorStage::Evidence);
     assert_eq!(typed.failure_mode, ProcessorFailureMode::PassThrough);
     assert_eq!(
         typed.timeout(),
@@ -893,9 +893,9 @@ fn accepts_stable_prefixes_and_own_provider_fields() {
             "id": "stable-views",
             "prefixes": ["event.intel.comment.", "event.intel.user"],
             "fields": [{
-                "path": "event.intel.providers.textintel.comment.moderation.blocked",
+                "path": "event.intel.providers.textintel.comment.spam.calibrated",
                 "kind": "boolean",
-                "label": {"default": "Moderation blocked"},
+                "label": {"default": "Spam calibrated"},
                 "hint": {"default": "True when blocked."}
             }],
             "triggers": ["tiktok.chat"]
@@ -976,15 +976,15 @@ fn rejects_malformed_autocomplete_entries() {
 
 #[test]
 fn shipped_textintel_example_declares_valid_autocomplete() {
-    // Pins the reference processor manifest to the validator: its stable
-    // views and moderation verdict must parse and validate, or the editor
-    // silently loses TextIntel suggestions on the next snapshot.
+    // Pins the reference evidence processor manifest to the validator: its
+    // stable views must parse and validate, or the editor silently loses
+    // TextIntel suggestions on the next snapshot.
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../tests/fixtures/plugins/textintel.plugin.json");
     let input = std::fs::read_to_string(&root).expect("textintel manifest");
     let manifest = PluginManifest::from_json_str(&input).expect("valid manifest");
     assert_eq!(manifest.id, "textintel");
-    assert_eq!(manifest.autocomplete.len(), 2);
+    assert_eq!(manifest.autocomplete.len(), 1);
     for entry in &manifest.autocomplete {
         validate_plugin_autocomplete(&manifest.id, entry).expect("valid contribution");
     }

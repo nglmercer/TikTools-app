@@ -665,9 +665,11 @@ export default {
       medium: 'Moderação: média',
       mediumDesc: 'Equilibrado: pega spam provável.',
       high: 'Moderação: alta',
-      highDesc: 'Rigoroso: limite baixo mais spam sinalizado.',
+      highDesc: 'Rigoroso: limite baixo de repetição mais uma pontuação alta de spam.',
       threshold: 'Limite de repetição',
       thresholdHint: 'Pontuações iguais ou acima deste valor passam.',
+      spamThreshold: 'Limite de spam',
+      spamThresholdHint: 'Pontuações de spam iguais ou acima deste valor passam.',
     },
     library: {
       events: 'Eventos',

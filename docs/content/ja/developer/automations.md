@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3e39c947b170f92475e3ccbbcd579c67f16a5d241954285c740aaca66e196bd3"
-translationRevision: "a2fd0816b5b796e8f99a382592317f18435c37377ca10ab7c9be3c06d755a6e3"
+sourceRevision: "75ba752b19880bdbe4d104ec14c2ecd41e7374f94e9fc79af9a82e95701f397c"
+translationRevision: "9d55cf5f4fb8ca21d9fcdf069c63281429ceff677a195ebfc066052622043ef8"
 order: 150
 ---
 
@@ -77,7 +77,7 @@ target/debug/tiktools --json automation fire --trigger tiktok.chat --event '{"ty
 
 以下のグラフはカタログ v1 の trigger → transform → log ポートを使い、無効です。`docs-graph.json` として保存し `automation.nodes.list` で版・ポートを確認します。`workflow save --record` が保存し、`workflow get` とメタデータ付き有効・無効操作で保存状態を確認します。直前の読み取り版を使います。保存・有効化だけでは全 build の完全なグラフ実行器・視覚エディターを証明しません。この checkout の通常 runtime は behavior Events/Actions を実行します。無害な実行確認は[テンプレート](templates.md#operational-details)のログ規則を確認して両レコードを意図的に有効にし、匿名化 chat を試します。グラフ保存は LIVE 実行の証明ではありません。
 
-処理器は `events.enrich` を持つ TextIntel を導入・有効化し、Processors の状態・指標とサンプルを確認します。実際の `event.intel.providers.textintel.comment.moderation.blocked` を見てから is-true フィルターを `core.log` へ結びます。フィールド不在は false の証拠ではありません。回路開放・飽和では処理器を省略します。サンプル試験は LIVE 全体の受入試験ではありません。
+処理器は `events.enrich` を持つ TextIntel を導入・有効化し、Processors の状態・指標とサンプルを確認します。証拠プロセッサーが先に実行され、`events.decide` を持つ `stage: "decision"` プロセッサーがその後順番に実行されて型付き判定を提案できます。競合解決と適用はホストが担います。`event.intel.comment.spam.score` などの証拠を確認し、組み込みの `core.decision` 制御アクションでルールを作ります。`live.event` は生の受入ストリームのままです。判定後の証拠が必要な consumer は `live.enriched-event` を使います。フィールド不在は false の証拠ではありません。回路開放・飽和では処理器を省略します。サンプル試験は LIVE 全体の受入試験ではありません。
 
 所有者処理が不明なら `automation.library.get`・`automation.definition.get`・`automation.adoption.get`・`automation.approval.get` を使い分けます。pending.commandId・host・候補を保持し、`*.resolve` で元操作を解決します。unknown の場合は現状態を調べてから元 ID と明示了承で `*.review_unknown` を使います。引き継ぎは権限・依存の再レビューが必要で、inspect・preview だけでは不足します。`automation.effects.get {effectId}` は保持済み外部効果を調べるだけで送出を許可せず、盲目的な再試行も提供しません。不明結果を残して運用者が照合します。
 

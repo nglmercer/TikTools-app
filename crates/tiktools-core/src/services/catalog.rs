@@ -64,6 +64,31 @@ pub fn builtin_action_types() -> Vec<Value> {
             ]
         }),
         json!({
+            "id": "core.decision",
+            "version": 1,
+            "title": text("Decision", "automation.action.core.decision.title"),
+            "description": text("Set the host moderation decision for matching messages. This control action never executes as an effect; TikTools applies it to the selected targets.", "automation.action.core.decision.description"),
+            "tag": "moderation",
+            "source": {"kind": "builtin"},
+            "requiredCapabilities": [],
+            "fields": [
+                field("action", "Decision", "select", "suppress", "automation.action.core.decision.field.action.label", json!({
+                    "options": [
+                        {"value": "allow", "label": text("Allow", "automation.action.core.decision.field.action.option.allow")},
+                        {"value": "review", "label": text("Review", "automation.action.core.decision.field.action.option.review")},
+                        {"value": "redact", "label": text("Redact", "automation.action.core.decision.field.action.option.redact")},
+                        {"value": "suppress", "label": text("Suppress", "automation.action.core.decision.field.action.option.suppress")},
+                        {"value": "drop", "label": text("Drop", "automation.action.core.decision.field.action.option.drop")}
+                    ]
+                })),
+                field("targets", "Targets", "text", "feed,tts,automation,points", "automation.action.core.decision.field.targets.label", json!({
+                    "hint": text("Comma-separated: feed, tts, automation, points. Empty means every target.", "automation.action.core.decision.field.targets.hint")
+                })),
+                field("reason", "Reason", "text", "matched-decision-rule", "automation.action.core.decision.field.reason.label", json!({})),
+                field("confidence", "Confidence", "number", "1", "automation.action.core.decision.field.confidence.label", json!({"min": 0, "max": 1, "advanced": true}))
+            ]
+        }),
+        json!({
             "id": "core.points",
             "version": 1,
             "title": text("Give points", "automation.action.core.points.title"),
@@ -274,7 +299,7 @@ mod tests {
     #[test]
     fn builtins_are_runtime_neutral_json() {
         let actions = builtin_action_types();
-        assert_eq!(actions.len(), 8);
+        assert_eq!(actions.len(), 9);
         assert_eq!(actions[0]["source"]["kind"], "builtin");
         assert_eq!(
             actions

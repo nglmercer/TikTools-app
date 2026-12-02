@@ -37,17 +37,21 @@ describe('moderation condition templates', () => {
     }
   });
 
-  test('high bundles the spam flag with its threshold', () => {
+  test('high bundles a configurable spam score threshold', () => {
     const high = moderationConditionTemplates().find((template) => template.id === 'moderation-high');
     expect(high?.rows).toHaveLength(2);
-    expect(high?.rows[1]).toEqual({ path: 'event.intel.comment.spam.detected', operator: 'is-true', value: '' });
+    expect(high?.rows[1]).toEqual({
+      path: 'event.intel.comment.spam.score',
+      operator: 'gte',
+      value: { param: 'spamThreshold' },
+    });
   });
 
   test('applied templates match through the real filter engine', () => {
     const event = automationEvent({
       type: EVENT_KIND.tiktokChat,
       data: {},
-      intel: commentIntel({ composition: { repetitionScore: 0.8 }, spam: { detected: false } }),
+      intel: commentIntel({ composition: { repetitionScore: 0.8 }, spam: { score: 0.7 } }),
     });
     const mustFind = (id: string): ConditionTemplate => {
       const found = moderationConditionTemplates().find((template) => template.id === id);
@@ -56,10 +60,11 @@ describe('moderation condition templates', () => {
     };
     const matches = (id: string, answers: Record<string, string>): boolean =>
       applyConditionTemplate(mustFind(id), answers).every((filter) => matchesFilter(filter, event));
-    // 0.8 clears medium (0.7) but not low (0.9); high fails on the spam flag.
+    // 0.8 clears medium (0.7) but not low (0.9); high fails its default spam line (0.8).
     expect(matches('moderation-low', {})).toBe(false);
     expect(matches('moderation-medium', {})).toBe(true);
     expect(matches('moderation-high', {})).toBe(false);
+    expect(matches('moderation-high', { spamThreshold: '0.7' })).toBe(true);
     // A custom answer moves the line: 0.75 still clears medium's row.
     expect(matches('moderation-medium', { threshold: '0.75' })).toBe(true);
     expect(matches('moderation-medium', { threshold: '0.85' })).toBe(false);

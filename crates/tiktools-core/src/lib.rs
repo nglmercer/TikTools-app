@@ -41,6 +41,7 @@ pub mod cloud_remote_host;
 pub mod cloud_sync;
 #[cfg(all(feature = "cloud-auth", feature = "http"))]
 pub mod cloud_teams;
+mod decision_engine;
 mod helpers;
 mod hotkey_bindings;
 pub mod input_access;

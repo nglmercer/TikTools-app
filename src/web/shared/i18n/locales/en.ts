@@ -663,9 +663,11 @@ export default {
       medium: 'Moderation: medium',
       mediumDesc: 'Balanced: catches likely spam.',
       high: 'Moderation: high',
-      highDesc: 'Strict: low threshold plus flagged spam.',
+      highDesc: 'Strict: low repetition threshold plus a high spam score.',
       threshold: 'Repetition threshold',
       thresholdHint: 'Scores at or above this value pass.',
+      spamThreshold: 'Spam threshold',
+      spamThresholdHint: 'Spam scores at or above this value pass.',
     },
     library: {
       events: 'Events',

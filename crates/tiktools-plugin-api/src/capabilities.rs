@@ -158,6 +158,10 @@ pub const LIVE_INGEST: &str = "live.ingest";
 /// The host checks this before sending any `enrich` call; it grants no
 /// unrelated capability (audio, points, storage, HTTP).
 pub const EVENTS_ENRICH: &str = "events.enrich";
+/// Lets a plugin consume an already enriched event and return a typed
+/// enforcement decision. Decisions remain proposals: the host owns validation,
+/// conflict resolution, audit, and enforcement.
+pub const EVENTS_DECIDE: &str = "events.decide";
 /// Capability to read and write the host's shared, in-memory application
 /// state values.
 pub const APP_STATE: &str = "app.state";
@@ -210,6 +214,7 @@ mod tests {
     fn enrich_capability_matches_exact_and_wildcard_declarations() {
         assert_eq!(EVENTS_ENRICH, "events.enrich");
         assert!(capability_matches("events.enrich", EVENTS_ENRICH));
+        assert!(capability_matches("events.*", EVENTS_DECIDE));
         assert!(capability_matches("events.*", EVENTS_ENRICH));
         assert!(capability_matches("*", EVENTS_ENRICH));
         assert!(!capability_matches("events.publish", EVENTS_ENRICH));

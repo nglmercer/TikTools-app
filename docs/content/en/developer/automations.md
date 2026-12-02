@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3e39c947b170f92475e3ccbbcd579c67f16a5d241954285c740aaca66e196bd3"
-translationRevision: "3e39c947b170f92475e3ccbbcd579c67f16a5d241954285c740aaca66e196bd3"
+sourceRevision: "75ba752b19880bdbe4d104ec14c2ecd41e7374f94e9fc79af9a82e95701f397c"
+translationRevision: "75ba752b19880bdbe4d104ec14c2ecd41e7374f94e9fc79af9a82e95701f397c"
 order: 150
 ---
 
@@ -77,7 +77,7 @@ On conflict, compare current records without losing the candidate. A remote draf
 
 The graph below uses catalog v1 trigger → transform → log ports and is disabled. Save it as `docs-graph.json` and validate node versions/ports against `automation.nodes.list`. `workflow save --record` persists the graph; `workflow get`/metadata-aware enable/disable calls verify saved state. Replace versions from fresh reads. Persistence/enablement is not proof of a complete graph executor or visual editor on every build: this checkout’s normal runtime executes behavior Events/Actions. Use the disabled log template in [templates](templates.md#operational-details), inspect it, intentionally enable both records and test a sanitized chat for an observable harmless runtime result. Do not claim LIVE execution merely because a graph saved.
 
-For enrichment, install/enable TextIntel with `events.enrich`, inspect Processors status/metrics and run its sample test. Inspect the actual `event.intel.providers.textintel.comment.moderation.blocked` field before creating an is-true filter linked to `core.log`; missing enrichment is not false evidence. Circuit-open or saturated processors can be skipped. A processor sample test is not end-to-end LIVE acceptance.
+For enrichment, install/enable TextIntel with `events.enrich`, inspect Processors status/metrics and run its sample test. Evidence processors run first; `stage: "decision"` processors with `events.decide` then run sequentially and can propose typed decisions, while the host owns conflict resolution and enforcement. Inspect evidence such as `event.intel.comment.spam.score`, then create a rule using the built-in `core.decision` control action. `live.event` remains the raw admission stream; consumers that need post-decision evidence use `live.enriched-event`. Missing enrichment is not false evidence. Circuit-open or saturated processors can be skipped. A processor sample test is not end-to-end LIVE acceptance.
 
 For uncertain owner work, inspect `automation.library.get`, `automation.definition.get`, `automation.adoption.get` or `automation.approval.get` as appropriate. Retain pending.commandId, host identity and candidate. Resolve that journal’s original operation (`*.resolve`); if unknown, review actual current state and only then use its `*.review_unknown` with the original ID and explicit acknowledgement. Adoption needs a fresh authority/dependency review, not just inspect/preview. `automation.effects.get {effectId}` inspects a retained external-effect result; inspection authorizes no dispatch and offers no blind retry. Preserve unknown outcomes for operator reconciliation.
 

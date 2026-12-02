@@ -44,7 +44,10 @@ impl PluginInstance for Instance {
     }
     fn handle_message(&mut self, request: &[u8]) -> Result<Vec<u8>, PluginLoaderError> {
         let call: tiktools_plugin_sdk::PluginCall = serde_json::from_slice(request).unwrap();
-        assert!(call.into_enrich().is_some());
+        let request = call
+            .into_enrich()
+            .expect("fixture only handles enrich calls");
+        assert!(request.event.get("intel").is_none());
         self.calls.fetch_add(1, Ordering::AcqRel);
         Ok(serde_json::to_vec(&json!({"annotations":{"comment":{"normalized":"normalized by fixture"}},"views":{},"logs":[]})).unwrap())
     }
@@ -155,6 +158,40 @@ async fn owner_enrichment_keeps_trusted_depth_while_replacing_payload() {
         f.core().automation_context().0.unwrap()["intel"]["comment"]["normalized"],
         "normalized by fixture"
     );
+}
+
+#[tokio::test]
+async fn enrichment_strips_forged_intel_and_reattaches_admission_decisions() {
+    let f = Fixture::new();
+    let mut payload = payload();
+    payload["intel"] = json!({
+        "comment": {"normalized": "forged evidence"},
+        "providers": {"evil": {"comment": {"normalized": "forged evidence"}}},
+        "decisions": [{
+            "schemaVersion": 1,
+            "status": "provisional",
+            "action": "suppress",
+            "targets": ["feed"],
+            "reasons": ["fast-rule"],
+            "decider": {"kind": "core-rules", "id": "fast-action"},
+        }],
+    });
+    let enriched = f
+        .core()
+        .enrich_automation_event(AutomationEvent::owner(payload))
+        .await
+        .unwrap();
+    assert_eq!(
+        enriched.payload()["intel"]["comment"]["normalized"],
+        "normalized by fixture"
+    );
+    assert!(enriched
+        .payload()
+        .pointer("/intel/providers/evil")
+        .is_none());
+    let decisions = crate::decision_engine::read_event_decisions(enriched.payload());
+    assert_eq!(decisions.len(), 1);
+    assert!(decisions[0].blocks_target(tiktools_plugin_api::DecisionTarget::Feed));
 }
 
 #[tokio::test]

@@ -27,7 +27,7 @@ pub struct PluginProcessorDescriptor {
     /// Event paths the processor reads, at most 16, each with a distinct role.
     #[serde(default)]
     pub inputs: Vec<ProcessorInputDescriptor>,
-    /// When the processor runs; only `pre-filter` exists.
+    /// When the processor runs in the evidence/decision pipeline.
     #[serde(default)]
     pub stage: ProcessorStage,
     /// What a failing call does to the event; only `pass-through` exists.
@@ -57,14 +57,30 @@ pub struct ProcessorInputDescriptor {
     pub role: String,
 }
 
-/// Lifecycle stage a processor runs in. Only pre-filter enrichment exists;
-/// later stages are added deliberately, never speculatively.
+/// Lifecycle stage a processor runs in: `evidence` for pure extraction or
+/// `decision` for typed enforcement proposals evaluated after evidence merges.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(rename_all = "kebab-case")]
 pub enum ProcessorStage {
-    /// Runs before automation filters evaluate the event.
+    /// Evidence extraction stage. Evidence processors run in parallel over the
+    /// original event and may contribute annotations/views only.
     #[default]
-    PreFilter,
+    Evidence,
+    /// Decision stage. Decision processors run after evidence has merged and
+    /// may return a typed decision for host enforcement.
+    Decision,
+}
+
+impl ProcessorStage {
+    /// Whether this descriptor participates in parallel evidence extraction.
+    pub fn is_evidence(self) -> bool {
+        matches!(self, Self::Evidence)
+    }
+
+    /// Whether this descriptor participates in post-evidence decision evaluation.
+    pub fn is_decision(self) -> bool {
+        matches!(self, Self::Decision)
+    }
 }
 
 /// Failure semantics for one processor call. Only pass-through exists: a
@@ -195,7 +211,7 @@ pub fn validate_processor_type(entry: &Value) -> Result<(), ManifestError> {
         }
     }
     if let Some(stage) = object.get("stage") {
-        if stage.as_str() != Some("pre-filter") {
+        if !matches!(stage.as_str(), Some("evidence" | "decision")) {
             return Err(ManifestError::InvalidField("processorTypes"));
         }
     }

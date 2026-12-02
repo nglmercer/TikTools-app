@@ -113,6 +113,7 @@ pub(crate) enum EffectKind {
     Script,
     Http,
     Audio,
+    Decision,
     Plugin,
     Unknown,
     MissingDefinition,

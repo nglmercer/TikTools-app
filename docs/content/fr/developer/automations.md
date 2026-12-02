@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3e39c947b170f92475e3ccbbcd579c67f16a5d241954285c740aaca66e196bd3"
-translationRevision: "de62f448b4b6a18a67c21193c0e48804af25321dd37839780cafc8a347bbd39d"
+sourceRevision: "75ba752b19880bdbe4d104ec14c2ecd41e7374f94e9fc79af9a82e95701f397c"
+translationRevision: "6cffc1bc1a3a8cf29544c7fc7bf3031ad3aa992d47fd78adf74566aea7180d1d"
 order: 150
 ---
 
@@ -77,7 +77,7 @@ En cas de conflit, comparez les enregistrements actuels sans perdre la propositi
 
 Le graphe suivant utilise les ports v1 trigger → transform → log du catalogue et reste désactivé. Enregistrez-le comme `docs-graph.json` et vérifiez versions/ports avec `automation.nodes.list`. `workflow save --record` persiste ; `workflow get` et enable/disable avec métadonnées vérifient l’état sauvegardé. Utilisez les révisions fraîchement lues. Sauvegarder/activer ne prouve pas un exécuteur complet ou un éditeur visuel sur toute build : le runtime normal de ce checkout exécute Events/Actions de comportement. Utilisez le modèle de log de [modèles](templates.md#operational-details), révisez-le, activez volontairement les deux enregistrements et testez un chat nettoyé pour un résultat inoffensif. Sauvegarder un graphe ne prouve pas l’exécution LIVE.
 
-Pour l’enrichissement, installez/activez TextIntel avec `events.enrich`, vérifiez état/métriques dans Processors et testez l’échantillon. Inspectez `event.intel.providers.textintel.comment.moderation.blocked` avant un filtre is-true vers `core.log` ; l’absence du champ n’est pas une preuve négative. Circuit ouvert ou saturation peuvent ignorer les processeurs. L’échantillon ne valide pas un LIVE complet.
+Pour l’enrichissement, installez/activez TextIntel avec `events.enrich`, vérifiez état/métriques dans Processors et testez l’échantillon. Les processeurs d’évidence s’exécutent d’abord ; les processeurs `stage: "decision"` avec `events.decide` s’exécutent ensuite en ordre et peuvent proposer des décisions typées, pendant que l’hôte contrôle la résolution des conflits et l’application. Inspectez une évidence comme `event.intel.comment.spam.score`, puis créez une règle avec l’action de contrôle intégrée `core.decision`. `live.event` reste le flux brut d’admission ; les consommateurs qui ont besoin de l’évidence post-décision utilisent `live.enriched-event`. L’absence du champ n’est pas une preuve négative. Circuit ouvert ou saturation peuvent ignorer les processeurs. L’échantillon ne valide pas un LIVE complet.
 
 Pour un travail incertain, consultez `automation.library.get`, `automation.definition.get`, `automation.adoption.get` ou `automation.approval.get`. Conservez pending.commandId, identité hôte et candidat. Résolvez l’opération originale (`*.resolve`) ; si unknown, examinez l’état réel avant `*.review_unknown` avec ID original et reconnaissance explicite. L’adoption exige une nouvelle revue autorité/dépendances, pas seulement inspect/preview. `automation.effects.get {effectId}` inspecte un effet externe retenu : aucune autorisation d’envoi ni reprise aveugle. Conservez les inconnus pour réconciliation opérateur.
 

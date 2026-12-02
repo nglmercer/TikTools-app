@@ -124,6 +124,14 @@ pub enum DomainEvent {
         event_type: String,
         event: serde_json::Value,
     },
+    /// Automation-shaped live event after evidence enrichment and host
+    /// decision evaluation. This is the stream speech and other derived-data
+    /// consumers should use; `live.event` remains the immediate raw original.
+    #[serde(rename = "live.enriched-event", rename_all = "camelCase")]
+    LiveEnrichedEvent {
+        event_type: String,
+        event: serde_json::Value,
+    },
     /// UI-ready live event (render shape), published alongside the
     /// automation-shaped `live.event` so the frontend can migrate off the
     /// legacy `live-event` push without depending on automation capacity.

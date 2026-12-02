@@ -57,7 +57,7 @@
               "type": "null"
             }
           ],
-          "description": "Provider-neutral pre-filter enrichment. Always optional: the base\ntrigger contract works with no processor installed."
+          "description": "Provider-neutral evidence enrichment. Always optional: the base\ntrigger contract works with no processor installed."
         },
         "points": {
           "anyOf": [
@@ -367,6 +367,131 @@
       ],
       "type": "object"
     },
+    "DecisionAction": {
+      "description": "Enforcement action requested by a decision.",
+      "oneOf": [
+        {
+          "const": "allow",
+          "description": "No restriction. This is explicit evidence of evaluation, not merely an\nabsent decision.",
+          "type": "string"
+        },
+        {
+          "const": "review",
+          "description": "Keep the event visible but mark it for operator review.",
+          "type": "string"
+        },
+        {
+          "const": "redact",
+          "description": "Hide the sensitive text while preserving the event shell/metadata.",
+          "type": "string"
+        },
+        {
+          "const": "suppress",
+          "description": "Suppress the event in the selected targets (hide in feed, mute TTS,\nskip automation or points).",
+          "type": "string"
+        },
+        {
+          "const": "drop",
+          "description": "Drop the event from every selected target. This is the strongest\nnon-destructive enforcement action; the immutable raw event may still\nexist in the host journal.",
+          "type": "string"
+        }
+      ]
+    },
+    "DecisionActor": {
+      "description": "Identity of the entity that produced a decision.",
+      "properties": {
+        "id": {
+          "description": "Stable actor identifier, for example a rule/action id or processor id.",
+          "type": "string"
+        },
+        "kind": {
+          "description": "Actor kind, for example `core-rules`, `processor`, or `agent`.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id"
+      ],
+      "type": "object"
+    },
+    "DecisionPolicyRef": {
+      "description": "Identity and revision of the policy that produced a decision.",
+      "properties": {
+        "id": {
+          "description": "Stable policy identifier.",
+          "type": "string"
+        },
+        "revision": {
+          "description": "Optional policy revision/generation.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "type": "object"
+    },
+    "DecisionStatus": {
+      "description": "Evaluation state of a decision. Absence of evidence must never be treated\nas a clean/allow decision.",
+      "oneOf": [
+        {
+          "const": "final",
+          "description": "The decider completed and this is the operative decision.",
+          "type": "string"
+        },
+        {
+          "const": "provisional",
+          "description": "A fast decision made before deeper evidence is available.",
+          "type": "string"
+        },
+        {
+          "const": "unknown",
+          "description": "The decider could not determine an outcome.",
+          "type": "string"
+        },
+        {
+          "const": "degraded",
+          "description": "Evaluation was incomplete because a dependency failed or timed out.",
+          "type": "string"
+        },
+        {
+          "const": "not-evaluated",
+          "description": "No applicable decider evaluated the event.",
+          "type": "string"
+        }
+      ]
+    },
+    "DecisionTarget": {
+      "description": "A host projection or effect plane a decision can target.",
+      "oneOf": [
+        {
+          "const": "feed",
+          "description": "Visual LIVE feed/presentation projections.",
+          "type": "string"
+        },
+        {
+          "const": "automation",
+          "description": "Automation matching and automation-executed effects.",
+          "type": "string"
+        },
+        {
+          "const": "tts",
+          "description": "Speech synthesis consumers.",
+          "type": "string"
+        },
+        {
+          "const": "points",
+          "description": "Direct points/rewards effects.",
+          "type": "string"
+        }
+      ]
+    },
     "EmoteChatAutomationData": {
       "properties": {
         "emotes": {
@@ -403,6 +528,76 @@
       "type": "object",
       "x-native-method": "WebcastEmoteChatMessage"
     },
+    "EventDecision": {
+      "description": "One typed, auditable decision proposal. The host validates these values\nand reduces overlapping proposals before writing operative decisions under\n`event.intel.decisions`.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/DecisionAction",
+          "description": "Requested enforcement action."
+        },
+        "confidence": {
+          "description": "Optional confidence in the action, `0.0..=1.0`.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "decider": {
+          "$ref": "#/$defs/DecisionActor",
+          "description": "Entity that produced the decision."
+        },
+        "evidenceRefs": {
+          "description": "Event paths or evidence references that explain the decision.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "policy": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionPolicyRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Policy identity and revision, when the decision came from versioned rules."
+        },
+        "reasons": {
+          "description": "Short machine/operator-readable reason codes.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "schemaVersion": {
+          "description": "Decision contract version; currently [`EVENT_DECISION_SCHEMA_VERSION`].",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/DecisionStatus",
+          "description": "Evaluation state of this decision."
+        },
+        "targets": {
+          "description": "Targets this decision applies to. An empty list means every target\nmeaningful for the action.",
+          "items": {
+            "$ref": "#/$defs/DecisionTarget"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "schemaVersion",
+        "status",
+        "action",
+        "decider"
+      ],
+      "type": "object"
+    },
     "EventIntel": {
       "description": "Stable provider-neutral enrichment attached by event processors.\nAlways optional on the event: the base trigger contract works with no\nprocessor installed.",
       "properties": {
@@ -416,6 +611,13 @@
             }
           ],
           "description": "Evidence about the chat comment text."
+        },
+        "decisions": {
+          "description": "Host-written operative decisions after evidence evaluation. The host\nreduces overlapping proposals by target and authority, so these values\nare control metadata, never processor-writable evidence.",
+          "items": {
+            "$ref": "#/$defs/EventDecision"
+          },
+          "type": "array"
         },
         "processing": {
           "anyOf": [
@@ -1076,13 +1278,6 @@
       "properties": {
         "calibrated": {
           "description": "Whether `score` is calibrated rather than a raw model output.",
-          "type": [
-            "boolean",
-            "null"
-          ]
-        },
-        "detected": {
-          "description": "The processor classified the comment as spam.",
           "type": [
             "boolean",
             "null"

@@ -102,8 +102,25 @@ impl AppCore {
                 return json!({"status":"error","error":"authority_required","matched":0,"draftMatched":false})
             }
         };
+        self.publish_enriched_live_domain_event(&envelope);
         let enriched = envelope.payload();
         let incoming = envelope.context();
+        if crate::decision_engine::decision_blocks_target(
+            enriched,
+            tiktools_plugin_api::DecisionTarget::Automation,
+        ) {
+            return json!({
+                "trigger": trigger,
+                "eventSource": source,
+                "pinned": pinned,
+                "matched": 0,
+                "draftMatched": false,
+                "status": "suppressed",
+                "summary": format!("Fired {trigger}: automation execution suppressed by host decision."),
+                "eventData": event_data_snapshot(enriched),
+                "durationMs": now_millis().saturating_sub(started),
+            });
+        }
         if incoming.depth() >= 3 {
             return json!({
                 "trigger": trigger,
@@ -396,6 +413,23 @@ impl AppCore {
                 Err(_) => return,
             }
         };
+        // Automation-plane suppression is enforced at the single dispatch
+        // boundary, not only in the native ingestion wrapper: manual fires,
+        // replayed approved executions, and internally emitted events cannot
+        // bypass a host decision by reaching this method directly.
+        if crate::decision_engine::decision_blocks_target(
+            &event,
+            tiktools_plugin_api::DecisionTarget::Automation,
+        ) {
+            self.automation_state
+                .events_completed
+                .fetch_add(1, Ordering::Relaxed);
+            tracing::debug!(
+                event_type = ?event.get("type"),
+                "automation suppressed by host decision"
+            );
+            return;
+        }
         #[cfg_attr(not(feature = "native-tiktok"), allow(unused_mut))]
         let mut matched = if incoming.is_owner() {
             self.automation.matching_records(&event)
@@ -463,6 +497,15 @@ impl AppCore {
             if self.automation_dispatch_guard(incoming).is_err() {
                 break;
             }
+            // Decision-only rules already ran in the control plane. They must
+            // not claim cooldowns or create empty automation executions when
+            // no executable action remains after `core.decision` is removed.
+            if !record.actions.iter().any(|action| {
+                action.definition.get("typeId").and_then(Value::as_str)
+                    != Some(crate::decision_engine::CORE_DECISION_ACTION_TYPE)
+            }) {
+                continue;
+            }
             let Ok(context) = self.record_execution_context(&record, incoming).await else {
                 continue;
             };
@@ -477,6 +520,30 @@ impl AppCore {
             let render_event = crate::services::event_with_match_captures(event, &record.captures);
             let mut action_occurrences = std::collections::BTreeMap::<&str, u32>::new();
             for action in &record.actions {
+                let action_type = action.definition.get("typeId").and_then(Value::as_str);
+                if action_type == Some(crate::decision_engine::CORE_DECISION_ACTION_TYPE) {
+                    continue;
+                }
+                if action_type.is_some_and(crate::decision_engine::is_tts_speak_action)
+                    && (crate::decision_engine::decision_blocks_target(
+                        event,
+                        tiktools_plugin_api::DecisionTarget::Tts,
+                    ) || crate::decision_engine::decision_redacts_target(
+                        event,
+                        tiktools_plugin_api::DecisionTarget::Tts,
+                    ))
+                {
+                    continue;
+                }
+                if matches!(
+                    action_type,
+                    Some("core.points") | Some("core.points.subtract")
+                ) && crate::decision_engine::decision_blocks_target(
+                    event,
+                    tiktools_plugin_api::DecisionTarget::Points,
+                ) {
+                    continue;
+                }
                 if self.automation_dispatch_guard(&context).is_err() {
                     break;
                 }

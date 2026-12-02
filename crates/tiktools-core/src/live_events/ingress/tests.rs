@@ -4,6 +4,7 @@ use crate::ipc::messages::HostMessage;
 #[cfg(feature = "native-tiktok")]
 use crate::NativeLiveEvent;
 use crate::{recover_rwlock_read, recover_rwlock_write, AppCore, HostEmitter};
+use serde_json::{json, Value};
 use std::sync::Arc;
 use tiktools_tiktok::events::{
     CanonicalLiveEvent, ChatEvent, EventMetadata, EventUser, GiftEnrichment, GiftEvent, LikeEvent,
@@ -1078,4 +1079,74 @@ async fn admission_stop_while_producer_admits_accounts_every_event() {
     assert_eq!(taken, accepted, "every accepted event was consumed");
     assert_eq!(core.live_ingress.queued.load(Ordering::Relaxed), 0);
     assert_eq!(core.live_ingress.outstanding(), 0);
+}
+
+fn decision_snapshot(action: &str, targets: &str) -> Value {
+    json!({
+        "actions": [{
+            "id": "decide",
+            "name": "Decide",
+            "enabled": true,
+            "typeId": "core.decision",
+            "config": {"action": action, "targets": targets, "reason": "bad-term"}
+        }],
+        "events": [{
+            "id": "decision-rule",
+            "enabled": true,
+            "trigger": "tiktok.chat",
+            "filters": [{"path": "event.data.comment", "operator": "contains", "value": "bad"}],
+            "actionIds": ["decide"]
+        }]
+    })
+}
+
+fn bad_chat() -> NativeLiveEvent {
+    let mut event = chat();
+    if let CanonicalLiveEvent::Chat(chat) = &mut event.base {
+        chat.comment = "bad hello".to_owned();
+    }
+    event
+}
+
+#[tokio::test]
+async fn fast_decision_lane_redacts_native_feed_text_without_hiding_shell() {
+    let core = isolated_core(Arc::new(NoopEmitter));
+    core.automation
+        .replace_snapshot(&decision_snapshot("redact", "feed"));
+    core.handle_live_event(bad_chat()).await;
+
+    let feed = core.events.feed_backfill(0, 64);
+    let row = feed
+        .events
+        .iter()
+        .find(|entry| entry.event["kind"] == "chat")
+        .expect("redacted native chat shell remains in feed");
+    assert_eq!(row.event["text"], "");
+    assert_eq!(
+        core.automation_state
+            .decision_fast_redacted
+            .load(Ordering::Relaxed),
+        1
+    );
+}
+
+#[tokio::test]
+async fn fast_decision_lane_suppresses_native_feed_rows_and_points_when_targeted() {
+    let core = isolated_core(Arc::new(NoopEmitter));
+    core.automation
+        .replace_snapshot(&decision_snapshot("suppress", "feed,points"));
+    core.handle_live_event(bad_chat()).await;
+
+    let feed = core.events.feed_backfill(0, 64);
+    assert!(!feed
+        .events
+        .iter()
+        .any(|entry| entry.event["kind"] == "chat" && entry.event["text"] == "bad hello"));
+    assert!(core.points.viewer("spectator").is_none());
+    assert_eq!(
+        core.automation_state
+            .decision_fast_hidden
+            .load(Ordering::Relaxed),
+        1
+    );
 }

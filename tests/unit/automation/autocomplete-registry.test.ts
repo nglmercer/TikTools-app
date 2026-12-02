@@ -36,10 +36,10 @@ function textintelSnapshot(): PluginAutocompleteContribution[] {
       pluginId: 'textintel',
       fields: [
         {
-          path: 'event.intel.providers.textintel.comment.moderation.blocked',
+          path: 'event.intel.providers.textintel.comment.spam.calibrated',
           kind: 'boolean',
-          label: { default: 'Moderation blocked', i18key: '' },
-          hint: { default: 'True when TextIntel blocked this chat message.', i18key: '' },
+          label: { default: 'Spam calibrated', i18key: '' },
+          hint: { default: 'True when the spam score uses the calibrated model.', i18key: '' },
         },
       ],
       triggers: [EVENT_KIND.tiktokChat],
@@ -50,7 +50,7 @@ function textintelSnapshot(): PluginAutocompleteContribution[] {
 
 describe('provider-namespace convention', () => {
   test('attributes event.intel.providers.<pluginId> paths to that plugin', () => {
-    expect(providerPluginIdForPath('event.intel.providers.textintel.comment.moderation.blocked')).toBe('textintel');
+    expect(providerPluginIdForPath('event.intel.providers.textintel.comment.spam.calibrated')).toBe('textintel');
     expect(providerPluginIdForPath('event.intel.providers.demo')).toBe('demo');
     expect(providerPluginIdForPath('event.intel.comment.tts.text')).toBeUndefined();
     expect(providerPluginIdForPath('event.data.comment')).toBeUndefined();
@@ -106,12 +106,12 @@ describe('snapshot-seeded contributions', () => {
     }
   });
 
-  test('moderation verdict field is pushed for chat and gated by availability', () => {
+  test('spam evidence field is pushed for chat and gated by availability', () => {
     applySnapshotContributions(textintelSnapshot());
-    const blocked = 'event.intel.providers.textintel.comment.moderation.blocked';
+    const blocked = 'event.intel.providers.textintel.comment.spam.calibrated';
     const chat = contributionFieldsForTrigger(EVENT_KIND.tiktokChat);
     expect(chat.map((field) => field.path)).toContain(blocked);
-    expect(chat.find((field) => field.path === blocked)?.label.en).toBe('Moderation blocked');
+    expect(chat.find((field) => field.path === blocked)?.label.en).toBe('Spam calibrated');
     expect(contributionFieldsForTrigger(EVENT_KIND.tiktokGift).map((field) => field.path)).not.toContain(blocked);
     // Union queries (no trigger) keep the discovery path.
     expect(contributionFieldsForTrigger().map((field) => field.path)).toContain(blocked);

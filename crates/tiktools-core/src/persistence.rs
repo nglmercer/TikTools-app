@@ -646,9 +646,9 @@ mod persistence_tests {
                 "id": "stable-views",
                 "prefixes": ["event.intel.comment."],
                 "fields": [{
-                    "path": "event.intel.providers.textintel.comment.moderation.blocked",
+                    "path": "event.intel.providers.textintel.comment.spam.calibrated",
                     "kind": "boolean",
-                    "label": {"default": "Moderation blocked"}
+                    "label": {"default": "Spam calibrated"}
                 }],
                 "triggers": ["tiktok.chat"]
             }),

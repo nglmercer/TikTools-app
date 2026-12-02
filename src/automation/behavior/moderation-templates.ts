@@ -7,13 +7,13 @@ import {
  * Moderation condition templates for chat: three strictness levels over the
  * TextIntel enrichment. Each level exposes its repetition threshold as a
  * config param (the modal default), so the shipped numbers are starting
- * points, not magic constants; High additionally requires the spam flag.
+ * points, not magic constants; High additionally requires a high spam score.
  *
  * Higher level means stricter: the threshold drops, so more messages pass
  * the filter and reach the action.
  */
 export function moderationConditionTemplates(): ConditionTemplate[] {
-  const thresholdParam = (fallback: string): ConditionTemplate['params'] => [
+  const thresholdParam = (fallback: string): NonNullable<ConditionTemplate['params']> => [
     {
       key: 'threshold',
       label: { default: 'Repetition threshold', i18key: 'automations.moderation.threshold' },
@@ -46,12 +46,24 @@ export function moderationConditionTemplates(): ConditionTemplate[] {
     {
       id: 'moderation-high',
       title: { default: 'Moderation: High', i18key: 'automations.moderation.high' },
-      description: { default: 'Strict: low threshold plus flagged spam.', i18key: 'automations.moderation.highDesc' },
+      description: { default: 'Strict: low repetition threshold plus a high spam score.', i18key: 'automations.moderation.highDesc' },
       triggers: ['tiktok.chat'],
-      params: thresholdParam('0.5'),
+      params: [
+        ...thresholdParam('0.5'),
+        {
+          key: 'spamThreshold',
+          label: { default: 'Spam threshold', i18key: 'automations.moderation.spamThreshold' },
+          hint: { default: 'Spam scores at or above this value pass.', i18key: 'automations.moderation.spamThresholdHint' },
+          kind: 'number',
+          default: '0.8',
+          min: 0,
+          max: 1,
+          step: 0.05,
+        },
+      ],
       rows: [
         { ...repetitionRow },
-        { path: 'event.intel.comment.spam.detected', operator: 'is-true', value: '' },
+        { path: 'event.intel.comment.spam.score', operator: 'gte', value: { param: 'spamThreshold' } },
       ],
     },
   ];

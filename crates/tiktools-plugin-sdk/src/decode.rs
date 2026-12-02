@@ -208,10 +208,22 @@ pub fn decode_enrichment_result(
     }
     let annotations = decode_enrichment_annotations(object.get("annotations"))?;
     let views = decode_enrichment_views(object.get("views"))?;
+    let decision = object
+        .get("decision")
+        .map(|value| {
+            tiktools_plugin_api::canonical_event_decision(value).map_err(|error| {
+                PluginProtocolError::InvalidValue {
+                    field: "decision",
+                    message: error.to_string(),
+                }
+            })
+        })
+        .transpose()?;
     let logs = decode_enrichment_logs(object.get("logs"))?;
     Ok(EventEnrichmentResult {
         annotations,
         views,
+        decision,
         logs,
     })
 }

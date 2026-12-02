@@ -10,4 +10,3 @@
 | `tiktools automation disable <id> [--kind event&#124;action]` | 禁用规则 |
 | `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | 对示例事件空跑一条规则 |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | 手动触发触发器 |
-| `tiktools automation moderation-penalty --points <delta>` | 以积分施加管理处罚 |

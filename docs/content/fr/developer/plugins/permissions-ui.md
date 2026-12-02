@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "240142875d416f523b6daee5f53bf37c16b4b15f409561b38bd5357668239f50"
-translationRevision: "221ac73a7c62f3c8996bfd69451d4ff435ddb2b9ab5f31cae10c03273b09211b"
+sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
+translationRevision: "68a353e9948df5ac50725fab8ab915a0754864b92492989fc8f4dab32ef1e2d1"
 order: 270
 ---
 
@@ -49,7 +49,7 @@ Pour un cadre vide, examinez les chemins des ressources, la CSP et le CORS d’o
 
 ## Détails de fonctionnement {#operational-details}
 
-Les processeurs exigent `processorTypes` et la capacité `events.enrich` ; les paquets déclaratifs sont ignorés car ils n’exécutent pas de processeur. Installez/activez le paquet et vérifiez son état avant l’échantillon. Partez du manifeste TextIntel et de `Plugin::enrich` du SDK, pas d’un manifeste seulement déclaratif. Voir [la recette opérationnelle](../automations.md#operational-details).
+Les processeurs d’évidence exigent `processorTypes` et la capacité `events.enrich` ; les processeurs de décision utilisent `stage: "decision"` et la capacité `events.decide`. Les paquets déclaratifs sont ignorés car ils n’exécutent pas de processeur. Installez/activez le paquet et vérifiez son état avant l’échantillon. Partez du manifeste TextIntel et de `Plugin::enrich` du SDK, pas d’un manifeste seulement déclaratif. Voir [la recette opérationnelle](../automations.md#operational-details).
 
 Les appels avec promesse échouent sans broker, mais `subscribe` en page supérieure retourne une fonction vide et les erreurs d’abonnement iframe sont ignorées. Vérifiez `broker.transport()` puis un appel tel que `getSettings()` et affichez son rejet ; un abonnement ne prouve pas la connexion. Vérifiez l’isolation avec la commande exacte ci-dessous.
 
@@ -64,5 +64,5 @@ await broker.getSettings();
 ```
 
 ```json
-{"capabilities":["events.enrich"],"processorTypes":[{"id":"acme.analyze","title":{"default":"Analyze"},"eventTypes":["tiktok.chat"],"stage":"pre-filter","timeoutMs":250,"failureMode":"pass-through","inputs":[{"path":"event.data.comment","role":"message"}]}]}
+{"capabilities":["events.enrich"],"processorTypes":[{"id":"acme.analyze","title":{"default":"Analyze"},"eventTypes":["tiktok.chat"],"stage":"evidence","timeoutMs":250,"failureMode":"pass-through","inputs":[{"path":"event.data.comment","role":"message"}]}]}
 ```

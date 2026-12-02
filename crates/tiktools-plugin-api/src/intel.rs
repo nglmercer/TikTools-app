@@ -27,6 +27,11 @@ pub struct EventIntel {
     /// Set by the host, not by processors, when enrichment was incomplete.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub processing: Option<IntelProcessing>,
+    /// Host-written operative decisions after evidence evaluation. The host
+    /// reduces overlapping proposals by target and authority, so these values
+    /// are control metadata, never processor-writable evidence.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub decisions: Vec<crate::EventDecision>,
     /// Provider-native JSON that does not fit the stable shapes, keyed by
     /// plugin id (`providers.<pluginId>`). Not validated against this contract.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -204,9 +209,6 @@ pub struct IntelSpam {
     /// Spam likelihood, `0.0..=1.0`.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub score: Option<f64>,
-    /// The processor classified the comment as spam.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub detected: Option<bool>,
     /// Human-readable reasons: at most [`MAX_INTEL_REASONS`] entries of 256
     /// characters.
     #[serde(skip_serializing_if = "Option::is_none")]

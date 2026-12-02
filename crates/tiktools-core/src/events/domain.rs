@@ -28,6 +28,7 @@ impl DomainEvent {
             Self::LivePlatformEvent { .. } => "live.platform.event",
             Self::LivePlatformGap { .. } => "live.platform.gap",
             Self::LiveEvent { .. } => "live.event",
+            Self::LiveEnrichedEvent { .. } => "live.enriched-event",
             Self::LiveUiEvent { .. } => "live.ui-event",
             Self::LiveLikesRanking { .. } => "live.likes-ranking",
             Self::LiveLikesRankingFull { .. } => "live.likes-ranking-full",
@@ -65,7 +66,8 @@ impl DomainEvent {
         // clones `data` back out, so every live packet paid for two deep
         // JSON copies; build the exact public shape with one copy instead.
         match self {
-            Self::LiveEvent { event_type, event } => {
+            Self::LiveEvent { event_type, event }
+            | Self::LiveEnrichedEvent { event_type, event } => {
                 return Ok(tiktools_plugin_api::DomainEventEnvelope::new(
                     self.topic(),
                     serde_json::json!({"eventType": event_type, "event": event}),
@@ -106,6 +108,7 @@ impl DomainEvent {
         matches!(
             self,
             Self::LiveEvent { .. }
+                | Self::LiveEnrichedEvent { .. }
                 | Self::LivePlatformEvent { .. }
                 | Self::LiveUiEvent { .. }
                 | Self::LiveLikesRanking { .. }

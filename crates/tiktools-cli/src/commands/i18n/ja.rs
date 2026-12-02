@@ -44,7 +44,6 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.automation.fire" => Some("トリガーを手動で発火"),
         "verb.automation.get" => Some("ルールを1つ読み取る"),
         "verb.automation.list" => Some("自動化ルールを一覧表示"),
-        "verb.automation.moderation-penalty" => Some("ポイントでモデレーションペナルティを適用"),
         "verb.automation.test" => Some("サンプルイベントに対してルールをドライラン"),
         "verb.automation.update" => Some("ルールを更新"),
         "verb.cloud.backup.create" => Some("ポータブルバックアップアーカイブを書き出す"),

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "240142875d416f523b6daee5f53bf37c16b4b15f409561b38bd5357668239f50"
-translationRevision: "d4ade3937a07f2c9d35acc23ad22fa34d15c10425a8d1059b3c02110153f0a45"
+sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
+translationRevision: "9be0754df48233220c33e62ea3ad9f0d77430f9bf2b3ea1396d0c933da736dfd"
 order: 270
 ---
 
@@ -49,7 +49,7 @@ window.addEventListener('pagehide', stop, { once: true });
 
 ## 運用の詳細 {#operational-details}
 
-プロセッサーには `processorTypes` と `events.enrich` の両方が必要です。宣言型は処理コードを実行しないため除外します。パッケージを導入・有効化し、準備状態を確認してからイベントサンプルを試します。TextIntel の manifest と SDK `Plugin::enrich` を参考にし、宣言だけの manifest は使いません。[処理手順](../automations.md#operational-details)も参照してください。
+証拠プロセッサーには `processorTypes` と `events.enrich` の両方が必要です。判定プロセッサーは `stage: "decision"` と `events.decide` 能力を使います。宣言型は処理コードを実行しないため除外します。パッケージを導入・有効化し、準備状態を確認してからイベントサンプルを試します。TextIntel の manifest と SDK `Plugin::enrich` を参考にし、宣言だけの manifest は使いません。[処理手順](../automations.md#operational-details)も参照してください。
 
 Promise を返す呼び出しは broker 不在で失敗しますが、トップページの `subscribe` は空の解除関数を返し、iframe の購読エラーも無視します。`broker.transport()` と `getSettings()` 等を確認し、拒否エラーを表示します。購読だけは接続確認になりません。以下の正確なコマンドで分離を検証します。
 
@@ -64,5 +64,5 @@ await broker.getSettings();
 ```
 
 ```json
-{"capabilities":["events.enrich"],"processorTypes":[{"id":"acme.analyze","title":{"default":"Analyze"},"eventTypes":["tiktok.chat"],"stage":"pre-filter","timeoutMs":250,"failureMode":"pass-through","inputs":[{"path":"event.data.comment","role":"message"}]}]}
+{"capabilities":["events.enrich"],"processorTypes":[{"id":"acme.analyze","title":{"default":"Analyze"},"eventTypes":["tiktok.chat"],"stage":"evidence","timeoutMs":250,"failureMode":"pass-through","inputs":[{"path":"event.data.comment","role":"message"}]}]}
 ```

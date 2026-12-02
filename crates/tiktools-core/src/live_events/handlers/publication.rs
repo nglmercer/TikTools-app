@@ -30,7 +30,22 @@ impl AppCore {
             if !totals.is_null() {
                 automation["data"]["aggregation"] = totals.clone();
             }
+            // Fast deterministic decision lane: manual `core.decision` rules
+            // that depend only on raw chat fields run before presentation and
+            // automation fan-out. Evidence-dependent rules simply do not match
+            // here; they run again after processor enrichment as final rules.
+            if matches!(
+                automation.get("type").and_then(Value::as_str),
+                Some("tiktok.chat" | "live.chat")
+            ) {
+                let decisions = self.evaluate_fast_lane_decision_rules(automation);
+                crate::decision_engine::write_event_decisions(automation, &decisions);
+            }
         }
+        let admission_decisions = automation
+            .as_ref()
+            .map(|event| crate::decision_engine::read_event_decisions(event))
+            .unwrap_or_default();
         // Originals are delivered before any persistence work. Backfill only
         // reads their journal; it never calls this admission path again.
         if let Some(automation) = automation {
@@ -55,6 +70,24 @@ impl AppCore {
             self.ui_event_and_points(event, context)
         {
             ui["correlationId"] = json!(correlation);
+            let suppress_feed = admission_decisions
+                .iter()
+                .any(|decision| decision.blocks_target(tiktools_plugin_api::DecisionTarget::Feed));
+            let redact_feed = admission_decisions
+                .iter()
+                .any(|decision| decision.redacts_target(tiktools_plugin_api::DecisionTarget::Feed));
+            if redact_feed && ui["kind"] == "chat" {
+                ui["text"] = json!("");
+                ui["i18nParams"]["comment"] = json!("");
+                ui["moderation"] = json!({
+                    "action": "redact",
+                    "reasons": admission_decisions
+                        .iter()
+                        .find(|decision| decision.redacts_target(tiktools_plugin_api::DecisionTarget::Feed))
+                        .map(|decision| decision.reasons.clone())
+                        .unwrap_or_default(),
+                });
+            }
             // Presentation-only snapshot: automation and points still consume
             // the original LikeEvent.count for every admitted packet.
             if let tiktools_tiktok::events::CanonicalLiveEvent::Like(like) = &event.base {
@@ -107,7 +140,9 @@ impl AppCore {
                     self.events.record_live_ingress_gap(generation);
                 }
             }
-            self.events.publish_live_event_from_creator(ui, creator);
+            if !suppress_feed {
+                self.events.publish_live_event_from_creator(ui, creator);
+            }
             if let (tiktools_tiktok::events::CanonicalLiveEvent::Like(like), Some(context)) =
                 (&event.base, context)
             {
@@ -134,7 +169,10 @@ impl AppCore {
                     }
                 }
             }
-            should_award.then_some((author, action, options, reason))
+            let suppress_points = admission_decisions.iter().any(|decision| {
+                decision.blocks_target(tiktools_plugin_api::DecisionTarget::Points)
+            });
+            (should_award && !suppress_points).then_some((author, action, options, reason))
         } else {
             if let tiktools_tiktok::events::CanonicalLiveEvent::RoomUser(room) = &event.base {
                 let ranked = if room.top_viewers.is_empty() {

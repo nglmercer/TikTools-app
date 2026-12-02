@@ -2,8 +2,9 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
+use tiktools_plugin_api::EventDecision;
 
-/// A pre-filter enrichment call. The host sends the canonical automation
+/// An evidence enrichment call. The host sends the canonical automation
 /// event; the plugin must never mutate it in place, only return derived
 /// annotations the host merges under the reserved `intel` namespace.
 /// `settings` carries the plugin's host-rendered settings object so
@@ -53,7 +54,10 @@ impl EventEnrichmentRequest {
 }
 
 /// Constrained enrichment result. Unlike `PluginCallResult` this carries no
-/// side-effect intents: processors classify or re-represent data only.
+/// side-effect intents: processors classify or re-represent data only. A
+/// decision is not an executed effect either; it is a typed proposal the host
+/// validates and enforces centrally, and it is meaningful only for processors
+/// declared in the decision stage.
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct EventEnrichmentResult {
@@ -61,6 +65,8 @@ pub struct EventEnrichmentResult {
     pub annotations: Map<String, Value>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub views: BTreeMap<String, TextView>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decision: Option<EventDecision>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub logs: Vec<String>,
 }

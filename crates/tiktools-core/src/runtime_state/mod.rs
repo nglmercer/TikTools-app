@@ -25,7 +25,7 @@ mod plugins;
 mod transport;
 
 use std::{
-    collections::{BTreeMap, BTreeSet},
+    collections::{BTreeMap, BTreeSet, VecDeque},
     sync::{
         atomic::{AtomicBool, AtomicU64},
         Arc, Mutex, RwLock,
@@ -77,6 +77,15 @@ pub(crate) struct AutomationRuntimeState {
     pub(crate) actions_ok: AtomicU64,
     pub(crate) actions_failed: AtomicU64,
     pub(crate) exec_latency_sum_ms: AtomicU64,
+    /// Fast pre-publication decision-lane diagnostics. Counts are per chat
+    /// event, not per rule; latency samples form a bounded recent window so
+    /// percentiles reflect current live pressure without unbounded memory.
+    pub(crate) decision_fast_evaluated: AtomicU64,
+    pub(crate) decision_fast_allowed: AtomicU64,
+    pub(crate) decision_fast_hidden: AtomicU64,
+    pub(crate) decision_fast_redacted: AtomicU64,
+    pub(crate) decision_fast_degraded: AtomicU64,
+    pub(crate) decision_fast_latency_micros: Mutex<VecDeque<u64>>,
 }
 
 impl Default for AutomationRuntimeState {
@@ -99,6 +108,12 @@ impl Default for AutomationRuntimeState {
             actions_ok: AtomicU64::new(0),
             actions_failed: AtomicU64::new(0),
             exec_latency_sum_ms: AtomicU64::new(0),
+            decision_fast_evaluated: AtomicU64::new(0),
+            decision_fast_allowed: AtomicU64::new(0),
+            decision_fast_hidden: AtomicU64::new(0),
+            decision_fast_redacted: AtomicU64::new(0),
+            decision_fast_degraded: AtomicU64::new(0),
+            decision_fast_latency_micros: Mutex::new(VecDeque::new()),
         }
     }
 }

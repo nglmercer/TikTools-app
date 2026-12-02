@@ -120,6 +120,50 @@ impl AppCore {
             .automation_state
             .exec_latency_sum_ms
             .load(Ordering::Relaxed);
+        let decision_fast_evaluated = self
+            .automation_state
+            .decision_fast_evaluated
+            .load(Ordering::Relaxed);
+        let decision_fast_allowed = self
+            .automation_state
+            .decision_fast_allowed
+            .load(Ordering::Relaxed);
+        let decision_fast_hidden = self
+            .automation_state
+            .decision_fast_hidden
+            .load(Ordering::Relaxed);
+        let decision_fast_redacted = self
+            .automation_state
+            .decision_fast_redacted
+            .load(Ordering::Relaxed);
+        let decision_fast_degraded = self
+            .automation_state
+            .decision_fast_degraded
+            .load(Ordering::Relaxed);
+        let mut decision_latency_micros: Vec<u64> = recover_mutex(
+            &self.automation_state.decision_fast_latency_micros,
+            "fast decision latency samples",
+        )
+        .iter()
+        .copied()
+        .collect();
+        decision_latency_micros.sort_unstable();
+        let latency_percentile = |percentile: f64| -> Value {
+            if decision_latency_micros.is_empty() {
+                return Value::Null;
+            }
+            let rank = ((decision_latency_micros.len() as f64) * percentile).ceil() as usize;
+            let index = rank
+                .saturating_sub(1)
+                .min(decision_latency_micros.len() - 1);
+            json!(decision_latency_micros[index] as f64 / 1000.0)
+        };
+        let decision_fast_latency = json!({
+            "samples": decision_latency_micros.len(),
+            "p50Ms": latency_percentile(0.50),
+            "p95Ms": latency_percentile(0.95),
+            "p99Ms": latency_percentile(0.99),
+        });
         let plugins = self.plugins.list();
         let running = plugins.iter().filter(|plugin| plugin.running).count();
         let unavailable = plugins.iter().filter(|plugin| !plugin.available).count();
@@ -270,6 +314,14 @@ impl AppCore {
                     Value::Null
                 } else {
                     json!(automation_latency as f64 / automation_completed as f64)
+                },
+                "fastDecisionLane": {
+                    "evaluated": decision_fast_evaluated,
+                    "allowed": decision_fast_allowed,
+                    "hidden": decision_fast_hidden,
+                    "redacted": decision_fast_redacted,
+                    "degraded": decision_fast_degraded,
+                    "latency": decision_fast_latency,
                 },
             },
             "plugins": {
