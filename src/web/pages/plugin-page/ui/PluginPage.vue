@@ -80,6 +80,11 @@ const plugin = computed<PluginStatus | undefined>(() =>
   plugins.behavior.value.plugins.find((entry) => entry.descriptor.id === pluginId.value),
 );
 const pluginName = computed(() => (plugin.value ? localizedText(plugin.value.descriptor.name) : pluginId.value));
+/// A disabled plugin must not render its frame: the assets are static files
+/// that always load, but the broker behind them is dead, so the page would
+/// show a working-looking UI whose every action fails — the confusion users
+/// reported between the list state and the details state.
+const pluginDisabled = computed(() => plugin.value?.enabled === false);
 const declarative = computed<PluginUiPage | null>(() => {
   if (ui.value?.mode === 'declarative' && typedPage.value?.body) {
     return {
@@ -287,8 +292,16 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
           {{ t('plugins.page.reloadWindow') }}
         </BaseButton>
       </template>
+      <BaseEmptyState
+        v-if="pluginDisabled && frameSrc"
+        :title="t('plugins.page.disabled')"
+      >
+        <template #icon>
+          <IconPuzzle :size="28" />
+        </template>
+      </BaseEmptyState>
       <PluginInlineFrame
-        v-if="frameSrc && backend"
+        v-else-if="frameSrc && backend && !pluginDisabled"
         :key="`${pluginId}:${frameSrc}:${frameReload}`"
         :plugin-id="pluginId"
         :src="frameSrc"

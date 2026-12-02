@@ -1504,6 +1504,7 @@ export default {
       reloadWindow: "重新加载插件视图",
       windowHint: "此插件会在独立窗口中打开自己的视图。",
       desktopOnly: "此插件视图仅在 TikTools 桌面应用中可用。",
+      disabled: '此插件已禁用。请在插件页面中启用后才能使用其视图。',
       missing: "此插件页面已不可用。",
     },
     tools: {

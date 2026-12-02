@@ -1506,6 +1506,7 @@ export default {
       reloadWindow: 'Recargar la vista del plugin',
       windowHint: 'Este plugin abre su propia vista en una ventana aparte.',
       desktopOnly: 'Esta vista del plugin solo está disponible en la aplicación de escritorio de TikTools.',
+      disabled: 'Este plugin está deshabilitado. Actívalo desde la página de Plugins para usar su vista.',
       missing: 'Esta página del plugin ya no está disponible.',
     },
     tools: {

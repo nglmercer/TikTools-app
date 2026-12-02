@@ -1504,6 +1504,7 @@ export default {
       reloadWindow: 'Reload plugin view',
       windowHint: 'This plugin opens its own view in a separate window.',
       desktopOnly: 'This plugin view is only available in the TikTools desktop app.',
+      disabled: 'This plugin is disabled. Enable it from the Plugins page to use its view.',
       missing: 'This plugin page is no longer available.',
     },
     tools: {
