@@ -99,48 +99,41 @@ const webviewPage = computed(() => {
 const frameSrc = computed(() =>
   ui.value?.entry && webviewPage.value ? pluginUiUrl(pluginId.value, ui.value.entry, webviewPage.value.id) : null,
 );
-/// Full hot-reload: the behavior projection carries the live runtime state
-/// per plugin. When the process transitions into running (enable, restart,
-/// crash recovery), the frame reloads itself — the freshly loaded document
-/// re-negotiates the broker handshake against the new process. Manual reload
-/// stays available for dev UI rebuilds, which change no runtime state.
+/// Full hot-reload. The authoritative signal is the host lifecycle event:
+/// `plugin.started` publishes after the process is genuinely up (enable,
+/// restart, `plugins.restart`), so the frame reloads at exactly the moment a
+/// fresh broker handshake can succeed — no startup-delay guessing. The
+/// behavior-projection `running` watcher stays as cheap insurance for start
+/// paths that do not publish (crash recovery), and dev-only `plugin.ui-changed`
+/// covers UI rebuilds that replace no process. All three signals coalesce
+/// into one remount per second; the manual reload button covers everything else.
+let lastFrameReloadAt = 0;
+function reloadFrameNow(): void {
+  if (!frameSrc.value) return;
+  const now = Date.now();
+  if (now - lastFrameReloadAt < 1000) return;
+  lastFrameReloadAt = now;
+  frameReload.value += 1;
+}
 function pluginRuntimeEntry() {
   return plugins.behavior.value.plugins.find((entry) => entry.descriptor.id === pluginId.value);
 }
+const stopStartedListener = control.onTopic<{ pluginId?: unknown }>('plugin.started', (data) => {
+  if (data?.pluginId === pluginId.value) reloadFrameNow();
+});
+const stopUiChangedListener = control.onTopic<{ pluginId?: unknown }>('plugin.ui-changed', (data) => {
+  if (data?.pluginId === pluginId.value) reloadFrameNow();
+});
 watch(
   () => pluginRuntimeEntry()?.running,
   (running, wasRunning) => {
-    if (running === true && wasRunning === false && frameSrc.value) frameReload.value += 1;
+    if (running === true && wasRunning === false) reloadFrameNow();
   },
 );
-/// Enable lives in the configuration projection, so this signal is always
-/// live even when the runtime `running` flag is not populated. Re-enabling
-/// starts the process asynchronously: instead of guessing a fixed startup
-/// delay, poll the runtime state — the frame reloads the moment the process
-/// actually reports running, or after the 15s bailout whatever state it is
-/// in (a failed start still deserves a fresh handshake error surface).
-let enablePollTimer: ReturnType<typeof setInterval> | undefined;
-let enablePollDeadline = 0;
-function stopEnablePoll(): void {
-  clearInterval(enablePollTimer);
-  enablePollTimer = undefined;
-}
-watch(
-  () => pluginRuntimeEntry()?.enabled,
-  (enabled, wasEnabled) => {
-    if (enabled !== true || wasEnabled !== false || !frameSrc.value) return;
-    stopEnablePoll();
-    enablePollDeadline = Date.now() + 15_000;
-    enablePollTimer = setInterval(() => {
-      const running = pluginRuntimeEntry()?.running;
-      if (running === true || Date.now() > enablePollDeadline) {
-        stopEnablePoll();
-        frameReload.value += 1;
-      }
-    }, 500);
-  },
-);
-onBeforeUnmount(stopEnablePoll);
+onBeforeUnmount(() => {
+  stopStartedListener();
+  stopUiChangedListener();
+});
 
 const backend = computed(() => {
   const id = pluginId.value;
