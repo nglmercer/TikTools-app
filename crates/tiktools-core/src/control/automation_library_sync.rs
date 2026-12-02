@@ -197,13 +197,13 @@ fn remote_records(snapshot: &Value) -> Result<BTreeMap<String, Value>, Operation
 const ACTIVE_KEY: &str = "active";
 
 /// Whether a merge key is an automation record (an action or an event).
-#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
 fn is_record_key(key: &str) -> bool {
     key.starts_with("action:") || key.starts_with("event:")
 }
 
 /// Catalog part of a sync: profiles, templates and the active profile id.
-#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
 fn is_catalog_key(key: &str) -> bool {
     !is_record_key(key)
 }
@@ -948,7 +948,7 @@ fn merge_library(
 /// profile sections make ownership explicit. The sections are not independent
 /// server records; keeping them inside the existing compare-and-set record
 /// preserves atomic publication while making ownership/profile scope precise.
-#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
 fn published_snapshot(
     host_id: &str,
     host_instance_id: &str,
