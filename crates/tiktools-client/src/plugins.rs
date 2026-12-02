@@ -17,6 +17,7 @@ use tiktools_control_api::ClientError;
 /// cannot drift apart; the parity test pins the list to the registry.
 pub(crate) const METHODS: &[&str] = &[
     PLUGINS_UI_ASSETS,
+    PLUGINS_UI_CHANGED,
     PLUGINS_LIST,
     PLUGINS_GET,
     PLUGINS_RESCAN,
@@ -37,6 +38,7 @@ pub(crate) const METHODS: &[&str] = &[
 ];
 
 const PLUGINS_UI_ASSETS: &str = "plugins.ui.assets";
+const PLUGINS_UI_CHANGED: &str = "plugins.ui-changed";
 const PLUGINS_LIST: &str = "plugins.list";
 const PLUGINS_GET: &str = "plugins.get";
 const PLUGINS_RESCAN: &str = "plugins.rescan";
@@ -61,6 +63,15 @@ impl TikToolsClient {
         params: PluginIdParams,
     ) -> Result<tiktools_control_api::modules::plugins::PluginUiAssetsResult, ClientError> {
         self.call(PLUGINS_UI_ASSETS, params).await
+    }
+
+    /// Publishes the dev-loop notification that one plugin's UI assets changed.
+    /// RPC method `plugins.ui-changed`.
+    pub async fn plugins_ui_changed(
+        &self,
+        params: PluginIdParams,
+    ) -> Result<OkResult, ClientError> {
+        self.call(PLUGINS_UI_CHANGED, params).await
     }
 
     /// Imports a token using a native file picker; no path or secret crosses RPC.

@@ -865,6 +865,16 @@ impl AppCore {
             "automation library sync requires cloud-auth",
         ))
     }
+
+    /// Offline builds keep the same call shape but cannot replace Cloud state.
+    #[cfg(not(all(feature = "cloud-auth", feature = "persistence")))]
+    pub async fn automation_library_sync_replace_unreadable(
+        &self,
+    ) -> Result<LibrarySyncResult, OperationError> {
+        Err(OperationError::capability_unavailable(
+            "automation library sync requires cloud-auth",
+        ))
+    }
 }
 
 #[cfg(test)]

@@ -107,7 +107,7 @@ async fn library_operations_commit_graph_catalog_and_recover_original_metadata_a
         .submit(json!({"operation":"apply-template","entry":entry("first",false),"profileId":"á"}))
         .await;
     original(&applied);
-    // Membership assignment preserves an existing named-profile association.
+    // Assigning Default transfers the action out of the named profile without deleting it.
     original(&f.submit(json!({"operation":"assign-record","kind":"action","id":"first-action-0","profileId":"default"})).await);
     original(
         &f.submit(json!({"operation":"switch-profile","id":"á"}))
@@ -125,7 +125,7 @@ async fn library_operations_commit_graph_catalog_and_recover_original_metadata_a
         f.core
             .automation_get(AutomationKind::Action, "first-action-0")
             .unwrap()["enabled"],
-        true
+        false
     );
     original(&f.submit(json!({"operation":"import-profile","profile":{"id":"imported","name":"Imported","description":""},"entries":[entry("second",false)]})).await);
     original(

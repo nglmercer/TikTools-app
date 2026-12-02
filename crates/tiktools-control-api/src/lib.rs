@@ -39,6 +39,7 @@ pub use registry::MethodMeta;
 pub use request::{RpcId, RpcRequest};
 pub use response::RpcResponse;
 pub use router::ControlRouter;
+#[cfg(feature = "cloud-auth")]
 pub use tiktools_core::control::StoredBackupView;
 pub use tiktools_core::wire;
 pub use transport::{
