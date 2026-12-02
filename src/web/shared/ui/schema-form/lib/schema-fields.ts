@@ -77,14 +77,19 @@ function numberOf(...candidates: JsonValue[]): number | undefined {
 }
 
 function staticOptions(schema: JsonObject, hint: JsonObject | undefined, localize: Localize): SchemaOption[] {
+  const hinted = !Array.isArray(hint?.options)
+    ? []
+    : hint.options.filter(isObject).map((entry) => {
+        const value = typeof entry.value === 'string' ? entry.value : '';
+        return { value, label: localize(entry.label) || value };
+      });
   if (Array.isArray(schema.enum)) {
-    return schema.enum.filter((entry): entry is string => typeof entry === 'string').map((value) => ({ value, label: value }));
+    const labels = new Map(hinted.map((option) => [option.value, option.label]));
+    return schema.enum
+      .filter((entry): entry is string => typeof entry === 'string')
+      .map((value) => ({ value, label: labels.get(value) ?? value }));
   }
-  if (!Array.isArray(hint?.options)) return [];
-  return hint.options.filter(isObject).map((entry) => {
-    const value = typeof entry.value === 'string' ? entry.value : '';
-    return { value, label: localize(entry.label) || value };
-  });
+  return hinted;
 }
 
 function controlKind(
@@ -142,7 +147,7 @@ export function describeField(
     defaultValue: schema.default,
     min: numberOf(schema.minimum ?? null, schema.min ?? null),
     max: numberOf(schema.maximum ?? null, schema.max ?? null),
-    step: numberOf(schema.multipleOf ?? null),
+    step: numberOf(schema.multipleOf ?? null, hint?.step ?? null),
     maxLength: numberOf(schema.maxLength ?? null),
     arrayJson: schema.type === 'array',
     monospace: kind === 'json' || hint?.kind === 'code',
@@ -197,7 +202,9 @@ export function numericValue(value: JsonValue | undefined, field: SchemaFieldDes
 }
 
 export function stringList(value: JsonValue | undefined): string[] {
-  return Array.isArray(value) ? value.filter((entry): entry is string => typeof entry === 'string') : [];
+  if (Array.isArray(value)) return value.filter((entry): entry is string => typeof entry === 'string');
+  if (typeof value === 'string') return value.split(',').map((entry) => entry.trim()).filter(Boolean);
+  return [];
 }
 
 export function stringRecord(value: JsonValue | undefined): Record<string, string> {

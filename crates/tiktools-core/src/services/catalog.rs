@@ -5,6 +5,7 @@
 //! plugin directory scan; no plugin is registered in this module.
 
 use serde_json::{json, Value};
+use tiktools_plugin_api::{DecisionAction, DecisionTarget};
 
 pub fn builtin_action_types() -> Vec<Value> {
     vec![
@@ -71,22 +72,46 @@ pub fn builtin_action_types() -> Vec<Value> {
             "tag": "moderation",
             "source": {"kind": "builtin"},
             "requiredCapabilities": [],
-            "fields": [
-                field("action", "Decision", "select", "suppress", "automation.action.core.decision.field.action.label", json!({
-                    "options": [
-                        {"value": "allow", "label": text("Allow", "automation.action.core.decision.field.action.option.allow")},
-                        {"value": "review", "label": text("Review", "automation.action.core.decision.field.action.option.review")},
-                        {"value": "redact", "label": text("Redact", "automation.action.core.decision.field.action.option.redact")},
-                        {"value": "suppress", "label": text("Suppress", "automation.action.core.decision.field.action.option.suppress")},
-                        {"value": "drop", "label": text("Drop", "automation.action.core.decision.field.action.option.drop")}
-                    ]
-                })),
-                field("targets", "Targets", "text", "feed,tts,automation,points", "automation.action.core.decision.field.targets.label", json!({
-                    "hint": text("Comma-separated: feed, tts, automation, points. Empty means every target.", "automation.action.core.decision.field.targets.hint")
-                })),
-                field("reason", "Reason", "text", "matched-decision-rule", "automation.action.core.decision.field.reason.label", json!({})),
-                field("confidence", "Confidence", "number", "1", "automation.action.core.decision.field.confidence.label", json!({"min": 0, "max": 1, "advanced": true}))
-            ]
+            "configSchema": {
+                "type": "object",
+                "properties": {
+                    "action": {
+                        "type": "string",
+                        "title": text("Decision", "automation.action.core.decision.field.action.label"),
+                        "default": "suppress",
+                        "enum": decision_action_values()
+                    },
+                    "targets": {
+                        "type": "array",
+                        "title": text("Targets", "automation.action.core.decision.field.targets.label"),
+                        "default": decision_target_values(),
+                        "uniqueItems": true,
+                        "items": {"type": "string", "enum": decision_target_values()}
+                    },
+                    "reason": {
+                        "type": "string",
+                        "title": text("Reason", "automation.action.core.decision.field.reason.label"),
+                        "default": "matched-decision-rule",
+                        "maxLength": 128
+                    },
+                    "confidence": {
+                        "type": "number",
+                        "title": text("Confidence", "automation.action.core.decision.field.confidence.label"),
+                        "default": 1,
+                        "minimum": 0,
+                        "maximum": 1
+                    }
+                }
+            },
+            "uiHints": {
+                "fields": {
+                    "action": {"options": decision_action_options()},
+                    "targets": {
+                        "hint": text("Choose the planes this decision applies to. Selecting none means every target.", "automation.action.core.decision.field.targets.hint")
+                    },
+                    "confidence": {"advanced": true, "step": 0.05}
+                }
+            }
         }),
         json!({
             "id": "core.points",
@@ -256,6 +281,51 @@ pub fn builtin_node_catalog() -> Vec<Value> {
     ]
 }
 
+fn decision_target_values() -> Vec<Value> {
+    DecisionTarget::ALL
+        .into_iter()
+        .map(|target| json!(target.as_str()))
+        .collect()
+}
+
+fn decision_action_values() -> Vec<Value> {
+    DecisionAction::ALL
+        .into_iter()
+        .map(|action| json!(action.as_str()))
+        .collect()
+}
+
+fn decision_action_options() -> Vec<Value> {
+    DecisionAction::ALL
+        .into_iter()
+        .map(|action| {
+            let label = match action {
+                DecisionAction::Allow => text(
+                    "Allow",
+                    "automation.action.core.decision.field.action.option.allow",
+                ),
+                DecisionAction::Review => text(
+                    "Review",
+                    "automation.action.core.decision.field.action.option.review",
+                ),
+                DecisionAction::Redact => text(
+                    "Redact",
+                    "automation.action.core.decision.field.action.option.redact",
+                ),
+                DecisionAction::Suppress => text(
+                    "Suppress",
+                    "automation.action.core.decision.field.action.option.suppress",
+                ),
+                DecisionAction::Drop => text(
+                    "Drop",
+                    "automation.action.core.decision.field.action.option.drop",
+                ),
+            };
+            json!({"value": action.as_str(), "label": label})
+        })
+        .collect()
+}
+
 fn text(default: &str, key: &str) -> Value {
     json!({"default": default, "i18key": key})
 }
@@ -307,6 +377,23 @@ mod tests {
                 .find(|action| action["id"] == "audio.play")
                 .unwrap()["requiredCapabilities"][0],
             "audio.play"
+        );
+        let decision = actions
+            .iter()
+            .find(|action| action["id"] == "core.decision")
+            .unwrap();
+        assert!(decision.get("fields").is_none());
+        assert_eq!(
+            decision["configSchema"]["properties"]["action"]["enum"],
+            json!(DecisionAction::ALL.map(|action| action.as_str()))
+        );
+        assert_eq!(
+            decision["configSchema"]["properties"]["targets"]["items"]["enum"],
+            json!(DecisionTarget::ALL.map(|target| target.as_str()))
+        );
+        assert_eq!(
+            decision["configSchema"]["properties"]["targets"]["default"],
+            json!(DecisionTarget::ALL.map(|target| target.as_str()))
         );
         assert_eq!(builtin_node_catalog()[0]["type"], "trigger.event");
         assert!(builtin_node_catalog()

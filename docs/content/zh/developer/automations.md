@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "75ba752b19880bdbe4d104ec14c2ecd41e7374f94e9fc79af9a82e95701f397c"
-translationRevision: "736ce02ad0ad76948572c6df94ab2b78dcc1cb2e4278bdebc183acb42363105f"
+sourceRevision: "5bbce43490f7cdd13b15c8828bdf6cae9b26bc2e4cac737d20a835f8970a0b26"
+translationRevision: "0b47e41fa6035b426766299be4c5b67b620bd4b302ec9e1f542fc070a868b19b"
 order: 150
 ---
 
@@ -77,7 +77,7 @@ target/debug/tiktools --json automation fire --trigger tiktok.chat --event '{"ty
 
 下方图使用目录 v1 的 trigger → transform → log 端口，默认禁用。保存为 `docs-graph.json`，通过 `automation.nodes.list` 核对节点版本及端口。`workflow save --record` 保存图；`workflow get` 及带元数据的启用/禁用调用验证保存状态。使用新读取的修订。保存或启用不证明所有构建都提供完整图执行器或可视编辑器：本 checkout 的常规运行时执行行为 Events/Actions。要观察无害运行结果，请使用[模板](templates.md#operational-details)中的禁用日志规则，审核后有意启用两个记录，再测试脱敏聊天。图保存成功不等于 LIVE 执行成功。
 
-处理器流程：安装启用具有 `events.enrich` 的 TextIntel，在 Processors 查看状态/指标并测试样本。证据处理器先运行；具有 `events.decide` 的 `stage: "decision"` 处理器随后按顺序运行，并可提出类型化决策，冲突解决和执行由宿主负责。检查 `event.intel.comment.spam.score` 等证据，然后使用内置 `core.decision` 控制动作创建规则。`live.event` 仍是原始准入流；需要决策后证据的消费者使用 `live.enriched-event`。缺少字段不表示结论为 false。熔断或饱和时处理器可被跳过。样本测试不能代替完整 LIVE 验收。
+处理器流程：安装启用具有 `events.enrich` 的 TextIntel，在 Processors 查看状态/指标并测试样本。证据处理器先运行；具有 `events.decide` 的 `stage: "decision"` 处理器随后按顺序运行，并可提出类型化决策，冲突解决和执行由宿主负责。检查 `event.intel.comment.spam.score` 等证据，然后使用内置 `core.decision` 控制动作创建规则。在编辑器中，它是普通的可配置动作：选择决策，勾选目标（未选择任何目标表示应用于所有目标），然后保存。编辑器会写入规范的数组目标；运行时和草稿验证共享同一个解析器，同时也兼容旧的逗号分隔字符串。`live.event` 仍是原始准入流；需要决策后证据的消费者使用 `live.enriched-event`。缺少字段不表示结论为 false。熔断或饱和时处理器可被跳过。样本测试不能代替完整 LIVE 验收。
 
 所有者操作结果不明时，按类型查看 `automation.library.get`、`automation.definition.get`、`automation.adoption.get` 或 `automation.approval.get`。保留 pending.commandId、宿主身份及候选。先用相应 `*.resolve` 解决原操作；若仍 unknown，审查实际状态后才使用原 ID 和明确确认调用 `*.review_unknown`。接管还需重新审核权限及依赖，不能仅凭 inspect/preview。`automation.effects.get {effectId}` 只检查保留的外部副作用结果，不授权发送，也不提供盲重试。保留未知结果供操作员对账。
 

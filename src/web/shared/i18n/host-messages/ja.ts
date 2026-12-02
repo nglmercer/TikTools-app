@@ -36,7 +36,7 @@ export default {
   "automation.action.core.decision.field.action.option.suppress": "抑制",
   "automation.action.core.decision.field.action.option.drop": "破棄",
   "automation.action.core.decision.field.targets.label": "ターゲット",
-  "automation.action.core.decision.field.targets.hint": "カンマ区切り: feed、tts、automation、points。空の場合はすべてのターゲット。",
+  "automation.action.core.decision.field.targets.hint": "この判定を適用する平面を選択します。何も選択しない場合はすべてのターゲットに適用されます。",
   "automation.action.core.decision.field.reason.label": "理由",
   "automation.action.core.decision.field.confidence.label": "信頼度",
   "automation.action.core.fetch.field.method.label": "HTTPメソッド",

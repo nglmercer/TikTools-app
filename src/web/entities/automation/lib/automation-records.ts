@@ -86,6 +86,12 @@ export function describeAction(action: LiveAction): string {
     }
     case 'core.emit':
       return `emit ${readString(config.type)}`;
+    case 'core.decision': {
+      const targets = Array.isArray(config.targets)
+        ? config.targets.filter((entry): entry is string => typeof entry === 'string').join(',')
+        : readString(config.targets);
+      return `${readString(config.action) || 'suppress'} · ${targets || '*'}`;
+    }
     case 'core.points':
       return `${readString(config.delta)} · ${readString(config.uniqueId)}`;
     case 'core.points.subtract':

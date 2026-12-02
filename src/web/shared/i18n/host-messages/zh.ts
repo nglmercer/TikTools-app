@@ -36,7 +36,7 @@ export default {
   'automation.action.core.decision.field.action.option.suppress': '抑制',
   'automation.action.core.decision.field.action.option.drop': '丢弃',
   'automation.action.core.decision.field.targets.label': '目标',
-  'automation.action.core.decision.field.targets.hint': '逗号分隔：feed、tts、automation、points。为空表示所有目标。',
+  'automation.action.core.decision.field.targets.hint': '选择此决策应用的平面。不选择任何平面表示应用于所有目标。',
   'automation.action.core.decision.field.reason.label': '原因',
   'automation.action.core.decision.field.confidence.label': '置信度',
   'automation.action.core.fetch.field.method.label': '请求方法',

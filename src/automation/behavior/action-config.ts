@@ -156,6 +156,19 @@ function assertSchemaValue(schema: JsonObject, value: unknown, name: string): vo
   if (type === 'boolean' && typeof value !== 'boolean') throw new Error(`Action field ${name} must be boolean.`);
   if (type === 'object' && (!value || typeof value !== 'object' || Array.isArray(value))) throw new Error(`Action field ${name} must be an object.`);
   if (type === 'array' && !Array.isArray(value)) throw new Error(`Action field ${name} must be an array.`);
+  if (type === 'array' && Array.isArray(value)) {
+    const items = isJsonObject(schema.items) ? schema.items : undefined;
+    if (Array.isArray(items?.enum)) {
+      for (const entry of value) {
+        if (!items.enum.some((option) => JSON.stringify(option) === JSON.stringify(entry))) {
+          throw new Error(`Action field ${name} has an invalid option.`);
+        }
+      }
+    }
+    if (schema.uniqueItems === true && new Set(value.map((entry) => JSON.stringify(entry))).size !== value.length) {
+      throw new Error(`Action field ${name} must not repeat options.`);
+    }
+  }
   if (Array.isArray(schema.enum) && !schema.enum.some((entry) => JSON.stringify(entry) === JSON.stringify(value))) {
     throw new Error(`Action field ${name} has an invalid option.`);
   }

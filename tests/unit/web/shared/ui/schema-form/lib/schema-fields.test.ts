@@ -7,6 +7,7 @@ import {
   describeForm,
   numericValue,
   parseJsonField,
+  stringList,
   textValue,
   withSchemaDefaults,
 } from '../../../../../../../src/web/shared/ui/schema-form/lib/schema-fields.ts';
@@ -45,6 +46,20 @@ describe('schema fields', () => {
     expect(kindOf({ type: 'string' })).toBe('text');
   });
 
+  it('uses localized hint labels for schema enum options', () => {
+    const field = describeField(
+      'action',
+      { type: 'string', enum: ['allow', 'drop'] },
+      { options: [{ value: 'allow', label: 'Allow' }] },
+      undefined,
+      localize,
+    );
+    expect(field.options).toEqual([
+      { value: 'allow', label: 'Allow' },
+      { value: 'drop', label: 'drop' },
+    ]);
+  });
+
   it('describes labels, limits and media settings', () => {
     const field = describeField(
       'clip',
@@ -54,6 +69,7 @@ describe('schema fields', () => {
       localize,
     );
     expect(field).toMatchObject({ label: 'Clip', hint: 'Sound to play', min: 1, max: 10, step: 0.5 });
+    expect(describeField('confidence', { type: 'number' }, { step: 0.05 }, undefined, localize).step).toBe(0.05);
     expect(field.media).toEqual({ mode: 'directory', kind: 'video', extensions: ['mp4'] });
     expect(describeField('raw', {}, undefined, undefined, localize).label).toBe('raw');
   });
@@ -84,6 +100,13 @@ describe('schema fields', () => {
     expect(textValue({ a: 1 })).toBe('{\n  "a": 1\n}');
     expect(parseJsonField('[1]', json)).toEqual([1]);
     expect(parseJsonField('[1', json)).toBe('[1');
+  });
+
+  it('reads legacy comma strings as multiselect values', () => {
+    expect(stringList(['feed', 'tts'])).toEqual(['feed', 'tts']);
+    expect(stringList('feed, tts')).toEqual(['feed', 'tts']);
+    expect(stringList('feed')).toEqual(['feed']);
+    expect(stringList('')).toEqual([]);
   });
 
   it('fills scalar defaults without touching secrets or set values', () => {

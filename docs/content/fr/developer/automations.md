@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "75ba752b19880bdbe4d104ec14c2ecd41e7374f94e9fc79af9a82e95701f397c"
-translationRevision: "6cffc1bc1a3a8cf29544c7fc7bf3031ad3aa992d47fd78adf74566aea7180d1d"
+sourceRevision: "5bbce43490f7cdd13b15c8828bdf6cae9b26bc2e4cac737d20a835f8970a0b26"
+translationRevision: "b1a70d193fa7994b3f45a79f82d8e1dc7de99a3dd834277052a442820568fd85"
 order: 150
 ---
 
@@ -77,7 +77,7 @@ En cas de conflit, comparez les enregistrements actuels sans perdre la propositi
 
 Le graphe suivant utilise les ports v1 trigger → transform → log du catalogue et reste désactivé. Enregistrez-le comme `docs-graph.json` et vérifiez versions/ports avec `automation.nodes.list`. `workflow save --record` persiste ; `workflow get` et enable/disable avec métadonnées vérifient l’état sauvegardé. Utilisez les révisions fraîchement lues. Sauvegarder/activer ne prouve pas un exécuteur complet ou un éditeur visuel sur toute build : le runtime normal de ce checkout exécute Events/Actions de comportement. Utilisez le modèle de log de [modèles](templates.md#operational-details), révisez-le, activez volontairement les deux enregistrements et testez un chat nettoyé pour un résultat inoffensif. Sauvegarder un graphe ne prouve pas l’exécution LIVE.
 
-Pour l’enrichissement, installez/activez TextIntel avec `events.enrich`, vérifiez état/métriques dans Processors et testez l’échantillon. Les processeurs d’évidence s’exécutent d’abord ; les processeurs `stage: "decision"` avec `events.decide` s’exécutent ensuite en ordre et peuvent proposer des décisions typées, pendant que l’hôte contrôle la résolution des conflits et l’application. Inspectez une évidence comme `event.intel.comment.spam.score`, puis créez une règle avec l’action de contrôle intégrée `core.decision`. `live.event` reste le flux brut d’admission ; les consommateurs qui ont besoin de l’évidence post-décision utilisent `live.enriched-event`. L’absence du champ n’est pas une preuve négative. Circuit ouvert ou saturation peuvent ignorer les processeurs. L’échantillon ne valide pas un LIVE complet.
+Pour l’enrichissement, installez/activez TextIntel avec `events.enrich`, vérifiez état/métriques dans Processors et testez l’échantillon. Les processeurs d’évidence s’exécutent d’abord ; les processeurs `stage: "decision"` avec `events.decide` s’exécutent ensuite en ordre et peuvent proposer des décisions typées, pendant que l’hôte contrôle la résolution des conflits et l’application. Inspectez une évidence comme `event.intel.comment.spam.score`, puis créez une règle avec l’action de contrôle intégrée `core.decision`. Dans l’éditeur, c’est une action configurable normale : choisissez la décision, cochez les cibles (aucune sélection signifie toutes les cibles), puis enregistrez. L’éditeur écrit les cibles canoniques sous forme de tableau ; runtime et validation des brouillons partagent un parser qui accepte aussi les chaînes historiques séparées par des virgules. `live.event` reste le flux brut d’admission ; les consommateurs qui ont besoin de l’évidence post-décision utilisent `live.enriched-event`. L’absence du champ n’est pas une preuve négative. Circuit ouvert ou saturation peuvent ignorer les processeurs. L’échantillon ne valide pas un LIVE complet.
 
 Pour un travail incertain, consultez `automation.library.get`, `automation.definition.get`, `automation.adoption.get` ou `automation.approval.get`. Conservez pending.commandId, identité hôte et candidat. Résolvez l’opération originale (`*.resolve`) ; si unknown, examinez l’état réel avant `*.review_unknown` avec ID original et reconnaissance explicite. L’adoption exige une nouvelle revue autorité/dépendances, pas seulement inspect/preview. `automation.effects.get {effectId}` inspecte un effet externe retenu : aucune autorisation d’envoi ni reprise aveugle. Conservez les inconnus pour réconciliation opérateur.
 

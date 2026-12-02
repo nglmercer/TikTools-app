@@ -71,6 +71,8 @@ describe('automation records', () => {
       'POST hooks.example.com',
     );
     expect(describeAction(action('a', 'x', true, 'core.delay', { ms: 500 }))).toBe('500 ms');
+    expect(describeAction(action('a', 'x', true, 'core.decision', { action: 'redact', targets: ['feed', 'tts'] }))).toBe('redact · feed,tts');
+    expect(describeAction(action('a', 'x', true, 'core.decision', { action: 'suppress', targets: [] }))).toBe('suppress · *');
     expect(describeAction(action('a', 'x', true, ACTION_TYPE.deckScene))).toBe(ACTION_TYPE.deckScene);
   });
 

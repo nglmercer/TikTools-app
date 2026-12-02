@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "75ba752b19880bdbe4d104ec14c2ecd41e7374f94e9fc79af9a82e95701f397c"
-translationRevision: "392ae3c045eb6ca11a94aa397eac0189732a682699430b1f1c857f55e9459f8b"
+sourceRevision: "5bbce43490f7cdd13b15c8828bdf6cae9b26bc2e4cac737d20a835f8970a0b26"
+translationRevision: "e5fbee4e9e2063d9f94cb1ecc736b9f29aa74bcf8aebfeb1f9b577a9239d02b3"
 order: 150
 ---
 
@@ -77,7 +77,7 @@ Em um conflito, compare os registros atuais sem perder a candidata. Um rascunho 
 
 O grafo abaixo usa portas v1 do catálogo trigger → transform → log e está desativado. Salve como `docs-graph.json` e confira versões/portas com `automation.nodes.list`. `workflow save --record` persiste; `workflow get` e enable/disable com metadados verificam estado salvo. Use revisões recém-lidas. Persistir/habilitar não prova executor completo ou editor visual em toda build: o runtime normal deste checkout executa Events/Actions de comportamento. Use o template de log de [templates](templates.md#operational-details), revise, habilite ambos intencionalmente e teste chat saneado para observar um efeito inofensivo. Salvar grafo não comprova execução LIVE.
 
-Para enriquecimento, instale/habilite TextIntel com `events.enrich`, confira estado/métricas em Processors e teste sua amostra. Processadores de evidência executam primeiro; processadores `stage: "decision"` com `events.decide` executam depois em ordem e podem propor decisões tipadas, enquanto o host controla resolução de conflitos e aplicação. Inspecione evidências como `event.intel.comment.spam.score` e crie uma regra com a ação de controle incorporada `core.decision`. `live.event` continua sendo o fluxo bruto de admissão; consumidores que precisam de evidência pós-decisão usam `live.enriched-event`. Ausência do campo não significa evidência falsa. Circuito aberto ou saturação podem pular processadores. Amostra não comprova LIVE completo.
+Para enriquecimento, instale/habilite TextIntel com `events.enrich`, confira estado/métricas em Processors e teste sua amostra. Processadores de evidência executam primeiro; processadores `stage: "decision"` com `events.decide` executam depois em ordem e podem propor decisões tipadas, enquanto o host controla resolução de conflitos e aplicação. Inspecione evidências como `event.intel.comment.spam.score` e crie uma regra com a ação de controle incorporada `core.decision`. No editor, é uma ação configurável normal: escolha a decisão, marque as caixas dos alvos (nenhuma seleção significa todos os alvos) e salve. O editor grava alvos canônicos como array; runtime e validação de rascunhos compartilham um parser que também aceita strings legadas separadas por vírgulas. `live.event` continua sendo o fluxo bruto de admissão; consumidores que precisam de evidência pós-decisão usam `live.enriched-event`. Ausência do campo não significa evidência falsa. Circuito aberto ou saturação podem pular processadores. Amostra não comprova LIVE completo.
 
 Para trabalho incerto consulte `automation.library.get`, `automation.definition.get`, `automation.adoption.get` ou `automation.approval.get`. Preserve pending.commandId, host e candidato. Resolva a operação original (`*.resolve`); se unknown, revise estado atual antes de `*.review_unknown` com ID original e confirmação explícita. Adoção exige nova revisão de autoridade/dependências, não só inspect/preview. `automation.effects.get {effectId}` inspeciona efeito externo retido: não autoriza despacho nem repetição cega. Preserve resultados desconhecidos para reconciliação operacional.
 

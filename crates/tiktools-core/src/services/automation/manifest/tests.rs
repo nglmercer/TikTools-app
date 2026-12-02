@@ -722,7 +722,7 @@ fn decision_classification_matches_runtime_target_and_confidence_validation() {
         action(
             "decision",
             "core.decision",
-            json!({"action":"suppress","targets":["feed",""],"confidence":"0.5"}),
+            json!({"action":"suppress","targets":["feed"],"confidence":"0.5"}),
         ),
         None,
     ));
@@ -730,8 +730,19 @@ fn decision_classification_matches_runtime_target_and_confidence_validation() {
         .reasons
         .contains(&ManifestReason::InvalidConfiguration));
 
+    let defaults = owner(&action_review(
+        action("decision", "core.decision", json!({})),
+        None,
+    ));
+    assert!(!defaults.effects[0]
+        .reasons
+        .contains(&ManifestReason::InvalidConfiguration));
+
     for config in [
         json!({"action":"suppress","targets":[42]}),
+        json!({"action":"suppress","targets":"feed,,tts"}),
+        json!({"action":"suppress","targets":["feed",""]}),
+        json!({"action":"suppress","targets":["feed","feed"]}),
         json!({"action":"suppress","confidence":"not-a-number"}),
         json!({"action":"suppress","confidence":"2"}),
     ] {

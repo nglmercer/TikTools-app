@@ -5,7 +5,7 @@
 //! authoring, dry-run and future agent management inside the existing
 //! automation library while ensuring the host remains the enforcement boundary.
 
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tiktools_plugin_api::{
@@ -26,12 +26,6 @@ pub(crate) const FAST_DECISION_LATENCY_SAMPLES: usize = 1024;
 /// Every enforcement target in stable evaluation order.
 type DecisionRank = (u8, u8, u8);
 type TargetWinner = (usize, DecisionRank);
-const DECISION_TARGETS: [DecisionTarget; 4] = [
-    DecisionTarget::Feed,
-    DecisionTarget::Automation,
-    DecisionTarget::Tts,
-    DecisionTarget::Points,
-];
 
 impl AppCore {
     /// Evaluates manual `core.decision` rules against the current event. The
@@ -159,6 +153,82 @@ fn record_uses_evidence_paths(record: &Value) -> bool {
             })
 }
 
+/// Typed configuration of one manual `core.decision` action. This is the
+/// single grammar shared by runtime evaluation and draft classification; the
+/// closed action/target enums remain the source of truth for valid values.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct CoreDecisionConfig {
+    pub action: DecisionAction,
+    pub targets: Vec<DecisionTarget>,
+    pub confidence: Option<f64>,
+    pub reasons: Vec<String>,
+    pub evidence_refs: Vec<String>,
+}
+
+/// Parses user-editable decision configuration without silently widening or
+/// dropping malformed input. Missing/null fields use safe runtime defaults;
+/// present but malformed fields invalidate the whole control action.
+pub(crate) fn parse_core_decision_config(config: Option<&Value>) -> Option<CoreDecisionConfig> {
+    match config {
+        None | Some(Value::Null) => parse_core_decision_object(None),
+        Some(Value::Object(object)) => parse_core_decision_object(Some(object)),
+        Some(_) => None,
+    }
+}
+
+fn parse_core_decision_object(object: Option<&Map<String, Value>>) -> Option<CoreDecisionConfig> {
+    let get = |key: &str| object.and_then(|object| object.get(key));
+    let action = match get("action") {
+        None | Some(Value::Null) => DecisionAction::Suppress,
+        Some(Value::String(action)) => {
+            serde_json::from_value(Value::String(action.trim().to_owned())).ok()?
+        }
+        Some(_) => return None,
+    };
+    let targets = parse_targets(get("targets"))?;
+    let confidence = match get("confidence") {
+        None | Some(Value::Null) => None,
+        Some(Value::Number(_)) => {
+            let confidence = get("confidence").and_then(Value::as_f64)?;
+            if !confidence.is_finite() || !(0.0..=1.0).contains(&confidence) {
+                return None;
+            }
+            Some(confidence)
+        }
+        Some(Value::String(value)) => {
+            let confidence = value.trim().parse::<f64>().ok()?;
+            if !confidence.is_finite() || !(0.0..=1.0).contains(&confidence) {
+                return None;
+            }
+            Some(confidence)
+        }
+        Some(_) => return None,
+    };
+    let mut reasons = parse_string_list(get("reasons"), true)?;
+    for reason in parse_string_list(get("reason"), false)? {
+        if !reasons.contains(&reason) {
+            reasons.push(reason);
+        }
+    }
+    let reasons = bounded_strings(
+        reasons,
+        tiktools_plugin_api::decision::MAX_DECISION_REASONS,
+        tiktools_plugin_api::decision::MAX_DECISION_REASON_CHARS,
+    )?;
+    let evidence_refs = bounded_strings(
+        parse_string_list(get("evidenceRefs"), true)?,
+        tiktools_plugin_api::decision::MAX_DECISION_EVIDENCE_REFS,
+        tiktools_plugin_api::decision::MAX_DECISION_EVIDENCE_REF_CHARS,
+    )?;
+    Some(CoreDecisionConfig {
+        action,
+        targets,
+        confidence,
+        reasons,
+        evidence_refs,
+    })
+}
+
 /// Converts one matched `core.decision` action into the typed neutral
 /// decision contract. Malformed control actions are ignored; they never act
 /// as clean evidence and never execute as plugin actions.
@@ -170,36 +240,21 @@ fn decision_from_core_action(
     if action.get("typeId").and_then(Value::as_str) != Some(CORE_DECISION_ACTION_TYPE) {
         return None;
     }
-    let config = action.get("config").cloned().unwrap_or(Value::Null);
-    let action_kind = config
-        .get("action")
-        .and_then(Value::as_str)
-        .unwrap_or("suppress");
-    let action_kind: DecisionAction =
-        serde_json::from_value(Value::String(action_kind.to_owned())).ok()?;
-    let targets = parse_targets(config.get("targets"))?;
-    let confidence = match config.get("confidence") {
-        None | Some(Value::Null) => None,
-        Some(Value::Number(_)) => Some(config.get("confidence").and_then(Value::as_f64)?),
-        Some(Value::String(value)) => Some(value.trim().parse::<f64>().ok()?),
-        Some(_) => return None,
-    };
+    let parsed = parse_core_decision_config(action.get("config"))?;
     let action_id = action
         .get("id")
         .and_then(Value::as_str)
         .filter(|id| !id.trim().is_empty())
         .unwrap_or(record_id)
         .to_owned();
-    let mut decision = EventDecision {
+    let decision = EventDecision {
         schema_version: tiktools_plugin_api::EVENT_DECISION_SCHEMA_VERSION,
         status,
-        action: action_kind,
-        targets,
-        confidence,
-        reasons: parse_string_list(config.get("reasons"))
-            .or_else(|| parse_string_list(config.get("reason")))
-            .unwrap_or_default(),
-        evidence_refs: parse_string_list(config.get("evidenceRefs")).unwrap_or_default(),
+        action: parsed.action,
+        targets: parsed.targets,
+        confidence: parsed.confidence,
+        reasons: parsed.reasons,
+        evidence_refs: parsed.evidence_refs,
         policy: Some(DecisionPolicyRef {
             id: record_id.to_owned(),
             revision: None,
@@ -209,11 +264,6 @@ fn decision_from_core_action(
             id: action_id,
         },
     };
-    if decision.reasons.is_empty() {
-        if let Some(reason) = config.get("reason").and_then(Value::as_str) {
-            decision.reasons.push(reason.chars().take(128).collect());
-        }
-    }
     decision.validate().ok()?;
     Some(decision)
 }
@@ -221,54 +271,87 @@ fn decision_from_core_action(
 fn parse_targets(value: Option<&Value>) -> Option<Vec<DecisionTarget>> {
     let targets = match value {
         None | Some(Value::Null) => Vec::new(),
-        Some(Value::String(value)) => value
-            .split(',')
-            .map(str::trim)
-            .filter(|part| !part.is_empty())
-            .map(str::to_owned)
-            .collect(),
-        Some(Value::Array(values)) => {
-            if values.iter().any(|entry| !entry.is_string()) {
-                return None;
+        Some(Value::String(value)) => {
+            let value = value.trim();
+            if value.is_empty() {
+                Vec::new()
+            } else {
+                let parts: Vec<_> = value.split(',').map(str::trim).collect();
+                if parts.iter().any(|part| part.is_empty()) {
+                    return None;
+                }
+                parts.into_iter().map(str::to_owned).collect()
             }
-            values
-                .iter()
-                .filter_map(Value::as_str)
-                .map(|entry| entry.trim().to_owned())
-                .filter(|entry| !entry.is_empty())
-                .collect()
+        }
+        Some(Value::Array(values)) => {
+            let mut targets = Vec::with_capacity(values.len());
+            for entry in values {
+                let entry = entry.as_str()?;
+                let entry = entry.trim();
+                if entry.is_empty() {
+                    return None;
+                }
+                targets.push(entry.to_owned());
+            }
+            targets
         }
         Some(_) => return None,
     };
     let mut parsed = Vec::with_capacity(targets.len());
+    let mut seen = std::collections::BTreeSet::new();
     for target in targets {
-        parsed.push(serde_json::from_value(Value::String(target)).ok()?);
+        let target: DecisionTarget = serde_json::from_value(Value::String(target)).ok()?;
+        if !seen.insert(target) {
+            return None;
+        }
+        parsed.push(target);
     }
     Some(parsed)
 }
 
-fn parse_string_list(value: Option<&Value>) -> Option<Vec<String>> {
-    match value? {
-        Value::Array(values) => Some(
-            values
-                .iter()
-                .filter_map(Value::as_str)
-                .map(|value| value.trim().to_owned())
-                .filter(|value| !value.is_empty())
-                .collect(),
-        ),
-        Value::String(value) => Some(
-            value
-                .split(',')
-                .map(str::trim)
-                .filter(|part| !part.is_empty())
-                .map(str::to_owned)
-                .collect(),
-        ),
-        _ => None,
+fn parse_string_list(value: Option<&Value>, split_commas: bool) -> Option<Vec<String>> {
+    match value {
+        None | Some(Value::Null) => Some(Vec::new()),
+        Some(Value::String(value)) => {
+            let value = value.trim();
+            if value.is_empty() {
+                return Some(Vec::new());
+            }
+            if !split_commas {
+                return Some(vec![value.to_owned()]);
+            }
+            let parts: Vec<_> = value.split(',').map(str::trim).collect();
+            if parts.iter().any(|part| part.is_empty()) {
+                return None;
+            }
+            Some(parts.into_iter().map(str::to_owned).collect())
+        }
+        Some(Value::Array(values)) => {
+            let mut parsed = Vec::with_capacity(values.len());
+            for entry in values {
+                let entry = entry.as_str()?;
+                let entry = entry.trim();
+                if entry.is_empty() {
+                    return None;
+                }
+                parsed.push(entry.to_owned());
+            }
+            Some(parsed)
+        }
+        Some(_) => None,
     }
 }
 
+fn bounded_strings(
+    values: Vec<String>,
+    max_entries: usize,
+    max_chars: usize,
+) -> Option<Vec<String>> {
+    if values.len() > max_entries || values.iter().any(|value| value.chars().count() > max_chars) {
+        return None;
+    }
+    Some(values)
+}
 /// Reads host-written operative decisions from `event.intel.decisions`.
 /// Values are already host-reduced; malformed or excess entries are ignored
 /// rather than treated as clean evidence.
@@ -389,11 +472,11 @@ pub(crate) fn reduce_event_decisions(decisions: Vec<EventDecision>) -> Vec<Event
         .into_iter()
         .filter(|decision| decision.validate().is_ok())
         .collect();
-    let mut winners: [Option<TargetWinner>; DECISION_TARGETS.len()] =
-        [None; DECISION_TARGETS.len()];
+    let mut winners: [Option<TargetWinner>; DecisionTarget::ALL.len()] =
+        [None; DecisionTarget::ALL.len()];
     for (index, decision) in decisions.iter().enumerate() {
         let rank = decision_rank(decision);
-        for (slot, target) in DECISION_TARGETS.iter().enumerate() {
+        for (slot, target) in DecisionTarget::ALL.iter().enumerate() {
             if !decision.covers_target(*target) {
                 continue;
             }
@@ -407,7 +490,7 @@ pub(crate) fn reduce_event_decisions(decisions: Vec<EventDecision>) -> Vec<Event
     let mut order = Vec::new();
     let mut won_targets: std::collections::BTreeMap<usize, Vec<DecisionTarget>> =
         std::collections::BTreeMap::new();
-    for (slot, target) in DECISION_TARGETS.iter().enumerate() {
+    for (slot, target) in DecisionTarget::ALL.iter().enumerate() {
         let Some((index, _)) = winners[slot] else {
             continue;
         };
@@ -425,7 +508,7 @@ pub(crate) fn reduce_event_decisions(decisions: Vec<EventDecision>) -> Vec<Event
             // Empty means every target. Preserve that compact form only when
             // the decision truly won every target; otherwise narrow the host
             // projection so it cannot over-enforce planes another decision won.
-            if !decision.targets.is_empty() || targets.len() != DECISION_TARGETS.len() {
+            if !decision.targets.is_empty() || targets.len() != DecisionTarget::ALL.len() {
                 decision.targets = targets;
             }
             decision.validate().ok()?;
@@ -610,6 +693,46 @@ mod tests {
                 "config": {"action": "suppress", "confidence": confidence}
             });
             assert!(decision_from_core_action(&invalid, "rule-1", DecisionStatus::Final).is_none());
+        }
+    }
+
+    #[test]
+    fn core_decision_config_uses_catalog_defaults_and_rejects_malformed_fields() {
+        for config in [None, Some(json!({})), Some(json!({"targets": ""}))] {
+            let parsed = parse_core_decision_config(config.as_ref()).unwrap();
+            assert_eq!(parsed.action, DecisionAction::Suppress);
+            assert!(parsed.targets.is_empty());
+            assert_eq!(parsed.confidence, None);
+            assert!(parsed.reasons.is_empty());
+        }
+
+        let parsed = parse_core_decision_config(Some(&json!({
+            "action": "review",
+            "targets": ["feed", "tts"],
+            "reason": "spam, obfuscated"
+        })))
+        .unwrap();
+        assert_eq!(parsed.action, DecisionAction::Review);
+        assert_eq!(
+            parsed.targets,
+            vec![DecisionTarget::Feed, DecisionTarget::Tts]
+        );
+        assert_eq!(parsed.reasons, vec!["spam, obfuscated"]);
+
+        for config in [
+            json!(42),
+            json!({"action": 42}),
+            json!({"targets": "feed,,tts"}),
+            json!({"targets": ["feed", ""]}),
+            json!({"targets": ["feed", "feed"]}),
+            json!({"reason": 42}),
+            json!({"reasons": ["ok", 42]}),
+            json!({"evidenceRefs": [42]}),
+        ] {
+            assert!(
+                parse_core_decision_config(Some(&config)).is_none(),
+                "{config}"
+            );
         }
     }
 

@@ -4,6 +4,7 @@ use super::{
     canonical_id, AutomationFamily, BTreeSet, Capability, EffectDecision, EffectKind, Entry,
     ManifestEffect, ManifestReason, ManifestSubject, ResourceKind, Value,
 };
+use crate::decision_engine::parse_core_decision_config;
 use serde_json::Map;
 
 fn rendered_field(raw: &str) -> Option<String> {
@@ -461,43 +462,8 @@ fn classify_decision(
     reasons: &mut BTreeSet<ManifestReason>,
 ) {
     result.kind = EffectKind::Decision;
-    let valid_action = config
-        .get("action")
-        .and_then(Value::as_str)
-        .is_some_and(|action| {
-            matches!(action, "allow" | "review" | "redact" | "suppress" | "drop")
-        });
-    if !valid_action {
-        reasons.insert(ManifestReason::InvalidConfiguration);
-    }
-    let valid_targets = match config.get("targets") {
-        None | Some(Value::Null) => true,
-        Some(Value::String(targets)) => targets
-            .split(',')
-            .all(|target| matches!(target.trim(), "" | "feed" | "tts" | "automation" | "points")),
-        Some(Value::Array(targets)) => targets.iter().all(|target| {
-            target.as_str().is_some_and(|target| {
-                matches!(target.trim(), "" | "feed" | "tts" | "automation" | "points")
-            })
-        }),
-        _ => false,
-    };
-    if !valid_targets {
-        reasons.insert(ManifestReason::InvalidConfiguration);
-    }
-    let valid_confidence = match config.get("confidence") {
-        None | Some(Value::Null) => true,
-        Some(Value::Number(_)) => config
-            .get("confidence")
-            .and_then(Value::as_f64)
-            .is_some_and(|confidence| (0.0..=1.0).contains(&confidence)),
-        Some(Value::String(confidence)) => confidence
-            .trim()
-            .parse::<f64>()
-            .is_ok_and(|confidence| (0.0..=1.0).contains(&confidence)),
-        Some(_) => false,
-    };
-    if !valid_confidence {
+    let config = Value::Object(config.clone());
+    if parse_core_decision_config(Some(&config)).is_none() {
         reasons.insert(ManifestReason::InvalidConfiguration);
     }
 }

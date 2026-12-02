@@ -47,6 +47,26 @@ pub enum DecisionAction {
 }
 
 impl DecisionAction {
+    /// Every supported action in stable severity order.
+    pub const ALL: [Self; 5] = [
+        Self::Allow,
+        Self::Review,
+        Self::Redact,
+        Self::Suppress,
+        Self::Drop,
+    ];
+
+    /// Stable serialized spelling of this action.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Allow => "allow",
+            Self::Review => "review",
+            Self::Redact => "redact",
+            Self::Suppress => "suppress",
+            Self::Drop => "drop",
+        }
+    }
+
     /// Relative enforcement severity used when several decisions conflict.
     pub fn severity(self) -> u8 {
         match self {
@@ -73,6 +93,21 @@ pub enum DecisionTarget {
     Tts,
     /// Direct points/rewards effects.
     Points,
+}
+
+impl DecisionTarget {
+    /// Every enforcement target in stable evaluation order.
+    pub const ALL: [Self; 4] = [Self::Feed, Self::Automation, Self::Tts, Self::Points];
+
+    /// Stable serialized spelling of this target.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Feed => "feed",
+            Self::Automation => "automation",
+            Self::Tts => "tts",
+            Self::Points => "points",
+        }
+    }
 }
 
 /// Evaluation state of a decision. Absence of evidence must never be treated
@@ -305,6 +340,22 @@ mod tests {
         DecisionActor {
             kind: "test".into(),
             id: "actor".into(),
+        }
+    }
+
+    #[test]
+    fn action_and_target_constants_match_the_serialized_contract() {
+        for action in DecisionAction::ALL {
+            let value = serde_json::to_value(action).unwrap();
+            assert_eq!(value, json!(action.as_str()));
+            let parsed: DecisionAction = serde_json::from_value(value).unwrap();
+            assert_eq!(parsed, action);
+        }
+        for target in DecisionTarget::ALL {
+            let value = serde_json::to_value(target).unwrap();
+            assert_eq!(value, json!(target.as_str()));
+            let parsed: DecisionTarget = serde_json::from_value(value).unwrap();
+            assert_eq!(parsed, target);
         }
     }
 
