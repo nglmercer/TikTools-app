@@ -41,6 +41,8 @@ export interface GatewayClientOptions {
   topics?: readonly string[];
   heartbeatMs?: number;
   reconnectRandom?: () => number;
+  /** First reconnect delay in ms before the backoff grows it; tests shrink it. */
+  reconnectBaseMs?: number;
   /** Injectable WebSocket for tests. Defaults to the global. */
   webSocketImpl?: typeof WebSocket;
 }
@@ -56,6 +58,7 @@ export class GatewayClient {
   private readonly topics: readonly string[];
   private readonly heartbeatMs: number;
   private readonly reconnectRandom: (() => number) | undefined;
+  private readonly reconnectBaseMs: number | undefined;
   private readonly webSocketImpl: typeof WebSocket | undefined;
 
   private socket: WebSocket | null = null;
@@ -79,6 +82,7 @@ export class GatewayClient {
     this.topics = options.topics ?? DEFAULT_TOPICS;
     this.heartbeatMs = options.heartbeatMs ?? HEARTBEAT_INTERVAL_MS;
     this.reconnectRandom = options.reconnectRandom;
+    this.reconnectBaseMs = options.reconnectBaseMs;
     this.webSocketImpl =
       options.webSocketImpl ?? (typeof WebSocket === 'undefined' ? undefined : WebSocket);
   }
@@ -305,7 +309,7 @@ export class GatewayClient {
   private scheduleReconnect(): void {
     if (this.intentionalClose || this.reconnectTimer !== null) return;
     this.setStatus('reconnecting');
-    const delay = computeReconnectDelay(this.attempt, { random: this.reconnectRandom });
+    const delay = computeReconnectDelay(this.attempt, { random: this.reconnectRandom, baseMs: this.reconnectBaseMs });
     this.attempt += 1;
     log.info(`reconnecting in ${delay}ms (attempt ${this.attempt})`);
     this.reconnectTimer = setTimeout(() => {

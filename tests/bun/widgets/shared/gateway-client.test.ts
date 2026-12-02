@@ -141,6 +141,7 @@ describe('gateway client', () => {
       token: 'ttk_test',
       heartbeatMs: 1000,
       reconnectRandom: () => 0,
+      reconnectBaseMs: 20,
     });
     clients.push(client);
     const seen = track(client);
@@ -164,13 +165,15 @@ describe('gateway client', () => {
       token: 'ttk_wrong',
       heartbeatMs: 1000,
       reconnectRandom: () => 0,
+      reconnectBaseMs: 20,
     });
     clients.push(client);
     const seen = track(client);
     client.connect();
     await waitFor(() => seen.statuses.includes('auth-failed'));
     const attempts = gateway.received.length;
-    await Bun.sleep(200);
+    // Several would-be reconnect windows pass at the shrunken base delay.
+    await Bun.sleep(100);
     expect(gateway.received.length).toBe(attempts);
     expect(seen.statuses).not.toContain('reconnecting');
   });
