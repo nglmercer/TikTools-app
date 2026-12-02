@@ -8,6 +8,9 @@ import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { startDynamicTour, startTour } from '../model/coordinator.ts';
+import { requestPluginTour } from '@/entities/plugin/api/plugin-webview-host.ts';
+import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
+import { storeToRefs } from 'pinia';
 import { tourRegistry } from '../model/registry.ts';
 import { automationActionExampleType, type TourRequirementSnapshot } from '../model/tour-requirements.ts';
 import type { TutorialCategory, TutorialTag } from '../model/tutorial-catalog.ts';
@@ -54,6 +57,7 @@ const props = withDefaults(defineProps<{
 
 const open = defineModel<boolean>('open', { default: false });
 const { t } = useI18n();
+const { pluginUis } = storeToRefs(useAutomationStore());
 const router = inject(routerKey, null);
 const {
   query,
@@ -70,6 +74,7 @@ const {
   searching,
   searchResults,
   dynamicGuide,
+  webviewGuide,
   openCategory,
   chooseFilter,
   openTutorial,
@@ -99,6 +104,18 @@ async function launch(id: string): Promise<void> {
   // BaseDialog close (post-flush watch) before starting the driver.js session.
   await nextTick();
   if (props.onLaunch) { props.onLaunch(id); return; }
+  // Webview plugin tours run inside the sandboxed frame where driver.js
+  // cannot reach: navigate to the plugin page and push the start through
+  // the broker; the frame's own engine draws the spotlight.
+  const webview = webviewGuide(id);
+  if (webview && router) {
+    const { pluginId, tourId } = webview;
+    const ui = pluginUis.value.find((candidateUi) => candidateUi.pluginId === pluginId);
+    const pageId = ui?.pages[0]?.id;
+    requestPluginTour(pluginId, tourId);
+    if (pageId) void router.push(`/plugins/${pluginId}/${pageId}`);
+    return;
+  }
   const pluginGuide = dynamicGuide(id);
   if (pluginGuide) {
     startDynamicTour(pluginGuide.dynamic, {

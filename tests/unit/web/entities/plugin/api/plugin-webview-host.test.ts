@@ -255,6 +255,48 @@ test('host locale and theme topics ride the watchHost hook, not the control bus'
   host.dispose();
 });
 
+test('guide announcements validate entries and flush pending tour starts', async () => {
+  // Arrange: a host whose frame subscribes to tour starts before announcing
+  const frameWindow = newFrameWindow();
+  const posted: Array<BrokerResponse | BrokerEvent> = [];
+  const host = new PluginWebviewHost(frameWindow, {
+    pluginId: 'owner.plugin',
+    backend: fakeBackend(),
+    postToFrame: (envelope) => {
+      posted.push(envelope);
+    },
+  });
+  await host.handleFrameMessage(
+    { apiVersion: 1, id: 's', method: RPC.eventsSubscribe, params: { topics: ['host.tour-start'] } },
+    frameWindow,
+  );
+  expect(reply(posted[0]).ok).toBe(true);
+  // Malformed announcements are rejected without registering anything.
+  await host.handleFrameMessage(
+    { apiVersion: 1, id: 'bad', method: 'guides.announce', params: { guides: [{ id: 'INVALID ID' }] } },
+    frameWindow,
+  );
+  expect(reply(posted[1]).ok).toBe(false);
+  // Act: a valid announcement flushes the tour start requested beforehand.
+  const { requestPluginTour } = await import('../../../../../../src/web/entities/plugin/api/plugin-webview-host.ts');
+  requestPluginTour('owner.plugin', 'first-voice');
+  await host.handleFrameMessage(
+    {
+      apiVersion: 1,
+      id: 'ok',
+      method: 'guides.announce',
+      params: { guides: [{ id: 'first-voice', title: 'First voice', description: 'Say something', steps: 4 }] },
+    },
+    frameWindow,
+  );
+  const announceReply = posted.find((entry) => entry !== undefined && 'id' in entry && entry.id === 'ok');
+  expect(announceReply !== undefined && 'ok' in announceReply && announceReply.ok).toBe(true);
+  // Assert: the pending start reached the frame as a host event.
+  const start = posted.find((entry) => entry !== undefined && 'event' in entry && entry.event === 'host.tour-start');
+  expect(start).toEqual({ apiVersion: 1, event: 'host.tour-start', data: 'first-voice' });
+  host.dispose();
+});
+
 test('frame URLs stay on the plugin scheme with a test override', () => {
   const previous: unknown = Reflect.get(globalThis, 'window');
   try {

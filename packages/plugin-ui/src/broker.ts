@@ -4,6 +4,18 @@ export const BROKER_API_VERSION = 1;
  * frontend locale or theme changes. The event data is the new value. */
 export const HOST_LOCALE_TOPIC = 'host.locale';
 export const HOST_THEME_TOPIC = 'host.theme';
+/** Host-emitted topic carrying a tour id the host catalog asked the plugin
+ * to run. Subscribe before announcing guides so no start is ever lost. */
+export const HOST_TOUR_START_TOPIC = 'host.tour-start';
+
+export interface PluginGuideInfo {
+  /** Stable slug matching the tour the frame runs, lowercase letters/digits/dashes. */
+  id: string;
+  /** Short title in the host's current locale (re-announce on locale changes). */
+  title: string;
+  description: string;
+  steps: number;
+}
 
 export interface ActionOptionItem {
   value: string;
@@ -20,7 +32,8 @@ export type BrokerMethod =
   | 'events.unsubscribe'
   | 'media.pick'
   | 'host.locale'
-  | 'host.theme';
+  | 'host.theme'
+  | 'guides.announce';
 
 export interface BrokerRequest {
   apiVersion: number;
@@ -225,6 +238,8 @@ export class PluginBroker {
       case 'events.subscribe':
       case 'events.unsubscribe':
         return Promise.reject(new Error(`${method} uses subscribe(), not post()`));
+      case 'guides.announce':
+        return Promise.reject(new Error('native guide catalog is unavailable'));
     }
   }
 
@@ -293,6 +308,27 @@ export class PluginBroker {
       active = false;
       unsubscribe();
     };
+  }
+
+  /// Registers this plugin's interactive tours with the host, so they appear
+  /// in the host tutorial catalog. Copy should be in the host's current
+  /// locale; call again when the locale changes (watchLocale makes this
+  /// easy). Fire-and-forget: failures mean an older host without the catalog
+  /// integration, which is fine.
+  announceGuides(guides: PluginGuideInfo[]): void {
+    void this.post('guides.announce', { guides: guides as unknown as Record<string, unknown>[] }).catch(() => undefined);
+  }
+
+  /// Subscribes to host tour-start requests. The listener receives the tour
+  /// id to run; pair with announceGuides so the catalog can launch them.
+  onTourStart(listener: (tourId: string) => void): Unsubscribe {
+    try {
+      return this.subscribe(HOST_TOUR_START_TOPIC, (data) => {
+        if (typeof data === 'string') listener(data);
+      });
+    } catch {
+      return () => undefined;
+    }
   }
 
   /// Same contract as watchLocale for the host theme (`dark`/`light`).

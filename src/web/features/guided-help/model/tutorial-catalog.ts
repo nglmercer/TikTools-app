@@ -153,6 +153,9 @@ export interface LocalizedTutorialEntry extends TutorialEntry {
   definition?: TourDefinition;
   /** Opaque dynamic launcher payload typed in the dialog to avoid coupling this catalog model to the coordinator. */
   dynamicTour?: unknown;
+  /** Webview plugin tours run inside the plugin frame, not through driver.js:
+   * the dialog launches them by navigating and pushing host.tour-start. */
+  webviewTour?: { pluginId: string; tourId: string };
 }
 
 function catalogText(catalog: Record<string, unknown>, key: string): string {

@@ -1,4 +1,4 @@
-import { computed, nextTick, ref, watch, type Ref } from 'vue';
+import { computed, nextTick, onScopeDispose, ref, watch, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
 import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
@@ -6,6 +6,7 @@ import type { TutorialCatalogScreen, TutorialCategorySummary } from './tutorial-
 import { tourRegistry } from './registry.ts';
 import { automationActionExampleAvailable, automationActionTypeAvailable, type TourRequirementSnapshot } from './tour-requirements.ts';
 import { pluginGuideCatalogItems, type PluginGuideCatalogItem } from './plugin-guides.ts';
+import { allPluginGuides, watchPluginGuides } from '@/entities/plugin/api/plugin-webview-host.ts';
 import {
   categoryIcons,
   tagIcons,
@@ -76,6 +77,26 @@ export function useTutorialCatalog(props: Readonly<TutorialCatalogOptions>, open
     return pluginGuideCatalogItems(props.automationSnapshot);
   });
   const dynamicGuide = (id: string): PluginGuideCatalogItem | undefined => dynamicGuides.value.find((guide) => guide.id === id);
+  const webviewGuide = (id: string): { pluginId: string; tourId: string } | undefined =>
+    tutorials.value.find((entry) => entry.id === id)?.webviewTour;
+  // Webview plugin tours announced over the broker: plain Map, so a version
+  // counter makes the catalog reactive to announcements and locale-driven
+  // re-announcements.
+  const announcedVersion = ref(0);
+  const unwatchAnnounced = watchPluginGuides(() => {
+    announcedVersion.value += 1;
+  });
+  onScopeDispose(unwatchAnnounced);
+  const webviewGuides = computed(() => {
+    void announcedVersion.value;
+    const entries: { pluginId: string; tourId: string; title: string; description: string; steps: number }[] = [];
+    for (const [pluginId, guides] of allPluginGuides()) {
+      for (const guide of guides) {
+        entries.push({ pluginId, tourId: guide.id, title: guide.title, description: guide.description, steps: guide.steps });
+      }
+    }
+    return entries;
+  });
   const tutorials = computed<LocalizedTutorialEntry[]>(() => [
     ...tutorialEntries
       .filter((entry) => (!allowedTours.value || allowedTours.value.has(entry.id)) && accountAvailable(entry.id))
@@ -105,6 +126,18 @@ export function useTutorialCatalog(props: Readonly<TutorialCatalogOptions>, open
         definition: guide.dynamic.definition,
         dynamicTour: guide.dynamic,
       })),
+    ...webviewGuides.value.map((guide) => ({
+      id: `webview:${guide.pluginId}:${guide.tourId}`,
+      category: 'plugins' as const,
+      tags: ['plugins' as const],
+      icon: categoryIcons.plugins,
+      overview: false,
+      title: guide.title,
+      description: guide.description,
+      steps: Array.from({ length: guide.steps }, (_, index) => ({ id: `s${index}`, title: `${index + 1}`, description: '' })),
+      requirementsMet: true as boolean | undefined,
+      webviewTour: { pluginId: guide.pluginId, tourId: guide.tourId },
+    })),
   ]);
 
   const visibleCategories = computed(() => tutorialCategories
@@ -263,6 +296,7 @@ export function useTutorialCatalog(props: Readonly<TutorialCatalogOptions>, open
     searching,
     searchResults,
     dynamicGuide,
+    webviewGuide,
     openCategory,
     chooseFilter,
     openTutorial,

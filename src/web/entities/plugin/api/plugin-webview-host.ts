@@ -14,7 +14,8 @@ export type BrokerMethod =
   | 'events.unsubscribe'
   | 'media.pick'
   | 'host.locale'
-  | 'host.theme';
+  | 'host.theme'
+  | 'guides.announce';
 
 const BROKER_METHODS: readonly string[] = [
   'settings.get',
@@ -26,12 +27,13 @@ const BROKER_METHODS: readonly string[] = [
   'media.pick',
   'host.locale',
   'host.theme',
+  'guides.announce',
 ];
 
 /** Host-emitted topics a plugin may subscribe to: locale/theme changes.
  * Unlike plugin.* topics these never hit the control channel — the shim
  * synthesizes them locally from the host frontend state. */
-export const HOST_EVENT_TOPICS = ['host.locale', 'host.theme'] as const;
+export const HOST_EVENT_TOPICS = ['host.locale', 'host.theme', 'host.tour-start'] as const;
 
 export function isHostEventTopic(topic: string): boolean {
   return (HOST_EVENT_TOPICS as readonly string[]).includes(topic);
@@ -227,6 +229,60 @@ const MAX_TOPIC_LENGTH = 128;
 const MAX_ACTION_LENGTH = 256;
 const MAX_SOURCE_LENGTH = 512;
 
+export interface PluginGuideAnnouncement {
+  id: string;
+  title: string;
+  description: string;
+  steps: number;
+}
+
+/** Guides announced by webview plugin frames, keyed by plugin id. The frame
+ * re-announces when the host locale changes, so entries always carry copy in
+ * the current language. Module-level because frames come and go while the
+ * catalog reads at any time. */
+const announcedGuides = new Map<string, PluginGuideAnnouncement[]>();
+const guideListeners = new Set<() => void>();
+
+export function pluginGuides(pluginId: string): readonly PluginGuideAnnouncement[] {
+  return announcedGuides.get(pluginId) ?? [];
+}
+
+export function allPluginGuides(): ReadonlyMap<string, PluginGuideAnnouncement[]> {
+  return announcedGuides;
+}
+
+export function watchPluginGuides(listener: () => void): () => void {
+  guideListeners.add(listener);
+  return () => guideListeners.delete(listener);
+}
+
+function announceGuides(pluginId: string, guides: PluginGuideAnnouncement[]): void {
+  announcedGuides.set(pluginId, guides);
+  for (const listener of [...guideListeners]) listener();
+}
+
+/** Tour starts requested while the frame is absent or not ready yet. The
+ * announce acts as the frame-ready signal: registration flushes the pending
+ * start through the announcing host. */
+const pendingTourStarts = new Map<string, string>();
+const liveGuideHosts = new Map<string, PluginWebviewHost>();
+
+/** Ask a plugin webview to run one of its announced tours. When the frame is
+ * already live the event is pushed immediately; otherwise the request waits
+ * for the next guide announcement. The caller navigates to the plugin page. */
+export function requestPluginTour(pluginId: string, tourId: string): void {
+  pendingTourStarts.set(pluginId, tourId);
+  flushTourStart(pluginId);
+}
+
+function flushTourStart(pluginId: string): void {
+  const tourId = pendingTourStarts.get(pluginId);
+  const host = liveGuideHosts.get(pluginId);
+  if (!tourId || !host) return;
+  pendingTourStarts.delete(pluginId);
+  host.pushEvent('host.tour-start', tourId);
+}
+
 const developmentHosts = new Set<PluginWebviewHost>();
 export function pluginHostDiagnostics() {
   let pending = 0, timers = 0, subscriptions = 0;
@@ -257,6 +313,7 @@ export class PluginWebviewHost {
     if (this.disposed) return;
     this.disposed = true;
     developmentHosts.delete(this);
+    if (liveGuideHosts.get(this.options.pluginId) === this) liveGuideHosts.delete(this.options.pluginId);
     for (const unsubscribe of this.topics.values()) unsubscribe();
     this.topics.clear();
     for (const entry of this.outstanding) {
@@ -447,6 +504,34 @@ export class PluginWebviewHost {
           options.extensions = params.extensions as string[];
         }
         return { value: await backend.pickMedia(options, signal), topics: [] };
+      }
+      case 'guides.announce': {
+        const guides = params.guides;
+        if (!Array.isArray(guides) || guides.length > 16) {
+          throw new Error('guides.announce needs an array of at most 16 guides');
+        }
+        const clean: PluginGuideAnnouncement[] = [];
+        for (const entry of guides) {
+          if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+          const record = entry as Record<string, unknown>;
+          if (
+            typeof record.id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(record.id)
+            || typeof record.title !== 'string' || record.title.length === 0 || record.title.length > 120
+            || typeof record.description !== 'string' || record.description.length > 400
+          ) {
+            throw new Error('guides.announce entries need id/title/description');
+          }
+          clean.push({
+            id: record.id,
+            title: record.title.slice(0, 120),
+            description: record.description.slice(0, 400),
+            steps: typeof record.steps === 'number' && record.steps > 0 ? Math.min(Math.floor(record.steps), 32) : 1,
+          });
+        }
+        liveGuideHosts.set(this.options.pluginId, this);
+        announceGuides(this.options.pluginId, clean);
+        flushTourStart(this.options.pluginId);
+        return { value: true, topics: [] };
       }
       case 'host.locale':
         return { value: await backend.getLocale(), topics: [] };

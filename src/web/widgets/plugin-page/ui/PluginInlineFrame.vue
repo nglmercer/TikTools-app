@@ -22,11 +22,16 @@ function watchHost(topic: string, listener: (data: unknown) => void): () => void
       (next) => listener(next),
     );
   }
-  const observer = new MutationObserver(() => {
-    listener(document.documentElement.dataset.theme ?? 'dark');
-  });
-  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  return () => observer.disconnect();
+  if (topic === 'host.theme') {
+    const observer = new MutationObserver(() => {
+      listener(document.documentElement.dataset.theme ?? 'dark');
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    return () => observer.disconnect();
+  }
+  // Other host topics (tour starts) are pushed, never watched: the
+  // subscription only registers the topic so pushEvent delivers it.
+  return () => undefined;
 }
 
 const props = defineProps<{
