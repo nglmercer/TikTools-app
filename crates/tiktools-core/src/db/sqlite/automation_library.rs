@@ -257,6 +257,21 @@ fn profile_generation_error() -> DatabaseError {
     DatabaseError::Invalid("automation profile generation state is invalid".into())
 }
 
+fn profile_generations_reconciled_on(db: &Connection) -> Result<bool, DatabaseError> {
+    let marker: Option<i64> = db
+        .query_row(
+            "SELECT version FROM automation_library_generation_migration WHERE id=1",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+    match marker {
+        None => Ok(false),
+        Some(1) => Ok(true),
+        _ => Err(profile_generation_error()),
+    }
+}
+
 /// Activate a profile id without forgetting earlier tombstones. Existing live
 /// profiles keep their generation; recreating a deleted id advances it.
 pub(super) fn activate_profile_generation_on(
@@ -657,34 +672,56 @@ pub(crate) fn profile_reset_targets_on(
 
 impl DatabaseManager {
     pub(crate) fn ensure_automation_library(&self) -> Result<(), DatabaseError> {
-        {
+        let needs_generation_repair = {
             let mut db = self.open(&self.automation_path())?;
             let tx = db.transaction()?;
             let ready = initialized(&tx)?;
             validate_runtime_version(&tx)?;
+            let needs_generation_repair = ready && !profile_generations_reconciled_on(&tx)?;
             tx.commit()?;
-            if ready {
+            if ready && !needs_generation_repair {
                 return Ok(());
             }
-        }
+            needs_generation_repair
+        };
         // Close the read snapshot before taking the other database's writer.
         // The source remains untouched, so either side of a crash can retry.
-        let values = legacy_values(self)?;
-        let catalog = legacy_catalog(&values)?;
+        let catalog = if needs_generation_repair {
+            None
+        } else {
+            let values = legacy_values(self)?;
+            Some(legacy_catalog(&values)?)
+        };
         let mut db = self.open(&self.automation_path())?;
         crate::db::sqlite::apply_synchronous(&db)?;
         let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
         if !initialized(&tx)? {
+            let catalog = catalog.as_ref().ok_or_else(invalid)?;
             let version: bool = tx.query_row("SELECT EXISTS(SELECT 1 FROM control_resource_versions WHERE kind='automation' AND scope='library')",[],|row|row.get(0))?;
             if version {
                 return Err(invalid());
             }
-            tx.execute("INSERT INTO automation_library_catalog(id,revision,catalog_json,updated_at) VALUES (1,0,?1,?2)",params![serde_json::to_string(&catalog)?,super::util::now()])?;
+            tx.execute("INSERT INTO automation_library_catalog(id,revision,catalog_json,updated_at) VALUES (1,0,?1,?2)",params![serde_json::to_string(catalog)?,super::util::now()])?;
             tx.execute(
                 "INSERT INTO automation_library_migration(id,version) VALUES (1,1)",
                 [],
             )?;
+            sync_profile_generations_on(&tx, catalog)?;
+            tx.execute(
+                "INSERT INTO automation_library_generation_migration(id,version) VALUES (1,1)",
+                [],
+            )?;
+        } else if !profile_generations_reconciled_on(&tx)? {
+            // Databases initialized before profile generations existed never
+            // received their backfill. Reconcile from the canonical catalog in
+            // one transaction; this metadata repair does not rewrite records
+            // or advance the catalog revision.
+            let (catalog, _) = catalog_on(&tx)?;
             sync_profile_generations_on(&tx, &catalog)?;
+            tx.execute(
+                "INSERT INTO automation_library_generation_migration(id,version) VALUES (1,1)",
+                [],
+            )?;
         }
         catalog_on(&tx)?;
         tx.commit()?;

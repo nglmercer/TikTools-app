@@ -525,6 +525,13 @@ CREATE TABLE IF NOT EXISTS automation_library_migration (
   id INTEGER PRIMARY KEY CHECK(id=1),
   version INTEGER NOT NULL CHECK(version=1)
 );
+-- Marks the one-time reconciliation of pre-history catalogs into profile
+-- generations. The write itself is idempotent; the marker avoids reparsing the
+-- catalog on every library operation.
+CREATE TABLE IF NOT EXISTS automation_library_generation_migration (
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  version INTEGER NOT NULL CHECK(version=1)
+);
 -- Tombstoned profile generations prevent delete/recreate history and browser
 -- baselines from being interpreted as the same logical profile. The Default
 -- scope is permanent generation 1 and intentionally has no row here.
@@ -687,7 +694,7 @@ COMMIT;
 /// Bumped whenever the schema constants or migrations below change shape.
 /// Stored in `PRAGMA application_id` so an app upgrade forces one full
 /// idempotent init even when the database file itself is untouched.
-pub(in crate::db) const SCHEMA_EPOCH: i64 = 3;
+pub(in crate::db) const SCHEMA_EPOCH: i64 = 4;
 
 /// An already-initialized database is recognized by matching stamps: the
 /// code epoch in `application_id` and the file's own `schema_version` in

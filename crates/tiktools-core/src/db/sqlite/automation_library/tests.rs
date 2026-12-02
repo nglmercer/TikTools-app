@@ -206,6 +206,57 @@ fn migration_is_copy_once_revision_zero_and_preserves_unicode_and_points_source(
 }
 
 #[test]
+fn pre_generation_catalogs_are_repaired_without_rewriting_the_catalog() {
+    let f = Fixture::new();
+    f.apply(profile("legacy"), 1);
+    assert_eq!(f.snapshot().1, "1");
+    f.connection()
+        .execute_batch(
+            "DELETE FROM automation_library_generation_migration;
+             DELETE FROM automation_profile_generations WHERE profile_id='legacy';
+             INSERT INTO automation_profile_generations(profile_id,generation,deleted,created_at,updated_at)
+             VALUES ('stale',1,0,1,1),('default',4,0,1,1);",
+        )
+        .unwrap();
+
+    let (_, revision, _, generations) = f.snapshot();
+    assert_eq!(revision, "1");
+    assert_eq!(generations.get("default"), Some(&1));
+    assert_eq!(generations.get("legacy"), Some(&1));
+    assert!(!generations.contains_key("stale"));
+    assert_eq!(generations.len(), 2);
+
+    let rows: Vec<(String, i64, i64)> = f
+        .connection()
+        .prepare(
+            "SELECT profile_id,generation,deleted FROM automation_profile_generations ORDER BY profile_id",
+        )
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        rows,
+        vec![
+            ("default".into(), 4, 1),
+            ("legacy".into(), 1, 0),
+            ("stale".into(), 1, 1),
+        ]
+    );
+    assert_eq!(f.snapshot().1, "1");
+    let markers: i64 = f
+        .connection()
+        .query_row(
+            "SELECT count(*) FROM automation_library_generation_migration",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(markers, 1);
+}
+
+#[test]
 fn legacy_membership_ambiguity_migrates_conservatively_to_default() {
     let f = Fixture::new();
     f.legacy(
