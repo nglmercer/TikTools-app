@@ -124,7 +124,7 @@
       subscribe: function (topics, listener) {
         if (disposed) throw new Error('plugin host was closed');
         var names = Array.isArray(topics) ? topics : [topics];
-        if (typeof listener !== 'function' || names.length < 1 || names.length > 32 || names.some(function (topic) { return typeof topic !== 'string' || topic.length > 128 || topic.indexOf('plugin.') !== 0; })) throw new Error('invalid plugin event subscription');
+        if (typeof listener !== 'function' || names.length < 1 || names.length > 32 || names.some(function (topic) { return typeof topic !== 'string' || topic.length > 128 || (topic.indexOf('plugin.') !== 0 && topic !== 'host.locale' && topic !== 'host.theme'); })) throw new Error('invalid plugin event subscription');
         var allTopics = new Set(Array.from(listeners.keys()).concat(names));
         if (allTopics.size > 32 || listenerCount + names.length > 128) throw new Error('plugin event listener limit reached');
         names.forEach(function (topic) {

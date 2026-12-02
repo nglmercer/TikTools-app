@@ -6,6 +6,28 @@ import {
   type BrokerEvent,
   type BrokerResponse,
 } from '@/entities/plugin/api/plugin-webview-host.ts';
+import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
+
+const localeStore = useLocaleStore();
+
+/**
+ * Watches host-emitted topics for plugin frames. `host.locale` follows the
+ * frontend locale store; `host.theme` observes the document theme attribute
+ * so frames track the host even though the desktop app is dark-only today.
+ */
+function watchHost(topic: string, listener: (data: unknown) => void): () => void {
+  if (topic === 'host.locale') {
+    return watch(
+      () => localeStore.locale,
+      (next) => listener(next),
+    );
+  }
+  const observer = new MutationObserver(() => {
+    listener(document.documentElement.dataset.theme ?? 'dark');
+  });
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  return () => observer.disconnect();
+}
 
 const props = defineProps<{
   pluginId: string;
@@ -31,6 +53,7 @@ function mountHost(): void {
     backend: props.backend,
     postToFrame: (envelope: BrokerResponse | BrokerEvent) => element.contentWindow?.postMessage(envelope, '*'),
     subscribeTopic: props.subscribeTopic,
+    watchHost,
   });
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "@tiktools/plugin-ui",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "description": "Restricted broker client for TikTools webview plugin UIs",
   "license": "MIT",
   "type": "module",
@@ -10,6 +10,7 @@
   },
   "files": [
     "src/broker.ts",
-    "README.md"
+    "README.md",
+    "src/kit.css"
   ]
 }

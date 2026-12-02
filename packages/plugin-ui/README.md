@@ -38,6 +38,13 @@ const stop = broker.subscribe('plugin.settings-changed', () => location.reload()
 | `subscribe(event, listener)` | `events.subscribe` / `events.unsubscribe` |
 | `pickMedia(options?)` | `media.pick`, the host-native file/directory picker; resolves with the user-selected reference or `null` when cancelled |
 | `getLocale()` / `getTheme()` | `host.locale` / `host.theme` |
+| `watchLocale(listener)` / `watchTheme(listener)` | one-shot `host.locale`/`host.theme` plus a subscription to the same-named change topic; the listener fires with the current value first and again on every host change until the returned unsubscribe runs |
+
+The `host.locale` and `host.theme` event topics are host-emitted: they never
+travel the control channel. The desktop shim synthesizes them from the
+frontend locale store and the document theme attribute, so an inline plugin
+frame follows language switches live. Separate plugin windows receive the
+initial value only until the native broker learns host state propagation.
 
 `BROKER_API_VERSION` is `1`. Envelopes with another version are ignored, so a
 UI built against a newer broker fails closed on an older host.

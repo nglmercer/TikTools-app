@@ -269,10 +269,18 @@ impl PluginUiBroker {
         }
         let mut names = Vec::with_capacity(topics.len());
         for topic in topics {
+            // Host locale/theme topics are accepted so plugin UIs can use one
+            // uniform contract across transports; native windows do not emit
+            // them yet because the host frontend owns that state.
             let Some(name) = topic.as_str().filter(|name| {
-                !name.is_empty() && name.len() <= MAX_TOPIC_LEN && name.starts_with("plugin.")
+                !name.is_empty()
+                    && name.len() <= MAX_TOPIC_LEN
+                    && (name.starts_with("plugin.") || *name == "host.locale" || *name == "host.theme")
             }) else {
-                return (error_response(id, "event topics are plugin.* names"), None);
+                return (
+                    error_response(id, "event topics are plugin.* names or host locale/theme topics"),
+                    None,
+                );
             };
             names.push(name.to_owned());
         }
@@ -522,6 +530,25 @@ mod tests {
         let response: Value = serde_json::from_str(&raw).unwrap();
         assert_eq!(response["ok"], false);
         assert!(effect.is_none());
+        // Host locale/theme topics are accepted so plugin UIs share one
+        // subscription contract across transports; native windows simply
+        // never emit them until the host frontend state reaches the broker.
+        let (raw, effect) = broker
+            .handle(&request(
+                "3",
+                "events.subscribe",
+                serde_json::json!({ "topics": ["host.locale", "host.theme"] }),
+            ))
+            .await;
+        let response: Value = serde_json::from_str(&raw).unwrap();
+        assert_eq!(response["ok"], true);
+        assert_eq!(
+            effect,
+            Some(SubscriptionEffect::Subscribe(vec![
+                "host.locale".to_owned(),
+                "host.theme".to_owned()
+            ]))
+        );
     }
 
     #[tokio::test]

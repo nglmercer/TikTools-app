@@ -28,6 +28,15 @@ const BROKER_METHODS: readonly string[] = [
   'host.theme',
 ];
 
+/** Host-emitted topics a plugin may subscribe to: locale/theme changes.
+ * Unlike plugin.* topics these never hit the control channel — the shim
+ * synthesizes them locally from the host frontend state. */
+export const HOST_EVENT_TOPICS = ['host.locale', 'host.theme'] as const;
+
+export function isHostEventTopic(topic: string): boolean {
+  return (HOST_EVENT_TOPICS as readonly string[]).includes(topic);
+}
+
 export interface BrokerRequest {
   apiVersion: number;
   id: string;
@@ -205,6 +214,10 @@ export interface PluginWebviewHostOptions {
   backend: BrokerBackend;
   postToFrame: (envelope: BrokerResponse | BrokerEvent) => void;
   subscribeTopic?: (topic: string, listener: (data: unknown) => void) => () => void;
+  /** Watches a host event topic (host.locale/host.theme). Must be provided
+   * for host topics to emit; without it such subscriptions are accepted but
+   * stay silent, matching hosts with a static locale/theme. */
+  watchHost?: (topic: string, listener: (data: unknown) => void) => () => void;
   onError?: (message: string) => void;
   requestTimeoutMs?: number;
 }
@@ -331,7 +344,7 @@ export class PluginWebviewHost {
     for (const topic of topics) {
       if (subscribe) {
         if (this.topics.has(topic)) continue;
-        const subscribeTopic = this.options.subscribeTopic;
+        const subscribeTopic = isHostEventTopic(topic) ? this.options.watchHost : this.options.subscribeTopic;
         this.topics.set(
           topic,
           subscribeTopic ? subscribeTopic(topic, (data) => this.pushEvent(topic, data)) : () => undefined,
@@ -397,8 +410,13 @@ export class PluginWebviewHost {
           throw new Error('events subscription needs 1..=32 topics');
         }
         for (const topic of topics) {
-          if (typeof topic !== 'string' || topic.length === 0 || topic.length > MAX_TOPIC_LENGTH || !topic.startsWith('plugin.')) {
-            throw new Error('event topics are plugin.* names');
+          const valid =
+            typeof topic === 'string' &&
+            topic.length > 0 &&
+            topic.length <= MAX_TOPIC_LENGTH &&
+            (topic.startsWith('plugin.') || isHostEventTopic(topic));
+          if (!valid) {
+            throw new Error('event topics are plugin.* names or host locale/theme topics');
           }
         }
         if (method === 'events.subscribe' && new Set([...this.topics.keys(), ...topics as string[]]).size > 32) {

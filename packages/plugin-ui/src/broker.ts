@@ -1,5 +1,10 @@
 export const BROKER_API_VERSION = 1;
 
+/** Host-emitted event topics: subscribe to be notified when the host
+ * frontend locale or theme changes. The event data is the new value. */
+export const HOST_LOCALE_TOPIC = 'host.locale';
+export const HOST_THEME_TOPIC = 'host.theme';
+
 export interface ActionOptionItem {
   value: string;
   label: string;
@@ -263,6 +268,53 @@ export class PluginBroker {
 
   async getTheme(): Promise<string> {
     return String(await this.post('host.theme', {}));
+  }
+
+  /// Delivers the current host locale once (asynchronously) and then every
+  /// time the host frontend switches language, until the returned
+  /// unsubscribe runs. Transports without change events still deliver the
+  /// initial value, so callers can rely on exactly-one-or-more invocations.
+  watchLocale(listener: (locale: string) => void): Unsubscribe {
+    let active = true;
+    void this.getLocale()
+      .then((locale) => {
+        if (active) listener(locale);
+      })
+      .catch(() => undefined);
+    let unsubscribe: Unsubscribe = () => undefined;
+    try {
+      unsubscribe = this.subscribe(HOST_LOCALE_TOPIC, (data) => {
+        if (typeof data === 'string') listener(data);
+      });
+    } catch {
+      // Transports without host-event support still deliver the initial value.
+    }
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }
+
+  /// Same contract as watchLocale for the host theme (`dark`/`light`).
+  watchTheme(listener: (theme: string) => void): Unsubscribe {
+    let active = true;
+    void this.getTheme()
+      .then((theme) => {
+        if (active) listener(theme);
+      })
+      .catch(() => undefined);
+    let unsubscribe: Unsubscribe = () => undefined;
+    try {
+      unsubscribe = this.subscribe(HOST_THEME_TOPIC, (data) => {
+        if (typeof data === 'string') listener(data);
+      });
+    } catch {
+      // Transports without host-event support still deliver the initial value.
+    }
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }
   subscribe(event: string, listener: (data: unknown) => void): Unsubscribe {
     if (this.native) {

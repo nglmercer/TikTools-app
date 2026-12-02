@@ -203,6 +203,58 @@ test('subscriptions gate event pushes by topic', async () => {
   host.dispose();
 });
 
+test('host locale and theme topics ride the watchHost hook, not the control bus', async () => {
+  // Arrange: separate recording hooks so the test can tell host watches apart from control subscriptions
+  const controlTopics: string[] = [];
+  const hostTopics: string[] = [];
+  const frameWindow = newFrameWindow();
+  const posted: Array<BrokerResponse | BrokerEvent> = [];
+  const host = new PluginWebviewHost(frameWindow, {
+    pluginId: 'owner.plugin',
+    backend: fakeBackend(),
+    postToFrame: (envelope) => {
+      posted.push(envelope);
+    },
+    subscribeTopic: (topic) => {
+      controlTopics.push(topic);
+      return () => {
+        controlTopics.splice(controlTopics.indexOf(topic), 1);
+      };
+    },
+    watchHost: (topic) => {
+      hostTopics.push(topic);
+      return () => {
+        hostTopics.splice(hostTopics.indexOf(topic), 1);
+      };
+    },
+  });
+  // Act: subscribing a host topic succeeds without touching the control bus
+  await host.handleFrameMessage(
+    { apiVersion: 1, id: '1', method: RPC.eventsSubscribe, params: { topics: ['host.locale'] } },
+    frameWindow,
+  );
+  expect(reply(posted[0]).ok).toBe(true);
+  expect(hostTopics).toEqual(['host.locale']);
+  expect(controlTopics).toEqual([]);
+  // Assert: pushes reach the frame while the subscription is active
+  host.pushEvent('host.locale', 'es');
+  expect(posted[1]).toEqual({ apiVersion: 1, event: 'host.locale', data: 'es' });
+  // Unknown host topics are rejected: only locale and theme are host-emitted
+  await host.handleFrameMessage(
+    { apiVersion: 1, id: '2', method: RPC.eventsSubscribe, params: { topics: ['host.settings'] } },
+    frameWindow,
+  );
+  expect(reply(posted[2]).ok).toBe(false);
+  expect(hostTopics).toEqual(['host.locale']);
+  // Act: unsubscribing releases the host watch
+  await host.handleFrameMessage(
+    { apiVersion: 1, id: '3', method: 'events.unsubscribe', params: { topics: ['host.locale'] } },
+    frameWindow,
+  );
+  expect(hostTopics).toEqual([]);
+  host.dispose();
+});
+
 test('frame URLs stay on the plugin scheme with a test override', () => {
   const previous: unknown = Reflect.get(globalThis, 'window');
   try {
