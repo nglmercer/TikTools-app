@@ -19,10 +19,12 @@
 
 ## Resource constraints
 
-- This machine has **2 CPUs and 14 GiB RAM**. Never run heavy verification
-  steps (frontend-lint, cargo test, vitest, contracts) in parallel background
-  shells — run them strictly one at a time. Parallel runs already triggered
-  systemd-oomd kills that took down the whole IDE.
+- This machine has **12 logical CPUs but only 14 GiB RAM** — memory, not CPU,
+  is the constraint (`nproc` prints 2 only because `OMP_NUM_THREADS=2` is set
+  in the environment; there is no cgroup CPU quota). Never run heavy
+  verification steps (frontend-lint, cargo test, vitest, contracts) in
+  parallel background shells — run them strictly one at a time. Parallel runs
+  already triggered systemd-oomd kills that took down the whole IDE.
 - If the user runs OBS/Discord or other heavy apps, prefer the lightest
   verification that covers the change instead of the full matrix.
 
