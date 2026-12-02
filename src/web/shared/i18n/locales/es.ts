@@ -1600,6 +1600,8 @@ export default {
         versions: 'Versiones',
       },
       enabled: 'Activado',
+      enabling: 'Activando…',
+      disabling: 'Desactivando…',
       install: 'Instalar',
       activate: 'Activar',
       uninstall: 'Desinstalar…',

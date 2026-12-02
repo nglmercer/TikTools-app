@@ -1598,6 +1598,8 @@ export default {
         versions: "バージョン",
       },
       enabled: "有効",
+      enabling: "有効化中…",
+      disabling: "無効化中…",
       install: "インストール",
       activate: "有効化",
       uninstall: "アンインストール…",

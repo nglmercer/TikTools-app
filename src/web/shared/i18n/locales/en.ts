@@ -1598,6 +1598,8 @@ export default {
         versions: 'Versions',
       },
       enabled: 'Enabled',
+      enabling: 'Enabling…',
+      disabling: 'Disabling…',
       install: 'Install',
       activate: 'Activate',
       uninstall: 'Uninstall…',

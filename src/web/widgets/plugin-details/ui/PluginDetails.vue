@@ -191,6 +191,11 @@ function uninstall(): void {
           :aria-label="t('plugins.details.enabled')"
         />
         <span
+          v-if="enabledPending !== undefined"
+          class="plugin-details__transition"
+          role="status"
+        >{{ enabledPending ? t('plugins.details.enabling') : t('plugins.details.disabling') }}</span>
+        <span
           class="plugin-details__divider"
           aria-hidden="true"
         />

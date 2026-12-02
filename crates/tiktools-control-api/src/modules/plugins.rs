@@ -247,9 +247,14 @@ pub fn register(router: &mut ControlRouter) {
         "Marks a plugin installed+enabled and starts its runtime",
         true,
         |core: Arc<AppCore>, params: PluginIdParams| async move {
-            core.plugin_set_enabled(&params.plugin_id, true)
-                .map(|()| OkResult::ok())
-                .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
+            // Process spawn + handshake can take tens of seconds for large
+            // binaries; keep it off Tokio workers.
+            crate::modules::blocking_task("plugins.enable", move || {
+                core.plugin_set_enabled(&params.plugin_id, true)
+            })
+            .await?
+            .map(|()| OkResult::ok())
+            .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
         },
     );
     router.register_typed::<PluginIdParams, OkResult, _, _>(
@@ -257,9 +262,12 @@ pub fn register(router: &mut ControlRouter) {
         "Stops a plugin runtime and marks it disabled",
         true,
         |core: Arc<AppCore>, params: PluginIdParams| async move {
-            core.plugin_set_enabled(&params.plugin_id, false)
-                .map(|()| OkResult::ok())
-                .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
+            crate::modules::blocking_task("plugins.disable", move || {
+                core.plugin_set_enabled(&params.plugin_id, false)
+            })
+            .await?
+            .map(|()| OkResult::ok())
+            .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
         },
     );
     router.register_typed::<PluginIdParams, OkResult, _, _>(
@@ -267,9 +275,12 @@ pub fn register(router: &mut ControlRouter) {
         "Starts a plugin runtime without changing persisted state",
         true,
         |core: Arc<AppCore>, params: PluginIdParams| async move {
-            core.plugin_start(&params.plugin_id)
-                .map(|()| OkResult::ok())
-                .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
+            crate::modules::blocking_task("plugins.start", move || {
+                core.plugin_start(&params.plugin_id)
+            })
+            .await?
+            .map(|()| OkResult::ok())
+            .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
         },
     );
     router.register_typed::<PluginIdParams, OkResult, _, _>(
@@ -277,9 +288,12 @@ pub fn register(router: &mut ControlRouter) {
         "Stops a plugin runtime without changing persisted state",
         true,
         |core: Arc<AppCore>, params: PluginIdParams| async move {
-            core.plugin_stop(&params.plugin_id)
-                .map(|()| OkResult::ok())
-                .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
+            crate::modules::blocking_task("plugins.stop", move || {
+                core.plugin_stop(&params.plugin_id)
+            })
+            .await?
+            .map(|()| OkResult::ok())
+            .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
         },
     );
     router.register_typed::<PluginIdParams, PluginConnectionResult, _, _>(
@@ -396,9 +410,12 @@ pub fn register(router: &mut ControlRouter) {
         "Logical installed-state toggle (never touches the filesystem)",
         true,
         |core: Arc<AppCore>, params: PluginInstallSetParams| async move {
-            core.plugin_set_installed(&params.plugin_id, params.installed)
-                .map(|()| OkResult::ok())
-                .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
+            crate::modules::blocking_task("plugins.install.set", move || {
+                core.plugin_set_installed(&params.plugin_id, params.installed)
+            })
+            .await?
+            .map(|()| OkResult::ok())
+            .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
         },
     );
 }

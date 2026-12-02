@@ -1598,6 +1598,8 @@ export default {
         versions: "版本",
       },
       enabled: "已启用",
+      enabling: "正在启用…",
+      disabling: "正在停用…",
       install: "安装",
       activate: "激活",
       uninstall: "卸载…",
