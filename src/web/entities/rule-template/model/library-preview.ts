@@ -24,6 +24,14 @@ export function libraryPreview(context: LibrarySnapshot, mutation: LibraryMutati
       return [];
     });
   }
+  if (mutation.operation === 'save-record') {
+    const before = records.find(({ kind, record }) => kind === mutation.kind && record.id === mutation.record.id)?.record ?? null;
+    return [{ kind: mutation.kind, name: mutation.record.name, before, after: mutation.record }];
+  }
+  if (mutation.operation === 'delete-record') {
+    return records.filter(({ kind, record }) => kind === mutation.kind && record.id === mutation.id)
+      .map(({ kind, record }) => ({ kind, name: record.name, before: record, after: null }));
+  }
   if (mutation.operation === 'assign-record') return records.filter(({ kind, record }) => kind === mutation.kind && record.id === mutation.id).map(({ kind, record }) => ({ kind, name: record.name, before: record, after: record }));
   return [];
 }

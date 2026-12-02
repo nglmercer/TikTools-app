@@ -16,5 +16,5 @@ export default {
   unavailable: 'The native library journal is unavailable. Persistent library changes remain blocked.', otherPending: 'A library change needs recovery. Open Library changes first.',
   source: 'Review source', add: 'Create', remove: 'Delete', change: 'Update',
   'create-profile': 'Create profile', 'switch-profile': 'Switch profile', 'delete-profile': 'Delete profile', 'apply-template': 'Apply template',
-  'import-profile': 'Import profile', 'assign-record': 'Assign profile membership', 'import-templates': 'Import templates', 'delete-template': 'Delete template',
+  'import-profile': 'Import profile', 'save-record': 'Save record in profile', 'delete-record': 'Delete owned record', 'assign-record': 'Assign profile membership', 'reset-profile': 'Reset profile scope', 'import-templates': 'Import templates', 'delete-template': 'Delete template',
 };

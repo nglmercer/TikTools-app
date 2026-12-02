@@ -16,5 +16,5 @@ export default {
   unavailable: 'O diário nativo da biblioteca está indisponível. Alterações persistentes continuam bloqueadas.', otherPending: 'Uma alteração da biblioteca precisa de recuperação. Abra Alterações da biblioteca primeiro.',
   source: 'Origem da revisão', add: 'Criar', remove: 'Excluir', change: 'Atualizar',
   'create-profile': 'Criar perfil', 'switch-profile': 'Trocar de perfil', 'delete-profile': 'Excluir perfil', 'apply-template': 'Aplicar modelo',
-  'import-profile': 'Importar perfil', 'assign-record': 'Atribuir membro ao perfil', 'import-templates': 'Importar modelos', 'delete-template': 'Excluir modelo',
+  'import-profile': 'Importar perfil', 'save-record': 'Salvar registro no perfil', 'delete-record': 'Excluir registro do perfil', 'assign-record': 'Atribuir membro ao perfil', 'reset-profile': 'Redefinir o escopo do perfil', 'import-templates': 'Importar modelos', 'delete-template': 'Excluir modelo',
 };

@@ -4,7 +4,9 @@ import { ownerMutationGate } from '@/shared/api/owner-mutation-gate.ts';
 import { manualReview } from '@/features/review-shared/model/resolution-preference.ts';
 import { parseDefinitionState, parsePeerState } from '@/entities/automation/model/definition-contracts.ts';
 import { checkLibraryMutation, libraryTarget, parseLibrarySnapshot, parseLibraryState, parseLibrarySubmission, sameLibraryHost,
-  type LibraryAcknowledgement, type LibraryCloudProvenance, type LibraryMutation, type LibrarySnapshot, type LibraryState } from './library-contracts.ts';
+  parseLibraryHistoryPage, parseLibraryProfileReviewState,
+  type LibraryAcknowledgement, type LibraryCloudProvenance, type LibraryHistoryPage, type LibraryHistoryQuery,
+  type LibraryMutation, type LibraryProfileReview, type LibraryProfileReviewState, type LibrarySnapshot, type LibraryState } from './library-contracts.ts';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 export interface LibraryDraft {
@@ -21,7 +23,13 @@ function createLibrary(control: ControlClient) {
   let stateEpoch = 0;
   const snapshots = new WeakMap<LibrarySnapshot, number>();
   let completion: { resolve: () => void; reject: (failure: unknown) => void } | null = null;
-  const sameFence = (a: LibrarySnapshot, b: LibrarySnapshot) => sameLibraryHost(a, b) && a.revision === b.revision && a.definitionDigest === b.definitionDigest;
+  const sameGenerations = (a: LibrarySnapshot, b: LibrarySnapshot) => {
+    const left = Object.entries(a.profileGenerations);
+    const right = b.profileGenerations;
+    return left.length === Object.keys(right).length && left.every(([profile, generation]) => right[profile] === generation);
+  };
+  const sameFence = (a: LibrarySnapshot, b: LibrarySnapshot) =>
+    sameLibraryHost(a, b) && a.revision === b.revision && a.definitionDigest === b.definitionDigest && sameGenerations(a, b);
   function invalidate(): void {
     if (draft.value && !draft.value.busy) {
       draft.value = { ...draft.value, reviewRequired: manualReview.value };
@@ -47,6 +55,12 @@ function createLibrary(control: ControlClient) {
     if (draft.value && !sameFence(draft.value.context, next)) invalidate();
   }
   async function refreshSnapshot(): Promise<LibrarySnapshot> { const next = await readSnapshot(); installSnapshot(next); return next; }
+  async function history(input: LibraryHistoryQuery): Promise<LibraryHistoryPage> {
+    return parseLibraryHistoryPage(await control.call('automation.library.history', { ...input }), input);
+  }
+  async function reviewScope(input: LibraryProfileReview): Promise<LibraryProfileReviewState> {
+    return parseLibraryProfileReviewState(await control.call('automation.library.review_scope', { ...input }), input);
+  }
   function refresh(): Promise<void> {
     if (refreshing) return refreshing;
     if (busy.value) return Promise.resolve();
@@ -191,7 +205,7 @@ function createLibrary(control: ControlClient) {
   }
   return { gate, state, snapshot, busy, unavailable, error, recoveryEpoch, draft, comparison, reading,
     working: computed(() => !!draft.value), fetchState, refresh, readSnapshot, refreshSnapshot, installSnapshot,
-    submit, request, confirm, dismiss, readForReview, useReviewed, renameRecord,
+    history, reviewScope, submit, request, confirm, dismiss, readForReview, useReviewed, renameRecord,
     resolve: () => recover('automation.library.resolve', {}), reviewUnknown: (commandId: string, consent?: () => boolean) => recover('automation.library.review_unknown', { commandId, acknowledgeUnknown: true }, consent) };
 }
 export type LibraryJournal = ReturnType<typeof createLibrary>;

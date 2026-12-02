@@ -32,7 +32,9 @@ pub(super) fn automation_read_allowed(grant: &crate::collaboration::Grant) -> bo
 
 /// Behavior record family. The storage table is a closed allowlist: table
 /// names are never derived from caller input.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum AutomationKind {
     Event,

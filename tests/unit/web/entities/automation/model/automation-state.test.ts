@@ -190,6 +190,7 @@ describe('useAutomation hotkey access request', () => {
           hostInstanceId: FIXTURE_ID.instanceA,
           revision: '0',
           definitionDigest: libraryDefinitionDigest(definitions, []),
+          profileGenerations: { default: 1 },
           catalog: { packs: [], activeId: 'default', templates: [] },
           definitions,
           resourceVersions: [],

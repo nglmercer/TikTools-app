@@ -16,5 +16,5 @@ export default {
   unavailable: "原生资料库日志不可用。持久化资料库更改仍被阻止。", otherPending: "一项资料库更改需要恢复。请先打开“资料库更改”。",
   source: "审查源内容", add: "创建", remove: "删除", change: "更新",
   'create-profile': "创建配置方案", 'switch-profile': "切换配置方案", 'delete-profile': "删除配置方案", 'apply-template': "应用模板",
-  'import-profile': "导入配置方案", 'assign-record': "分配配置方案成员关系", 'import-templates': "导入模板", 'delete-template': "删除模板",
+  'import-profile': "导入配置方案", 'save-record': '将记录保存到配置方案', 'delete-record': '删除配置方案记录', 'assign-record': "分配配置方案成员关系", 'reset-profile': '重置配置方案范围', 'import-templates': "导入模板", 'delete-template': "删除模板",
 };

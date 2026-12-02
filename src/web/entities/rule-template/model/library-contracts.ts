@@ -1,7 +1,7 @@
 import type { BehaviorSnapshot } from '../../../../automation/behavior/types.ts';
 import { ControlCallError, type CommandReceipt, type ResourceVersion } from '@/shared/api/control-client.ts';
 import { exact, object } from '@/entities/automation/model/definition-contracts.ts';
-import { assertRecord, validRevision, type AutomationKind } from '@/entities/automation/model/record-versions.ts';
+import { assertRecord, validRevision, type AutomationKind, type AutomationRecord } from '@/entities/automation/model/record-versions.ts';
 import { sourceNumbersSafe } from '@/shared/lib/json-source.ts';
 import { parseRuleTemplate, type AppliedRuleTemplate, type RuleTemplate } from '../lib/rule-templates.ts';
 import type { ProfilePack } from '../lib/rule-profiles.ts';
@@ -13,14 +13,17 @@ export type LibraryMutation =
   | { operation: 'switch-profile' | 'delete-profile'; id: string }
   | { operation: 'apply-template'; entry: AppliedRuleTemplate; profileId: string; additionalEntries?: AppliedRuleTemplate[]; templates?: RuleTemplate[] }
   | { operation: 'import-profile'; profile: { id: string; name: string; description: string }; entries: AppliedRuleTemplate[]; templates?: RuleTemplate[] }
+  | { operation: 'save-record'; kind: AutomationKind; record: AutomationRecord; profileId: string }
+  | { operation: 'delete-record'; kind: AutomationKind; id: string }
   | { operation: 'assign-record'; kind: AutomationKind; id: string; profileId: string }
+  | { operation: 'reset-profile'; profileId: string; profileGeneration: number; kind?: AutomationKind; recordId?: string }
   | { operation: 'import-templates'; templates: RuleTemplate[] }
   | { operation: 'delete-template'; id: string };
 export type LibraryOperation = LibraryMutation['operation'];
 export interface LibraryCatalog { packs: ProfilePack[]; activeId: string; templates: RuleTemplate[] }
 export interface LibrarySnapshot {
   hostId: string; hostInstanceId: string; revision: string; definitionDigest: string;
-  catalog: LibraryCatalog; definitions: BehaviorSnapshot; resourceVersions: ResourceVersion[];
+  profileGenerations: Record<string, number>; catalog: LibraryCatalog; definitions: BehaviorSnapshot; resourceVersions: ResourceVersion[];
 }
 export interface LibraryCloudProvenance { origin: string; accountId: string; documentId: string; revision: string; sha256: string }
 export interface LibraryIntent {
@@ -32,7 +35,25 @@ export interface LibraryRecord { intent: LibraryIntent; outcome: 'succeeded' | '
 export interface LibraryState { hostId: string; hostInstanceId: string; pending: LibraryIntent | null; recent: LibraryRecord[] }
 export interface LibraryAcknowledgement { value: LibraryReceipt; resourceVersions: ResourceVersion[]; command: CommandReceipt; hostInstanceId: string }
 export interface LibrarySubmission { state: LibraryState; acknowledgement: LibraryAcknowledgement | null }
-export const libraryOperations: readonly LibraryOperation[] = ['create-profile', 'switch-profile', 'delete-profile', 'apply-template', 'import-profile', 'assign-record', 'import-templates', 'delete-template'];
+export type LibraryHistoryPayloadState = 'none' | 'full' | 'digest' | 'redacted';
+export type LibraryRecordOperation = 'record-create' | 'record-update' | 'record-delete' | 'record-transfer';
+export interface LibraryHistoryQuery { hostId: string; profileId: string; profileGeneration: number; before?: string; limit: number }
+export interface LibraryHistoryEntry {
+  historyId: string; hostId: string; commandId: string; libraryRevision: string; groupId: string;
+  parentOperation: LibraryOperation; operation: LibraryRecordOperation; profileId: string; profileGeneration: number;
+  recordKind: AutomationKind; recordId: string; recordRevision: string;
+  beforeOwnerProfileId: string | null; afterOwnerProfileId: string | null;
+  beforePayloadState: LibraryHistoryPayloadState; before?: AutomationRecord; beforeDigest?: string;
+  afterPayloadState: LibraryHistoryPayloadState; after?: AutomationRecord; afterDigest?: string;
+  actorPrincipalId?: string; actorSessionId?: string; createdAt: number;
+}
+export interface LibraryHistoryPage {
+  hostId: string; profileId: string; profileGeneration: number; reviewedHistoryId: string;
+  items: LibraryHistoryEntry[]; nextBefore?: string; truncated: boolean;
+}
+export interface LibraryProfileReview { hostId: string; profileId: string; profileGeneration: number }
+export interface LibraryProfileReviewState extends LibraryProfileReview { reviewedHistoryId: string; updatedAt: number }
+export const libraryOperations: readonly LibraryOperation[] = ['create-profile', 'switch-profile', 'delete-profile', 'apply-template', 'import-profile', 'save-record', 'delete-record', 'assign-record', 'reset-profile', 'import-templates', 'delete-template'];
 export const stableLibraryJson = canonicalJson;
 export const libraryDigest = (value: unknown): string => sha256(canonicalJson(value));
 export const libraryCommandHash = (mutation: LibraryMutation, context: Pick<LibrarySnapshot, 'revision' | 'definitionDigest'>, provenance?: LibraryCloudProvenance | null): string => {
@@ -59,7 +80,8 @@ const templateValue = (value: unknown): boolean => object(value) && value.templa
   object(value.event) && typeof value.event.name === 'string' && typeof value.event.trigger === 'string' && parseRuleTemplate(value).ok;
 export function libraryTarget(mutation: LibraryMutation): string {
   if ('id' in mutation) return mutation.id;
-  if (mutation.operation === 'apply-template') return mutation.profileId;
+  if (mutation.operation === 'save-record') return mutation.record.id;
+  if (mutation.operation === 'apply-template' || mutation.operation === 'reset-profile') return mutation.profileId;
   if (mutation.operation === 'import-profile') return mutation.profile.id;
   return 'templates';
 }
@@ -67,7 +89,7 @@ function parseIntent(v: unknown): LibraryIntent {
   const baseKeys = ['commandId', 'operation', 'target', 'expectedRevision', 'definitionDigest', 'commandHash', 'hostInstanceId', 'createdAt'];
   if (!(exact(v, baseKeys) || exact(v, [...baseKeys, 'provenance'])) ||
     typeof v.commandId !== 'string' || !/^owner-library-[0-9a-f]{32}$/.test(v.commandId) || !libraryOperations.includes(v.operation as LibraryOperation) ||
-    (v.operation === 'import-templates' ? v.target !== 'templates' : v.operation === 'assign-record' ? !id(v.target) : !profileId(v.target)) ||
+    (v.operation === 'import-templates' ? v.target !== 'templates' : v.operation === 'assign-record' || v.operation === 'save-record' || v.operation === 'delete-record' ? !id(v.target) : !profileId(v.target)) ||
     !validRevision(v.expectedRevision) || !digest(v.definitionDigest) || !digest(v.commandHash) || !text(v.hostInstanceId) || !time(v.createdAt)) return invalid();
   if (v.provenance != null) {
     const p = v.provenance;
@@ -119,11 +141,82 @@ function parseVersions(v: unknown, library: boolean): ResourceVersion[] {
   if (library && catalog !== 1) return invalid();
   return v as ResourceVersion[];
 }
+const exactWithOptional = (v: unknown, required: readonly string[], optional: readonly string[] = []): v is Record<string, unknown> =>
+  object(v) && required.every((key) => Object.hasOwn(v, key)) && Object.keys(v).every((key) => required.includes(key) || optional.includes(key));
+const historyCursor = (v: unknown): v is string => typeof v === 'string' && /^[1-9][0-9]{0,15}$/.test(v) && Number.isSafeInteger(Number(v)) && Number(v) <= 9_007_199_254_740_991;
+const generation = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= 4_294_967_295;
+const operationName = (v: unknown): v is LibraryOperation => typeof v === 'string' && libraryOperations.includes(v as LibraryOperation);
+const payloadState = (v: unknown): v is LibraryHistoryPayloadState => v === 'none' || v === 'full' || v === 'digest' || v === 'redacted';
+const recordOperation = (v: unknown): v is LibraryRecordOperation => v === 'record-create' || v === 'record-update' || v === 'record-delete' || v === 'record-transfer';
+const commandText = (v: unknown): v is string => typeof v === 'string' && /^owner-library-[0-9a-f]{32}$/.test(v);
+function checkHistoryQuery(input: LibraryHistoryQuery): void {
+  if (!text(input.hostId, 128) || !profileId(input.profileId) || !generation(input.profileGeneration) ||
+    !Number.isSafeInteger(input.limit) || input.limit < 1 || input.limit > 50 ||
+    (input.before !== undefined && !historyCursor(input.before))) invalid();
+}
+function historyPayload(entry: Record<string, unknown>, prefix: 'before' | 'after', kind: AutomationKind, recordId: string): void {
+  const state = entry[`${prefix}PayloadState`];
+  const hasPayload = Object.hasOwn(entry, prefix);
+  const hasDigest = Object.hasOwn(entry, `${prefix}Digest`);
+  if (!payloadState(state)) invalid();
+  if (state === 'none') {
+    if (hasPayload || hasDigest) invalid();
+    return;
+  }
+  if (!hasDigest || !digest(entry[`${prefix}Digest`])) invalid();
+  if (state === 'full') {
+    if (!hasPayload) invalid();
+    try { assertRecord(entry[prefix] as never, kind, recordId); } catch { invalid(); }
+    if (new TextEncoder().encode(JSON.stringify(entry[prefix])).length > 256 * 1024) invalid();
+  } else if (hasPayload) invalid();
+}
+export function parseLibraryHistoryPage(v: unknown, input: LibraryHistoryQuery): LibraryHistoryPage {
+  checkHistoryQuery(input);
+  const items = object(v) && Array.isArray(v.items) ? v.items : null;
+  if (!exactWithOptional(v, ['hostId', 'profileId', 'profileGeneration', 'reviewedHistoryId', 'items', 'truncated'], ['nextBefore']) ||
+    v.hostId !== input.hostId || v.profileId !== input.profileId || v.profileGeneration !== input.profileGeneration ||
+    (v.reviewedHistoryId !== '0' && !historyCursor(v.reviewedHistoryId)) || typeof v.truncated !== 'boolean') invalid();
+  if (items === null) return invalid();
+  if (items.length > input.limit) return invalid();
+  const page = v as Record<string, unknown>;
+  let previous = Number.MAX_SAFE_INTEGER;
+  for (const row of items) {
+    if (!exactWithOptional(row, [
+      'historyId', 'hostId', 'commandId', 'libraryRevision', 'groupId', 'parentOperation', 'operation', 'profileId', 'profileGeneration',
+      'recordKind', 'recordId', 'recordRevision', 'beforeOwnerProfileId', 'afterOwnerProfileId', 'beforePayloadState', 'afterPayloadState', 'createdAt',
+    ], ['before', 'beforeDigest', 'after', 'afterDigest', 'actorPrincipalId', 'actorSessionId']) ||
+      !historyCursor(row.historyId) || Number(row.historyId) >= previous || row.hostId !== input.hostId || row.profileId !== input.profileId ||
+      row.profileGeneration !== input.profileGeneration || !commandText(row.commandId) || row.groupId !== row.commandId ||
+      !validRevision(row.libraryRevision) || !validRevision(row.recordRevision) || !operationName(row.parentOperation) || !recordOperation(row.operation) ||
+      (row.recordKind !== 'action' && row.recordKind !== 'event') || !id(row.recordId) ||
+      (row.beforeOwnerProfileId !== null && !profileId(row.beforeOwnerProfileId)) ||
+      (row.afterOwnerProfileId !== null && !profileId(row.afterOwnerProfileId)) ||
+      !time(row.createdAt)) invalid();
+    historyPayload(row, 'before', row.recordKind, row.recordId);
+    historyPayload(row, 'after', row.recordKind, row.recordId);
+    for (const key of ['actorPrincipalId', 'actorSessionId'] as const) if (row[key] !== undefined && !id(row[key])) invalid();
+    previous = Number(row.historyId);
+  }
+  if (page.nextBefore !== undefined && (!historyCursor(page.nextBefore) || items.length === 0 || page.nextBefore !== propertyOfLast(items))) invalid();
+  return v as unknown as LibraryHistoryPage;
+}
+function propertyOfLast(items: unknown[]): unknown {
+  const last = items.at(-1);
+  return object(last) ? last.historyId : undefined;
+}
+export function parseLibraryProfileReviewState(v: unknown, input: LibraryProfileReview): LibraryProfileReviewState {
+  if (!text(input.hostId, 128) || !profileId(input.profileId) || !generation(input.profileGeneration)) invalid();
+  if (!exactWithOptional(v, ['hostId', 'profileId', 'profileGeneration', 'reviewedHistoryId', 'updatedAt']) ||
+    v.hostId !== input.hostId || v.profileId !== input.profileId || v.profileGeneration !== input.profileGeneration ||
+    (v.reviewedHistoryId !== '0' && !historyCursor(v.reviewedHistoryId)) || !time(v.updatedAt)) invalid();
+  return v as unknown as LibraryProfileReviewState;
+}
+
 export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
-  if (!exact(v, ['hostId', 'hostInstanceId', 'revision', 'definitionDigest', 'catalog', 'definitions', 'resourceVersions']) ||
+  if (!exact(v, ['hostId', 'hostInstanceId', 'revision', 'definitionDigest', 'profileGenerations', 'catalog', 'definitions', 'resourceVersions']) ||
     !text(v.hostId) || !text(v.hostInstanceId) || !validRevision(v.revision) || !digest(v.definitionDigest) ||
     !exact(v.catalog, ['packs', 'activeId', 'templates']) || !Array.isArray(v.catalog.packs) || !Array.isArray(v.catalog.templates) || !profileId(v.catalog.activeId) ||
-    !object(v.definitions) || !Array.isArray(v.definitions.actions) || !Array.isArray(v.definitions.events) || !Array.isArray(v.definitions.plugins) || !Array.isArray(v.definitions.actionTypes)) return invalid();
+    !object(v.profileGenerations) || !object(v.definitions) || !Array.isArray(v.definitions.actions) || !Array.isArray(v.definitions.events) || !Array.isArray(v.definitions.plugins) || !Array.isArray(v.definitions.actionTypes)) return invalid();
   const profiles = new Set<string>();
   const members = new Set<string>();
   for (const pack of v.catalog.packs) {
@@ -136,6 +229,12 @@ export function parseLibrarySnapshot(v: unknown): LibrarySnapshot {
     }
   }
   if (v.catalog.activeId !== 'default' && !profiles.has(v.catalog.activeId)) return invalid();
+  const generations = Object.entries(v.profileGenerations);
+  if (generations.length !== profiles.size + 1 || v.profileGenerations.default !== 1) return invalid();
+  for (const [profile, generation] of generations) {
+    if (!profileId(profile) || typeof generation !== 'number' || !Number.isSafeInteger(generation) || generation < 1 || generation > 4_294_967_295) return invalid();
+    if (profile !== 'default' && !profiles.has(profile)) return invalid();
+  }
   const templates = new Set<string>();
   for (const template of v.catalog.templates) {
     if (!object(template) || !templateValue(template) || !profileId(template.id) || templates.has(template.id)) return invalid();
@@ -166,13 +265,20 @@ export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation
   const required = {
     'create-profile': ['operation', 'id', 'name', 'description'], 'switch-profile': ['operation', 'id'], 'delete-profile': ['operation', 'id'],
     'apply-template': ['operation', 'entry', 'profileId'], 'import-profile': ['operation', 'profile', 'entries'],
-    'assign-record': ['operation', 'kind', 'id', 'profileId'], 'import-templates': ['operation', 'templates'], 'delete-template': ['operation', 'id'],
+    'save-record': ['operation', 'kind', 'record', 'profileId'],
+    'delete-record': ['operation', 'kind', 'id'], 'assign-record': ['operation', 'kind', 'id', 'profileId'],
+    'reset-profile': ['operation', 'profileId', 'profileGeneration'], 'import-templates': ['operation', 'templates'], 'delete-template': ['operation', 'id'],
   }[cloned.operation];
-  const optional = cloned.operation === 'apply-template' ? ['additionalEntries', 'templates'] : cloned.operation === 'import-profile' ? ['templates'] : [];
+  const optional = cloned.operation === 'apply-template' ? ['additionalEntries', 'templates'] : cloned.operation === 'import-profile' ? ['templates'] : cloned.operation === 'reset-profile' ? ['kind', 'recordId'] : [];
   if (!required.every((key) => Object.hasOwn(cloned, key)) || Object.keys(cloned).some((key) => !required.includes(key) && !optional.includes(key))) fail();
-  if ('id' in cloned && (cloned.operation === 'assign-record' ? !id(cloned.id) : !profileId(cloned.id))) fail();
+  if ('id' in cloned && (cloned.operation === 'assign-record' || cloned.operation === 'delete-record' ? !id(cloned.id) : !profileId(cloned.id))) fail();
   if ('profileId' in cloned && !profileId(cloned.profileId)) fail();
-  if (cloned.operation === 'assign-record' && !['action', 'event'].includes(cloned.kind)) fail();
+  if ((cloned.operation === 'assign-record' || cloned.operation === 'save-record' || cloned.operation === 'delete-record') && !['action', 'event'].includes(cloned.kind)) fail();
+  if (cloned.operation === 'reset-profile') {
+    if (!Number.isSafeInteger(cloned.profileGeneration) || cloned.profileGeneration < 1 || cloned.profileGeneration > 4_294_967_295) fail();
+    if (cloned.recordId !== undefined && cloned.kind === undefined) fail();
+    if (cloned.kind !== undefined && (!['action', 'event'].includes(cloned.kind) || (cloned.recordId !== undefined && !id(cloned.recordId)))) fail();
+  }
   const descriptor = cloned.operation === 'create-profile' ? cloned : cloned.operation === 'import-profile' ? cloned.profile : null;
   if (descriptor && (!profileId(descriptor.id) || descriptor.id === 'default' || typeof descriptor.name !== 'string' || !rustTrim(descriptor.name) || Array.from(descriptor.name).length > 80 || typeof descriptor.description !== 'string' || Array.from(descriptor.description).length > 500)) fail();
   if (cloned.operation === 'import-profile' && (!exact(cloned.profile, ['id', 'name', 'description']) || !Array.isArray(cloned.entries))) fail();
@@ -186,6 +292,12 @@ export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation
     }
     if (new TextEncoder().encode(JSON.stringify(record)).length > 256 * 1024) throw new ControlCallError('too_large', 'A source record exceeds its bounded size.');
   };
+  if (cloned.operation === 'save-record') {
+    source(cloned.record);
+    if (!object(cloned.record) || !id(cloned.record.id) || typeof cloned.record.name !== 'string' || !rustTrim(cloned.record.name) ||
+        typeof cloned.record.enabled !== 'boolean') fail();
+    try { assertRecord(cloned.record, cloned.kind, cloned.record.id); } catch { fail(); }
+  }
   const entries = cloned.operation === 'apply-template' ? [cloned.entry, ...(cloned.additionalEntries ?? [])] : cloned.operation === 'import-profile' ? cloned.entries : [];
   let records = 0; const seen = new Set<string>();
   for (const entry of entries) {

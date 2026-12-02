@@ -17,9 +17,9 @@ import {
   beforeEach,
   resetResolutionPreference,
 } from '../../../../../../src/web/pages/automations/ui/automations-page-fixture.ts';
-import { ERROR_CODE, RPC, defined } from '../../../../../shared/index.ts';
+import { ERROR_CODE, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
 import { toElement } from '../../../../support/dom.ts';
-import { isRecord } from '../../../../support/json.ts';
+import { isRecord, propertyOf } from '../../../../support/json.ts';
 
 beforeEach(() => {
   localStorage.clear();
@@ -52,7 +52,8 @@ it('pins the base across background refreshes, preserves a conflicting draft and
     expect(wrapper.text()).toContain('changed since you opened it');
     await buttonByText(wrapper, t('automations.editor.save')).trigger('click');
     await flushPromises();
-    expect(requests.find((call) => call.method === RPC.automationUpdate)?.meta).toEqual({ expectedRevision: '1' });
+    expect(requests.some((call) => call.method === RPC.automationUpdate)).toBe(false);
+    expect(calls.some((call) => call.method === RPC.automationLibrarySubmit)).toBe(false);
     expect(wrapper.text()).toContain('Your draft is retained');
     expect(toElement(buttonByText(wrapper, t('automations.editor.save')).element, HTMLButtonElement).disabled).toBe(true);
     await buttonByText(wrapper, t('automations.conflict.compare')).trigger('click');
@@ -89,7 +90,7 @@ it('pins the base across background refreshes, preserves a conflicting draft and
     await wrapper.get('.event-editor input[type="text"]').setValue('Edited from old base');
     await buttonByText(wrapper, t('automations.editor.save')).trigger('click');
     await flushPromises();
-    expect(requests.find((r) => r.method === RPC.automationUpdate)?.meta?.expectedRevision).toBe('1');
+    expect(requests.some((r) => r.method === RPC.automationUpdate)).toBe(false);
   });
 
   it('keeps a deleted record draft and never falls back from update to create', async () => {
@@ -127,7 +128,9 @@ it('pins the base across background refreshes, preserves a conflicting draft and
     await flushPromises();
     expect(wrapper.text()).toContain('outcome is unconfirmed');
     expect(wrapper.text()).toContain(t('automations.editor.unsaved'));
-    expect(calls.filter((r) => r.method === RPC.automationDefinitionSubmit && r.params?.operation === 'update')).toHaveLength(1);
+    expect(calls.filter((r) => r.method === RPC.automationLibrarySubmit &&
+      propertyOf(propertyOf(r.params, 'mutation'), 'operation') === LIBRARY_OPERATION.saveRecord)).toHaveLength(1);
+    expect(calls.some((r) => r.method === RPC.automationDefinitionSubmit)).toBe(false);
     await goBack(wrapper);
     expect(document.body.textContent).toContain(t('automations.editor.discardTitle'));
     expect(wrapper.get<HTMLInputElement>('.event-editor input[type="text"]').element.value).toBe('Unconfirmed draft');
@@ -146,6 +149,9 @@ it('pins the base across background refreshes, preserves a conflicting draft and
     await selectRow(wrapper, 'Big gifts');
     await wrapper.get('.event-editor input[type="text"]').setValue('Submitted text');
     await buttonByText(wrapper, t('automations.editor.save')).trigger('click');
+    // The atomic library gateway performs metadata preflight before the business
+    // update starts; wait until that delayed update has captured its record.
+    await flushPromises();
     await wrapper.get('.event-editor input[type="text"]').setValue('Newer text');
     snapshot.events[0] = submitted;
     versions.set('event:e1', '2');
@@ -169,6 +175,7 @@ it('pins the base across background refreshes, preserves a conflicting draft and
     await selectRow(wrapper, 'Big gifts');
     await wrapper.get('.event-editor input[type="text"]').setValue('Pending first edit');
     await buttonByText(wrapper, t('automations.editor.save')).trigger('click');
+    await flushPromises();
     await goBack(wrapper);
     documentButton(t('automations.editor.discardConfirm')).click();
     await flushPromises();

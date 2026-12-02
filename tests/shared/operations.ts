@@ -2,7 +2,10 @@
 export const LIBRARY_OPERATION = {
   applyTemplate: 'apply-template',
   createProfile: 'create-profile',
+  saveRecord: 'save-record',
+  deleteRecord: 'delete-record',
   assignRecord: 'assign-record',
+  resetProfile: 'reset-profile',
   importTemplates: 'import-templates',
 } as const;
 export type LibraryOperation = (typeof LIBRARY_OPERATION)[keyof typeof LIBRARY_OPERATION];

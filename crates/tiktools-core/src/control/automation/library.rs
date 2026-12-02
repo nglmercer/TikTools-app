@@ -45,17 +45,17 @@ impl AppCore {
         // Runtime descriptors do not belong to the source transaction. Capture
         // their current exact byte overhead under the same writer, then leave
         // that headroom in the pure SQLite precommit snapshot check.
-        let (catalog, revision, mut current) =
-            self.db
-                .automation_library_snapshot()
-                .map_err(|error| match error {
-                    crate::db::DatabaseError::SnapshotTooLarge => OperationError {
-                        code: "too_large",
-                        message: "automation library exceeds its bounded snapshot budget".into(),
-                        data: None,
-                    },
-                    other => super::commands::behavior_command_error(other, &intent.command_id),
-                })?;
+        let (catalog, revision, mut current, _generations) = self
+            .db
+            .automation_library_snapshot()
+            .map_err(|error| match error {
+                crate::db::DatabaseError::SnapshotTooLarge => OperationError {
+                    code: "too_large",
+                    message: "automation library exceeds its bounded snapshot budget".into(),
+                    data: None,
+                },
+                other => super::commands::behavior_command_error(other, &intent.command_id),
+            })?;
         let size = |definitions: &Value| {
             serde_json::to_vec(&serde_json::json!({
             "catalog":catalog,"revision":revision,"definitions":definitions,"resourceVersions":current.resource_versions,

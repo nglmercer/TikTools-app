@@ -1,12 +1,14 @@
 #[cfg(feature = "persistence")]
 use super::{
     owner_library_command_hash, owner_library_definition_digest, owner_library_versions_digest,
+    validate_owner_library_history_query, validate_owner_library_profile_review,
     validate_owner_library_submit, OwnerLibraryAcknowledgement, OwnerLibraryIntent,
     OwnerLibraryOutcome, OwnerLibraryReceipt, Value, LIBRARY_STATE_KEYS, OWNER_LIBRARY_MAX_BYTES,
 };
 use super::{
-    OperationError, OwnerLibraryReviewUnknown, OwnerLibrarySnapshot, OwnerLibraryState,
-    OwnerLibrarySubmission, OwnerLibrarySubmit,
+    OperationError, OwnerLibraryHistoryPage, OwnerLibraryHistoryQuery, OwnerLibraryProfileReview,
+    OwnerLibraryProfileReviewState, OwnerLibraryReviewUnknown, OwnerLibrarySnapshot,
+    OwnerLibraryState, OwnerLibrarySubmission, OwnerLibrarySubmit,
 };
 use crate::AppCore;
 
@@ -40,6 +42,27 @@ fn failure(error: crate::db::DatabaseError) -> OperationError {
         code,
         message: message.into(),
         data: None,
+    }
+}
+
+#[cfg(feature = "persistence")]
+fn scoped_profile_error(error: crate::db::DatabaseError) -> OperationError {
+    match error {
+        crate::db::DatabaseError::Invalid(message)
+            if message == "stale automation profile generation" =>
+        {
+            OperationError {
+                code: "stale_profile_generation",
+                message: "profile was deleted or recreated; refresh its history scope".into(),
+                data: None,
+            }
+        }
+        crate::db::DatabaseError::NotFound => OperationError {
+            code: "not_found",
+            message: "automation profile does not exist".into(),
+            data: None,
+        },
+        other => failure(other),
     }
 }
 
@@ -211,7 +234,7 @@ impl AppCore {
             let service = self
                 .collaboration()
                 .map_err(super::super::commands::service_error)?;
-            let (catalog, revision, mut definitions) =
+            let (catalog, revision, mut definitions, profile_generations) =
                 self.db.automation_library_snapshot().map_err(failure)?;
             self.merge_runtime_catalog(&mut definitions.value);
             let result = OwnerLibrarySnapshot {
@@ -222,6 +245,7 @@ impl AppCore {
                     &definitions.value,
                     &definitions.resource_versions,
                 ),
+                profile_generations,
                 catalog,
                 definitions: definitions.value,
                 resource_versions: definitions.resource_versions,
@@ -239,6 +263,95 @@ impl AppCore {
         Err(OperationError::capability_unavailable(
             "atomic automation library changes require persistence",
         ))
+    }
+
+    /// Owner-only scoped history read. The host identity and generation are
+    /// explicit cursor inputs so a host restart or profile recreation cannot
+    /// silently mix scopes.
+    pub fn owner_library_history(
+        &self,
+        input: OwnerLibraryHistoryQuery,
+    ) -> Result<OwnerLibraryHistoryPage, OperationError> {
+        #[cfg(feature = "persistence")]
+        {
+            validate_owner_library_history_query(&input)?;
+            if !self.db.automation_library_exists().map_err(failure)? {
+                let _owner = self
+                    .owner_adoption_gate
+                    .lock()
+                    .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+                let _coordination = self
+                    .coordination_gate
+                    .lock()
+                    .map_err(|_| OperationError::internal("command coordination is unavailable"))?;
+                let _writer = self.automation_gate()?;
+                self.db.ensure_automation_library().map_err(failure)?;
+            }
+            let service = self
+                .collaboration()
+                .map_err(super::super::commands::service_error)?;
+            if input.host_id != service.host_id() {
+                return Err(OperationError {
+                    code: "host_restarted",
+                    message: "Owner host identity changed; review again".into(),
+                    data: None,
+                });
+            }
+            self.db
+                .automation_profile_history_page(&input)
+                .map_err(scoped_profile_error)
+        }
+        #[cfg(not(feature = "persistence"))]
+        {
+            let _ = input;
+            Err(OperationError::capability_unavailable(
+                "automation profile history requires persistence",
+            ))
+        }
+    }
+
+    /// Advances the exact scoped review watermark without touching automation
+    /// records. The local Owner host serializes this with other Owner work.
+    pub fn owner_library_mark_reviewed(
+        &self,
+        input: OwnerLibraryProfileReview,
+    ) -> Result<OwnerLibraryProfileReviewState, OperationError> {
+        #[cfg(feature = "persistence")]
+        {
+            validate_owner_library_profile_review(&input)?;
+            let _owner = self
+                .owner_adoption_gate
+                .lock()
+                .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+            if !self.db.automation_library_exists().map_err(failure)? {
+                let _coordination = self
+                    .coordination_gate
+                    .lock()
+                    .map_err(|_| OperationError::internal("command coordination is unavailable"))?;
+                let _writer = self.automation_gate()?;
+                self.db.ensure_automation_library().map_err(failure)?;
+            }
+            let service = self
+                .collaboration()
+                .map_err(super::super::commands::service_error)?;
+            if input.host_id != service.host_id() {
+                return Err(OperationError {
+                    code: "host_restarted",
+                    message: "Owner host identity changed; review again".into(),
+                    data: None,
+                });
+            }
+            self.db
+                .automation_profile_mark_reviewed(&input)
+                .map_err(scoped_profile_error)
+        }
+        #[cfg(not(feature = "persistence"))]
+        {
+            let _ = input;
+            Err(OperationError::capability_unavailable(
+                "automation profile review requires persistence",
+            ))
+        }
     }
 
     pub fn owner_library_state(&self) -> Result<OwnerLibraryState, OperationError> {

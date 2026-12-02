@@ -113,10 +113,25 @@ fn mutation(operation: OwnerLibraryOperation) -> OwnerLibraryMutation {
             entries: vec![entry("imported-a", "imported-e")],
             templates: Some(vec![template("new-template")]),
         },
+        OwnerLibraryOperation::SaveRecord => OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: action("saved-a"),
+            profile_id: "stage".into(),
+        },
+        OwnerLibraryOperation::DeleteRecord => OwnerLibraryMutation::DeleteRecord {
+            kind: AutomationKind::Action,
+            id: "existing-a".into(),
+        },
         OwnerLibraryOperation::AssignRecord => OwnerLibraryMutation::AssignRecord {
             kind: AutomationKind::Action,
             id: "loose-a".into(),
             profile_id: "stage".into(),
+        },
+        OwnerLibraryOperation::ResetProfile => OwnerLibraryMutation::ResetProfile {
+            profile_id: "stage".into(),
+            profile_generation: 1,
+            kind: None,
+            record_id: None,
         },
         OwnerLibraryOperation::ImportTemplates => OwnerLibraryMutation::ImportTemplates {
             templates: vec![template("new-template")],
@@ -136,7 +151,10 @@ fn every_library_operation_has_fresh_metadata_only_proof_and_retained_history() 
         OwnerLibraryOperation::ApplyTemplate,
         OwnerLibraryOperation::ImportProfile,
         OwnerLibraryOperation::SwitchProfile,
+        OwnerLibraryOperation::SaveRecord,
+        OwnerLibraryOperation::DeleteRecord,
         OwnerLibraryOperation::AssignRecord,
+        OwnerLibraryOperation::ResetProfile,
         OwnerLibraryOperation::ImportTemplates,
         OwnerLibraryOperation::DeleteTemplate,
         OwnerLibraryOperation::DeleteProfile,
@@ -180,7 +198,7 @@ fn every_library_operation_has_fresh_metadata_only_proof_and_retained_history() 
     }
     f.reopen();
     let state = f.core().owner_library_resolve().unwrap();
-    assert_eq!(state.recent.len(), 8);
+    assert_eq!(state.recent.len(), 11);
     assert_eq!(
         state
             .recent
@@ -368,7 +386,10 @@ fn canonical_numbers_keys_and_exact_large_integers_match_the_browser_contract() 
         r#"{"2":1.0,"10":0.000001,"𐀀":-0.0,"":1e-7,"large":18446744073709551615}"#,
     )
     .unwrap();
-    assert_eq!(owner_library_canonical_json(&value),"{\"10\":0.000001,\"2\":1,\"large\":18446744073709551615,\"\u{e000}\":1e-7,\"\u{10000}\":0}");
+    assert_eq!(
+        owner_library_canonical_json(&value),
+        "{\"10\":0.000001,\"2\":1,\"large\":18446744073709551615,\"\u{e000}\":1e-7,\"\u{10000}\":0}"
+    );
     assert_eq!(
         owner_library_digest(&json!({"a":1.0})),
         owner_library_digest(&json!({"a":1}))
@@ -749,6 +770,8 @@ owner_library_process_death! {
     process_termination_delete_profile => OwnerLibraryOperation::DeleteProfile,
     process_termination_apply_template => OwnerLibraryOperation::ApplyTemplate,
     process_termination_import_profile => OwnerLibraryOperation::ImportProfile,
+    process_termination_save_record => OwnerLibraryOperation::SaveRecord,
+    process_termination_delete_record => OwnerLibraryOperation::DeleteRecord,
     process_termination_assign_record => OwnerLibraryOperation::AssignRecord,
     process_termination_import_templates => OwnerLibraryOperation::ImportTemplates,
     process_termination_delete_template => OwnerLibraryOperation::DeleteTemplate,

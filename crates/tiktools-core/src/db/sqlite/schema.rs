@@ -525,6 +525,58 @@ CREATE TABLE IF NOT EXISTS automation_library_migration (
   id INTEGER PRIMARY KEY CHECK(id=1),
   version INTEGER NOT NULL CHECK(version=1)
 );
+-- Tombstoned profile generations prevent delete/recreate history and browser
+-- baselines from being interpreted as the same logical profile. The Default
+-- scope is permanent generation 1 and intentionally has no row here.
+CREATE TABLE IF NOT EXISTS automation_profile_generations (
+  profile_id TEXT PRIMARY KEY,
+  generation INTEGER NOT NULL CHECK(generation > 0),
+  deleted INTEGER NOT NULL CHECK(deleted IN (0, 1)),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+-- Per-profile record history is a projection of owner-library commands. It is
+-- written in the same transaction; command replay never writes a second row.
+CREATE TABLE IF NOT EXISTS automation_profile_history (
+  history_id INTEGER PRIMARY KEY AUTOINCREMENT,
+  host_id TEXT NOT NULL,
+  command_id TEXT NOT NULL,
+  library_revision INTEGER NOT NULL CHECK(library_revision >= 0),
+  group_id TEXT NOT NULL,
+  parent_operation TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  profile_id TEXT NOT NULL,
+  profile_generation INTEGER NOT NULL CHECK(profile_generation > 0),
+  record_kind TEXT NOT NULL CHECK(record_kind IN ('action','event')),
+  record_id TEXT NOT NULL,
+  record_revision INTEGER NOT NULL CHECK(record_revision > 0),
+  before_owner_profile_id TEXT,
+  after_owner_profile_id TEXT,
+  before_payload_state TEXT NOT NULL CHECK(before_payload_state IN ('none','full','digest','redacted')),
+  before_json TEXT,
+  before_digest TEXT,
+  after_payload_state TEXT NOT NULL CHECK(after_payload_state IN ('none','full','digest','redacted')),
+  after_json TEXT,
+  after_digest TEXT,
+  actor_principal_id TEXT,
+  actor_session_id TEXT,
+  created_at INTEGER NOT NULL,
+  UNIQUE(command_id, profile_id, record_kind, record_id, operation)
+);
+CREATE INDEX IF NOT EXISTS idx_automation_profile_history_scoped
+  ON automation_profile_history(profile_id, profile_generation, record_kind, record_id, history_id);
+CREATE INDEX IF NOT EXISTS idx_automation_profile_history_command
+  ON automation_profile_history(command_id, history_id);
+CREATE INDEX IF NOT EXISTS idx_automation_profile_history_revision
+  ON automation_profile_history(library_revision, history_id);
+CREATE TABLE IF NOT EXISTS automation_profile_review_watermarks (
+  host_id TEXT NOT NULL,
+  profile_id TEXT NOT NULL,
+  profile_generation INTEGER NOT NULL CHECK(profile_generation > 0),
+  reviewed_history_id INTEGER NOT NULL CHECK(reviewed_history_id >= 0),
+  updated_at INTEGER NOT NULL,
+  PRIMARY KEY(host_id, profile_id, profile_generation)
+);
 CREATE TABLE IF NOT EXISTS owner_automation_library (
   command_id TEXT PRIMARY KEY,
   pending INTEGER NOT NULL CHECK(pending IN (0,1)),
@@ -625,7 +677,7 @@ COMMIT;
 /// Bumped whenever the schema constants or migrations below change shape.
 /// Stored in `PRAGMA application_id` so an app upgrade forces one full
 /// idempotent init even when the database file itself is untouched.
-pub(in crate::db) const SCHEMA_EPOCH: i64 = 1;
+pub(in crate::db) const SCHEMA_EPOCH: i64 = 2;
 
 /// An already-initialized database is recognized by matching stamps: the
 /// code epoch in `application_id` and the file's own `schema_version` in

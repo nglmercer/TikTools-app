@@ -644,7 +644,7 @@ impl AppCore {
         }
 
         let host = self.owner_library_snapshot()?;
-        let (catalog, stored_revision, definitions) = self
+        let (catalog, stored_revision, definitions, _generations) = self
             .db
             .automation_library_snapshot()
             .map_err(|error| OperationError::internal(error.to_string()))?;
@@ -809,7 +809,7 @@ impl AppCore {
             }
         }
         let host = self.owner_library_snapshot()?;
-        let (catalog, stored_revision, definitions) = self
+        let (catalog, stored_revision, definitions, _generations) = self
             .db
             .automation_library_snapshot()
             .map_err(|error| OperationError::internal(error.to_string()))?;

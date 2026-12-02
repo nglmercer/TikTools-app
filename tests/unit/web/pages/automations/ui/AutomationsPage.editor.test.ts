@@ -27,6 +27,26 @@ beforeEach(() => {
 afterEach(() => resetResolutionPreference('automatic'));
 
 
+
+
+it('keeps the selected owning profile when moving between automation record kinds', async () => {
+  const catalogState = {
+    state: {
+      [RPC.behaviorProfilesPacks]: JSON.stringify([{ id: 'stage', name: 'Stage', description: '', eventIds: [], actionIds: [] }]),
+      [RPC.behaviorProfilesActive]: 'default',
+    },
+  };
+  const { wrapper } = await mountPage((method) => method === RPC.appStateGet ? catalogState : undefined);
+  const selector = () => wrapper.get<HTMLSelectElement>('select[data-testid="automation-owner-scope"]');
+  expect(selector().element.value).toBe('default');
+  expect(wrapper.findAll('select[data-testid="automation-owner-scope"] option').map((option) => option.text())).toEqual(['Default', 'Stage']);
+  await selector().setValue('stage');
+  const tab = (name: string) => defined(wrapper.findAll('[role="tab"]').find((item) => item.text().startsWith(name)));
+  await tab(t('automations.library.actions')).trigger('click');
+  await flushPromises();
+  expect(selector().element.value).toBe('stage');
+});
+
 it('offers the sync panel for the events and for the actions, but not on the variables', async () => {
     const { wrapper } = await mountPage();
     const tab = (name: string) => defined(wrapper.findAll('[role="tab"]').find((item) => item.text().startsWith(name)));
@@ -86,10 +106,12 @@ it('offers the sync panel for the events and for the actions, but not on the var
     await wrapper.get('.event-editor input[type="text"]').setValue('Followers');
     await buttonByText(wrapper, t('automations.editor.save')).trigger('click');
     await flushPromises();
-    expect(calls.find((call) => call.method === RPC.automationDefinitionSubmit)?.params).toMatchObject({ operation: 'create',
+    expect(calls.find((call) => call.method === RPC.automationLibrarySubmit)?.params?.mutation).toMatchObject({
+      operation: LIBRARY_OPERATION.saveRecord,
       kind: 'event',
       record: { name: 'Followers', trigger: EVENT_KIND.tiktokGift },
     });
+    expect(calls.some((call) => call.method === RPC.automationDefinitionSubmit)).toBe(false);
   });
 
   it('picks an action type and saves the new action', async () => {
@@ -102,10 +124,12 @@ it('offers the sync panel for the events and for the actions, but not on the var
     expect(wrapper.find('.action-editor').exists()).toBe(true);
     await buttonByText(wrapper, t('automations.editor.save')).trigger('click');
     await flushPromises();
-    expect(calls.find((call) => call.method === RPC.automationDefinitionSubmit)?.params).toMatchObject({ operation: 'create',
+    expect(calls.find((call) => call.method === RPC.automationLibrarySubmit)?.params?.mutation).toMatchObject({
+      operation: LIBRARY_OPERATION.saveRecord,
       kind: 'action',
       record: { typeId: ACTION_TYPE.coreLog, name: 'Write to log' },
     });
+    expect(calls.some((call) => call.method === RPC.automationDefinitionSubmit)).toBe(false);
   });
 
   it('does not ask to discard an untouched new event', async () => {
@@ -127,8 +151,9 @@ it('offers the sync panel for the events and for the actions, but not on the var
     await nextTick();
     item('automations.library.duplicate').click();
     await flushPromises();
-    const created = calls.find((call) => call.method === RPC.automationDefinitionSubmit && call.params?.operation === 'create');
-    const copy = created?.params?.record;
+    const created = calls.find((call) => call.method === RPC.automationLibrarySubmit &&
+      propertyOf(propertyOf(call.params, 'mutation'), 'operation') === LIBRARY_OPERATION.saveRecord);
+    const copy = propertyOf(propertyOf(created?.params, 'mutation'), 'record');
     expect(copy).toMatchObject({ name: itn('automations.library.duplicateName', { name: 'Big gifts' }) });
     expect(propertyOf(copy, 'id')).not.toBe('e1');
 
@@ -139,7 +164,10 @@ it('offers the sync panel for the events and for the actions, but not on the var
     expect(document.body.textContent).toContain(itn('automations.library.deleteTitle', { name: 'Chat hello' }));
     documentButton(t('automations.library.delete')).click();
     await flushPromises();
-    expect(calls.some((call) => call.method === RPC.automationDefinitionSubmit && call.params?.operation === 'delete' && call.params?.id === 'e2')).toBe(true);
+    expect(calls.some((call) => call.method === RPC.automationLibrarySubmit &&
+      propertyOf(propertyOf(call.params, 'mutation'), 'operation') === LIBRARY_OPERATION.deleteRecord &&
+      propertyOf(propertyOf(call.params, 'mutation'), 'id') === 'e2')).toBe(true);
+    expect(calls.some((call) => call.method === RPC.automationDefinitionSubmit)).toBe(false);
   });
 
   it('asks before leaving unsaved changes', async () => {
@@ -161,12 +189,12 @@ it('offers the sync panel for the events and for the actions, but not on the var
     await nextTick();
     documentButton(t('automations.editor.deleteConfirm')).click();
     await flushPromises();
-    expect(calls.find((call) => call.method === RPC.automationDefinitionSubmit)?.params).toMatchObject({
-      operation: 'delete',
+    expect(calls.find((call) => call.method === RPC.automationLibrarySubmit)?.params?.mutation).toMatchObject({
+      operation: LIBRARY_OPERATION.deleteRecord,
       id: 'e2',
       kind: 'event',
-      expectedRevision: '1',
     });
+    expect(calls.some((call) => call.method === RPC.automationDefinitionSubmit)).toBe(false);
   });
 
   it('applies a built-in rule template', async () => {

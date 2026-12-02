@@ -115,14 +115,25 @@ fn shared_dir() -> PathBuf {
     // `current_exe` carries cargo's metadata hash: any source change yields
     // a different test binary name, so templates can never serve a stale
     // schema to a newer build.
-    let key = std::env::current_exe()
-        .ok()
+    let exe = std::env::current_exe().ok();
+    let key = exe
+        .as_ref()
         .and_then(|path| {
             path.file_name()
                 .map(|name| name.to_string_lossy().into_owned())
         })
         .unwrap_or_else(|| "unknown".to_owned());
-    std::env::temp_dir().join(format!("tiktools-shared-db-templates-{key}"))
+    // Cargo reuses the same test executable filename across schema edits.
+    // Include the executable's own build instant as well; otherwise a copied
+    // database can silently retain an older schema and later DDL never runs.
+    let stamp = exe
+        .as_ref()
+        .and_then(|path| std::fs::metadata(path).ok())
+        .and_then(|metadata| metadata.modified().ok())
+        .and_then(|modified| modified.duration_since(std::time::UNIX_EPOCH).ok())
+        .map(|duration| duration.as_nanos())
+        .unwrap_or(0);
+    std::env::temp_dir().join(format!("tiktools-shared-db-templates-{key}-{stamp}"))
 }
 
 /// Returns the process-shared initialized templates, building them once per

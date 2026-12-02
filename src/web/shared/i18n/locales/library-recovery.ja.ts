@@ -16,5 +16,5 @@ export default {
   unavailable: "ネイティブのライブラリ操作記録を利用できません。永続的なライブラリ変更は引き続きブロックされます。", otherPending: "ライブラリ変更の復旧が必要です。先に「ライブラリの変更」を開いてください。",
   source: "確認元", add: "作成", remove: "削除", change: "更新",
   'create-profile': "プロファイルを作成", 'switch-profile': "プロファイルを切り替え", 'delete-profile': "プロファイルを削除", 'apply-template': "テンプレートを適用",
-  'import-profile': "プロファイルをインポート", 'assign-record': "プロファイルの所属を割り当て", 'import-templates': "テンプレートをインポート", 'delete-template': "テンプレートを削除",
+  'import-profile': "プロファイルをインポート", 'save-record': 'プロファイルにレコードを保存', 'delete-record': 'プロファイルのレコードを削除', 'assign-record': "プロファイルの所属を割り当て", 'reset-profile': 'プロファイル範囲をリセット', 'import-templates': "テンプレートをインポート", 'delete-template': "テンプレートを削除",
 };

@@ -2,11 +2,10 @@ import { defineStore } from 'pinia';
 import { computed } from 'vue';
 import type { LiveAction, LiveEvent } from '../../../../automation/behavior/types.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
-import type { AutomationRecordVersion, AutomationWriteBase } from '@/entities/automation/model/record-versions.ts';
+import type { AutomationHost, AutomationKind, AutomationRecordVersion, AutomationRevision, AutomationWriteBase } from '@/entities/automation/model/record-versions.ts';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
-import { canonicalJson } from '@/shared/lib/canonical-json.ts';
 import type { AppliedRuleTemplate } from '../lib/rule-templates.ts';
 import { useRuleProfiles } from './rule-profiles-state.ts';
 import { resolvedPacks, slugProfileId, type RuleProfile } from '../lib/rule-profiles.ts';
@@ -94,48 +93,65 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
     }
   }
 
-  async function assignSaved(kind: 'action' | 'event', saved: AutomationRecordVersion, profile: string): Promise<void> {
-    if (profile === 'default') return;
-    const failed = (failure: unknown) => profiles.setError(i18n.global.t('definitionRecovery.profileFailed', { reason: errorMessage(failure) }));
-    try {
-      // A presentation refresh may have been superseded by a newer background
-      // read. Capture this distinct review from a read started after the save,
-      // never from the currently displayed projection or an older request.
-      const current = await library.readSnapshot();
-      const id = saved.record?.id;
-      const source = (kind === 'action' ? current.definitions.actions : current.definitions.events).find((record) => record.id === id);
-      const version = current.resourceVersions.find((entry) => entry.scope === kind && entry.id === id);
-      if (!saved.host || current.hostId !== saved.host.hostId || current.hostInstanceId !== saved.host.hostInstanceId ||
-          !id || !source || version?.revision !== saved.revision || canonicalJson(source) !== canonicalJson(saved.record)) {
-        throw new ControlCallError('revision_conflict', 'Read and review the saved definition before assigning its profile.');
-      }
-      library.installSnapshot(current);
-      if (current.catalog.packs.some((pack) => (kind === 'action' ? pack.actionIds : pack.eventIds).includes(id))) return;
-      if (!current.catalog.packs.some((pack) => pack.id === profile)) throw new ControlCallError('not_found', 'The originally selected profile is no longer available.');
-      void library.request({ operation: 'assign-record', kind, id, profileId: profile }, current).catch(failed);
-    } catch (failure) { failed(failure); }
-  }
-  async function saveAction(action: LiveAction, base: AutomationWriteBase): Promise<AutomationRecordVersion> {
+  async function saveOwned(kind: 'action' | 'event', record: LiveAction | LiveEvent, base: AutomationWriteBase): Promise<AutomationRecordVersion> {
     const profile = activeId.value;
-    const result = await automation.saveRecordAndRefresh('action', action, base);
-    if (!memory.value) { await assignSaved('action', result, profile); return result; }
+    if (!memory.value) {
+      const current = library.snapshot.value;
+      if (!current) throw new ControlCallError('capability_unavailable', 'Read the current library before saving into a profile.');
+      if (!base.host || base.host.hostId !== current.hostId || base.host.hostInstanceId !== current.hostInstanceId) {
+        throw new ControlCallError('host_restarted', 'The Owner host changed. Read and review the current record.');
+      }
+      const version = current.resourceVersions.find((entry) => entry.scope === kind && entry.id === record.id)?.revision;
+      if ((base.create && version !== undefined) || (!base.create && version !== base.revision)) {
+        throw new ControlCallError('revision_conflict', 'The saved record changed. Read and review it before saving.');
+      }
+      const membership = kind === 'action' ? 'actionIds' : 'eventIds';
+      const existingOwner = current.catalog.packs.find((pack) => pack[membership].includes(record.id))?.id ?? 'default';
+      // Creation needs an explicit owner; updating an existing record preserves
+      // its owner. Transfer is a separate reviewed assign-record mutation.
+      const owner = base.create ? profile : existingOwner;
+      const submitted = structuredClone(record);
+      const acknowledgement = await library.submit({ operation: 'save-record', kind, record: submitted, profileId: owner }, current);
+      const revision = acknowledgement.resourceVersions.find((entry) => entry.scope === kind && entry.id === submitted.id)?.revision;
+      if (!revision) throw new ControlCallError('protocol', 'The Owner did not confirm the owned record revision.');
+      await automation.refresh();
+      return { record: submitted, revision, host: { hostId: current.hostId, hostInstanceId: current.hostInstanceId } };
+    }
+    const result = await automation.saveRecordAndRefresh(kind, record, base);
     try {
-      if (!await profiles.adoptRule('action', action.id, profile)) profiles.setError(i18n.global.t('definitionRecovery.profileFailed', { reason: profiles.error.value ?? '' }));
+      if (!await profiles.adoptRule(kind, record.id, profile)) profiles.setError(i18n.global.t('definitionRecovery.profileFailed', { reason: profiles.error.value ?? '' }));
     }
     catch (failure) { profiles.setError(i18n.global.t('definitionRecovery.profileFailed', { reason: errorMessage(failure) })); }
     return result;
   }
 
-  async function saveEvent(event: LiveEvent, base: AutomationWriteBase): Promise<AutomationRecordVersion> {
-    const profile = activeId.value;
-    const result = await automation.saveRecordAndRefresh('event', event, base);
-    if (!memory.value) { await assignSaved('event', result, profile); return result; }
-    try {
-      if (!await profiles.adoptRule('event', event.id, profile)) profiles.setError(i18n.global.t('definitionRecovery.profileFailed', { reason: profiles.error.value ?? '' }));
+  const saveAction = (action: LiveAction, base: AutomationWriteBase): Promise<AutomationRecordVersion> => saveOwned('action', action, base);
+  const saveEvent = (event: LiveEvent, base: AutomationWriteBase): Promise<AutomationRecordVersion> => saveOwned('event', event, base);
+
+  async function deleteOwned(kind: AutomationKind, id: string, revision: AutomationRevision, host?: AutomationHost | null): Promise<void> {
+    if (!memory.value) {
+      const current = library.snapshot.value;
+      if (!current) throw new ControlCallError('capability_unavailable', 'Read the current library before deleting an owned record.');
+      if (!host || host.hostId !== current.hostId || host.hostInstanceId !== current.hostInstanceId) {
+        throw new ControlCallError('host_restarted', 'The Owner host changed. Read and review the current record.');
+      }
+      const version = current.resourceVersions.find((entry) => entry.scope === kind && entry.id === id)?.revision;
+      if (!version || revision !== version) {
+        throw new ControlCallError('revision_conflict', 'The saved record changed. Read and review it before deleting.');
+      }
+      await library.submit({ operation: 'delete-record', kind, id }, current);
+      await automation.refresh();
+      return;
     }
-    catch (failure) { profiles.setError(i18n.global.t('definitionRecovery.profileFailed', { reason: errorMessage(failure) })); }
-    return result;
+    await automation.deleteRecord(kind, id, revision, host);
   }
+
+  const deleteRecord = (kind: AutomationKind, id: string, revision: AutomationRevision, host?: AutomationHost | null): Promise<void> =>
+    deleteOwned(kind, id, revision, host);
+  const deleteAction = (id: string, revision: AutomationRevision, host?: AutomationHost | null): Promise<void> =>
+    deleteOwned('action', id, revision, host);
+  const deleteEvent = (id: string, revision: AutomationRevision, host?: AutomationHost | null): Promise<void> =>
+    deleteOwned('event', id, revision, host);
 
   return {
     packs,
@@ -162,5 +178,8 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
     exportProfile,
     saveAction,
     saveEvent,
+    deleteRecord,
+    deleteAction,
+    deleteEvent,
   };
 });

@@ -41,7 +41,11 @@ const descriptor = computed(() => {
   if (mutation.operation === 'create-profile') return mutation.name;
   if (mutation.operation === 'import-profile') return mutation.profile.name;
   if (mutation.operation === 'import-templates') return mutation.templates.map((entry) => typeof entry.title === 'string' ? entry.title : entry.title.default).join(', ');
-  const id = mutation.operation === 'assign-record' ? mutation.profileId : libraryTarget(mutation);
+  if (mutation.operation === 'delete-record') {
+    const rows = mutation.kind === 'action' ? draft.value!.context.definitions.actions : draft.value!.context.definitions.events;
+    return rows.find((record) => record.id === mutation.id)?.name ?? mutation.id;
+  }
+  const id = mutation.operation === 'assign-record' || mutation.operation === 'save-record' ? mutation.profileId : libraryTarget(mutation);
   return draft.value!.context.catalog.packs.find((pack) => pack.id === id)?.name ?? id;
 });
 
@@ -81,7 +85,7 @@ const items = computed<ChangeReviewItem[]>(() => {
     // Assigning a record to a profile leaves the record itself untouched:
     // the change is the membership, so the card is pinned as modified and
     // the full record stays visible as context instead of collapsing away.
-    const membership = draft.value?.mutation.operation === 'assign-record';
+    const membership = draft.value?.mutation.operation === 'assign-record' || draft.value?.mutation.operation === 'save-record';
     return {
       id: `planned-${index}`,
       title: row.name,

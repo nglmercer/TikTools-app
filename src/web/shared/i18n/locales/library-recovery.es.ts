@@ -16,5 +16,5 @@ export default {
   unavailable: 'El registro nativo de biblioteca no está disponible. Los cambios persistentes siguen bloqueados.', otherPending: 'Hay un cambio de biblioteca por resolver. Abre Cambios de biblioteca primero.',
   source: 'Revisar código', add: 'Crear', remove: 'Eliminar', change: 'Actualizar',
   'create-profile': 'Crear perfil', 'switch-profile': 'Cambiar perfil', 'delete-profile': 'Eliminar perfil', 'apply-template': 'Aplicar plantilla',
-  'import-profile': 'Importar perfil', 'assign-record': 'Asignar al perfil', 'import-templates': 'Importar plantillas', 'delete-template': 'Eliminar plantilla',
+  'import-profile': 'Importar perfil', 'save-record': 'Guardar registro en el perfil', 'delete-record': 'Eliminar registro del perfil', 'assign-record': 'Asignar al perfil', 'reset-profile': 'Restablecer el ámbito del perfil', 'import-templates': 'Importar plantillas', 'delete-template': 'Eliminar plantilla',
 };

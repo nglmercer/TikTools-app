@@ -8,13 +8,17 @@ use serde::{Deserialize, Serialize};
 use tiktools_core::collaboration::Versioned;
 pub use tiktools_core::control::{
     owner_library_command_hash, owner_library_definition_digest, owner_library_digest,
-    owner_library_versions_digest, validate_owner_library_submit, LibrarySyncResult,
+    owner_library_versions_digest, validate_owner_library_history_query,
+    validate_owner_library_profile_review, validate_owner_library_submit, LibrarySyncResult,
     OwnerLibraryAcknowledgement, OwnerLibraryCatalog, OwnerLibraryCloudProvenance,
-    OwnerLibraryEntry, OwnerLibraryIntent, OwnerLibraryMutation, OwnerLibraryOperation,
-    OwnerLibraryOutcome, OwnerLibraryPack, OwnerLibraryProfile, OwnerLibraryReceipt,
-    OwnerLibraryRecord, OwnerLibraryReviewUnknown, OwnerLibrarySnapshot, OwnerLibraryState,
-    OwnerLibrarySubmission, OwnerLibrarySubmit, OWNER_LIBRARY_MAX_BYTES,
-    OWNER_LIBRARY_MAX_CATALOG_BYTES, OWNER_LIBRARY_MAX_RECORDS,
+    OwnerLibraryEntry, OwnerLibraryHistoryEntry, OwnerLibraryHistoryPage,
+    OwnerLibraryHistoryPayloadState, OwnerLibraryHistoryQuery, OwnerLibraryIntent,
+    OwnerLibraryMutation, OwnerLibraryOperation, OwnerLibraryOutcome, OwnerLibraryPack,
+    OwnerLibraryProfile, OwnerLibraryProfileReview, OwnerLibraryProfileReviewState,
+    OwnerLibraryReceipt, OwnerLibraryRecord, OwnerLibraryRecordOperation,
+    OwnerLibraryReviewUnknown, OwnerLibrarySnapshot, OwnerLibraryState, OwnerLibrarySubmission,
+    OwnerLibrarySubmit, OWNER_LIBRARY_MAX_BYTES, OWNER_LIBRARY_MAX_CATALOG_BYTES,
+    OWNER_LIBRARY_MAX_RECORDS,
 };
 
 #[derive(Default, Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -52,6 +56,21 @@ pub fn register(router: &mut ControlRouter) {
             .map_err(ApiError::from)
         },
     );
+    router.register_versioned::<OwnerLibraryHistoryQuery, OwnerLibraryHistoryPage, _, _>(
+        "automation.library.history",
+        "Owner-only scoped automation profile history with exact generation and bounded paging",
+        false,
+        |core, context, params, meta| async move {
+            owner(context, meta)?;
+            validate_owner_library_history_query(&params).map_err(ApiError::from)?;
+            super::blocking_task("automation.library.history", move || {
+                core.owner_library_history(params)
+            })
+            .await?
+            .map(|page| Versioned::new(page, Vec::new()))
+            .map_err(ApiError::from)
+        },
+    );
     router.register_versioned::<OwnerLibraryEmpty, OwnerLibraryState, _, _>(
         "automation.library.get",
         "Owner-only pending library intent and recent metadata outcomes",
@@ -62,6 +81,21 @@ pub fn register(router: &mut ControlRouter) {
                 .await?
                 .map(|state| Versioned::new(state, Vec::new()))
                 .map_err(ApiError::from)
+        },
+    );
+    router.register_versioned::<OwnerLibraryProfileReview, OwnerLibraryProfileReviewState, _, _>(
+        "automation.library.review_scope",
+        "Advance one exact host/profile/generation review watermark without touching records",
+        true,
+        |core, context, params, meta| async move {
+            owner(context, meta)?;
+            validate_owner_library_profile_review(&params).map_err(ApiError::from)?;
+            super::blocking_task("automation.library.review_scope", move || {
+                core.owner_library_mark_reviewed(params)
+            })
+            .await?
+            .map(|state| Versioned::new(state, Vec::new()))
+            .map_err(ApiError::from)
         },
     );
     router.register_versioned::<OwnerLibrarySubmit, OwnerLibrarySubmission, _, _>(
@@ -139,6 +173,8 @@ pub fn register(router: &mut ControlRouter) {
     for name in [
         "automation.library.snapshot",
         "automation.library.get",
+        "automation.library.history",
+        "automation.library.review_scope",
         "automation.library.submit",
         "automation.library.resolve",
         "automation.library.review_unknown",
@@ -148,6 +184,7 @@ pub fn register(router: &mut ControlRouter) {
         router.set_remote_policy(name, crate::policy::RemotePolicy::Deny);
     }
     for name in [
+        "automation.library.review_scope",
         "automation.library.submit",
         "automation.library.resolve",
         "automation.library.review_unknown",
@@ -184,11 +221,13 @@ mod tests {
         assert!(owner(RequestContext::LocalOwner, None).is_ok());
         let mut router = ControlRouter::new();
         register(&mut router);
-        assert_eq!(router.metadata().len(), 7);
+        assert_eq!(router.metadata().len(), 9);
         for method in router.metadata() {
             let mutation = !matches!(
                 method.name.as_str(),
-                "automation.library.snapshot" | "automation.library.get"
+                "automation.library.snapshot"
+                    | "automation.library.get"
+                    | "automation.library.history"
             );
             assert_eq!(method.side_effect, mutation);
             assert_eq!(

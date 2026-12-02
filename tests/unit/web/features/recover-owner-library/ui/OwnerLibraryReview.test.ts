@@ -1,4 +1,5 @@
 import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
+import { createPinia } from 'pinia';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { App } from 'vue';
 import type { BehaviorSnapshot, LiveAction } from '../../../../../../src/automation/behavior/types.ts';
@@ -41,7 +42,7 @@ function fixture() {
   const fake = createFakeControlClient(native.handle);
   const journal = libraryJournal(fake.client);
   const provideClient = { install: (app: App) => void app.provide(controlClientKey, fake.client) };
-  const review = mountWithPlugins(OwnerLibraryReview, { attachTo: document.body, global: { plugins: [provideClient] } });
+  const review = mountWithPlugins(OwnerLibraryReview, { attachTo: document.body, global: { plugins: [createPinia(), provideClient] } });
   return { ...fake, native, journal, review };
 }
 

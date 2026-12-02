@@ -3,8 +3,8 @@ use crate::{
     collaboration::CommandRequest,
     control::{
         owner_library_definition_digest, owner_library_digest, owner_library_versions_digest,
-        AutomationKind, OwnerLibraryEntry, OwnerLibraryMutation, OwnerLibraryProfile,
-        OwnerLibraryReceipt, OwnerLibrarySubmit,
+        AutomationKind, OwnerLibraryEntry, OwnerLibraryHistoryQuery, OwnerLibraryMutation,
+        OwnerLibraryProfile, OwnerLibraryProfileReview, OwnerLibraryReceipt, OwnerLibrarySubmit,
     },
     db::{BehaviorSave, CommandTransaction},
 };
@@ -36,11 +36,18 @@ impl Fixture {
             params![key,value],
         ).unwrap();
     }
-    fn snapshot(&self) -> (OwnerLibraryCatalog, String, Versioned<Value>) {
+    fn snapshot(
+        &self,
+    ) -> (
+        OwnerLibraryCatalog,
+        String,
+        Versioned<Value>,
+        BTreeMap<String, u32>,
+    ) {
         self.db.automation_library_snapshot().unwrap()
     }
     fn input(&self, mutation: OwnerLibraryMutation) -> OwnerLibrarySubmit {
-        let (_, revision, definitions) = self.snapshot();
+        let (_, revision, definitions, _) = self.snapshot();
         OwnerLibrarySubmit {
             mutation,
             expected_revision: revision,
@@ -79,7 +86,7 @@ impl Fixture {
         let (result, fresh) = self.execute(&input, serial).unwrap();
         assert!(fresh);
         let receipt: OwnerLibraryReceipt = serde_json::from_value(result.value.clone()).unwrap();
-        let (catalog, revision, definitions) = self.snapshot();
+        let (catalog, revision, definitions, _) = self.snapshot();
         assert_eq!(receipt.revision, revision);
         assert_eq!(
             receipt.catalog_digest,
@@ -168,7 +175,7 @@ fn migration_is_copy_once_revision_zero_and_preserves_unicode_and_points_source(
         &json!({"templates":[template("legacy-template")]}).to_string(),
     );
     f.legacy("unrelated.secret", "DO-NOT-EXPORT");
-    let (catalog, revision, definitions) = f.snapshot();
+    let (catalog, revision, definitions, _) = f.snapshot();
     assert_eq!(revision, "0");
     assert_eq!(catalog.active_id, "ñ");
     assert_eq!(catalog.packs[0].id, "ñ");
@@ -196,6 +203,76 @@ fn migration_is_copy_once_revision_zero_and_preserves_unicode_and_points_source(
             )
             .unwrap();
     assert_eq!(source, "CORRUPTED-AFTER-COPY");
+}
+
+#[test]
+fn legacy_membership_ambiguity_migrates_conservatively_to_default() {
+    let f = Fixture::new();
+    f.legacy(
+        PACKS_KEY,
+        &json!([
+            {"id":"a","name":"A","description":"","eventIds":[],"actionIds":["shared"]},
+            {"id":"b","name":"B","description":"","eventIds":[],"actionIds":["shared"]}
+        ])
+        .to_string(),
+    );
+    let (catalog, revision, _, _) = f.snapshot();
+    assert_eq!(revision, "0");
+    assert!(catalog.packs.iter().all(|pack| pack.action_ids.is_empty()));
+    assert_eq!(catalog.packs.len(), 2);
+}
+
+#[test]
+fn save_record_assigns_exactly_one_owner_and_assign_record_transfers() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    f.apply(profile("b"), 2);
+    let saved = f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: record("owned"),
+            profile_id: "a".into(),
+        },
+        3,
+    );
+    assert!(saved
+        .resource_versions
+        .iter()
+        .any(|version| version.scope == "action"
+            && version.id == "owned"
+            && version.revision == "1"));
+    let catalog = f.snapshot().0;
+    assert_eq!(catalog.packs[0].action_ids, ["owned"]);
+    assert!(catalog.packs[1].action_ids.is_empty());
+
+    let mut changed = record("owned");
+    changed["name"] = "Owned changed".into();
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: changed,
+            profile_id: "b".into(),
+        },
+        4,
+    );
+    let catalog = f.snapshot().0;
+    assert!(catalog.packs[0].action_ids.is_empty());
+    assert_eq!(catalog.packs[1].action_ids, ["owned"]);
+    let body = f.body(AutomationKind::Action, "owned");
+    assert_eq!(body.value.unwrap()["name"], "Owned changed");
+    assert_eq!(body.resource_versions[0].revision, "2");
+
+    f.apply(
+        OwnerLibraryMutation::AssignRecord {
+            kind: AutomationKind::Action,
+            id: "owned".into(),
+            profile_id: "default".into(),
+        },
+        5,
+    );
+    let catalog = f.snapshot().0;
+    assert!(catalog.packs.iter().all(|pack| pack.action_ids.is_empty()));
+    assert!(f.body(AutomationKind::Action, "owned").value.is_some());
 }
 
 #[test]
@@ -239,12 +316,13 @@ fn closed_operations_and_noops_advance_catalog_once_with_exact_receipts() {
         },
         4,
     );
-    assert!(f.snapshot().0.packs[1].action_ids.is_empty()); // Existing ownership never transfers implicitly.
+    assert!(f.snapshot().0.packs[0].action_ids.is_empty());
+    assert_eq!(f.snapshot().0.packs[1].action_ids, ["same"]); // Assignment is an ownership transfer.
     let switched = f.apply(OwnerLibraryMutation::SwitchProfile { id: "a".into() }, 5);
     assert_eq!(switched.resource_versions.len(), 3);
     assert_eq!(
         f.body(AutomationKind::Action, "same").value.unwrap()["enabled"],
-        true
+        false
     );
     assert_eq!(
         f.body(AutomationKind::Event, "same").resource_versions[0].revision,
@@ -301,6 +379,777 @@ fn closed_operations_and_noops_advance_catalog_once_with_exact_receipts() {
     assert_eq!(f.snapshot().0.active_id, "default");
     assert!(f.body(AutomationKind::Action, "new-a").value.is_none());
     assert!(f.db.load_behavior_runtime_snapshot().is_ok()); // Catalog metadata has no fictitious behavior authority.
+}
+
+#[test]
+fn profile_history_projection_is_scoped_grouped_persistent_and_generation_safe() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: record("history-a"),
+            profile_id: "a".into(),
+        },
+        2,
+    );
+    let mut changed = record("history-a");
+    changed["name"] = json!("Changed history action");
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: changed,
+            profile_id: "a".into(),
+        },
+        3,
+    );
+    f.apply(profile("b"), 4);
+    f.apply(
+        OwnerLibraryMutation::AssignRecord {
+            kind: AutomationKind::Action,
+            id: "history-a".into(),
+            profile_id: "b".into(),
+        },
+        5,
+    );
+    f.apply(
+        OwnerLibraryMutation::DeleteRecord {
+            kind: AutomationKind::Action,
+            id: "history-a".into(),
+        },
+        6,
+    );
+
+    type HistoryProjectionRow = (String, String, i64, i64, String, String, String, String);
+    let rows: Vec<HistoryProjectionRow> = f
+        .connection()
+        .prepare(
+            "SELECT operation,profile_id,profile_generation,record_revision,
+                    before_payload_state,after_payload_state,parent_operation,group_id
+             FROM automation_profile_history ORDER BY history_id",
+        )
+        .unwrap()
+        .query_map([], |row| {
+            Ok((
+                row.get(0)?,
+                row.get(1)?,
+                row.get(2)?,
+                row.get(3)?,
+                row.get(4)?,
+                row.get(5)?,
+                row.get(6)?,
+                row.get(7)?,
+            ))
+        })
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(rows.len(), 5);
+    assert_eq!(
+        rows.iter().map(|row| row.0.as_str()).collect::<Vec<_>>(),
+        vec![
+            "record-create",
+            "record-update",
+            "record-transfer",
+            "record-transfer",
+            "record-delete"
+        ]
+    );
+    assert_eq!(rows[0].1, "a");
+    assert_eq!(rows[0].2, 1);
+    assert_eq!(rows[0].4, "none");
+    assert_eq!(rows[0].5, "full");
+    assert_eq!(rows[0].6, "save-record");
+    assert_eq!(rows[2].1, "a");
+    assert_eq!(rows[3].1, "b");
+    assert_eq!(rows[2].7, rows[3].7);
+    let owners: Vec<(Option<String>, Option<String>)> = f
+        .connection()
+        .prepare(
+            "SELECT before_owner_profile_id,after_owner_profile_id FROM automation_profile_history
+             WHERE operation='record-transfer' ORDER BY history_id",
+        )
+        .unwrap()
+        .query_map([], |row| Ok((row.get(0)?, row.get(1)?)))
+        .unwrap()
+        .collect::<Result<_, _>>()
+        .unwrap();
+    assert_eq!(
+        owners,
+        vec![
+            (Some("a".into()), Some("b".into())),
+            (Some("a".into()), Some("b".into()))
+        ]
+    );
+    assert_eq!(rows[4].1, "b");
+    assert_eq!(rows[4].3, 3);
+    let after: String = f
+        .connection()
+        .query_row(
+            "SELECT after_json FROM automation_profile_history WHERE operation='record-create'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert!(after.contains("private-source"));
+
+    f.apply(OwnerLibraryMutation::DeleteProfile { id: "b".into() }, 7);
+    f.apply(profile("b"), 8);
+    let (generation, deleted): (i64, i64) = f
+        .connection()
+        .query_row(
+            "SELECT generation,deleted FROM automation_profile_generations WHERE profile_id='b'",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?)),
+        )
+        .unwrap();
+    assert_eq!((generation, deleted), (2, 0));
+}
+
+#[test]
+fn history_projection_failure_rolls_back_record_catalog_receipt_and_command() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    f.connection()
+        .execute_batch(
+            "CREATE TRIGGER fail_profile_history BEFORE INSERT ON automation_profile_history
+             BEGIN SELECT RAISE(ABORT,'injected history failure'); END;",
+        )
+        .unwrap();
+    let input = f.input(OwnerLibraryMutation::SaveRecord {
+        kind: AutomationKind::Action,
+        record: record("atomic-history"),
+        profile_id: "a".into(),
+    });
+    assert!(f.execute(&input, 2).is_err());
+
+    assert!(f
+        .body(AutomationKind::Action, "atomic-history")
+        .value
+        .is_none());
+    assert_eq!(f.snapshot().1, "1");
+    let counts: (i64, i64, i64) = f
+        .connection()
+        .query_row(
+            "SELECT (SELECT count(*) FROM automation_profile_history),
+                    (SELECT count(*) FROM control_commands),
+                    (SELECT count(*) FROM control_resource_outbox)",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
+        )
+        .unwrap();
+    assert_eq!(counts, (0, 1, 1));
+    f.connection()
+        .execute_batch("DROP TRIGGER fail_profile_history")
+        .unwrap();
+
+    f.execute(&input, 2).unwrap();
+    assert!(f
+        .body(AutomationKind::Action, "atomic-history")
+        .value
+        .is_some());
+    assert_eq!(f.snapshot().1, "2");
+    assert_eq!(
+        f.connection()
+            .query_row(
+                "SELECT count(*) FROM automation_profile_history",
+                [],
+                |row| row.get::<_, i64>(0)
+            )
+            .unwrap(),
+        1
+    );
+}
+
+#[test]
+fn oversized_history_projection_payload_uses_digest_only_without_dropping_the_projection() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    let mut large = record("large-history");
+    large["config"]["message"] = json!("x".repeat(70 * 1024));
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: large,
+            profile_id: "a".into(),
+        },
+        2,
+    );
+
+    let row: (String, Option<String>, i64, i64) = f
+        .connection()
+        .query_row(
+            "SELECT after_payload_state,after_json,length(after_digest),coalesce(length(before_digest),0) FROM automation_profile_history",
+            [],
+            |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?)),
+        )
+        .unwrap();
+    assert_eq!(row.0, "digest");
+    assert_eq!(row.1, None);
+    assert_eq!(row.2, 64);
+    assert_eq!(row.3, 0);
+}
+
+#[test]
+fn scoped_history_pages_are_newest_first_host_scoped_and_generation_fenced() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    for (serial, id) in [(2, "history-one"), (3, "history-two"), (4, "history-three")] {
+        f.apply(
+            OwnerLibraryMutation::SaveRecord {
+                kind: AutomationKind::Action,
+                record: record(id),
+                profile_id: "a".into(),
+            },
+            serial,
+        );
+    }
+    let query = |before: Option<String>| OwnerLibraryHistoryQuery {
+        host_id: "host".into(),
+        profile_id: "a".into(),
+        profile_generation: 1,
+        before,
+        limit: 2,
+    };
+    let first = f.db.automation_profile_history_page(&query(None)).unwrap();
+    assert_eq!(first.items.len(), 2);
+    assert_eq!(first.items[0].record_id, "history-three");
+    assert_eq!(first.items[1].record_id, "history-two");
+    assert_eq!(first.items[0].host_id, "host");
+    assert_eq!(first.items[0].library_revision, "4");
+    assert!(!first.truncated);
+    let cursor = first.next_before.clone().unwrap();
+    assert_eq!(cursor, first.items[1].history_id);
+
+    let second =
+        f.db.automation_profile_history_page(&query(Some(cursor)))
+            .unwrap();
+    assert_eq!(second.items.len(), 1);
+    assert_eq!(second.items[0].record_id, "history-one");
+    assert_eq!(second.next_before, None);
+
+    let mut other_host = query(None);
+    other_host.host_id = "other-host".into();
+    assert!(f
+        .db
+        .automation_profile_history_page(&other_host)
+        .unwrap()
+        .items
+        .is_empty());
+
+    f.apply(OwnerLibraryMutation::DeleteProfile { id: "a".into() }, 5);
+    f.apply(profile("a"), 6);
+    let error =
+        f.db.automation_profile_history_page(&query(None))
+            .unwrap_err();
+    assert!(
+        matches!(error, DatabaseError::Invalid(message) if message == "stale automation profile generation")
+    );
+    let mut recreated = query(None);
+    recreated.profile_generation = 2;
+    assert!(f
+        .db
+        .automation_profile_history_page(&recreated)
+        .unwrap()
+        .items
+        .is_empty());
+}
+
+#[test]
+fn profile_review_watermark_tracks_exact_scope_and_survives_only_its_generation() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    for (serial, id) in [(2, "review-one"), (3, "review-two")] {
+        f.apply(
+            OwnerLibraryMutation::SaveRecord {
+                kind: AutomationKind::Action,
+                record: record(id),
+                profile_id: "a".into(),
+            },
+            serial,
+        );
+    }
+    let scope = || OwnerLibraryProfileReview {
+        host_id: "host".into(),
+        profile_id: "a".into(),
+        profile_generation: 1,
+    };
+    let query = OwnerLibraryHistoryQuery {
+        host_id: "host".into(),
+        profile_id: "a".into(),
+        profile_generation: 1,
+        before: None,
+        limit: 10,
+    };
+    assert_eq!(
+        f.db.automation_profile_history_page(&query)
+            .unwrap()
+            .reviewed_history_id,
+        "0"
+    );
+    let newest: String = f
+        .connection()
+        .query_row(
+            "SELECT max(history_id) FROM automation_profile_history",
+            [],
+            |row| row.get::<_, i64>(0),
+        )
+        .unwrap()
+        .to_string();
+    let reviewed = f.db.automation_profile_mark_reviewed(&scope()).unwrap();
+    assert_eq!(reviewed.reviewed_history_id, newest);
+
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: record("review-three"),
+            profile_id: "a".into(),
+        },
+        4,
+    );
+    assert_eq!(
+        f.db.automation_profile_history_page(&query)
+            .unwrap()
+            .reviewed_history_id,
+        newest
+    );
+
+    let mut foreign = scope();
+    foreign.host_id = "other-host".into();
+    assert_eq!(
+        f.db.automation_profile_mark_reviewed(&foreign)
+            .unwrap()
+            .reviewed_history_id,
+        "0"
+    );
+
+    f.apply(OwnerLibraryMutation::DeleteProfile { id: "a".into() }, 5);
+    f.apply(profile("a"), 6);
+    let generations = &f.snapshot().3;
+    assert_eq!(generations.get("default"), Some(&1));
+    assert_eq!(generations.get("a"), Some(&2));
+    let stale = f.db.automation_profile_mark_reviewed(&scope()).unwrap_err();
+    assert!(
+        matches!(stale, DatabaseError::Invalid(message) if message == "stale automation profile generation")
+    );
+    let mut missing = scope();
+    missing.profile_id = "missing".into();
+    assert!(matches!(
+        f.db.automation_profile_mark_reviewed(&missing),
+        Err(DatabaseError::NotFound)
+    ));
+}
+
+#[test]
+fn reset_profile_inverts_unreviewed_content_creation_deletion_and_transfer_scopes() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    f.apply(profile("b"), 2);
+    let baseline = record("reset-original");
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: baseline.clone(),
+            profile_id: "a".into(),
+        },
+        3,
+    );
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: record("reset-deleted"),
+            profile_id: "a".into(),
+        },
+        4,
+    );
+    let scope = || OwnerLibraryProfileReview {
+        host_id: "host".into(),
+        profile_id: "a".into(),
+        profile_generation: 1,
+    };
+    f.db.automation_profile_mark_reviewed(&scope()).unwrap();
+
+    let mut modified = baseline.clone();
+    modified["config"]["message"] = json!("modified-after-review");
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: modified,
+            profile_id: "a".into(),
+        },
+        5,
+    );
+    f.apply(
+        OwnerLibraryMutation::AssignRecord {
+            kind: AutomationKind::Action,
+            id: "reset-original".into(),
+            profile_id: "b".into(),
+        },
+        6,
+    );
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: record("reset-created"),
+            profile_id: "a".into(),
+        },
+        7,
+    );
+    f.apply(
+        OwnerLibraryMutation::DeleteRecord {
+            kind: AutomationKind::Action,
+            id: "reset-deleted".into(),
+        },
+        8,
+    );
+
+    f.apply(
+        OwnerLibraryMutation::ResetProfile {
+            profile_id: "a".into(),
+            profile_generation: 1,
+            kind: None,
+            record_id: None,
+        },
+        9,
+    );
+
+    assert_eq!(
+        f.body(AutomationKind::Action, "reset-original").value,
+        Some(baseline.clone())
+    );
+    assert_eq!(
+        f.body(AutomationKind::Action, "reset-deleted").value,
+        Some(record("reset-deleted"))
+    );
+    assert!(f
+        .body(AutomationKind::Action, "reset-created")
+        .value
+        .is_none());
+    let (catalog, _, _, _) = f.snapshot();
+    let pack = |id: &str| catalog.packs.iter().find(|pack| pack.id == id).unwrap();
+    assert!(pack("a").action_ids.contains(&"reset-original".to_owned()));
+    assert!(pack("a").action_ids.contains(&"reset-deleted".to_owned()));
+    assert!(!pack("b").action_ids.contains(&"reset-original".to_owned()));
+    assert!(!pack("a").action_ids.contains(&"reset-created".to_owned()));
+
+    // The inverse rows themselves make the remaining net transition empty, so
+    // repeating reset does not oscillate or resurrect any record.
+    f.apply(
+        OwnerLibraryMutation::ResetProfile {
+            profile_id: "a".into(),
+            profile_generation: 1,
+            kind: None,
+            record_id: None,
+        },
+        10,
+    );
+    assert_eq!(
+        f.body(AutomationKind::Action, "reset-original").value,
+        Some(baseline)
+    );
+}
+
+#[test]
+fn reset_profile_refuses_when_the_record_changed_after_leaving_the_scope() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    f.apply(profile("b"), 2);
+    let baseline = record("reset-out-of-scope");
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: baseline.clone(),
+            profile_id: "a".into(),
+        },
+        3,
+    );
+    let scope = OwnerLibraryProfileReview {
+        host_id: "host".into(),
+        profile_id: "a".into(),
+        profile_generation: 1,
+    };
+    f.db.automation_profile_mark_reviewed(&scope).unwrap();
+    f.apply(
+        OwnerLibraryMutation::AssignRecord {
+            kind: AutomationKind::Action,
+            id: "reset-out-of-scope".into(),
+            profile_id: "b".into(),
+        },
+        4,
+    );
+    let mut destination_edit = baseline.clone();
+    destination_edit["config"]["message"] = json!("edited-in-destination");
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: destination_edit.clone(),
+            profile_id: "b".into(),
+        },
+        5,
+    );
+
+    let input = f.input(OwnerLibraryMutation::ResetProfile {
+        profile_id: "a".into(),
+        profile_generation: 1,
+        kind: Some(AutomationKind::Action),
+        record_id: Some("reset-out-of-scope".into()),
+    });
+    let error = f.execute(&input, 6).unwrap_err();
+    assert!(
+        matches!(error, DatabaseError::Invalid(message) if message == "automation profile reset record changed after its scoped history")
+    );
+    assert_eq!(
+        f.body(AutomationKind::Action, "reset-out-of-scope").value,
+        Some(destination_edit)
+    );
+    let (catalog, _, _, _) = f.snapshot();
+    let pack = |id: &str| catalog.packs.iter().find(|pack| pack.id == id).unwrap();
+    assert!(!pack("a")
+        .action_ids
+        .contains(&"reset-out-of-scope".to_owned()));
+    assert!(pack("b")
+        .action_ids
+        .contains(&"reset-out-of-scope".to_owned()));
+}
+
+#[test]
+fn reset_profile_kind_filter_preserves_the_other_record_kind() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: record("kind-action"),
+            profile_id: "a".into(),
+        },
+        2,
+    );
+    let event = json!({"id":"kind-event","name":"Kind event","enabled":false,"trigger":"test","actionIds":[]});
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Event,
+            record: event.clone(),
+            profile_id: "a".into(),
+        },
+        3,
+    );
+    let scope = OwnerLibraryProfileReview {
+        host_id: "host".into(),
+        profile_id: "a".into(),
+        profile_generation: 1,
+    };
+    f.db.automation_profile_mark_reviewed(&scope).unwrap();
+    f.apply(
+        OwnerLibraryMutation::DeleteRecord {
+            kind: AutomationKind::Action,
+            id: "kind-action".into(),
+        },
+        4,
+    );
+    f.apply(
+        OwnerLibraryMutation::DeleteRecord {
+            kind: AutomationKind::Event,
+            id: "kind-event".into(),
+        },
+        5,
+    );
+
+    f.apply(
+        OwnerLibraryMutation::ResetProfile {
+            profile_id: "a".into(),
+            profile_generation: 1,
+            kind: Some(AutomationKind::Action),
+            record_id: None,
+        },
+        6,
+    );
+
+    assert_eq!(
+        f.body(AutomationKind::Action, "kind-action").value,
+        Some(record("kind-action"))
+    );
+    assert!(f.body(AutomationKind::Event, "kind-event").value.is_none());
+    let input = f.input(OwnerLibraryMutation::ResetProfile {
+        profile_id: "a".into(),
+        profile_generation: 1,
+        kind: None,
+        record_id: Some("kind-action".into()),
+    });
+    let error = crate::control::owner_library::validate_owner_library_submit(&input).unwrap_err();
+    assert_eq!(error.code, "invalid_params");
+}
+
+#[test]
+fn reset_profile_refuses_to_cascade_into_events_outside_its_scope() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    f.apply(profile("b"), 2);
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: record("reset-shared-action"),
+            profile_id: "a".into(),
+        },
+        3,
+    );
+    let event = json!({
+        "id":"reset-foreign-event",
+        "name":"Foreign event",
+        "enabled":false,
+        "trigger":"test",
+        "actionIds":["reset-shared-action"]
+    });
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Event,
+            record: event.clone(),
+            profile_id: "b".into(),
+        },
+        4,
+    );
+
+    let input = f.input(OwnerLibraryMutation::ResetProfile {
+        profile_id: "a".into(),
+        profile_generation: 1,
+        kind: None,
+        record_id: None,
+    });
+    let error = f.execute(&input, 5).unwrap_err();
+    assert!(
+        matches!(error, DatabaseError::Invalid(message) if message == "automation profile reset action is still referenced outside its scope")
+    );
+    assert_eq!(
+        f.body(AutomationKind::Action, "reset-shared-action").value,
+        Some(record("reset-shared-action"))
+    );
+    assert_eq!(
+        f.body(AutomationKind::Event, "reset-foreign-event").value,
+        Some(event)
+    );
+    let reset_rows: i64 = f
+        .connection()
+        .query_row(
+            "SELECT count(*) FROM automation_profile_history WHERE parent_operation='reset-profile'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(reset_rows, 0);
+}
+
+#[test]
+fn reset_profile_rejects_digest_only_baselines_atomically() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    let mut large = record("reset-large");
+    large["config"]["message"] = json!("x".repeat(70 * 1024));
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: large.clone(),
+            profile_id: "a".into(),
+        },
+        2,
+    );
+    let scope = OwnerLibraryProfileReview {
+        host_id: "host".into(),
+        profile_id: "a".into(),
+        profile_generation: 1,
+    };
+    f.db.automation_profile_mark_reviewed(&scope).unwrap();
+    let mut modified = large;
+    modified["config"]["suffix"] = json!("small-change");
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: modified.clone(),
+            profile_id: "a".into(),
+        },
+        3,
+    );
+    let commands_before: i64 = f
+        .connection()
+        .query_row("SELECT count(*) FROM control_commands", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+
+    let input = f.input(OwnerLibraryMutation::ResetProfile {
+        profile_id: "a".into(),
+        profile_generation: 1,
+        kind: None,
+        record_id: None,
+    });
+    let error = f.execute(&input, 4).unwrap_err();
+    assert!(
+        matches!(error, DatabaseError::Invalid(message) if message == "automation profile reset baseline payload is unavailable")
+    );
+    assert_eq!(
+        f.body(AutomationKind::Action, "reset-large").value,
+        Some(modified)
+    );
+    let commands_after: i64 = f
+        .connection()
+        .query_row("SELECT count(*) FROM control_commands", [], |row| {
+            row.get(0)
+        })
+        .unwrap();
+    assert_eq!(commands_after, commands_before);
+}
+
+#[test]
+fn delete_record_removes_ownership_and_cascades_references_in_one_library_transition() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: record("owned"),
+            profile_id: "a".into(),
+        },
+        2,
+    );
+    f.db.save_behavior_versioned(
+        "behavior_actions",
+        &record("keep"),
+        Some("0"),
+        BehaviorSave::Create,
+    )
+    .unwrap();
+    f.db.save_behavior_versioned(
+        "behavior_events",
+        &json!({"id":"survivor","name":"Survivor","enabled":false,"trigger":"test","actionIds":["owned","keep"]}),
+        Some("0"),
+        BehaviorSave::Create,
+    )
+    .unwrap();
+
+    let result = f.apply(
+        OwnerLibraryMutation::DeleteRecord {
+            kind: AutomationKind::Action,
+            id: "owned".into(),
+        },
+        3,
+    );
+
+    assert_eq!(result.resource_versions.len(), 3); // catalog, deleted action, cascaded event.
+    assert!(f.body(AutomationKind::Action, "owned").value.is_none());
+    assert!(f.snapshot().0.packs[0].action_ids.is_empty());
+    assert_eq!(
+        f.body(AutomationKind::Event, "survivor").value.unwrap()["actionIds"],
+        json!(["keep"])
+    );
+
+    f.apply(
+        OwnerLibraryMutation::SaveRecord {
+            kind: AutomationKind::Action,
+            record: record("owned"),
+            profile_id: "default".into(),
+        },
+        4,
+    );
+    assert!(f.snapshot().0.packs[0].action_ids.is_empty());
+    assert!(f.body(AutomationKind::Action, "owned").value.is_some());
 }
 
 #[test]
@@ -401,7 +1250,7 @@ fn compound_graph_gallery_import_is_atomic_and_replacing_profile_leaves_old_grap
 }
 
 #[test]
-fn delete_profile_coalesces_cascades_and_prunes_all_overlapping_or_absent_memberships() {
+fn delete_profile_coalesces_cascades_and_prunes_absent_memberships() {
     let f = Fixture::new();
     f.apply(profile("p"), 1);
     f.apply(profile("other"), 2);
@@ -417,8 +1266,8 @@ fn delete_profile_coalesces_cascades_and_prunes_all_overlapping_or_absent_member
     f.db.save_behavior_versioned("behavior_events",&json!({"id":"survivor","name":"Survivor","enabled":true,"actionIds":["a1","keep","a2","a1","already-absent"]}),Some("0"),BehaviorSave::Create).unwrap();
     let mut catalog = f.snapshot().0;
     catalog.packs[0].action_ids.push("already-absent".into());
-    catalog.packs[1].action_ids = vec!["a1".into(), "already-absent".into()];
-    catalog.packs[1].event_ids = vec!["deleted-event".into()];
+    catalog.packs[1].action_ids = vec![];
+    catalog.packs[1].event_ids = vec![];
     f.db.automation_library_legacy_set(
         "host",
         PACKS_KEY,
@@ -449,17 +1298,36 @@ fn delete_profile_coalesces_cascades_and_prunes_all_overlapping_or_absent_member
 }
 
 #[test]
+fn compatibility_catalog_write_rejects_cross_profile_duplicate_ownership_atomically() {
+    let f = Fixture::new();
+    f.apply(profile("a"), 1);
+    f.apply(profile("b"), 2);
+    let before = f.snapshot();
+    let mut packs = before.0.packs.clone();
+    packs[0].action_ids.push("shared".into());
+    packs[1].action_ids.push("shared".into());
+    assert!(f
+        .db
+        .automation_library_legacy_set("host", PACKS_KEY, &serde_json::to_string(&packs).unwrap())
+        .is_err());
+    assert_eq!(f.snapshot().1, before.1);
+    assert_eq!(f.snapshot().0, before.0);
+}
+
+#[test]
 fn business_trigger_failures_roll_back_catalog_graph_authority_outbox_and_ledger() {
     for trigger in [
         "CREATE TRIGGER fail_library BEFORE INSERT ON control_resource_outbox WHEN NEW.scope='library' BEGIN SELECT RAISE(ABORT,'fixture'); END;",
         "CREATE TRIGGER fail_library BEFORE INSERT ON control_commands BEGIN SELECT RAISE(ABORT,'fixture'); END;",
     ] {
-        let f=Fixture::new(); let input=f.input(apply(entry("new-a","new-e"),"default"));
-        let before=f.counts(); f.connection().execute_batch(trigger).unwrap();
-        assert!(f.execute(&input,1).is_err());
-        assert_eq!(f.counts(),before);
-        assert_eq!(f.snapshot().1,"0");
-        assert_eq!(f.snapshot().0,OwnerLibraryCatalog::default());
+        let f = Fixture::new();
+        let input = f.input(apply(entry("new-a", "new-e"), "default"));
+        let before = f.counts();
+        f.connection().execute_batch(trigger).unwrap();
+        assert!(f.execute(&input, 1).is_err());
+        assert_eq!(f.counts(), before);
+        assert_eq!(f.snapshot().1, "0");
+        assert_eq!(f.snapshot().0, OwnerLibraryCatalog::default());
     }
 }
 
@@ -557,12 +1425,24 @@ fn missing_sidecars_or_unknown_catalog_scope_fail_closed_without_promoting_recor
         "INSERT INTO control_resource_versions(kind,scope,resource_id,revision,deleted) VALUES ('automation','unknown','catalog',1,0);",
         "INSERT INTO control_resource_versions(kind,scope,resource_id,revision,deleted) VALUES ('automation','library','other',1,0);",
     ] {
-        let f=Fixture::new(); f.save(AutomationKind::Action,"record");
-        let input=f.input(OwnerLibraryMutation::SwitchProfile{id:"default".into()});
+        let f = Fixture::new();
+        f.save(AutomationKind::Action, "record");
+        let input = f.input(OwnerLibraryMutation::SwitchProfile {
+            id: "default".into(),
+        });
         f.connection().execute_batch(corrupt).unwrap();
-        assert!(f.execute(&input,1).is_err());
-        assert_eq!(f.body(AutomationKind::Action,"record").value.unwrap()["enabled"],false);
-        assert_eq!(f.connection().query_row("SELECT revision FROM automation_library_catalog",[],|r|r.get::<_,i64>(0)).unwrap(),0);
+        assert!(f.execute(&input, 1).is_err());
+        assert_eq!(
+            f.body(AutomationKind::Action, "record").value.unwrap()["enabled"],
+            false
+        );
+        assert_eq!(
+            f.connection()
+                .query_row("SELECT revision FROM automation_library_catalog", [], |r| r
+                    .get::<_, i64>(0))
+                .unwrap(),
+            0
+        );
         assert!(f.db.load_behavior_runtime_snapshot().is_err());
     }
     let f = Fixture::new();

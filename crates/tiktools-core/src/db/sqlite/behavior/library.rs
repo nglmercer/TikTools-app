@@ -1,9 +1,10 @@
 //! Library business writes use the same transaction as definitions and their
 //! trusted provenance. No app-state or second-database write occurs here.
 use super::super::automation_library::{
-    catalog_on, source_budget, validate_catalog, write_catalog_on, LIBRARY_METHOD,
-    RESULT_VERSIONS_BYTES, SNAPSHOT_BYTES,
+    catalog_on, profile_reset_targets_on, source_budget, validate_catalog, write_catalog_on,
+    LIBRARY_METHOD, RESULT_VERSIONS_BYTES, SNAPSHOT_BYTES,
 };
+use super::library_history::{HistoryCommandContext, HistorySnapshots};
 use super::{
     bool_int, delete_record, json, now, params, provenance, required_value_string, save_record,
     set_enabled, versions, BehaviorSave, Connection, DatabaseError, DatabaseManager,
@@ -13,8 +14,8 @@ use crate::{
     control::{
         owner_library_definition_digest, owner_library_digest, owner_library_versions_digest,
         validate_owner_library_submit, AutomationKind, OwnerLibraryCatalog, OwnerLibraryEntry,
-        OwnerLibraryMutation, OwnerLibraryOperation, OwnerLibraryPack, OwnerLibraryReceipt,
-        OwnerLibrarySubmit, OWNER_LIBRARY_MAX_BYTES,
+        OwnerLibraryMutation, OwnerLibraryOperation, OwnerLibraryPack, OwnerLibraryProfileReview,
+        OwnerLibraryReceipt, OwnerLibrarySubmit, OWNER_LIBRARY_MAX_BYTES,
     },
     db::CommandTransaction,
 };
@@ -51,6 +52,13 @@ fn unwrap_result(
 
 fn invalid() -> DatabaseError {
     DatabaseError::Invalid("invalid automation library transition".into())
+}
+
+fn event_references_action(event: &Value, action_id: &str) -> bool {
+    event
+        .get("actionIds")
+        .and_then(Value::as_array)
+        .is_some_and(|ids| ids.iter().any(|value| value.as_str() == Some(action_id)))
 }
 
 /// A coherent source universe, with raw byte admission before JSON decoding.
@@ -128,6 +136,24 @@ fn insert_versions(
         affected.insert((version.scope.clone(), version.id.clone()), version);
     }
 }
+fn catalog_owner<'a>(
+    catalog: &'a OwnerLibraryCatalog,
+    kind: AutomationKind,
+    id: &str,
+) -> Option<&'a str> {
+    catalog.packs.iter().find_map(|pack| {
+        let members = if kind == AutomationKind::Action {
+            &pack.action_ids
+        } else {
+            &pack.event_ids
+        };
+        members
+            .iter()
+            .any(|member| member == id)
+            .then_some(pack.id.as_str())
+    })
+}
+
 fn rows(snapshot: &Versioned<Value>, kind: AutomationKind) -> Result<&[Value], DatabaseError> {
     snapshot
         .value
@@ -243,6 +269,32 @@ fn clear_fresh_memberships(
         pack.action_ids.retain(|id| !actions.contains(id.as_str()));
         pack.event_ids.retain(|id| !events.contains(id.as_str()));
     }
+}
+/// Ownership is a transfer, not additive membership. Default is represented by
+/// no pack membership, so assigning `default` removes the record from every
+/// named profile without deleting its definition.
+fn transfer_membership(
+    catalog: &mut OwnerLibraryCatalog,
+    kind: AutomationKind,
+    id: &str,
+    profile_id: &str,
+) -> Result<(), DatabaseError> {
+    let target = named_profile(catalog, profile_id)?;
+    for pack in &mut catalog.packs {
+        if kind == AutomationKind::Action {
+            pack.action_ids.retain(|member| member != id);
+        } else {
+            pack.event_ids.retain(|member| member != id);
+        }
+    }
+    if let Some(index) = target {
+        if kind == AutomationKind::Action {
+            catalog.packs[index].action_ids.push(id.to_owned());
+        } else {
+            catalog.packs[index].event_ids.push(id.to_owned());
+        }
+    }
+    Ok(())
 }
 fn switch_profile(
     tx: &Transaction<'_>,
@@ -405,6 +457,7 @@ fn apply(
     tx: &Transaction<'_>,
     catalog: &mut OwnerLibraryCatalog,
     snapshot: &Versioned<Value>,
+    host_id: &str,
     mutation: &OwnerLibraryMutation,
 ) -> Result<Vec<ResourceVersion>, DatabaseError> {
     let mut affected = BTreeMap::new();
@@ -466,30 +519,173 @@ fn apply(
                 upsert_templates(catalog, templates)?;
             }
         }
+        OwnerLibraryMutation::SaveRecord {
+            kind,
+            record,
+            profile_id,
+        } => {
+            let id = record
+                .get("id")
+                .and_then(Value::as_str)
+                .ok_or_else(invalid)?;
+            let before = row_version(snapshot, *kind, id);
+            // A deleted resource retains monotonic version history. Recreating
+            // the same id must compare-and-swap against that tombstone instead
+            // of pretending it is a never-created revision-zero resource.
+            let retained = versions::current(tx, kind.table(), id)?;
+            let expected = before.map_or(retained.to_string(), |version| version.revision.clone());
+            let result = save_record(
+                tx,
+                kind.table(),
+                record,
+                Some(&expected),
+                if before.is_some() {
+                    BehaviorSave::Update
+                } else {
+                    BehaviorSave::Create
+                },
+            )?;
+            insert_versions(&mut affected, result.resource_versions);
+            transfer_membership(catalog, *kind, id, profile_id)?;
+        }
+        OwnerLibraryMutation::DeleteRecord { kind, id } => {
+            let before = row_version(snapshot, *kind, id).ok_or(DatabaseError::NotFound)?;
+            let result = delete_record(tx, kind.table(), id, Some(&before.revision))?;
+            insert_versions(&mut affected, result.resource_versions);
+            for pack in &mut catalog.packs {
+                if *kind == AutomationKind::Action {
+                    pack.action_ids.retain(|member| member != id);
+                } else {
+                    pack.event_ids.retain(|member| member != id);
+                }
+            }
+        }
         OwnerLibraryMutation::AssignRecord {
             kind,
             id,
             profile_id,
         } => {
-            let profile = named_profile(catalog, profile_id)?;
             if row_version(snapshot, *kind, id).is_none() {
                 return Err(DatabaseError::NotFound);
             }
-            let already = catalog.packs.iter().any(|pack| {
-                (if *kind == AutomationKind::Action {
-                    &pack.action_ids
-                } else {
-                    &pack.event_ids
-                })
-                .contains(id)
+            transfer_membership(catalog, *kind, id, profile_id)?;
+        }
+        OwnerLibraryMutation::ResetProfile {
+            profile_id,
+            profile_generation,
+            kind,
+            record_id,
+        } => {
+            let scope = OwnerLibraryProfileReview {
+                host_id: host_id.to_owned(),
+                profile_id: profile_id.clone(),
+                profile_generation: *profile_generation,
+            };
+            let mut targets = profile_reset_targets_on(tx, &scope, *kind, record_id.as_deref())?;
+            // Deleting a restored action can cascade into events. Apply actions
+            // first so a following event restore re-establishes its baseline.
+            targets.sort_by(|left, right| {
+                (
+                    left.kind != AutomationKind::Action,
+                    std::cmp::Reverse(left.last_history_id),
+                    &left.id,
+                )
+                    .cmp(&(
+                        right.kind != AutomationKind::Action,
+                        std::cmp::Reverse(right.last_history_id),
+                        &right.id,
+                    ))
             });
-            if let Some(index) = profile.filter(|_| !already) {
-                (if *kind == AutomationKind::Action {
-                    &mut catalog.packs[index].action_ids
-                } else {
-                    &mut catalog.packs[index].event_ids
-                })
-                .push(id.clone());
+            let target_events: BTreeSet<&str> = targets
+                .iter()
+                .filter(|target| target.kind == AutomationKind::Event)
+                .map(|target| target.id.as_str())
+                .collect();
+            for action in targets.iter().filter(|target| {
+                target.kind == AutomationKind::Action && target.before_record.is_none()
+            }) {
+                let outside_reference = snapshot
+                    .value
+                    .get("events")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .any(|event| {
+                        let event_id = event.get("id").and_then(Value::as_str);
+                        !event_id.is_some_and(|id| target_events.contains(id))
+                            && event_references_action(event, &action.id)
+                    });
+                if outside_reference {
+                    return Err(DatabaseError::Invalid(
+                        "automation profile reset action is still referenced outside its scope"
+                            .into(),
+                    ));
+                }
+            }
+            for target in &targets {
+                if target.before_unavailable {
+                    return Err(DatabaseError::Invalid(
+                        "automation profile reset baseline payload is unavailable".into(),
+                    ));
+                }
+                let table = target.kind.table();
+                let live = versions::row(tx, table, &target.id)?;
+                let live_owner = live
+                    .as_ref()
+                    .map(|_| catalog_owner(catalog, target.kind, &target.id).unwrap_or("default"));
+                if live_owner != target.last_after_owner.as_deref() {
+                    return Err(DatabaseError::Invalid(
+                        "automation profile reset scope drifted from its projection".into(),
+                    ));
+                }
+                if versions::current(tx, table, &target.id)? != target.last_record_revision {
+                    return Err(DatabaseError::Invalid(
+                        "automation profile reset record changed after its scoped history".into(),
+                    ));
+                }
+            }
+            for target in targets {
+                let table = target.kind.table();
+                let live = versions::row(tx, table, &target.id)?;
+                let current_revision = versions::current(tx, table, &target.id)?.to_string();
+                match target.before_record {
+                    Some(record) => {
+                        source_budget(&record, SNAPSHOT_BYTES)?;
+                        let result = save_record(
+                            tx,
+                            table,
+                            &record,
+                            Some(&current_revision),
+                            if live.is_some() {
+                                BehaviorSave::Update
+                            } else {
+                                BehaviorSave::Create
+                            },
+                        )?;
+                        insert_versions(&mut affected, result.resource_versions);
+                        let baseline_owner = target
+                            .before_owner
+                            .as_deref()
+                            .ok_or(DatabaseError::NotFound)?;
+                        if catalog_owner(catalog, target.kind, &target.id) != Some(baseline_owner) {
+                            transfer_membership(catalog, target.kind, &target.id, baseline_owner)?;
+                        }
+                    }
+                    None => {
+                        if live.is_some() {
+                            let result =
+                                delete_record(tx, table, &target.id, Some(&current_revision))?;
+                            insert_versions(&mut affected, result.resource_versions);
+                        }
+                        for pack in &mut catalog.packs {
+                            if target.kind == AutomationKind::Action {
+                                pack.action_ids.retain(|member| member != &target.id);
+                            } else {
+                                pack.event_ids.retain(|member| member != &target.id);
+                            }
+                        }
+                    }
+                }
             }
         }
         OwnerLibraryMutation::ImportTemplates { templates } => {
@@ -541,13 +737,31 @@ impl DatabaseManager {
             }
             let snapshot=snapshot_on(tx)?;
             if owner_library_definition_digest(&snapshot.value,&snapshot.resource_versions)!=input.definition_digest {return Err(DatabaseError::LibraryDefinitionConflict);}
-            let affected=apply(tx,&mut catalog,&snapshot,&input.mutation)?;
+            let before_catalog=catalog.clone();
+            let affected=apply(tx,&mut catalog,&snapshot,&input.host_id,&input.mutation)?;
             let primary=write_catalog_on(tx,&catalog,before)?;
             let mut final_versions=vec![primary.clone()];
             final_versions.extend(affected);
             if serde_json::to_vec(&final_versions)?.len()>RESULT_VERSIONS_BYTES {return Err(DatabaseError::SnapshotTooLarge);}
             let final_snapshot=snapshot_on(tx)?;
             if serde_json::to_vec(&json!({"catalog":catalog,"revision":primary.revision,"definitions":final_snapshot.value,"resourceVersions":final_snapshot.resource_versions}))?.len()>snapshot_budget.min(SNAPSHOT_BYTES) {return Err(DatabaseError::SnapshotTooLarge);}
+            super::library_history::project_history(
+                tx,
+                HistoryCommandContext {
+                    host_id: &input.host_id,
+                    command_id: &command.request.command_id,
+                    library_revision: before.checked_add(1).ok_or_else(invalid)?,
+                    mutation: &input.mutation,
+                    actor_principal: &command.principal_id,
+                    actor_session: &command.session_id,
+                },
+                HistorySnapshots {
+                    before_catalog: &before_catalog,
+                    after_catalog: &catalog,
+                    before_snapshot: &snapshot,
+                    after_snapshot: &final_snapshot,
+                },
+            )?;
             let receipt=OwnerLibraryReceipt{revision:primary.revision,catalog_digest:owner_library_digest(&json!(catalog)),definition_digest:owner_library_definition_digest(&final_snapshot.value,&final_snapshot.resource_versions),versions_digest:owner_library_versions_digest(&final_versions),affected_resources:u32::try_from(final_versions.len()).map_err(|_|DatabaseError::SnapshotTooLarge)?};
             let saved=StoredLibraryResult {receipt,operation:input.mutation.operation(),target:input.mutation.target().into(),expected_revision:input.expected_revision.clone(),definition_digest:input.definition_digest.clone()};
             let saved=serde_json::to_value(saved)?;

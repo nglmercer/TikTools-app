@@ -70,7 +70,10 @@ pub enum OwnerLibraryOperation {
     DeleteProfile,
     ApplyTemplate,
     ImportProfile,
+    SaveRecord,
+    DeleteRecord,
     AssignRecord,
+    ResetProfile,
     ImportTemplates,
     DeleteTemplate,
 }
@@ -108,10 +111,27 @@ pub enum OwnerLibraryMutation {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         templates: Option<Vec<Value>>,
     },
+    SaveRecord {
+        kind: AutomationKind,
+        record: Value,
+        profile_id: String,
+    },
+    DeleteRecord {
+        kind: AutomationKind,
+        id: String,
+    },
     AssignRecord {
         kind: AutomationKind,
         id: String,
         profile_id: String,
+    },
+    ResetProfile {
+        profile_id: String,
+        profile_generation: u32,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        kind: Option<AutomationKind>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        record_id: Option<String>,
     },
     ImportTemplates {
         templates: Vec<Value>,
@@ -128,7 +148,10 @@ impl OwnerLibraryMutation {
             Self::DeleteProfile { .. } => OwnerLibraryOperation::DeleteProfile,
             Self::ApplyTemplate { .. } => OwnerLibraryOperation::ApplyTemplate,
             Self::ImportProfile { .. } => OwnerLibraryOperation::ImportProfile,
+            Self::SaveRecord { .. } => OwnerLibraryOperation::SaveRecord,
+            Self::DeleteRecord { .. } => OwnerLibraryOperation::DeleteRecord,
             Self::AssignRecord { .. } => OwnerLibraryOperation::AssignRecord,
+            Self::ResetProfile { .. } => OwnerLibraryOperation::ResetProfile,
             Self::ImportTemplates { .. } => OwnerLibraryOperation::ImportTemplates,
             Self::DeleteTemplate { .. } => OwnerLibraryOperation::DeleteTemplate,
         }
@@ -138,9 +161,15 @@ impl OwnerLibraryMutation {
             Self::CreateProfile { id, .. }
             | Self::SwitchProfile { id }
             | Self::DeleteProfile { id }
+            | Self::DeleteRecord { id, .. }
             | Self::AssignRecord { id, .. }
             | Self::DeleteTemplate { id } => id,
-            Self::ApplyTemplate { profile_id, .. } => profile_id,
+            Self::SaveRecord { record, .. } => {
+                record.get("id").and_then(Value::as_str).unwrap_or_default()
+            }
+            Self::ApplyTemplate { profile_id, .. } | Self::ResetProfile { profile_id, .. } => {
+                profile_id
+            }
             Self::ImportProfile { profile, .. } => &profile.id,
             Self::ImportTemplates { .. } => "templates",
         }
@@ -178,6 +207,9 @@ pub struct OwnerLibrarySnapshot {
     pub host_instance_id: String,
     pub revision: String,
     pub definition_digest: String,
+    /// Exact current generation of every live owning profile, including
+    /// `default`. Generation is snapshot metadata, not editable catalog data.
+    pub profile_generations: std::collections::BTreeMap<String, u32>,
     pub catalog: OwnerLibraryCatalog,
     pub definitions: Value,
     pub resource_versions: Vec<ResourceVersion>,
@@ -239,6 +271,147 @@ pub struct OwnerLibrarySubmission {
 pub struct OwnerLibraryReviewUnknown {
     pub command_id: String,
     pub acknowledge_unknown: bool,
+}
+
+pub const OWNER_LIBRARY_HISTORY_MAX_LIMIT: u32 = 50;
+pub const OWNER_LIBRARY_HISTORY_MAX_BYTES: usize = 1024 * 1024;
+const MAX_SAFE_HISTORY_CURSOR: i64 = 9_007_199_254_740_991;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum OwnerLibraryHistoryPayloadState {
+    None,
+    Full,
+    Digest,
+    Redacted,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum OwnerLibraryRecordOperation {
+    RecordCreate,
+    RecordUpdate,
+    RecordDelete,
+    RecordTransfer,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OwnerLibraryHistoryQuery {
+    pub host_id: String,
+    pub profile_id: String,
+    pub profile_generation: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
+    pub limit: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OwnerLibraryHistoryEntry {
+    pub history_id: String,
+    pub host_id: String,
+    pub command_id: String,
+    pub library_revision: String,
+    pub group_id: String,
+    pub parent_operation: OwnerLibraryOperation,
+    pub operation: OwnerLibraryRecordOperation,
+    pub profile_id: String,
+    pub profile_generation: u32,
+    pub record_kind: AutomationKind,
+    pub record_id: String,
+    pub record_revision: String,
+    pub before_owner_profile_id: Option<String>,
+    pub after_owner_profile_id: Option<String>,
+    pub before_payload_state: OwnerLibraryHistoryPayloadState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before_digest: Option<String>,
+    pub after_payload_state: OwnerLibraryHistoryPayloadState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<Value>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after_digest: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actor_principal_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actor_session_id: Option<String>,
+    pub created_at: i64,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OwnerLibraryHistoryPage {
+    pub host_id: String,
+    pub profile_id: String,
+    pub profile_generation: u32,
+    pub reviewed_history_id: String,
+    pub items: Vec<OwnerLibraryHistoryEntry>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_before: Option<String>,
+    pub truncated: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OwnerLibraryProfileReview {
+    pub host_id: String,
+    pub profile_id: String,
+    pub profile_generation: u32,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OwnerLibraryProfileReviewState {
+    pub host_id: String,
+    pub profile_id: String,
+    pub profile_generation: u32,
+    pub reviewed_history_id: String,
+    pub updated_at: i64,
+}
+
+/// Validates a scoped review watermark mutation. Reviewing never crosses a
+/// host or a tombstoned profile generation.
+pub fn validate_owner_library_profile_review(
+    input: &OwnerLibraryProfileReview,
+) -> Result<(), OperationError> {
+    if !library_record_id(&input.host_id)
+        || !library_profile_id(&input.profile_id)
+        || input.profile_generation == 0
+    {
+        return Err(OperationError::invalid(
+            "invalid automation profile review scope",
+        ));
+    }
+    Ok(())
+}
+
+fn history_cursor(value: &str) -> bool {
+    value.parse::<i64>().ok().is_some_and(|cursor| {
+        cursor > 0 && cursor <= MAX_SAFE_HISTORY_CURSOR && cursor.to_string() == value
+    })
+}
+
+/// Validates the owner-only scoped history read. Generation is part of the
+/// cursor domain: a stale generation must never silently read a recreated profile.
+pub fn validate_owner_library_history_query(
+    input: &OwnerLibraryHistoryQuery,
+) -> Result<(), OperationError> {
+    if !library_record_id(&input.host_id)
+        || !library_profile_id(&input.profile_id)
+        || input.profile_generation == 0
+        || !(1..=OWNER_LIBRARY_HISTORY_MAX_LIMIT).contains(&input.limit)
+        || input
+            .before
+            .as_deref()
+            .is_some_and(|cursor| !history_cursor(cursor))
+    {
+        return Err(OperationError::invalid(
+            "invalid automation profile history query",
+        ));
+    }
+    Ok(())
 }
 
 /// Cross-language library encoding: keys sort by Unicode scalar value, numeric
@@ -532,9 +705,62 @@ pub fn validate_owner_library_submit(input: &OwnerLibrarySubmit) -> Result<(), O
                 check_entry(entry)?;
             }
         }
+        OwnerLibraryMutation::SaveRecord {
+            kind,
+            record,
+            profile_id,
+        } => {
+            super::owner_definition::validate_source(record)?;
+            let id = record.get("id").and_then(Value::as_str).unwrap_or_default();
+            let family_valid = match kind {
+                AutomationKind::Action => record
+                    .get("typeId")
+                    .and_then(Value::as_str)
+                    .is_some_and(|value| !value.trim().is_empty()),
+                AutomationKind::Event => {
+                    record
+                        .get("trigger")
+                        .and_then(Value::as_str)
+                        .is_some_and(|value| !value.trim().is_empty())
+                        && record.get("actionIds").is_some_and(Value::is_array)
+                }
+            };
+            if !library_record_id(id)
+                || !library_profile_id(profile_id)
+                || !family_valid
+                || !record
+                    .get("name")
+                    .and_then(Value::as_str)
+                    .is_some_and(|name| !name.trim().is_empty())
+                || !record.get("enabled").is_some_and(Value::is_boolean)
+            {
+                return Err(OperationError::invalid("invalid owned record save"));
+            }
+        }
+        OwnerLibraryMutation::DeleteRecord { id, .. } => {
+            if !library_record_id(id) {
+                return Err(OperationError::invalid("invalid owned record deletion"));
+            }
+        }
         OwnerLibraryMutation::AssignRecord { id, profile_id, .. } => {
             if !library_record_id(id) || !library_profile_id(profile_id) {
                 return Err(OperationError::invalid("invalid membership target"));
+            }
+        }
+        OwnerLibraryMutation::ResetProfile {
+            profile_id,
+            profile_generation,
+            kind,
+            record_id,
+        } => {
+            if !library_profile_id(profile_id)
+                || *profile_generation == 0
+                || (record_id.is_some() && kind.is_none())
+                || record_id
+                    .as_deref()
+                    .is_some_and(|id| !library_record_id(id))
+            {
+                return Err(OperationError::invalid("invalid profile reset scope"));
             }
         }
         OwnerLibraryMutation::ImportTemplates { templates } => {

@@ -37,6 +37,7 @@ import { type RuleProfile } from '@/entities/rule-template/lib/rule-profiles.ts'
 import { useMediaQuery } from '@/shared/lib/media-query.ts';
 import { loadViewState, usePersistentViewState } from '@/shared/lib/view-state.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseCompactSelect from '@/shared/ui/combo-box/BaseCompactSelect.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
@@ -51,7 +52,8 @@ const automation = useAutomationControls();
 // (source, refresh, pluginId, context).
 const templateLoadOptions = (source: string, context?: JsonObject) =>
   automation.loadOptions(source, false, context);
-const syncAdapters = useAutomationSyncAdapters();
+const ownerProfileId = ref('default');
+const syncAdapters = useAutomationSyncAdapters(() => ownerProfileId.value);
 const variableSync = useVariableSyncAdapter();
 const library = libraryJournal(useControlClient());
 const { leaderboard } = storeToRefs(usePointsStore());
@@ -149,6 +151,13 @@ const guideTaskState = () => {
 };
 
 const { packs, events, actions, eventTypes, availableTypes, gifts, viewers } = useAutomationLibraryData(automation, leaderboard);
+const ownerOptions = computed(() => packs.value.map((pack) => ({
+  value: pack.id,
+  label: pack.id === 'default' ? t('automations.profile.default') : pack.name,
+})));
+watch(packs, (entries) => {
+  if (!entries.some((pack) => pack.id === ownerProfileId.value)) ownerProfileId.value = entries[0]?.id ?? 'default';
+}, { immediate: true });
 function onSheetKeydown(event: KeyboardEvent): void {
   if (event.key !== 'Escape' || event.defaultPrevented) return;
   if (!isNarrow.value || !editing.value) return;
@@ -310,6 +319,13 @@ onBeforeUnmount(() => {
           @delete="requestDelete"
         >
           <template #sync="{ kind }">
+            <BaseCompactSelect
+              v-model="ownerProfileId"
+              :options="ownerOptions"
+              :aria-label="t('syncChanges.ownerProfile')"
+              :title="t('syncChanges.ownerProfile')"
+              test-id="automation-owner-scope"
+            />
             <SyncButton
               :key="kind"
               :adapter="kind === 'events' ? syncAdapters.event : syncAdapters.action"

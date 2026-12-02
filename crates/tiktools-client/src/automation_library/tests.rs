@@ -10,13 +10,17 @@ fn entry() -> Value {
     json!({"actions":[{"id":"action","name":"Private action","enabled":false,"typeId":"core.log","config":{"message":"private-library-source","large":u64::MAX}}],"event":{"id":"event","name":"Private event","enabled":false,"trigger":"tiktok.chat","actionIds":["action"]}})
 }
 fn mutations() -> Vec<Value> {
+    let record = entry()["actions"][0].clone();
     vec![
         json!({"operation":"create-profile","id":"a","name":"Profile","description":""}),
         json!({"operation":"switch-profile","id":"a"}),
         json!({"operation":"delete-profile","id":"a"}),
         json!({"operation":"apply-template","entry":entry(),"profileId":"default"}),
         json!({"operation":"import-profile","profile":{"id":"a","name":"Profile","description":""},"entries":[entry()]}),
+        json!({"operation":"save-record","kind":"action","record":record,"profileId":"a"}),
+        json!({"operation":"delete-record","kind":"action","id":"action"}),
         json!({"operation":"assign-record","kind":"action","id":"action","profileId":"a"}),
+        json!({"operation":"reset-profile","profileId":"a","profileGeneration":1}),
         json!({"operation":"import-templates","templates":[{"id":"template","name":"Private template"}]}),
         json!({"operation":"delete-template","id":"template"}),
     ]
@@ -46,6 +50,7 @@ fn snapshot() -> CallResult<Value> {
         digest(&json!({"actions":actions,"events":events,"resourceVersions":versions})).unwrap();
     plain(
         json!({"hostId":"host","hostInstanceId":"instance","revision":"0","definitionDigest":hash,
+        "profileGenerations":{"default":1,"á":1},
         "catalog":{"packs":[{"id":"á","name":"Unicode profile","description":"","eventIds":["event"],"actionIds":["action"]}],"activeId":"á","templates":[]},
         "definitions":{"actions":actions,"events":events,"plugins":[],"actionTypes":[],"translations":{}},"resourceVersions":versions}),
     )
@@ -269,6 +274,59 @@ fn combined_gallery_graph_fields_are_closed_and_part_of_the_original_command_has
     let mut bad = serde_json::to_value(input).unwrap();
     bad["mutation"]["entry"]["proof"] = json!({});
     assert!(serde_json::from_value::<OwnerLibrarySubmit>(bad).is_err());
+}
+
+#[test]
+fn scoped_history_and_review_responses_are_closed_ordered_and_scope_bound() {
+    let query = OwnerLibraryHistoryQuery {
+        host_id: "host".into(),
+        profile_id: "a".into(),
+        profile_generation: 1,
+        before: None,
+        limit: 2,
+    };
+    let command = format!("owner-library-{}", "a".repeat(32));
+    let record = entry()["actions"][0].clone();
+    let row = json!({
+        "historyId":"2","hostId":"host","commandId":command,"libraryRevision":"3",
+        "groupId":command,"parentOperation":"save-record","operation":"record-update",
+        "profileId":"a","profileGeneration":1,"recordKind":"action","recordId":"action",
+        "recordRevision":"2","beforeOwnerProfileId":"a","afterOwnerProfileId":"a",
+        "beforePayloadState":"full","before":record,"beforeDigest":"a".repeat(64),
+        "afterPayloadState":"full","after":record,"afterDigest":"b".repeat(64),
+        "actorPrincipalId":"local-owner","actorSessionId":"local-owner","createdAt":50
+    });
+    let page = plain(json!({
+        "hostId":"host","profileId":"a","profileGeneration":1,"reviewedHistoryId":"0",
+        "items":[row],"truncated":false
+    }));
+    validate_history(&page, &query).unwrap();
+    let mut wrong_scope = page.clone();
+    wrong_scope.result["items"][0]["hostId"] = json!("other-host");
+    assert!(validate_history(&wrong_scope, &query).is_err());
+    let mut bad_payload = page.clone();
+    bad_payload.result["items"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("afterDigest");
+    assert!(validate_history(&bad_payload, &query).is_err());
+
+    let review = OwnerLibraryProfileReview {
+        host_id: "host".into(),
+        profile_id: "a".into(),
+        profile_generation: 1,
+    };
+    let reviewed = plain(json!({
+        "hostId":"host","profileId":"a","profileGeneration":1,
+        "reviewedHistoryId":"2","updatedAt":60
+    }));
+    validate_review_scope(&reviewed, &review).unwrap();
+    let mut wrong_review = reviewed.clone();
+    wrong_review.result["profileGeneration"] = json!(2);
+    assert!(validate_review_scope(&wrong_review, &review).is_err());
+    let mut extra_review = reviewed.clone();
+    extra_review.result["items"] = json!([]);
+    assert!(validate_review_scope(&extra_review, &review).is_err());
 }
 
 #[test]

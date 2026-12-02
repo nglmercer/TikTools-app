@@ -3,14 +3,17 @@ use crate::{CallResult, ClientError, TikToolsClient};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use tiktools_control_api::modules::automation_library::{
+    validate_owner_library_history_query, validate_owner_library_profile_review,
     validate_owner_library_submit, OwnerLibraryEmpty,
 };
 pub use tiktools_control_api::modules::automation_library::{
     LibrarySyncResult, OwnerLibraryAcknowledgement, OwnerLibraryCatalog, OwnerLibraryEntry,
-    OwnerLibraryIntent, OwnerLibraryMutation, OwnerLibraryOperation, OwnerLibraryOutcome,
-    OwnerLibraryPack, OwnerLibraryProfile, OwnerLibraryReceipt, OwnerLibraryRecord,
-    OwnerLibraryReviewUnknown, OwnerLibrarySnapshot, OwnerLibraryState, OwnerLibrarySubmission,
-    OwnerLibrarySubmit,
+    OwnerLibraryHistoryEntry, OwnerLibraryHistoryPage, OwnerLibraryHistoryPayloadState,
+    OwnerLibraryHistoryQuery, OwnerLibraryIntent, OwnerLibraryMutation, OwnerLibraryOperation,
+    OwnerLibraryOutcome, OwnerLibraryPack, OwnerLibraryProfile, OwnerLibraryProfileReview,
+    OwnerLibraryProfileReviewState, OwnerLibraryReceipt, OwnerLibraryRecord,
+    OwnerLibraryRecordOperation, OwnerLibraryReviewUnknown, OwnerLibrarySnapshot,
+    OwnerLibraryState, OwnerLibrarySubmission, OwnerLibrarySubmit,
 };
 
 pub(crate) const METHODS: &[&str] = &[
@@ -21,6 +24,8 @@ pub(crate) const METHODS: &[&str] = &[
     "automation.library.review_unknown",
     "automation.library.sync.now",
     "automation.library.sync.replace_unreadable",
+    "automation.library.history",
+    "automation.library.review_scope",
 ];
 const BYTES: usize = 8 * 1024 * 1024;
 const STATE_BYTES: usize = 256 * 1024;
@@ -263,6 +268,7 @@ fn validate_snapshot(response: &CallResult<Value>) -> Result<OwnerLibrarySnapsho
             "hostInstanceId",
             "revision",
             "definitionDigest",
+            "profileGenerations",
             "catalog",
             "definitions",
             "resourceVersions",
@@ -274,6 +280,26 @@ fn validate_snapshot(response: &CallResult<Value>) -> Result<OwnerLibrarySnapsho
     revision(&o["revision"])?;
     hash(&o["definitionDigest"])?;
     catalog(&o["catalog"])?;
+    let generations = o["profileGenerations"].as_object().ok_or_else(protocol)?;
+    let packs = o["catalog"]["packs"].as_array().ok_or_else(protocol)?;
+    if generations.len() != packs.len() + 1
+        || generations.get("default").and_then(Value::as_u64) != Some(1)
+    {
+        return Err(protocol());
+    }
+    for (profile, generation) in generations {
+        if !profile_id(profile)
+            || generation
+                .as_u64()
+                .is_none_or(|value| value == 0 || value > u64::from(u32::MAX))
+            || (profile != "default"
+                && !packs
+                    .iter()
+                    .any(|pack| pack["id"].as_str() == Some(profile.as_str())))
+        {
+            return Err(protocol());
+        }
+    }
     versions(&o["resourceVersions"], false)?;
     let definitions = o["definitions"].as_object().ok_or_else(protocol)?;
     let mut expected = BTreeSet::new();
@@ -332,7 +358,10 @@ fn operation(v: &str) -> bool {
             | "delete-profile"
             | "apply-template"
             | "import-profile"
+            | "save-record"
+            | "delete-record"
             | "assign-record"
+            | "reset-profile"
             | "import-templates"
             | "delete-template"
     )
@@ -357,7 +386,7 @@ fn intent(v: &Value) -> Result<&str, ClientError> {
     if !command_id(command)
         || !self::operation(operation)
         || !identifier(text(&o["hostInstanceId"])?)
-        || (if operation == "assign-record" {
+        || (if matches!(operation, "assign-record" | "save-record" | "delete-record") {
             !identifier(target)
         } else if operation == "import-templates" {
             target != "templates"
@@ -580,6 +609,201 @@ fn validate_submission(
     serde_json::from_value(response.result.clone()).map_err(|_| protocol())
 }
 
+fn exact_allowed<'a>(
+    v: &'a Value,
+    required: &[&str],
+    optional: &[&str],
+) -> Result<&'a serde_json::Map<String, Value>, ClientError> {
+    let object = v.as_object().ok_or_else(protocol)?;
+    if required.iter().any(|key| !object.contains_key(*key))
+        || object
+            .keys()
+            .any(|key| !required.contains(&key.as_str()) && !optional.contains(&key.as_str()))
+    {
+        return Err(protocol());
+    }
+    Ok(object)
+}
+fn history_cursor_value(v: &Value) -> Result<i64, ClientError> {
+    let raw = text(v)?;
+    let value = raw.parse::<i64>().map_err(|_| protocol())?;
+    if value <= 0 || value > 9_007_199_254_740_991 || value.to_string() != raw {
+        return Err(protocol());
+    }
+    Ok(value)
+}
+fn history_payload(
+    entry: &serde_json::Map<String, Value>,
+    prefix: &str,
+    record_id: &str,
+) -> Result<(), ClientError> {
+    let state_key = format!("{prefix}PayloadState");
+    let payload_key = prefix.to_owned();
+    let digest_key = format!("{prefix}Digest");
+    let state = text(&entry[&state_key])?;
+    let has_payload = entry.contains_key(&payload_key);
+    let has_digest = entry.contains_key(&digest_key);
+    match state {
+        "none" if !has_payload && !has_digest => Ok(()),
+        "full" if has_payload && has_digest => {
+            hash(&entry[&digest_key])?;
+            bounded_source(&entry[&payload_key], RECORD_BYTES)?;
+            if text(&entry[&payload_key]["id"])? != record_id {
+                return Err(protocol());
+            }
+            Ok(())
+        }
+        "digest" | "redacted" if !has_payload && has_digest => {
+            hash(&entry[&digest_key])?;
+            Ok(())
+        }
+        _ => Err(protocol()),
+    }
+}
+fn validate_history(
+    response: &CallResult<Value>,
+    input: &OwnerLibraryHistoryQuery,
+) -> Result<OwnerLibraryHistoryPage, ClientError> {
+    plain(response)?;
+    within(&response.result, 1024 * 1024 + 4096)?;
+    let page = exact_allowed(
+        &response.result,
+        &[
+            "hostId",
+            "profileId",
+            "profileGeneration",
+            "reviewedHistoryId",
+            "items",
+            "truncated",
+        ],
+        &["nextBefore"],
+    )?;
+    if text(&page["hostId"])? != input.host_id
+        || text(&page["profileId"])? != input.profile_id
+        || page["profileGeneration"].as_u64() != Some(u64::from(input.profile_generation))
+        || !page["truncated"].is_boolean()
+        || history_cursor_value(&page["reviewedHistoryId"]).is_err()
+            && page["reviewedHistoryId"] != "0"
+    {
+        return Err(protocol());
+    }
+    let rows = page["items"].as_array().ok_or_else(protocol)?;
+    if rows.len() > input.limit as usize {
+        return Err(protocol());
+    }
+    let mut previous = i64::MAX;
+    for row in rows {
+        let entry = exact_allowed(
+            row,
+            &[
+                "historyId",
+                "hostId",
+                "commandId",
+                "libraryRevision",
+                "groupId",
+                "parentOperation",
+                "operation",
+                "profileId",
+                "profileGeneration",
+                "recordKind",
+                "recordId",
+                "recordRevision",
+                "beforeOwnerProfileId",
+                "afterOwnerProfileId",
+                "beforePayloadState",
+                "afterPayloadState",
+                "createdAt",
+            ],
+            &[
+                "before",
+                "beforeDigest",
+                "after",
+                "afterDigest",
+                "actorPrincipalId",
+                "actorSessionId",
+            ],
+        )?;
+        let history_id = history_cursor_value(&entry["historyId"])?;
+        if history_id >= previous {
+            return Err(protocol());
+        }
+        previous = history_id;
+        revision(&entry["libraryRevision"])?;
+        revision(&entry["recordRevision"])?;
+        if !command_id(text(&entry["commandId"])?)
+            || entry["groupId"] != entry["commandId"]
+            || !operation(text(&entry["parentOperation"])?)
+            || !matches!(
+                text(&entry["operation"])?,
+                "record-create" | "record-update" | "record-delete" | "record-transfer"
+            )
+            || text(&entry["hostId"])? != input.host_id
+            || text(&entry["profileId"])? != input.profile_id
+            || entry["profileGeneration"].as_u64() != Some(u64::from(input.profile_generation))
+            || !matches!(text(&entry["recordKind"])?, "action" | "event")
+            || !identifier(text(&entry["recordId"])?)
+        {
+            return Err(protocol());
+        }
+        for key in ["beforeOwnerProfileId", "afterOwnerProfileId"] {
+            if !entry[key].is_null() && !profile_id(text(&entry[key])?) {
+                return Err(protocol());
+            }
+        }
+        timestamp(&entry["createdAt"], false)?;
+        for key in ["actorPrincipalId", "actorSessionId"] {
+            if entry.contains_key(key) && !identifier(text(&entry[key])?) {
+                return Err(protocol());
+            }
+        }
+        let record_id = text(&entry["recordId"])?;
+        history_payload(entry, "before", record_id)?;
+        history_payload(entry, "after", record_id)?;
+    }
+    match page.get("nextBefore") {
+        None => {}
+        Some(cursor) => {
+            let cursor = history_cursor_value(cursor)?;
+            if rows
+                .last()
+                .and_then(|row| history_cursor_value(&row["historyId"]).ok())
+                != Some(cursor)
+            {
+                return Err(protocol());
+            }
+        }
+    }
+    serde_json::from_value(response.result.clone()).map_err(|_| protocol())
+}
+
+fn validate_review_scope(
+    response: &CallResult<Value>,
+    input: &OwnerLibraryProfileReview,
+) -> Result<OwnerLibraryProfileReviewState, ClientError> {
+    plain(response)?;
+    within(&response.result, 4096)?;
+    let state = exact(
+        &response.result,
+        &[
+            "hostId",
+            "profileId",
+            "profileGeneration",
+            "reviewedHistoryId",
+            "updatedAt",
+        ],
+    )?;
+    let reviewed = text(&state["reviewedHistoryId"])?;
+    if text(&state["hostId"])? != input.host_id
+        || text(&state["profileId"])? != input.profile_id
+        || state["profileGeneration"].as_u64() != Some(u64::from(input.profile_generation))
+        || (reviewed != "0" && history_cursor_value(&state["reviewedHistoryId"]).is_err())
+    {
+        return Err(protocol());
+    }
+    timestamp(&state["updatedAt"], false)?;
+    serde_json::from_value(response.result.clone()).map_err(|_| protocol())
+}
+
 impl TikToolsClient {
     pub async fn automation_library_snapshot(&self) -> Result<OwnerLibrarySnapshot, ClientError> {
         validate_snapshot(
@@ -642,6 +866,30 @@ impl TikToolsClient {
         }
         Ok(state)
     }
+    pub async fn automation_library_history(
+        &self,
+        input: OwnerLibraryHistoryQuery,
+    ) -> Result<OwnerLibraryHistoryPage, ClientError> {
+        validate_owner_library_history_query(&input)
+            .map_err(|error| ClientError::new(error.code, error.message))?;
+        validate_history(
+            &self.call_with_meta(METHODS[7], &input, None).await?,
+            &input,
+        )
+    }
+
+    pub async fn automation_library_review_scope(
+        &self,
+        input: OwnerLibraryProfileReview,
+    ) -> Result<OwnerLibraryProfileReviewState, ClientError> {
+        validate_owner_library_profile_review(&input)
+            .map_err(|error| ClientError::new(error.code, error.message))?;
+        validate_review_scope(
+            &self.call_with_meta(METHODS[8], &input, None).await?,
+            &input,
+        )
+    }
+
     pub async fn automation_library_sync_now(&self) -> Result<LibrarySyncResult, ClientError> {
         let response: CallResult<LibrarySyncResult> = self
             .call_with_meta(METHODS[5], OwnerLibraryEmpty {}, None)

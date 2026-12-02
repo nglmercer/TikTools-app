@@ -124,10 +124,10 @@ test('a known library commit keeps its review busy until a new coherent snapshot
 });
 
 describe('atomic Owner library transition gateway', () => {
-  test('all eight user operations use one native submission each and never write persistent app-state keys', async () => {
+  test('all ten user operations use one native submission each and never write persistent app-state keys', async () => {
     // Arrange: profile A owns one action and one event while B is empty, so operations have records to move
     const f = fixture();
-    // Act: each of the eight user operations is one reviewed change, applied in order on the same host
+    // Act: each of the ten user operations is one reviewed change, applied in order on the same host
     await apply(f, { operation: LIBRARY_OPERATION.createProfile, id: 'c', name: 'Profile C', description: '' });
     await apply(f, { operation: 'switch-profile', id: 'b' });
     expect(f.source.actions[0]?.enabled).toBe(false);
@@ -143,6 +143,15 @@ describe('atomic Owner library transition gateway', () => {
     });
     expect(f.source.actions.some((row) => row.id === 'old-action')).toBe(true);
     expect(f.journal.snapshot.value?.catalog.packs.find((pack) => pack.id === 'a')?.actionIds).toEqual(['act-import']);
+    await apply(f, {
+      operation: LIBRARY_OPERATION.saveRecord,
+      kind: 'action',
+      record: action('act-saved'),
+      profileId: 'c',
+    });
+    await apply(f, { operation: LIBRARY_OPERATION.deleteRecord, kind: 'action', id: 'act-saved' });
+    expect(f.source.actions.some((row) => row.id === 'act-saved')).toBe(false);
+    expect(f.journal.snapshot.value?.catalog.packs.find((pack) => pack.id === 'c')?.actionIds).toEqual([]);
     await apply(f, { operation: LIBRARY_OPERATION.assignRecord, kind: 'action', id: 'old-action', profileId: 'c' });
     const template = {
       templateVersion: 1 as const,
@@ -164,13 +173,13 @@ describe('atomic Owner library transition gateway', () => {
     await apply(f, { operation: LIBRARY_OPERATION.importTemplates, templates: [template] });
     await apply(f, { operation: 'delete-template', id: template.id });
     await apply(f, { operation: 'delete-profile', id: 'b' });
-    // Assert: exactly eight library submissions were sent, one per operation, with no retries
-    expect(f.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(8);
+    // Assert: exactly ten library submissions were sent, one per operation, with no retries
+    expect(f.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(10);
     // Assert: no operation writes app-state keys or calls the legacy per-record commands directly
     expect(f.calls.some((call) => call.method === RPC.appStateSet || /^automation\.(create|delete|set_enablement)$/.test(call.method))).toBe(false);
-    // Assert: the host journal records all eight outcomes and the library advances to revision 8
-    expect(f.journal.state.value?.recent).toHaveLength(8);
-    expect(f.journal.snapshot.value?.revision).toBe('8');
+    // Assert: the host journal records all ten outcomes and the library advances to revision 10
+    expect(f.journal.state.value?.recent).toHaveLength(10);
+    expect(f.journal.snapshot.value?.revision).toBe('10');
   });
 
   test('lost reply retains the original graph IDs and candidate; reload/recovery never installs source or resends', async () => {
@@ -307,6 +316,110 @@ describe('atomic Owner library transition gateway', () => {
     expect(f.calls.some((call) => call.method === RPC.automationDefinitionSubmit)).toBe(false);
   });
 });
+
+describe('native exact scoped history fixture', () => {
+  test('projects history, reviews exact generations, and resets one record kind only', async () => {
+    // Arrange: profile A is reviewed before a new action and an event edit are written
+    const f = fixture();
+    const context = await f.journal.refreshSnapshot();
+    const generation = defined(context.profileGenerations['a']);
+    const scope = { hostId: context.hostId, profileId: 'a', profileGeneration: generation };
+    await f.journal.reviewScope(scope);
+    // Act: create one action and edit one event after the review point
+    await apply(f, {
+      operation: LIBRARY_OPERATION.saveRecord,
+      kind: 'action',
+      record: action('act-scoped'),
+      profileId: 'a',
+    });
+    await apply(f, {
+      operation: LIBRARY_OPERATION.saveRecord,
+      kind: 'event',
+      record: { ...event('evt-scoped', []), name: 'Changed scoped event' },
+      profileId: 'a',
+    });
+    const page = await f.journal.history({ ...scope, limit: 20 });
+    // Assert: the two profile writes are projected before reset, newest first
+    expect(page.items.map((row) => row.operation)).toEqual(['record-create', 'record-create']);
+    expect(page.items.map((row) => row.recordKind)).toEqual(['event', 'action']);
+    // Act: reset only actions in the same exact generation
+    await apply(f, {
+      operation: LIBRARY_OPERATION.resetProfile,
+      profileId: 'a',
+      profileGeneration: generation,
+      kind: 'action',
+    });
+    // Assert: the post-review action creation is reversed while the event edit remains
+    expect(f.source.actions.some((row) => row.id === 'act-scoped')).toBe(false);
+    expect(f.source.events.find((row) => row.id === 'evt-scoped')?.name).toBe('Changed scoped event');
+    const after = await f.journal.history({ ...scope, limit: 20 });
+    expect(after.items.filter((row) => row.parentOperation === LIBRARY_OPERATION.resetProfile).map((row) => row.recordKind)).toEqual(['action']);
+  });
+
+  test('projects one ownership transfer into both source and destination scopes', async () => {
+    const f = fixture();
+    const context = await f.journal.refreshSnapshot();
+    const generation = defined(context.profileGenerations['a']);
+    await apply(f, {
+      operation: LIBRARY_OPERATION.assignRecord,
+      kind: 'action',
+      id: 'old-action',
+      profileId: 'b',
+    });
+    const source = await f.journal.history({ hostId: context.hostId, profileId: 'a', profileGeneration: generation, limit: 10 });
+    const destinationGeneration = defined(context.profileGenerations['b']);
+    const destination = await f.journal.history({ hostId: context.hostId, profileId: 'b', profileGeneration: destinationGeneration, limit: 10 });
+    expect(source.items.map((row) => row.operation)).toEqual(['record-transfer']);
+    expect(destination.items.map((row) => row.operation)).toEqual(['record-transfer']);
+    expect(source.items[0]?.commandId).toBe(destination.items[0]?.commandId);
+    expect(source.items[0]?.beforeOwnerProfileId).toBe('a');
+    expect(source.items[0]?.afterOwnerProfileId).toBe('b');
+  });
+
+  test('recreated profiles reject stale generations and accept the new generation', async () => {
+    const f = fixture();
+    const context = await f.journal.refreshSnapshot();
+    await apply(f, { operation: LIBRARY_OPERATION.createProfile, id: 'c', name: 'C', description: '' });
+    await apply(f, { operation: 'delete-profile', id: 'c' });
+    await apply(f, { operation: LIBRARY_OPERATION.createProfile, id: 'c', name: 'C again', description: '' });
+    const snapshot = await f.journal.refreshSnapshot();
+    const generation = defined(snapshot.profileGenerations['c']);
+    expect(generation).toBe(2);
+    await expect(
+      f.journal.history({ hostId: context.hostId, profileId: 'c', profileGeneration: 1, limit: 10 }),
+    ).rejects.toMatchObject({ code: 'stale_profile_generation' });
+    const page = await f.journal.history({ hostId: context.hostId, profileId: 'c', profileGeneration: generation, limit: 10 });
+    expect(page.items).toEqual([]);
+  });
+
+
+  test('refuses a reset whose inverse action deletion would cascade into another profile', async () => {
+    const f = fixture();
+    const context = await f.journal.refreshSnapshot();
+    const generation = defined(context.profileGenerations['a']);
+    await apply(f, {
+      operation: LIBRARY_OPERATION.saveRecord,
+      kind: 'action',
+      record: action('act-shared-reset'),
+      profileId: 'a',
+    });
+    await apply(f, {
+      operation: LIBRARY_OPERATION.saveRecord,
+      kind: 'event',
+      record: event('evt-foreign-reset', ['act-shared-reset']),
+      profileId: 'b',
+    });
+    const reset = {
+      operation: LIBRARY_OPERATION.resetProfile,
+      profileId: 'a',
+      profileGeneration: generation,
+    } satisfies LibraryMutation;
+    await expect(f.journal.submit(reset, await f.journal.refreshSnapshot())).rejects.toMatchObject({ code: 'invalid_params' });
+    expect(f.source.actions.some((row) => row.id === 'act-shared-reset')).toBe(true);
+    expect(f.source.events.find((row) => row.id === 'evt-foreign-reset')?.actionIds).toEqual(['act-shared-reset']);
+  });
+});
+
 
 test('library metadata is closed, precise and bound to the fresh original receipt', async () => {
   const f = fixture();

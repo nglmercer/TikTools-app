@@ -9,6 +9,7 @@ pub(crate) use approvals::{
 mod commands;
 mod drafts;
 pub(super) mod library;
+mod library_history;
 mod provenance;
 pub(crate) use provenance::{BehaviorAuthority, BehaviorProvenance, BehaviorRuntimeAuthority};
 pub(crate) type BehaviorRuntimeSnapshot = (

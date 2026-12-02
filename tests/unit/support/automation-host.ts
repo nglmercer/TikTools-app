@@ -110,14 +110,24 @@ export function createAutomationHost(seed: AutomationHostSeed = {}) {
     const list = recordsOf(kind);
     const index = list.findIndex((row) => row.id === id);
     if (method === RPC.automationCreate && index >= 0) throw new ControlCallError(ERROR_CODE.revisionConflict, 'Already created');
+    const cascaded: ResourceVersion[] = [];
     if (method === RPC.automationDelete) {
       if (index >= 0) list.splice(index, 1);
+      // Persistent host deletion removes dangling action references from every
+      // event in the same write; the fake host exposes the same cascade.
+      if (index >= 0 && kind === 'action') {
+        for (const event of source.events) {
+          if (!event.actionIds.includes(id)) continue;
+          event.actionIds = event.actionIds.filter((actionId) => actionId !== id);
+          cascaded.push({ kind: 'automation', scope: 'event', id: event.id, revision: bump(`event:${event.id}`) });
+        }
+      }
     } else if (record) {
       if (index < 0) list.push(structuredClone(record));
       else list[index] = structuredClone(record);
     }
     const revision = bump(`${kind}:${id}`);
-    options?.onMetadata?.({ resourceVersions: [{ kind: 'automation', scope: kind, id, revision }] });
+    options?.onMetadata?.({ resourceVersions: [{ kind: 'automation', scope: kind, id, revision }, ...cascaded] });
     return method === RPC.automationDelete ? { id, deleted: index >= 0 } : structuredClone(record);
   }
 
