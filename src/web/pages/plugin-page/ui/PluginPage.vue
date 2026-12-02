@@ -49,48 +49,7 @@ const windowOpen = ref(false);
 /// with the plugin process, so reload is the only recovery after a restart.
 const frameReload = ref(0);
 
-/// Full hot-reload: the behavior projection carries the live runtime state
-/// per plugin. When the process transitions into running (enable, restart,
-/// crash recovery), the frame reloads itself — the freshly loaded document
-/// re-negotiates the broker handshake against the new process. Manual reload
-/// stays available for dev UI rebuilds, which change no runtime state.
-function pluginRuntimeEntry() {
-  return plugins.behavior.value.plugins.find((entry) => entry.descriptor.id === pluginId.value);
-}
-watch(
-  () => pluginRuntimeEntry()?.running,
-  (running, wasRunning) => {
-    if (running === true && wasRunning === false && frameSrc.value) frameReload.value += 1;
-  },
-);
-/// Enable lives in the configuration projection, so this signal is always
-/// live even when the runtime `running` flag is not populated. Re-enabling
-/// starts the process asynchronously: instead of guessing a fixed startup
-/// delay, poll the runtime state — the frame reloads the moment the process
-/// actually reports running, or after the 15s bailout whatever state it is
-/// in (a failed start still deserves a fresh handshake error surface).
-let enablePollTimer: ReturnType<typeof setInterval> | undefined;
-let enablePollDeadline = 0;
-function stopEnablePoll(): void {
-  clearInterval(enablePollTimer);
-  enablePollTimer = undefined;
-}
-watch(
-  () => pluginRuntimeEntry()?.enabled,
-  (enabled, wasEnabled) => {
-    if (enabled !== true || wasEnabled !== false || !frameSrc.value) return;
-    stopEnablePoll();
-    enablePollDeadline = Date.now() + 15_000;
-    enablePollTimer = setInterval(() => {
-      const running = pluginRuntimeEntry()?.running;
-      if (running === true || Date.now() > enablePollDeadline) {
-        stopEnablePoll();
-        frameReload.value += 1;
-      }
-    }, 500);
-  },
-);
-onBeforeUnmount(stopEnablePoll);
+
 
 const pages = pluginPages as unknown as Readonly<Ref<PluginPageDescriptor[]>>;
 const uis = pluginUis as unknown as Readonly<Ref<PluginUiDescriptor[]>>;
@@ -140,6 +99,49 @@ const webviewPage = computed(() => {
 const frameSrc = computed(() =>
   ui.value?.entry && webviewPage.value ? pluginUiUrl(pluginId.value, ui.value.entry, webviewPage.value.id) : null,
 );
+/// Full hot-reload: the behavior projection carries the live runtime state
+/// per plugin. When the process transitions into running (enable, restart,
+/// crash recovery), the frame reloads itself — the freshly loaded document
+/// re-negotiates the broker handshake against the new process. Manual reload
+/// stays available for dev UI rebuilds, which change no runtime state.
+function pluginRuntimeEntry() {
+  return plugins.behavior.value.plugins.find((entry) => entry.descriptor.id === pluginId.value);
+}
+watch(
+  () => pluginRuntimeEntry()?.running,
+  (running, wasRunning) => {
+    if (running === true && wasRunning === false && frameSrc.value) frameReload.value += 1;
+  },
+);
+/// Enable lives in the configuration projection, so this signal is always
+/// live even when the runtime `running` flag is not populated. Re-enabling
+/// starts the process asynchronously: instead of guessing a fixed startup
+/// delay, poll the runtime state — the frame reloads the moment the process
+/// actually reports running, or after the 15s bailout whatever state it is
+/// in (a failed start still deserves a fresh handshake error surface).
+let enablePollTimer: ReturnType<typeof setInterval> | undefined;
+let enablePollDeadline = 0;
+function stopEnablePoll(): void {
+  clearInterval(enablePollTimer);
+  enablePollTimer = undefined;
+}
+watch(
+  () => pluginRuntimeEntry()?.enabled,
+  (enabled, wasEnabled) => {
+    if (enabled !== true || wasEnabled !== false || !frameSrc.value) return;
+    stopEnablePoll();
+    enablePollDeadline = Date.now() + 15_000;
+    enablePollTimer = setInterval(() => {
+      const running = pluginRuntimeEntry()?.running;
+      if (running === true || Date.now() > enablePollDeadline) {
+        stopEnablePoll();
+        frameReload.value += 1;
+      }
+    }, 500);
+  },
+);
+onBeforeUnmount(stopEnablePoll);
+
 const backend = computed(() => {
   const id = pluginId.value;
   if (!id) return undefined;
