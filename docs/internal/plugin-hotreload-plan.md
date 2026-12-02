@@ -50,23 +50,38 @@ Two distinct failure modes were conflated as "hot reload does not work":
 - Dev UI rebuilds without a plugin restart still require the manual
   button: no file-watching exists anywhere in the chain.
 
-## Phase 2 — authoritative lifecycle push (partially superseded)
+## Phase 2 — authoritative lifecycle push (implemented)
 
-The readiness polling shipped in phase 1 removes the startup-delay
-guessing for the enable path, which was the painful case. The remaining
-value of a Rust-side lifecycle push (`plugin.started/stopped` with a
-generation counter on the control channel) is exact crash-recovery
-detection when `running` is not populated, and dropping the 15 s poll.
-It is now a refinement rather than a requirement.
+Investigation revealed the pipeline already existed end-to-end:
+`DomainEvent::PluginStarted { plugin_id }` publishes on every start path
+(enable, direct start, `plugins.restart`'s stop+start), the control
+channel fans it out as the `plugin.started` topic, and the frontend
+already subscribed to it for behavior refreshes. No Rust changes were
+needed. `PluginPage.vue` now subscribes directly and reloads the frame
+at the exact moment the process is genuinely up — the readiness polling
+was deleted. The behavior-projection `running` watcher stays as cheap
+insurance for start paths that might not publish (crash recovery), and
+all reload signals coalesce into one remount per second.
 
-## Phase 3 — dev-loop file watching (planned)
+## Phase 3 — dev-loop file watching (implemented)
 
-For dev mode only: the host already re-stages `.dev-plugins` on
-`bun run start`; a watcher on the staged `ui/dist` (or a vite build
-hook in the plugins repo hitting a control endpoint) triggers the same
-generation bump as a restart, making rebuilds appear without any click.
-Keep this strictly dev-gated — production plugins are immutable per
-install.
+- New `DomainEvent::PluginUiChanged` (topic `plugin.ui-changed`,
+  reliable lane) plus control method `plugins.ui-changed` — advisory
+  only, no runtime transition, validated against the plugin registry.
+- `scripts/lib/dev-control.ts`: minimal newline-delimited JSON-RPC
+  client for the control socket (the protocol is NDJSON; verified live
+  against a running host). Never throws on an absent host.
+- `scripts/lib/dev-ui-watch.ts`: chokidar watch over each webview
+  plugin's `ui/` tree (excluding dist/node_modules) in the external
+  checkout. Changes debounce 400 ms per plugin, rebuilds serialize
+  (2-CPU machines), the dist output re-stages into `.dev-plugins`, and
+  the host is notified. Editing the vendored `@tiktools/plugin-ui` kit
+  rebuilds every webview UI. Rebuilds run the UI-only slice of staging:
+  cargo never rebuilds on this path.
+- `scripts/start-dev.ts` starts the watcher after staging when a
+  plugins checkout is present; `TIKTOOLS_DEV_UI_WATCH=0` opts out.
+- `PluginPage.vue` treats `plugin.ui-changed` exactly like
+  `plugin.started`: coalesced frame reload.
 
 ## Non-goals
 

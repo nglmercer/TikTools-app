@@ -1,4 +1,6 @@
 import { prepareDevelopmentPlugins, repositoryRoot } from './dev-plugins.ts';
+import { resolvePluginsRepository } from './lib/external-plugins.ts';
+import { startDevUiWatch } from './lib/dev-ui-watch.ts';
 import {
   DEV_HOST_STOP_TIMEOUT_MS,
   allocateFreePort,
@@ -47,6 +49,20 @@ const actualDevUrl = devUrl(webPort);
 let developmentPluginRoot = process.env.TIKTOOLS_DEV_PLUGINS_DIR;
 if (!developmentPluginRoot && process.env.TIKTOOLS_SKIP_DEV_PLUGINS !== '1') {
   developmentPluginRoot = await prepareDevelopmentPlugins();
+}
+
+// UI watching is dev-loop only: rebuild + restage + frame-reload notify on
+// plugin UI source edits. Best-effort — a broken watcher never blocks startup.
+let uiWatch: { close(): Promise<void> } | null = null;
+if (developmentPluginRoot && process.env.TIKTOOLS_DEV_UI_WATCH !== '0') {
+  try {
+    const pluginsRepository = await resolvePluginsRepository(repositoryRoot);
+    if (pluginsRepository) {
+      uiWatch = await startDevUiWatch(pluginsRepository, developmentPluginRoot);
+    }
+  } catch (error) {
+    console.warn(`UI watching disabled: ${error instanceof Error ? error.message : String(error)}`);
+  }
 }
 
 console.log(`Starting owned Vite dev server (${actualDevUrl})...`);
@@ -129,4 +145,5 @@ try {
   // The Vite process is owned by this launcher: never leave it behind
   // when the desktop exits, or a stale Vite will serve the next run.
   killVite();
+  await uiWatch?.close();
 }
