@@ -16,7 +16,7 @@ import {
   resetResolutionPreference,
 } from '../../../../../../src/web/pages/automations/ui/automations-page-fixture.ts';
 import { runGuideAction } from '../../../../../../src/web/features/guided-help/model/guide-actions.ts';
-import { ACTION_TYPE, LIBRARY_OPERATION, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
+import { ACTION_TYPE, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
 
 beforeEach(() => {
   localStorage.clear();
@@ -65,10 +65,10 @@ it('blocks profile and template changes until the initial coherent library is re
     documentButton(t('automations.profile.createConfirm')).click();
     await flushPromises();
     const library = libraryJournal(f.client);
-    // Assert: the staged create is a review carrying the loaded library, and nothing is submitted yet
-    expect(library.draft.value?.context.definitions.actions[0]?.name).toBe('Log gift');
-    expect(library.draft.value?.mutation).toMatchObject({ operation: LIBRARY_OPERATION.createProfile, name: 'Ready profile' });
-    library.dismiss();
+    // Assert: the empty create applies immediately because there are no record effects to review
+    expect(library.draft.value).toBeNull();
+    expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
+    expect(library.snapshot.value?.catalog.packs.some((pack) => pack.name === 'Ready profile')).toBe(true);
     await flushPromises();
     f.automation.dispose();
   });

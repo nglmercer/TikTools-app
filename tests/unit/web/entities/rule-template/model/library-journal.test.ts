@@ -89,6 +89,61 @@ test('manual template application reviews and preserves enabled values through c
   expect(saved.definitions.events.find((row) => row.id === entry.event.id)?.enabled).toBe(true);
 });
 
+test('creating a profile applies directly because it has no hidden record effects', async () => {
+  const f = fixture();
+  const context = await f.journal.refreshSnapshot();
+  await f.journal.request(
+    { operation: LIBRARY_OPERATION.createProfile, id: 'direct-profile', name: 'Direct', description: '' },
+    context,
+  );
+  expect(f.journal.draft.value).toBeNull();
+  expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
+  expect(f.journal.snapshot.value?.catalog.packs.some((pack) => pack.id === 'direct-profile')).toBe(true);
+});
+
+test('a switch between empty profiles applies directly without opening review', async () => {
+  const f = fixture();
+  f.source.actions.splice(0);
+  f.source.events.splice(0);
+  f.native.library.setCatalog({
+    packs: [
+      { id: 'a', name: 'Profile A', description: '', eventIds: [], actionIds: [] },
+      { id: 'b', name: 'Profile B', description: '', eventIds: [], actionIds: [] },
+    ],
+    activeId: 'a',
+    templates: [],
+  });
+  const context = await f.journal.refreshSnapshot();
+  await f.journal.request({ operation: 'switch-profile', id: 'b' }, context);
+  expect(f.journal.draft.value).toBeNull();
+  expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
+  expect(f.journal.snapshot.value?.catalog.activeId).toBe('b');
+});
+
+test('a profile switch with no activation changes applies directly without opening review', async () => {
+  const f = fixture();
+  const context = await f.journal.refreshSnapshot();
+  await f.journal.request({ operation: 'switch-profile', id: 'b' }, context);
+  expect(f.journal.draft.value).toBeNull();
+  expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
+  expect(f.journal.snapshot.value?.catalog.activeId).toBe('b');
+  expect(f.source.actions[0]?.enabled).toBe(false);
+  expect(f.source.events[0]?.enabled).toBe(false);
+});
+
+test('a profile switch that changes activation still waits for owner review', async () => {
+  const f = fixture();
+  defined(f.source.actions[0]).enabled = true;
+  const context = await f.journal.refreshSnapshot();
+  const pending = f.journal.request({ operation: 'switch-profile', id: 'b' }, context);
+  expect(f.journal.draft.value?.mutation.operation).toBe('switch-profile');
+  expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(0);
+  await f.journal.confirm();
+  await pending;
+  expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
+  expect(f.source.actions[0]?.enabled).toBe(false);
+});
+
 test('a known library commit keeps its review busy until a new coherent snapshot is available', async () => {
   const f = fixture();
   let hold = false;
@@ -101,8 +156,12 @@ test('a known library commit keeps its review busy until a new coherent snapshot
   const journal = libraryJournal(transport.client);
   const context = await journal.refreshSnapshot();
   let finished = false;
+  const entry = {
+    actions: [action('after-write-action')],
+    event: event('after-write-event', ['after-write-action']),
+  };
   const pending = journal.request(
-    { operation: LIBRARY_OPERATION.createProfile, id: 'after-write', name: 'After write', description: '' },
+    { operation: LIBRARY_OPERATION.applyTemplate, profileId: 'b', entry },
     context,
   ).then(() => { finished = true; });
   hold = true;
@@ -111,7 +170,7 @@ test('a known library commit keeps its review busy until a new coherent snapshot
   expect(journal.busy.value).toBe(true);
   expect(journal.draft.value?.busy).toBe(true);
   expect(finished).toBe(false);
-  expect(journal.snapshot.value?.catalog.packs.some((pack) => pack.id === 'after-write')).toBe(false);
+  expect(journal.snapshot.value?.definitions.actions.some((row) => row.id === 'after-write-action')).toBe(false);
   await expect(
     journal.request({ operation: LIBRARY_OPERATION.createProfile, id: 'too-early', name: 'Too early', description: '' }),
   ).rejects.toMatchObject({ code: ERROR_CODE.commandPending });
@@ -121,7 +180,7 @@ test('a known library commit keeps its review busy until a new coherent snapshot
   expect(finished).toBe(true);
   expect(journal.busy.value).toBe(false);
   expect(journal.draft.value).toBeNull();
-  expect(journal.snapshot.value?.catalog.packs.some((pack) => pack.id === 'after-write')).toBe(true);
+  expect(journal.snapshot.value?.definitions.actions.some((row) => row.id === 'after-write-action')).toBe(true);
 });
 
 describe('atomic Owner library transition gateway', () => {
@@ -222,6 +281,7 @@ describe('atomic Owner library transition gateway', () => {
 
   test('a new definition invalidates the global switch fence without changing active profile or enablement', async () => {
     const f = fixture();
+    defined(f.source.actions[0]).enabled = true;
     const context = await f.journal.refreshSnapshot();
     const pending = f.journal.request({ operation: 'switch-profile', id: 'b' }, context).catch((failure: unknown) => failure);
     f.source.actions.push(action('phantom'));

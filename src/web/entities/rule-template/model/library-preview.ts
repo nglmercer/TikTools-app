@@ -36,6 +36,12 @@ export function libraryPreview(context: LibrarySnapshot, mutation: LibraryMutati
   return [];
 }
 
+export function libraryCanSkipReview(context: LibrarySnapshot, mutation: LibraryMutation): boolean {
+  if (mutation.operation === 'create-profile') return true;
+  if (mutation.operation !== 'switch-profile') return false;
+  return libraryPreview(context, mutation).every((row) => row.before?.enabled === row.after?.enabled);
+}
+
 /** Compare the original frozen targets with current bodies, including absent
  * creates/deletes. A fresh plan would lose the old profile's deleted members. */
 export function libraryCurrentPreview(original: LibrarySnapshot, current: LibrarySnapshot, mutation: LibraryMutation): LibraryPreviewRow[] {

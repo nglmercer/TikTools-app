@@ -3,6 +3,7 @@ import { ControlCallError, errorMessage, type ControlClient } from '@/shared/api
 import { ownerMutationGate } from '@/shared/api/owner-mutation-gate.ts';
 import { manualReview } from '@/features/review-shared/model/resolution-preference.ts';
 import { parseDefinitionState, parsePeerState } from '@/entities/automation/model/definition-contracts.ts';
+import { libraryCanSkipReview } from './library-preview.ts';
 import { checkLibraryMutation, parseLibrarySnapshot, parseLibraryState, parseLibrarySubmission, sameLibraryHost,
   parseLibraryHistoryPage, parseLibraryProfileReviewState, parseLibraryCommandEvent,
   type LibraryCloudProvenance, type LibraryCommandStatus, type LibraryHistoryPage, type LibraryHistoryQuery,
@@ -218,6 +219,7 @@ function createLibrary(control: ControlClient) {
     if (draft.value || gate.busy.value) return Promise.reject(new ControlCallError('command_pending', 'Finish the reviewed library operation first.'));
     let candidate: LibraryMutation;
     try { candidate = checkLibraryMutation(mutation); } catch (failure) { return Promise.reject(failure); }
+    if (libraryCanSkipReview(context, candidate)) return submit(candidate, context, provenance ?? null).then(() => undefined);
     draft.value = { token: ++token, generation: 0, mutation: candidate, context: clone(context), busy: false, submitted: false, reviewRequired: false, error: '', provenance: provenance ?? null }; comparison.value = null;
     return new Promise<void>((resolve, reject) => { completion = { resolve, reject }; });
   }
