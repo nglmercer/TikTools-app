@@ -21,7 +21,7 @@ mod web;
 
 /// Renders help from the command specs: human text by default, the full
 /// machine-readable registry with `--json`.
-fn help_render(filter: Option<&str>, json: bool) -> Result<String, String> {
+fn help_render(filter: Option<&str>, json: bool, all: bool) -> Result<String, String> {
     let domains = commands::spec::registry();
     if json {
         let selected = commands::spec::select(&domains, filter, commands::i18n::Locale::resolve())?;
@@ -29,7 +29,12 @@ fn help_render(filter: Option<&str>, json: bool) -> Result<String, String> {
             serde_json::to_string(&commands::spec::render_json(&selected)).unwrap_or_default(),
         );
     }
-    commands::spec::render(&domains, filter, commands::i18n::Locale::resolve())
+    commands::spec::render(
+        &domains,
+        filter,
+        commands::i18n::Locale::resolve(),
+        all,
+    )
 }
 
 /// Localized usage-error hint. Humans hit it on every malformed command, so
@@ -61,15 +66,57 @@ fn run() -> i32 {
         eprintln!("tiktools: {error}");
         return 2;
     }
-    if args.is_empty() || args[0] == "--help" || args[0] == "-h" || args[0] == "help" {
-        // Help is offline and generated from the command specs, so agents can
-        // rely on `--json` here before any host exists.
-        let filter = if args.first().is_some_and(|arg| arg == "help") {
-            args.get(1)
+    // Help is offline and generated from the command specs, so agents can
+    // rely on `--json` here before any host exists. Triggers: bare args, a
+    // leading `help`/`--help`/`-h`, or `--help`/`-h` after a domain
+    // (`tiktools plugin --help` shows the plugin section like most CLIs).
+    // `help search <text>` finds commands across domains; `--all` keeps the
+    // full verb-by-verb page reachable now that the root page is an index.
+    let help_requested = args.is_empty()
+        || args[0] == "--help"
+        || args[0] == "-h"
+        || args[0] == "help"
+        || args.iter().skip(1).any(|arg| arg == "--help" || arg == "-h");
+    if help_requested {
+        let all = args.iter().any(|arg| arg == "--all");
+        let help_args: Vec<&str> = args
+            .iter()
+            .map(String::as_str)
+            .filter(|arg| !matches!(*arg, "--all" | "--help" | "-h"))
+            .collect();
+        // `help search <query>` is the one multi-argument help form.
+        if help_args.first() == Some(&"help") && help_args.get(1) == Some(&"search") {
+            let query = help_args[2..].join(" ");
+            if query.trim().is_empty() {
+                eprintln!(
+                    "tiktools: {}",
+                    commands::i18n::text(
+                        commands::i18n::Locale::resolve(),
+                        "chrome.search-empty-query",
+                        "help search needs a query",
+                    )
+                );
+                return 2;
+            }
+            let domains = commands::spec::registry();
+            print!(
+                "{}",
+                commands::spec::render_search(
+                    &domains,
+                    &query,
+                    commands::i18n::Locale::resolve(),
+                )
+            );
+            return 0;
+        }
+        let filter = if help_args.first() == Some(&"help") {
+            help_args.get(1).copied()
         } else {
-            None
+            // `--help plugin` and `plugin --help` both reduce to the domain
+            // name after the flags above are stripped.
+            help_args.first().copied()
         };
-        if args.len() > 2 {
+        if help_args.len() > 2 {
             eprintln!(
                 "tiktools: {}",
                 commands::i18n::text(
@@ -80,7 +127,7 @@ fn run() -> i32 {
             );
             return 2;
         }
-        match help_render(filter.map(String::as_str), json_mode) {
+        match help_render(filter, json_mode, all) {
             Ok(text) => println!("{text}"),
             Err(error) => {
                 eprintln!("tiktools: {error}\n{}", usage_hint());

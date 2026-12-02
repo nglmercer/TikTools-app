@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6bb485d6e8067cb1639fb20821c45b79941245692f0b6c7525f2b3bee930048b"
-translationRevision: "5922b8bff2a025a8a5f3b9255d27787f5de6e367a3026e016c6f2db98e9af959"
+sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
+translationRevision: "9ff46df7889d9793bb087af51edcb6a16e16897d990a1ecc9840c3e1a223b5ab"
 order: 75
 ---
 
@@ -20,15 +20,17 @@ Descubra cada forma de comando `tiktools` sem ler o código Rust nem analisar a 
 
 ## Inspecionar a ajuda offline {#inspect-help-offline}
 
-A ajuda humana agrupa os verbos por domínio; o filtro mostra uma seção de domínio. A forma `--json` imprime o registro legível por máquina que todo agente deveria preferir: uso, resumo e marcador destrutivo por verbo, mais as convenções globais da CLI, versionado pelo campo `schema` superior.
+A ajuda humana tem dois níveis: `tiktools help` sem argumentos imprime um índice compacto de domínios, `tiktools help <domínio>` (ou `tiktools <domínio> --help`) mostra a seção de verbos de um domínio, `tiktools help search <texto>` busca comandos entre domínios, e `tiktools help --all` mantém a página completa. A forma `--json` imprime o registro legível por máquina que todo agente deveria preferir: uso, resumo e marcador destrutivo por verbo, mais as convenções globais da CLI, versionado pelo campo `schema` superior.
 
 ```sh
 tiktools help
 tiktools help plugin
+tiktools help search backup
+tiktools help --all
 tiktools help --json
 ```
 
-Erros de uso imprimem apenas a forma relevante com uma dica em vez da página completa, então um erro de digitação nunca rola o terminal. O código de saída 2 sempre significa erro de uso; consulte o rodapé de convenções para as regras de resolução do host, saída e redação de segredos.
+Erros de uso imprimem apenas a forma relevante com uma dica em vez da página completa, então um erro de digitação nunca rola o terminal. O código de saída 2 sempre significa erro de uso; consulte as convenções em `tiktools help --all` para as regras de resolução do host, saída e redação de segredos.
 
 ## Referência de comandos gerada {#generated-command-reference}
 

@@ -216,18 +216,103 @@ pub fn select<'a>(
     }
 }
 
+/// Compact domain index shown for bare help (`tiktools`, `tiktools --help`,
+/// `tiktools help`): one line per domain instead of every verb, so the root
+/// page stays scannable while `help --all` keeps the full listing.
+fn render_index(domains: &[&DomainSpec], locale: Locale) -> String {
+    use std::fmt::Write;
+    let mut text = String::new();
+    let width = domains
+        .iter()
+        .map(|domain| domain.domain.len())
+        .max()
+        .unwrap_or(0);
+    let header = i18n::text(locale, "chrome.commands", "commands");
+    let _ = writeln!(text, "\n{header}");
+    for domain in domains {
+        let summary = i18n::text(locale, &domain_key(domain.domain), domain.summary);
+        let _ = writeln!(text, "  {:width$} — {}", domain.domain, summary, width = width);
+    }
+    // Exit codes are the one convention every caller needs before they pick a
+    // command; the remaining conventions stay in the full page only.
+    let codes_topic = i18n::text(locale, "topic.exit-codes", "exit codes");
+    let codes_fallback = CONVENTIONS
+        .iter()
+        .find(|(topic, _)| *topic == "exit codes")
+        .map(|(_, text)| *text)
+        .unwrap_or_default();
+    let codes = i18n::text(locale, &convention_key("exit codes"), codes_fallback);
+    let _ = writeln!(text, "\n  {codes_topic}: {codes}");
+    let hint = i18n::text(
+        locale,
+        "chrome.index-hint",
+        "`tiktools help <domain>` lists one domain's commands; `tiktools help --all` prints the full page",
+    );
+    let _ = writeln!(text, "\n{hint}");
+    text
+}
+
+/// Case-insensitive substring search across every verb's usage, name and
+/// summaries (fallback English plus the display-locale translation), plus
+/// domain names and summaries. `tiktools help search <text>` is the human
+/// shortcut for finding a command without knowing its domain; agents use
+/// `help --json` and filter the registry themselves.
+pub fn render_search(domains: &[DomainSpec], query: &str, locale: Locale) -> String {
+    use std::fmt::Write;
+    let needle = query.trim().to_lowercase();
+    let header = i18n::text(locale, "chrome.search-header", "search").replace("{query}", query.trim());
+    let mut text = format!("{header}\n");
+    let mut found = false;
+    for domain in domains {
+        let domain_summary = i18n::text(locale, &domain_key(domain.domain), domain.summary);
+        if !needle.is_empty()
+            && format!("{} {} {}", domain.domain, domain.summary, domain_summary)
+                .to_lowercase()
+                .contains(&needle)
+        {
+            found = true;
+            let _ = writeln!(text, "  {} — {}", domain.domain, domain_summary);
+        }
+        for verb in domain.verbs {
+            let translated = i18n::text(locale, &verb_key(domain.domain, verb.name), verb.summary);
+            let haystack = format!("{} {} {} {}", verb.usage, verb.name, verb.summary, translated)
+                .to_lowercase();
+            if needle.is_empty() || haystack.contains(&needle) {
+                found = true;
+                let _ = writeln!(text, "  {}", verb.usage);
+                if !verb.summary.is_empty() {
+                    let summary = i18n::text(locale, &verb_key(domain.domain, verb.name), verb.summary);
+                    let _ = writeln!(text, "      {}", summary);
+                }
+            }
+        }
+    }
+    if !found {
+        let empty = i18n::text(locale, "chrome.search-empty", "no matches for `{query}`")
+            .replace("{query}", query.trim());
+        let _ = writeln!(text, "\n{empty}");
+    }
+    text
+}
+
 /// Human help page in the resolved display locale. `filter` selects one
-/// domain (`tiktools help plugin`); the full page renders when it is `None`.
+/// domain (`tiktools help plugin`); with no filter a compact domain index
+/// renders unless `all` requests the full page (`tiktools help --all`).
 /// Usage lines are parser syntax and stay in English in every locale.
 pub fn render(
     domains: &[DomainSpec],
     filter: Option<&str>,
     locale: Locale,
+    all: bool,
 ) -> Result<String, String> {
     use std::fmt::Write;
     let selected = select(domains, filter, locale)?;
     let usage_label = i18n::text(locale, "chrome.usage-label", "usage");
     let mut text = format!("{usage_label}: tiktools [--json] [--standalone] <command> [args]\n");
+    if filter.is_none() && !all {
+        text.push_str(&render_index(&selected, locale));
+        return Ok(text);
+    }
     for domain in selected {
         render_domain(&mut text, domain, locale);
     }
@@ -323,6 +408,58 @@ mod tests {
                 assert!(seen.insert(verb.usage), "duplicate usage `{}`", verb.usage);
             }
         }
+    }
+
+    #[test]
+    fn root_help_is_a_compact_index_unless_all_is_requested() {
+        let domains = registry();
+        let index = render(&domains, None, Locale::En, false).unwrap();
+        // The index lists every domain with its summary...
+        for domain in &domains {
+            assert!(
+                index.contains(domain.domain),
+                "index misses domain `{}`",
+                domain.domain
+            );
+        }
+        assert!(index.contains("help <domain>"));
+        assert!(index.contains("--all"));
+        // ...but none of the verb usages, which live behind `help <domain>`.
+        for domain in &domains {
+            for verb in domain.verbs {
+                assert!(
+                    !index.contains(verb.usage),
+                    "index leaks verb usage `{}`",
+                    verb.usage
+                );
+            }
+        }
+        // `--all` restores the full page with verbs and conventions.
+        let full = render(&domains, None, Locale::En, true).unwrap();
+        assert!(full.contains("plugin get <id>"));
+        assert!(full.contains("conventions"));
+        // A domain filter renders that domain regardless of `all`.
+        let domain_page = render(&domains, Some("plugin"), Locale::En, false).unwrap();
+        assert!(domain_page.contains("plugin get <id>"));
+        assert!(!domain_page.contains("conventions"));
+    }
+
+    #[test]
+    fn search_finds_verbs_by_usage_summary_and_domain() {
+        let domains = registry();
+        let by_usage = render_search(&domains, "plugin get", Locale::En);
+        assert!(by_usage.contains("plugin get <id>"));
+        assert!(!by_usage.contains("plugin list"));
+        assert!(!by_usage.contains("system shutdown"));
+        // Summary text matches too, case-insensitively.
+        let by_summary = render_search(&domains, "SHUT DOWN", Locale::En);
+        assert!(by_summary.contains("system shutdown"));
+        // Domain names match and surface their summary line.
+        let by_domain = render_search(&domains, "automation", Locale::En);
+        assert!(by_domain.contains("automation —"));
+        // No match prints the localized empty state, not a panic.
+        let empty = render_search(&domains, "zzzz-no-such-command", Locale::En);
+        assert!(empty.contains("no matches for `zzzz-no-such-command`"));
     }
 
     #[test]

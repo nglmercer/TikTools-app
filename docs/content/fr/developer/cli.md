@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6bb485d6e8067cb1639fb20821c45b79941245692f0b6c7525f2b3bee930048b"
-translationRevision: "c18e8235cae14c50e8091bd4611cf79fe175c67d6fc00ed5536c1cb9e3e3c554"
+sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
+translationRevision: "d030ca9a9daf417f5f276b6edd38051fc25002e04ee5784319a43a971186d0ae"
 order: 75
 ---
 
@@ -20,15 +20,17 @@ Découvrez chaque forme de commande `tiktools` sans lire les sources Rust ni ana
 
 ## Inspecter l’aide hors ligne {#inspect-help-offline}
 
-L’aide humaine regroupe les verbes par domaine ; le filtre affiche une section de domaine. La forme `--json` imprime le registre lisible par machine que tout agent devrait préférer : usage, résumé et marqueur destructif par verbe, plus les conventions globales de la CLI, versionné par le champ `schema` racine.
+L’aide humaine a deux niveaux : `tiktools help` sans argument affiche un index compact des domaines, `tiktools help <domaine>` (ou `tiktools <domaine> --help`) affiche la section des verbes d’un domaine, `tiktools help search <texte>` recherche des commandes entre domaines, et `tiktools help --all` conserve la page complète. La forme `--json` imprime le registre lisible par machine que tout agent devrait préférer : usage, résumé et marqueur destructif par verbe, plus les conventions globales de la CLI, versionné par le champ `schema` racine.
 
 ```sh
 tiktools help
 tiktools help plugin
+tiktools help search backup
+tiktools help --all
 tiktools help --json
 ```
 
-Les erreurs d’usage n’impriment que la forme pertinente avec une indication au lieu de la page complète, donc une faute de frappe ne fait jamais défiler le terminal. Le code de sortie 2 signifie toujours une erreur d’usage ; consultez le pied de page des conventions pour les règles de résolution du host, de sortie et de masquage des secrets.
+Les erreurs d’usage n’impriment que la forme pertinente avec une indication au lieu de la page complète, donc une faute de frappe ne fait jamais défiler le terminal. Le code de sortie 2 signifie toujours une erreur d’usage ; consultez les conventions dans `tiktools help --all` pour les règles de résolution du host, de sortie et de masquage des secrets.
 
 ## Référence des commandes générée {#generated-command-reference}
 

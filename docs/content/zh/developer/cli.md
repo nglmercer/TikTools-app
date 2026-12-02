@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6bb485d6e8067cb1639fb20821c45b79941245692f0b6c7525f2b3bee930048b"
-translationRevision: "b45310d1a33614d65aa5a1d180d6c4fe4f1b7ba10562694c98481169d9ac5b19"
+sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
+translationRevision: "e20afd4b11b1247d88cca150a3a2833ae79db8785e3e0212d6657989393eb65a"
 order: 75
 ---
 
@@ -20,15 +20,17 @@ order: 75
 
 ## 离线检查帮助 {#inspect-help-offline}
 
-人类可读的帮助按领域对动词分组；过滤参数只显示单个领域部分。`--json` 形式打印机器可读的注册表，这是每个代理应该优先使用的方式：每个动词的用法、摘要和破坏性标记，加上全局 CLI 约定，由顶层 `schema` 字段进行版本控制。
+人类可读的帮助分为两个层级：不带参数的 `tiktools help` 打印紧凑的域索引，`tiktools help <域>`（或 `tiktools <域> --help`）显示单个域的动词部分，`tiktools help search <文本>` 跨域搜索命令，`tiktools help --all` 保留完整页面。`--json` 形式打印机器可读的注册表，这是每个代理应该优先使用的方式：每个动词的用法、摘要和破坏性标记，加上全局 CLI 约定，由顶层 `schema` 字段进行版本控制。
 
 ```sh
 tiktools help
 tiktools help plugin
+tiktools help search backup
+tiktools help --all
 tiktools help --json
 ```
 
-用法错误只打印相关的命令形式并附带提示，而不是整页内容，因此输入错误永远不会滚动终端。退出码 2 始终表示用法错误；有关 host 解析、输出和密钥遮蔽规则，请参阅约定页脚。
+用法错误只打印相关的命令形式并附带提示，而不是整页内容，因此输入错误永远不会滚动终端。退出码 2 始终表示用法错误；有关 host 解析、输出和密钥遮蔽规则，请参阅 `tiktools help --all` 中的约定。
 
 ## 生成的命令参考 {#generated-command-reference}
 

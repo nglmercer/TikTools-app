@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6bb485d6e8067cb1639fb20821c45b79941245692f0b6c7525f2b3bee930048b"
-translationRevision: "4bed4172e24c685db852a6786742e40d68364c85f0ce82373b5d5eb93d58d0e0"
+sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
+translationRevision: "af29c220c81c04dd6b792f4b7476d5c5e548df301efd3bb567f67a2c1cc28620"
 order: 75
 ---
 
@@ -20,15 +20,17 @@ Descubre cada forma de comando `tiktools` sin leer el código Rust ni analizar l
 
 ## Inspeccionar la ayuda offline {#inspect-help-offline}
 
-La ayuda humana agrupa los verbos por dominio; el filtro muestra una sección de dominio. La forma `--json` imprime el registro legible por máquina que todo agente debería preferir: uso, resumen y marcador destructivo por verbo, más las convenciones globales de la CLI, versionado por el campo `schema` superior.
+La ayuda humana tiene dos niveles: `tiktools help` sin argumentos imprime un índice compacto de dominios, `tiktools help <dominio>` (o `tiktools <dominio> --help`) muestra la sección de verbos de un dominio, `tiktools help search <texto>` busca comandos entre dominios, y `tiktools help --all` conserva la página completa. La forma `--json` imprime el registro legible por máquina que todo agente debería preferir: uso, resumen y marcador destructivo por verbo, más las convenciones globales de la CLI, versionado por el campo `schema` superior.
 
 ```sh
 tiktools help
 tiktools help plugin
+tiktools help search backup
+tiktools help --all
 tiktools help --json
 ```
 
-Los errores de uso imprimen solo la forma relevante con una pista en lugar de la página completa, así que un error tipográfico nunca desplaza la terminal. El código de salida 2 siempre significa error de uso; consulta el pie de convenciones para las reglas de resolución del host, salida y redacción de secretos.
+Los errores de uso imprimen solo la forma relevante con una pista en lugar de la página completa, así que un error tipográfico nunca desplaza la terminal. El código de salida 2 siempre significa error de uso; consulta las convenciones en `tiktools help --all` para las reglas de resolución del host, salida y redacción de secretos.
 
 ## Referencia de comandos generada {#generated-command-reference}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6bb485d6e8067cb1639fb20821c45b79941245692f0b6c7525f2b3bee930048b"
-translationRevision: "6bb485d6e8067cb1639fb20821c45b79941245692f0b6c7525f2b3bee930048b"
+sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
+translationRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
 order: 75
 ---
 
@@ -20,15 +20,17 @@ Discover every `tiktools` command form without reading Rust sources or parsing h
 
 ## Inspect help offline {#inspect-help-offline}
 
-Human help groups verbs by domain; filtering renders one domain section. The `--json` form prints the machine-readable registry every agent should prefer: usage, summary and a destructive marker per verb, plus the global CLI conventions, versioned by the top-level `schema` field.
+Human help is two levels: bare `tiktools help` prints a compact domain index, `tiktools help <domain>` (or `tiktools <domain> --help`) renders one domain's verb section, `tiktools help search <text>` finds commands across domains, and `tiktools help --all` keeps the full page. The `--json` form prints the machine-readable registry every agent should prefer: usage, summary and a destructive marker per verb, plus the global CLI conventions, versioned by the top-level `schema` field.
 
 ```sh
 tiktools help
 tiktools help plugin
+tiktools help search backup
+tiktools help --all
 tiktools help --json
 ```
 
-Usage errors print only the relevant form with a hint instead of the full page, so a typo never scrolls the terminal. Exit code 2 always means a usage error; see the conventions footer for host resolution, output and secret-redaction rules.
+Usage errors print only the relevant form with a hint instead of the full page, so a typo never scrolls the terminal. Exit code 2 always means a usage error; see the conventions in `tiktools help --all` for host resolution, output and secret-redaction rules.
 
 ## Generated command reference {#generated-command-reference}
 

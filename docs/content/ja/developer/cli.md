@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6bb485d6e8067cb1639fb20821c45b79941245692f0b6c7525f2b3bee930048b"
-translationRevision: "99242db6ea6c989f5eb459b10fb84a98a8bb5499e2e2d6bd73d7b00d32be8b4d"
+sourceRevision: "235d2044bcc40cc274c2d6dbbf495b486d0b0321c68fcf2cac1fe9850fb93f20"
+translationRevision: "e2a73d07992419bc825a7c9df97a9f329f173402ebf46fa0e57141c6ceaaf763"
 order: 75
 ---
 
@@ -20,15 +20,17 @@ Rust のソースを読んだり人間向けのヘルプ出力を解析したり
 
 ## オフラインでヘルプを検査 {#inspect-help-offline}
 
-人間向けヘルプはドメインごとに動詞をグループ化します。フィルターを指定すると1つのドメインセクションが表示されます。`--json` 形式は、すべてのエージェントが優先すべき機械可読レジストリを出力します。動詞ごとの使用法、要約、破壊的マーカーに加え、グローバルな CLI 規約が含まれ、トップレベルの `schema` フィールドでバージョン管理されています。
+人間向けヘルプは2段階です。引数なしの `tiktools help` はコンパクトなドメイン索引を出力し、`tiktools help <ドメイン>`（または `tiktools <ドメイン> --help`）は1つのドメインの動詞セクションを表示し、`tiktools help search <テキスト>` はドメイン横断でコマンドを検索し、`tiktools help --all` は従来の全ページを保持します。`--json` 形式は、すべてのエージェントが優先すべき機械可読レジストリを出力します。動詞ごとの使用法、要約、破壊的マーカーに加え、グローバルな CLI 規約が含まれ、トップレベルの `schema` フィールドでバージョン管理されています。
 
 ```sh
 tiktools help
 tiktools help plugin
+tiktools help search backup
+tiktools help --all
 tiktools help --json
 ```
 
-使用法エラーはページ全体ではなく、関連する形式とヒントのみを出力するため、タイプミスでターミナルがスクロールすることはありません。終了コード 2 は常に使用法エラーを意味します。host 解決、出力、シークレット秘匿のルールについては、規約のフッターを参照してください。
+使用法エラーはページ全体ではなく、関連する形式とヒントのみを出力するため、タイプミスでターミナルがスクロールすることはありません。終了コード 2 は常に使用法エラーを意味します。host 解決、出力、シークレット秘匿のルールについては、`tiktools help --all` の規約を参照してください。
 
 ## 生成されたコマンドリファレンス {#generated-command-reference}
 

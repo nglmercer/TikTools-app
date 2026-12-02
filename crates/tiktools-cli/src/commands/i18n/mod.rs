@@ -124,9 +124,14 @@ pub fn all_translations(key: &str) -> Vec<(&'static str, &'static str)> {
 pub const CHROME_KEYS: &[&str] = &[
     "chrome.usage-label",
     "chrome.conventions",
+    "chrome.commands",
     "chrome.hint",
+    "chrome.index-hint",
     "chrome.unknown-command",
     "chrome.help-arity",
+    "chrome.search-header",
+    "chrome.search-empty",
+    "chrome.search-empty-query",
 ];
 
 #[cfg(test)]
