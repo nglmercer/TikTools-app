@@ -726,6 +726,100 @@ impl DatabaseManager {
         )?)
     }
 
+    /// Reads the automation-library sync base, migrating the legacy PointsDB
+    /// app-state value once when no automation-database value exists. The raw
+    /// JSON is deliberately not interpreted here: the control layer owns its
+    /// schema, while this boundary owns placement and bounded storage.
+    pub(crate) fn automation_library_sync_state_load_or_migrate(
+        &self,
+        legacy_key: &str,
+    ) -> Result<Option<String>, DatabaseError> {
+        {
+            let db = self.open(&self.automation_path())?;
+            let stored: Option<String> = db
+                .query_row(
+                    "SELECT base_json FROM automation_library_sync_state WHERE id=1",
+                    [],
+                    |row| row.get(0),
+                )
+                .optional()?;
+            if stored.is_some() {
+                return Ok(stored);
+            }
+        }
+        let legacy: Option<String> = {
+            let db = self.open(&self.points_path())?;
+            db.query_row(
+                "SELECT value FROM app_state WHERE key=?1",
+                [legacy_key],
+                |row| row.get(0),
+            )
+            .optional()?
+        };
+        let Some(legacy) = legacy else {
+            return Ok(None);
+        };
+        if legacy.len() > OWNER_LIBRARY_MAX_BYTES {
+            return Err(DatabaseError::SnapshotTooLarge);
+        }
+        let mut db = self.open(&self.automation_path())?;
+        crate::db::sqlite::apply_synchronous(&db)?;
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        tx.execute(
+            "INSERT OR IGNORE INTO automation_library_sync_state(id,base_json,updated_at)
+             VALUES (1,?1,?2)",
+            params![legacy, super::util::now()],
+        )?;
+        let stored = tx
+            .query_row(
+                "SELECT base_json FROM automation_library_sync_state WHERE id=1",
+                [],
+                |row| row.get(0),
+            )
+            .optional()?;
+        tx.commit()?;
+        Ok(stored)
+    }
+
+    /// Advances the sync base only while the automation library is still at
+    /// the exact write counter the pass committed. A concurrent local write
+    /// therefore never becomes part of the agreed base by accident. Returning
+    /// `false` is a fence miss, not corruption; the next sync pass recomputes
+    /// from the older base.
+    pub(crate) fn automation_library_sync_state_advance(
+        &self,
+        expected_library_version: i64,
+        base_json: &str,
+    ) -> Result<bool, DatabaseError> {
+        if expected_library_version < 0 {
+            return Err(DatabaseError::Invalid(
+                "automation library sync fence is invalid".into(),
+            ));
+        }
+        if base_json.is_empty() || base_json.len() > OWNER_LIBRARY_MAX_BYTES {
+            return Err(DatabaseError::SnapshotTooLarge);
+        }
+        let mut db = self.open(&self.automation_path())?;
+        crate::db::sqlite::apply_synchronous(&db)?;
+        let tx = db.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let version: i64 = tx.query_row(
+            "SELECT version FROM automation_library_version WHERE id=1",
+            [],
+            |row| row.get(0),
+        )?;
+        if version != expected_library_version {
+            return Ok(false);
+        }
+        tx.execute(
+            "INSERT INTO automation_library_sync_state(id,base_json,updated_at)
+             VALUES (1,?1,?2)
+             ON CONFLICT(id) DO UPDATE SET base_json=excluded.base_json,updated_at=excluded.updated_at",
+            params![base_json, super::util::now()],
+        )?;
+        tx.commit()?;
+        Ok(true)
+    }
+
     pub(crate) fn automation_library_snapshot(
         &self,
     ) -> Result<AutomationLibrarySnapshotParts, DatabaseError> {
@@ -738,6 +832,26 @@ impl DatabaseManager {
         if serde_json::to_vec(&json!({"catalog":catalog,"revision":revision.to_string(),"definitions":definitions.value,"resourceVersions":definitions.resource_versions}))?.len() > SNAPSHOT_BYTES { return Err(DatabaseError::SnapshotTooLarge); }
         tx.commit()?;
         Ok((catalog, revision.to_string(), definitions, generations))
+    }
+
+    /// Sync merge input and its monotonic fence from one read transaction.
+    /// Keeping these together avoids treating a write that was already part of
+    /// the merge input as a concurrent write during commit.
+    pub(crate) fn automation_library_sync_snapshot(
+        &self,
+    ) -> Result<(OwnerLibraryCatalog, String, Versioned<Value>, i64), DatabaseError> {
+        self.ensure_automation_library()?;
+        let mut db = self.open(&self.automation_path())?;
+        let tx = db.transaction()?;
+        let (catalog, revision) = catalog_on(&tx)?;
+        let definitions = super::behavior::library::snapshot_on(&tx)?;
+        let local_version: i64 = tx.query_row(
+            "SELECT version FROM automation_library_version WHERE id=1",
+            [],
+            |row| row.get(0),
+        )?;
+        tx.commit()?;
+        Ok((catalog, revision.to_string(), definitions, local_version))
     }
     /// Advances the scoped review watermark to the newest currently projected
     /// history row. This is metadata-only; it never rewrites automation records.
@@ -959,22 +1073,6 @@ impl DatabaseManager {
         }
         tx.commit()?;
         Ok(page)
-    }
-
-    /// Writes a merged catalog when the stored catalog is still at `expected`. The
-    /// library sync is the caller; owner-library commands keep their own journal.
-    /// Validation and the revision fence run before anything is committed.
-    pub(crate) fn replace_automation_catalog(
-        &self,
-        catalog: &OwnerLibraryCatalog,
-        expected: i64,
-    ) -> Result<(), DatabaseError> {
-        self.ensure_automation_library()?;
-        let mut db = self.open(&self.automation_path())?;
-        let tx = db.transaction()?;
-        write_catalog_on(&tx, catalog, expected)?;
-        tx.commit()?;
-        Ok(())
     }
 
     /// Checks a catalog against the same rules a write applies, without writing it.

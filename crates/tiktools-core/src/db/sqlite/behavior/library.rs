@@ -21,6 +21,32 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
+/// One record-level change selected by a Cloud library merge. `None` removes
+/// the record; `Some` creates or updates it. Ordering is enforced by the batch
+/// applier: event removals, action removals, action writes, then event writes.
+pub(crate) struct AutomationLibrarySyncChange {
+    pub(crate) kind: AutomationKind,
+    pub(crate) id: String,
+    pub(crate) record: Option<Value>,
+}
+
+/// Fenced local half of one Cloud library merge. The fence is the monotonic
+/// library write counter captured with the merge input; the catalog revision is
+/// retained as a second, clearer fence for catalog replacement failures.
+pub(crate) struct AutomationLibrarySyncBatch {
+    pub(crate) fence_version: i64,
+    pub(crate) expected_catalog_revision: i64,
+    pub(crate) catalog: Option<OwnerLibraryCatalog>,
+    pub(crate) changes: Vec<AutomationLibrarySyncChange>,
+}
+
+pub(crate) struct AutomationLibrarySyncBatchResult {
+    /// Write counter after the transaction. Sync stores this exact value in
+    /// its next base only if no later local write has moved it.
+    pub(crate) local_version: i64,
+    pub(crate) changed: bool,
+}
+
 #[derive(serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 struct StoredLibraryResult {
@@ -702,6 +728,85 @@ fn apply(
 }
 
 impl DatabaseManager {
+    /// Applies the local half of one merged Cloud sync pass as a single
+    /// automation-database transaction. The sync base is intentionally not
+    /// written here: publication to Cloud is a separate uncertain external
+    /// effect, so the base is advanced afterwards only when the exact write
+    /// counter has not moved. Keeping the base slightly behind is safe; writing
+    /// it too far ahead can make remote state look like a new authoritative
+    /// change on the next pass.
+    pub(crate) fn apply_automation_library_sync_batch(
+        &self,
+        input: AutomationLibrarySyncBatch,
+    ) -> Result<AutomationLibrarySyncBatchResult, DatabaseError> {
+        self.ensure_automation_library()?;
+        self.behavior_transaction(|tx| {
+            let fence: i64 = tx.query_row(
+                "SELECT version FROM automation_library_version WHERE id=1",
+                [],
+                |row| row.get(0),
+            )?;
+            if fence != input.fence_version {
+                return Err(DatabaseError::LibraryDefinitionConflict);
+            }
+            let (_, catalog_revision) = catalog_on(tx)?;
+            if catalog_revision != input.expected_catalog_revision {
+                return Err(DatabaseError::LibraryDefinitionConflict);
+            }
+            for change in &input.changes {
+                if !crate::control::owner_library::library_record_id(&change.id) {
+                    return Err(invalid());
+                }
+                if let Some(record) = &change.record {
+                    source_budget(record, OWNER_LIBRARY_MAX_BYTES)?;
+                    if record.get("id").and_then(Value::as_str) != Some(change.id.as_str()) {
+                        return Err(invalid());
+                    }
+                }
+            }
+
+            let mut changed = false;
+            for (kind, removal) in [
+                (AutomationKind::Event, true),
+                (AutomationKind::Action, true),
+                (AutomationKind::Action, false),
+                (AutomationKind::Event, false),
+            ] {
+                for change in input
+                    .changes
+                    .iter()
+                    .filter(|change| change.kind == kind && change.record.is_none() == removal)
+                {
+                    if removal {
+                        let result = delete_record(tx, kind.table(), &change.id, None)?;
+                        changed |= result.value;
+                    } else {
+                        let record = change.record.as_ref().ok_or_else(invalid)?;
+                        save_record(tx, kind.table(), record, None, BehaviorSave::Upsert)?;
+                        changed = true;
+                    }
+                }
+            }
+            if let Some(catalog) = &input.catalog {
+                write_catalog_on(tx, catalog, catalog_revision)?;
+                changed = true;
+            }
+            // The final coherent-universe read is part of the transaction. It
+            // validates trusted provenance, source budgets and the bounded
+            // snapshot before any sync write can commit.
+            let _final_snapshot = snapshot_on(tx)?;
+            let local_version: i64 = tx.query_row(
+                "SELECT version FROM automation_library_version WHERE id=1",
+                [],
+                |row| row.get(0),
+            )?;
+            Ok(AutomationLibrarySyncBatchResult {
+                local_version,
+                changed,
+            })
+        })
+    }
+
     #[cfg(test)]
     pub(crate) fn execute_automation_library_command(
         &self,

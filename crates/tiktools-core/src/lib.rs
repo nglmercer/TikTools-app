@@ -193,6 +193,10 @@ pub struct AppCore {
     /// Origin attributed to automation library pushes (`"ui"` or `"agent"`).
     /// Defaults to `"agent"` until the desktop declares itself at startup.
     pub(crate) sync_origin: Mutex<String>,
+    /// Serializes whole automation-library sync passes without blocking Tokio;
+    /// SQLite capture/commit sections run on the blocking pool inside the pass.
+    #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+    pub(crate) automation_library_sync_gate: tokio::sync::Mutex<()>,
     /// Opaque variable revisions belong to this exact host lifetime.
     variable_revision_binding: u128,
     pub events: EventBus,

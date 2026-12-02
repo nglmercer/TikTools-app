@@ -9,15 +9,18 @@
 //! - records the other side did not touch are kept, so one side's change never
 //!   erases an unrelated change made on the other side.
 //!
-//! The merged library is published as one snapshot, and local changes are written
-//! through the versioned record operations. Only the sync base (digests, revision,
-//! cursor) is stored under [`LIBRARY_SYNC_BASE_KEY`].
+//! The local half of the merged library commits as one fenced automation-database
+//! transaction. The merged snapshot is then published as one Cloud record. The
+//! sync base (digests, revision, cursor) lives in the automation database and is
+//! advanced afterwards only while the exact local write fence still holds; a
+//! lagging base is safe, while a base written ahead of an uncertain publication
+//! can make the next merge roll back valid local state.
+//!
+//! [`LIBRARY_SYNC_BASE_KEY`] is retained only as the legacy migration source.
 //!
 //! The merge is a pure function tested without I/O. Only
 //! [`AppCore::automation_library_sync_now`] performs I/O.
 //!
-//! Limitation: profiles and templates (the catalog) are not merged yet. A pass
-//! publishes the local catalog.
 
 #[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
 use super::owner_library::{owner_library_digest, OwnerLibraryCatalog, OwnerLibraryPack};
@@ -32,7 +35,7 @@ use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 use tiktools_plugin_api::sync::recover_mutex;
 
-/// App state key holding the JSON-encoded [`LibrarySyncBase`].
+/// Legacy PointsDB app-state key migrated into the automation database.
 pub const LIBRARY_SYNC_BASE_KEY: &str = "sync.automationLibrary.base";
 /// Domain event emitted after a library change has been synced.
 pub const AUTOMATION_LIBRARY_CHANGED_EVENT: &str = "automation-library-changed";
@@ -79,8 +82,8 @@ pub struct LibrarySyncBase {
     /// Cloud cursor used to read subsequent changes.
     #[serde(default)]
     pub cursor: i64,
-    /// Digest of every record as both sides held it at the last sync, keyed
-    /// `action:<id>`, `event:<id>`, `profile:<id>` or `template:<id>`.
+    /// Digest of every merge item as both sides held it at the last sync, keyed
+    /// `action:<id>`, `event:<id>`, `profile:<id>`, `template:<id>` or `active`.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub records: BTreeMap<String, String>,
     /// Content of every profile at the last sync. A three-way merge of profile
@@ -394,6 +397,48 @@ fn merge_id_sets(base: &[String], local: &[String], remote: &[String]) -> Vec<St
     out
 }
 
+/// Normalizes references after record/profile removals so the merged state is
+/// internally coherent before its effects are computed. Removing an action also
+/// removes references to it from merged events, matching the database cascade.
+/// Profile memberships cannot point at records absent from the merged library,
+/// and the active id falls back to the default profile when its profile was
+/// removed. Without this pass the sync base and published snapshot could retain
+/// references that the committed catalog/database cannot represent.
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn normalize_merged_references(merged: &mut BTreeMap<String, Value>) {
+    let actions: BTreeSet<String> = merged
+        .keys()
+        .filter_map(|key| key.strip_prefix("action:").map(str::to_owned))
+        .collect();
+    let events: BTreeSet<String> = merged
+        .keys()
+        .filter_map(|key| key.strip_prefix("event:").map(str::to_owned))
+        .collect();
+    for (key, value) in merged.iter_mut() {
+        if key.starts_with("event:") {
+            if let Some(ids) = value.get_mut("actionIds").and_then(Value::as_array_mut) {
+                ids.retain(|id| id.as_str().is_some_and(|id| actions.contains(id)));
+            }
+        } else if key.starts_with("profile:") {
+            if let Some(ids) = value.get_mut("actionIds").and_then(Value::as_array_mut) {
+                ids.retain(|id| id.as_str().is_some_and(|id| actions.contains(id)));
+            }
+            if let Some(ids) = value.get_mut("eventIds").and_then(Value::as_array_mut) {
+                ids.retain(|id| id.as_str().is_some_and(|id| events.contains(id)));
+            }
+        }
+    }
+    let active_missing = merged
+        .get(ACTIVE_KEY)
+        .and_then(Value::as_str)
+        .is_some_and(|active| {
+            active != "default" && !merged.contains_key(&format!("profile:{active}"))
+        });
+    if active_missing {
+        merged.insert(ACTIVE_KEY.to_owned(), Value::String("default".to_owned()));
+    }
+}
+
 /// Merges two sides against their common base, record by record.
 #[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
 fn merge_library(
@@ -409,7 +454,7 @@ fn merge_library(
         .chain(remote.keys())
         .collect();
     let mut merge = LibraryMerge::default();
-    for key in keys {
+    for key in keys.iter().copied() {
         let local_value = local.get(key);
         let remote_value = remote.get(key);
         let local_digest = local_value.map(owner_library_digest);
@@ -452,6 +497,21 @@ fn merge_library(
             merge.merged.insert(key.clone(), value);
         }
     }
+    normalize_merged_references(&mut merge.merged);
+    // Recompute the effects after cascade normalization. The normalized merged
+    // state is authoritative for both the local batch and the Cloud snapshot.
+    merge.local_changes.clear();
+    merge.publish = false;
+    for key in keys.iter().copied() {
+        let chosen = merge.merged.get(key);
+        let chosen_digest = chosen.map(owner_library_digest);
+        if chosen_digest != local.get(key).map(owner_library_digest) {
+            merge.local_changes.insert(key.clone(), chosen.cloned());
+        }
+        if chosen_digest != remote.get(key).map(owner_library_digest) {
+            merge.publish = true;
+        }
+    }
     merge
 }
 
@@ -483,26 +543,112 @@ fn published_snapshot(
     })
 }
 
+#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+struct LibrarySyncCapture {
+    base: LibrarySyncBase,
+    local_version: i64,
+    catalog: OwnerLibraryCatalog,
+    catalog_revision: i64,
+    stored_revision: String,
+    local_map: BTreeMap<String, Value>,
+    host_id: String,
+    host_instance_id: String,
+}
+
+#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+fn sync_storage_error(error: crate::db::DatabaseError) -> OperationError {
+    match error {
+        crate::db::DatabaseError::LibraryDefinitionConflict => OperationError::conflict(
+            "automation library changed while syncing; review the library and retry",
+        ),
+        crate::db::DatabaseError::SnapshotTooLarge => OperationError {
+            code: "too_large",
+            message: "automation library sync state exceeds its bounded budget".into(),
+            data: None,
+        },
+        other => OperationError::internal(other.to_string()),
+    }
+}
+
+#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+fn sync_worker_error() -> OperationError {
+    OperationError::unavailable("automation library sync worker is unavailable")
+}
+
+#[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+fn encode_sync_base(base: &LibrarySyncBase) -> Result<String, OperationError> {
+    serde_json::to_string(base)
+        .map_err(|_| OperationError::internal("automation library sync base is unavailable"))
+}
+
 impl AppCore {
-    /// Reads the JSON-encoded sync base from the shared app state store.
-    /// Corrupt or absent state starts from an empty base instead of failing.
-    pub fn library_sync_base(&self) -> Result<LibrarySyncBase, OperationError> {
-        let stored = self.app_state_get(Some(&[LIBRARY_SYNC_BASE_KEY.to_owned()]))?;
-        match stored.get(LIBRARY_SYNC_BASE_KEY) {
-            Some(raw) => Ok(serde_json::from_str(raw).unwrap_or_else(|error| {
+    /// Captures the complete local merge input and its write fence in one
+    /// blocking SQLite read transaction. This method itself is synchronous and
+    /// is only called inside `spawn_blocking` by an async sync pass.
+    #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+    fn capture_library_sync_state(&self) -> Result<LibrarySyncCapture, OperationError> {
+        let raw = self
+            .db
+            .automation_library_sync_state_load_or_migrate(LIBRARY_SYNC_BASE_KEY)
+            .map_err(sync_storage_error)?;
+        let base = match raw {
+            Some(raw) => serde_json::from_str(&raw).unwrap_or_else(|error| {
                 tracing::warn!(%error, "discarding corrupt automation library sync base");
                 LibrarySyncBase::default()
-            })),
-            None => Ok(LibrarySyncBase::default()),
-        }
+            }),
+            None => LibrarySyncBase::default(),
+        };
+        let service = self
+            .collaboration()
+            .map_err(super::commands::service_error)?;
+        let (catalog, stored_revision, definitions, local_version) = self
+            .db
+            .automation_library_sync_snapshot()
+            .map_err(sync_storage_error)?;
+        let catalog_revision = stored_revision.parse::<i64>().map_err(|_| {
+            OperationError::internal("automation library catalog revision is unavailable")
+        })?;
+        let mut local_map = record_map(&definitions.value)?;
+        local_map.extend(catalog_map(&catalog)?);
+        Ok(LibrarySyncCapture {
+            base,
+            local_version,
+            catalog,
+            catalog_revision,
+            stored_revision,
+            local_map,
+            host_id: service.host_id().into(),
+            host_instance_id: service.instance_id().into(),
+        })
     }
 
+    /// Advances the durable agreement base only when no local write has moved
+    /// the library since the commit/capture the base describes. A fence miss is
+    /// safe: the next pass recomputes from the older base rather than treating
+    /// the concurrent local write as already-synced state.
     #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
-    fn set_library_sync_base(&self, base: &LibrarySyncBase) -> Result<(), OperationError> {
-        let value = serde_json::to_string(base)
-            .map_err(|_| OperationError::internal("automation library sync base is unavailable"))?;
-        self.app_state_set(LIBRARY_SYNC_BASE_KEY, &value)?;
-        Ok(())
+    async fn advance_library_sync_base(
+        self: &std::sync::Arc<Self>,
+        expected_library_version: i64,
+        base: &LibrarySyncBase,
+    ) -> Result<(), OperationError> {
+        let raw = encode_sync_base(base)?;
+        let core = self.clone();
+        let advanced = tokio::task::spawn_blocking(move || {
+            let _writer = core.automation_gate()?;
+            core.db
+                .automation_library_sync_state_advance(expected_library_version, &raw)
+                .map_err(sync_storage_error)
+        })
+        .await
+        .map_err(|_| sync_worker_error())??;
+        if advanced {
+            Ok(())
+        } else {
+            Err(OperationError::conflict(
+                "automation library changed while syncing; review the library and retry",
+            ))
+        }
     }
 
     /// The origin attributed to local pushes. Defaults to `"agent"`; the
@@ -533,64 +679,17 @@ impl AppCore {
             });
     }
 
-    /// Reads the local write counter of the automation library.
+    /// One sync pass: fetch the Cloud record, capture a fenced local snapshot,
+    /// merge both sides against the durable base, commit local effects as one
+    /// transaction, publish the merged snapshot when needed, and only then
+    /// advance the agreement base while the exact local fence still holds.
     #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
-    fn automation_library_version(&self) -> Result<i64, OperationError> {
-        self.db
-            .automation_library_version()
-            .map_err(|error| OperationError::internal(error.to_string()))
-    }
-
-    /// Writes the local side of a merge through the versioned record operations.
-    /// Removals go first, then actions, then events, so no event is written before
-    /// the action it may reference.
-    #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
-    fn write_local_changes(
-        &self,
-        changes: &BTreeMap<String, Option<Value>>,
-        local: &BTreeMap<String, Value>,
-    ) -> Result<(), OperationError> {
-        let removals = changes.iter().filter(|(_, value)| value.is_none());
-        for (key, _) in removals
-            .clone()
-            .filter(|(key, _)| key.starts_with("event:"))
-        {
-            let (kind, id) = split_key(key).ok_or_else(|| OperationError::internal("bad key"))?;
-            self.automation_delete_versioned(kind, id, None)?;
-        }
-        for (key, _) in removals.filter(|(key, _)| key.starts_with("action:")) {
-            let (kind, id) = split_key(key).ok_or_else(|| OperationError::internal("bad key"))?;
-            self.automation_delete_versioned(kind, id, None)?;
-        }
-        let upserts = changes
-            .iter()
-            .filter_map(|(key, value)| value.as_ref().map(|value| (key, value)));
-        for ordered in [true, false] {
-            for (key, value) in upserts.clone() {
-                if key.starts_with("action:") != ordered {
-                    continue;
-                }
-                let (kind, id) =
-                    split_key(key).ok_or_else(|| OperationError::internal("bad key"))?;
-                if local.contains_key(key) {
-                    self.automation_update_versioned(kind, id, value.clone(), None)?;
-                } else {
-                    self.automation_create_versioned(kind, value.clone(), None)?;
-                }
-            }
-        }
-        Ok(())
-    }
-
-    /// One sync pass: fetch the Cloud record, merge it with the local library against
-    /// the stored base, write the Cloud side locally, and publish the merged library
-    /// when it differs from the Cloud record.
-    #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
-    pub async fn automation_library_sync_now(&self) -> Result<LibrarySyncResult, OperationError> {
+    pub async fn automation_library_sync_now(
+        self: &std::sync::Arc<Self>,
+    ) -> Result<LibrarySyncResult, OperationError> {
+        let _pass = self.automation_library_sync_gate.lock().await;
         let this_is_ui = self.sync_origin() == "ui";
         let origin = self.sync_origin();
-        let base = self.library_sync_base()?;
-        let local_version = self.automation_library_version()?;
         let session = self
             .cloud
             .auth()
@@ -609,23 +708,6 @@ impl AppCore {
             rejection: Some(message),
         };
 
-        // Nothing moved on either side since the base.
-        if remote.is_some()
-            && base.local_version == Some(local_version)
-            && server_token == base.revision
-        {
-            self.set_library_sync_base(&LibrarySyncBase {
-                cursor,
-                ..base.clone()
-            })?;
-            return Ok(LibrarySyncResult {
-                action: LibrarySyncAction::Nothing,
-                revision: base.revision.clone().unwrap_or_default(),
-                conflicts: 0,
-                rejection: None,
-            });
-        }
-
         let remote_map = match remote.as_ref() {
             Some(record) => match remote_state(&record.snapshot) {
                 Ok(state) => state,
@@ -643,29 +725,49 @@ impl AppCore {
             }
         }
 
-        let host = self.owner_library_snapshot()?;
-        let (catalog, stored_revision, definitions, _generations) = self
-            .db
-            .automation_library_snapshot()
-            .map_err(|error| OperationError::internal(error.to_string()))?;
-        let mut local_map = record_map(&definitions.value)?;
-        local_map.extend(catalog_map(&catalog)?);
+        let core = self.clone();
+        let capture = tokio::task::spawn_blocking(move || core.capture_library_sync_state())
+            .await
+            .map_err(|_| sync_worker_error())??;
+
+        // Nothing moved on either side since the base. Only the cursor needs
+        // to catch up, and even that write is fenced on the unchanged library.
+        if remote.is_some()
+            && capture.base.local_version == Some(capture.local_version)
+            && server_token == capture.base.revision
+        {
+            self.advance_library_sync_base(
+                capture.local_version,
+                &LibrarySyncBase {
+                    cursor,
+                    ..capture.base.clone()
+                },
+            )
+            .await?;
+            return Ok(LibrarySyncResult {
+                action: LibrarySyncAction::Nothing,
+                revision: capture.base.revision.clone().unwrap_or_default(),
+                conflicts: 0,
+                rejection: None,
+            });
+        }
+
         // With no Cloud record there is nothing to be removed from: the base is treated
         // as empty, so local records are kept and published instead of being deleted.
         let base_records = if remote.is_some() {
-            base.records.clone()
+            capture.base.records.clone()
         } else {
             BTreeMap::new()
         };
         let base_profiles = if remote.is_some() {
-            base.profiles.clone()
+            capture.base.profiles.clone()
         } else {
             BTreeMap::new()
         };
         let merge = merge_library(
             &base_records,
             &base_profiles,
-            &local_map,
+            &capture.local_map,
             &remote_map,
             this_is_ui,
         );
@@ -685,46 +787,73 @@ impl AppCore {
             .map(|(key, value)| (key.clone(), value.clone()))
             .collect();
         let catalog_changed = merge.local_changes.keys().any(|key| is_catalog_key(key));
+        let mut changes = Vec::new();
+        for (key, value) in &record_changes {
+            let (kind, id) = split_key(key)
+                .ok_or_else(|| OperationError::internal("automation sync record key is invalid"))?;
+            changes.push(crate::db::AutomationLibrarySyncChange {
+                kind,
+                id: id.to_owned(),
+                record: value.clone(),
+            });
+        }
 
-        if !record_changes.is_empty() {
-            if let Err(error) = self.write_local_changes(&record_changes, &local_map) {
-                return Ok(refused(format!("{}: {}", error.code, error.message)));
-            }
-        }
-        if catalog_changed {
-            let expected = match stored_revision.parse::<i64>() {
-                Ok(revision) => revision,
-                Err(_) => {
-                    return Ok(refused(
-                        "internal: catalog revision is unavailable".to_owned(),
-                    ))
-                }
-            };
-            if let Err(error) = self
+        let batch = crate::db::AutomationLibrarySyncBatch {
+            fence_version: capture.local_version,
+            expected_catalog_revision: capture.catalog_revision,
+            catalog: catalog_changed.then_some(merged_catalog.clone()),
+            changes,
+        };
+        let core = self.clone();
+        let applied = tokio::task::spawn_blocking(move || {
+            let _writer = core.automation_gate()?;
+            let applied = core
                 .db
-                .replace_automation_catalog(&merged_catalog, expected)
-            {
-                return Ok(refused(format!("internal: catalog write failed: {error}")));
+                .apply_automation_library_sync_batch(batch)
+                .map_err(sync_storage_error)?;
+            if applied.changed {
+                core.refresh_automation_snapshot_locked()?;
             }
-        }
+            Ok::<_, OperationError>(applied)
+        })
+        .await
+        .map_err(|_| sync_worker_error())??;
 
         let mut revision = server_token.clone().unwrap_or_default();
         let mut token_after = server_token.clone();
         if merge.publish {
+            // Do not publish a snapshot computed from a fence that a local
+            // write has already invalidated. The race that remains after this
+            // check is recoverable because the base below cannot advance past
+            // that write.
+            let core = self.clone();
+            let expected = applied.local_version;
+            let current = tokio::task::spawn_blocking(move || {
+                core.db
+                    .automation_library_version()
+                    .map_err(sync_storage_error)
+            })
+            .await
+            .map_err(|_| sync_worker_error())??;
+            if current != expected {
+                return Err(OperationError::conflict(
+                    "automation library changed while syncing; review the library and retry",
+                ));
+            }
             let catalog_value = serde_json::to_value(&merged_catalog).map_err(|_| {
                 OperationError::internal("automation library catalog is unavailable")
             })?;
             let snapshot = published_snapshot(
-                &host.host_id,
-                &host.host_instance_id,
-                &stored_revision,
+                &capture.host_id,
+                &capture.host_instance_id,
+                &capture.stored_revision,
                 catalog_value,
                 &merge.merged,
             );
             let record = cloud_client::LibraryRecord {
                 schema_version: 1,
                 origin: origin.to_owned(),
-                revision: local_version.to_string(),
+                revision: applied.local_version.to_string(),
                 snapshot,
                 updated_at: None,
             };
@@ -736,24 +865,30 @@ impl AppCore {
             token_after = Some(token);
         }
 
-        // The base holds what both sides now agree on. The counter is the one read
-        // before the pass, so a write made during it is seen by the next pass.
-        self.set_library_sync_base(&LibrarySyncBase {
-            local_version: Some(local_version),
-            revision: token_after,
-            cursor,
-            records: merge
-                .merged
-                .iter()
-                .map(|(key, value)| (key.clone(), owner_library_digest(value)))
-                .collect(),
-            profiles: merge
-                .merged
-                .iter()
-                .filter(|(key, _)| key.starts_with("profile:"))
-                .map(|(key, value)| (key.clone(), value.clone()))
-                .collect(),
-        })?;
+        // The base is only a lagging agreement cache. If publication failed,
+        // this point is never reached; if its outcome was uncertain, the next
+        // pass converges because this base was not advanced. If a local write
+        // intervened, the conditional write refuses to include it in the base.
+        self.advance_library_sync_base(
+            applied.local_version,
+            &LibrarySyncBase {
+                local_version: Some(applied.local_version),
+                revision: token_after,
+                cursor,
+                records: merge
+                    .merged
+                    .iter()
+                    .map(|(key, value)| (key.clone(), owner_library_digest(value)))
+                    .collect(),
+                profiles: merge
+                    .merged
+                    .iter()
+                    .filter(|(key, _)| key.starts_with("profile:"))
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect(),
+            },
+        )
+        .await?;
 
         let changed = !merge.local_changes.is_empty() || merge.publish;
         let action = if merge.conflicts > 0 {
@@ -780,16 +915,15 @@ impl AppCore {
         })
     }
 
-    /// Replaces a Cloud library record that cannot be read (one written by an older
-    /// publish, for example) with this device's library. It is refused while the
-    /// record is readable: a readable record is merged by `automation_library_sync_now`.
-    /// The replacement is fenced on the record token it read.
+    /// Replaces a Cloud library record that cannot be read with this device's
+    /// fenced local snapshot. Local writes during the network operation prevent
+    /// the base from advancing, so they are never mistaken for synced content.
     #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
     pub async fn automation_library_sync_replace_unreadable(
-        &self,
+        self: &std::sync::Arc<Self>,
     ) -> Result<LibrarySyncResult, OperationError> {
+        let _pass = self.automation_library_sync_gate.lock().await;
         let origin = self.sync_origin();
-        let local_version = self.automation_library_version()?;
         let session = self
             .cloud
             .auth()
@@ -808,26 +942,37 @@ impl AppCore {
                 ));
             }
         }
-        let host = self.owner_library_snapshot()?;
-        let (catalog, stored_revision, definitions, _generations) = self
-            .db
-            .automation_library_snapshot()
-            .map_err(|error| OperationError::internal(error.to_string()))?;
-        let mut local_map = record_map(&definitions.value)?;
-        local_map.extend(catalog_map(&catalog)?);
-        let catalog_value = serde_json::to_value(&catalog)
+        let core = self.clone();
+        let capture = tokio::task::spawn_blocking(move || core.capture_library_sync_state())
+            .await
+            .map_err(|_| sync_worker_error())??;
+        let catalog_value = serde_json::to_value(&capture.catalog)
             .map_err(|_| OperationError::internal("automation library catalog is unavailable"))?;
         let snapshot = published_snapshot(
-            &host.host_id,
-            &host.host_instance_id,
-            &stored_revision,
+            &capture.host_id,
+            &capture.host_instance_id,
+            &capture.stored_revision,
             catalog_value,
-            &local_map,
+            &capture.local_map,
         );
+        let core = self.clone();
+        let expected = capture.local_version;
+        let current = tokio::task::spawn_blocking(move || {
+            core.db
+                .automation_library_version()
+                .map_err(sync_storage_error)
+        })
+        .await
+        .map_err(|_| sync_worker_error())??;
+        if current != expected {
+            return Err(OperationError::conflict(
+                "automation library changed while syncing; review the library and retry",
+            ));
+        }
         let record = cloud_client::LibraryRecord {
             schema_version: 1,
             origin: origin.to_owned(),
-            revision: local_version.to_string(),
+            revision: capture.local_version.to_string(),
             snapshot,
             updated_at: None,
         };
@@ -835,20 +980,26 @@ impl AppCore {
             .library_put(&record, server_token.as_deref())
             .await
             .map_err(cloud_error)?;
-        self.set_library_sync_base(&LibrarySyncBase {
-            local_version: Some(local_version),
-            revision: Some(token.clone()),
-            cursor,
-            records: local_map
-                .iter()
-                .map(|(key, value)| (key.clone(), owner_library_digest(value)))
-                .collect(),
-            profiles: local_map
-                .iter()
-                .filter(|(key, _)| key.starts_with("profile:"))
-                .map(|(key, value)| (key.clone(), value.clone()))
-                .collect(),
-        })?;
+        self.advance_library_sync_base(
+            capture.local_version,
+            &LibrarySyncBase {
+                local_version: Some(capture.local_version),
+                revision: Some(token.clone()),
+                cursor,
+                records: capture
+                    .local_map
+                    .iter()
+                    .map(|(key, value)| (key.clone(), owner_library_digest(value)))
+                    .collect(),
+                profiles: capture
+                    .local_map
+                    .iter()
+                    .filter(|(key, _)| key.starts_with("profile:"))
+                    .map(|(key, value)| (key.clone(), value.clone()))
+                    .collect(),
+            },
+        )
+        .await?;
         self.publish_automation_library_changed(&token);
         Ok(LibrarySyncResult {
             action: LibrarySyncAction::PushLocal,
@@ -908,6 +1059,11 @@ mod tests {
         json!({"id": id, "name": name, "enabled": false, "trigger": "tiktok.chat",
             "actionIds": [], "filters": [], "cooldownMs": 0, "cooldownScope": "global",
             "runMode": "all", "schemaVersion": 1})
+    }
+
+    fn action(id: &str, name: &str) -> Value {
+        json!({"id": id, "name": name, "enabled": false, "typeId": "core.log",
+            "config": {"message": "test"}})
     }
 
     /// Records keyed the way the sync keys them, from `(id, version)` pairs.
@@ -983,6 +1139,29 @@ mod tests {
         // The remote removal is applied locally; nothing is left to publish for it.
         assert_eq!(merge.local_changes["event:gone-remote"], None);
         assert!(merge.publish);
+    }
+
+    #[test]
+    fn a_merged_action_removal_also_merges_the_reference_cascade() {
+        let mut base = side(&[("e", "v1")]);
+        base.insert("action:a".into(), action("a", "v1"));
+        base.get_mut("event:e").unwrap()["actionIds"] = json!(["a"]);
+        let local = base.clone();
+        let mut remote = base.clone();
+        remote.remove("action:a");
+
+        let merge = merge_library(&base_of(&base), &BTreeMap::new(), &local, &remote, false);
+        assert!(!merge.merged.contains_key("action:a"));
+        assert_eq!(merge.merged["event:e"]["actionIds"], json!([]));
+        assert_eq!(merge.local_changes["action:a"], None);
+        assert_eq!(
+            merge.local_changes["event:e"].as_ref().unwrap()["actionIds"],
+            json!([])
+        );
+        assert!(
+            merge.publish,
+            "the normalized event is published back when the remote snapshot still has the dangling reference"
+        );
     }
 
     #[test]
@@ -1126,6 +1305,67 @@ mod tests {
         assert_eq!(
             (agent["name"].clone(), agent_conflicts),
             (json!("Agent name"), 1)
+        );
+    }
+
+    #[test]
+    fn merged_events_and_profiles_drop_references_to_a_removed_action() {
+        let mut owned_profile = profile("p1", "Shows");
+        owned_profile["eventIds"] = json!(["e"]);
+        owned_profile["actionIds"] = json!(["a"]);
+        let mut owned_event = event("e", "base");
+        owned_event["actionIds"] = json!(["a"]);
+        let base = BTreeMap::from([
+            ("action:a".to_owned(), action("a", "base")),
+            ("event:e".to_owned(), owned_event.clone()),
+            ("profile:p1".to_owned(), owned_profile.clone()),
+        ]);
+        let mut remote = base.clone();
+        remote.remove("action:a");
+        let merge = merge_library(
+            &base_of(&base),
+            &BTreeMap::from([("profile:p1".to_owned(), owned_profile)]),
+            &base,
+            &remote,
+            true,
+        );
+        assert_eq!(merge.merged["event:e"]["actionIds"], json!([]));
+        assert_eq!(merge.merged["profile:p1"]["actionIds"], json!([]));
+        assert_eq!(merge.merged["profile:p1"]["eventIds"], json!(["e"]));
+        assert_eq!(merge.local_changes.get("action:a"), Some(&None));
+        assert!(matches!(
+            merge.local_changes.get("event:e"),
+            Some(Some(value)) if value["actionIds"] == json!([])
+        ));
+        assert!(matches!(
+            merge.local_changes.get("profile:p1"),
+            Some(Some(value)) if value["actionIds"] == json!([])
+        ));
+    }
+
+    #[test]
+    fn a_removed_active_profile_is_normalized_before_sync_effects_are_computed() {
+        let base = BTreeMap::from([
+            ("profile:p1".to_owned(), profile("p1", "Shows")),
+            (ACTIVE_KEY.to_owned(), Value::String("p1".to_owned())),
+        ]);
+        let mut remote = base.clone();
+        remote.remove("profile:p1");
+        let merge = merge_library(
+            &base_of(&base),
+            &BTreeMap::from([("profile:p1".to_owned(), profile("p1", "Shows"))]),
+            &base,
+            &remote,
+            true,
+        );
+        assert_eq!(merge.merged.get("profile:p1"), None);
+        assert_eq!(
+            merge.merged[ACTIVE_KEY],
+            Value::String("default".to_owned())
+        );
+        assert_eq!(
+            merge.local_changes.get(ACTIVE_KEY),
+            Some(&Some(Value::String("default".to_owned())))
         );
     }
 

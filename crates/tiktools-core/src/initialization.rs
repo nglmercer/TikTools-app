@@ -232,6 +232,8 @@ impl AppCore {
             db: db.clone(),
             app_state: Arc::new(AppStateService::default()),
             sync_origin: Mutex::new("agent".to_owned()),
+            #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
+            automation_library_sync_gate: tokio::sync::Mutex::new(()),
             events,
             emitter,
             automation_state: AutomationRuntimeState::default(),

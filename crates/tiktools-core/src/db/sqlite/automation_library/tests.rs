@@ -1680,3 +1680,199 @@ fn trusted_dynamic_snapshot_budget_rolls_back_new_effects_but_does_not_block_ret
     assert_eq!(replayed.resource_versions, original.resource_versions);
     assert_eq!(f.counts(), counts);
 }
+
+#[test]
+fn sync_state_migrates_legacy_base_once_into_the_automation_database() {
+    let f = Fixture::new();
+    let key = "sync.automationLibrary.base";
+    assert_eq!(
+        f.db.automation_library_sync_state_load_or_migrate(key)
+            .unwrap(),
+        None
+    );
+    f.legacy(key, "{\"cursor\":7,\"records\":{}}");
+    assert_eq!(
+        f.db.automation_library_sync_state_load_or_migrate(key)
+            .unwrap()
+            .as_deref(),
+        Some("{\"cursor\":7,\"records\":{}}")
+    );
+    f.legacy(key, "{\"cursor\":9}");
+    assert_eq!(
+        f.db.automation_library_sync_state_load_or_migrate(key)
+            .unwrap()
+            .as_deref(),
+        Some("{\"cursor\":7,\"records\":{}}"),
+        "the automation-database copy is authoritative after migration"
+    );
+}
+
+#[test]
+fn sync_state_advance_is_conditional_on_the_exact_library_write_counter() {
+    let f = Fixture::new();
+    f.snapshot();
+    let version = f.db.automation_library_version().unwrap();
+    assert!(!f
+        .db
+        .automation_library_sync_state_advance(version + 1, "{\"cursor\":1}")
+        .unwrap());
+    assert_eq!(
+        f.db.automation_library_sync_state_load_or_migrate("missing")
+            .unwrap(),
+        None
+    );
+    assert!(f
+        .db
+        .automation_library_sync_state_advance(version, "{\"cursor\":1}")
+        .unwrap());
+    assert_eq!(
+        f.db.automation_library_sync_state_load_or_migrate("missing")
+            .unwrap()
+            .as_deref(),
+        Some("{\"cursor\":1}")
+    );
+
+    // Any behavior write moves the fence, even though the sync-state write
+    // itself is metadata and does not.
+    f.save(AutomationKind::Action, "fence-action");
+    assert!(!f
+        .db
+        .automation_library_sync_state_advance(version, "{\"cursor\":2}")
+        .unwrap());
+    assert_eq!(
+        f.db.automation_library_sync_state_load_or_migrate("missing")
+            .unwrap()
+            .as_deref(),
+        Some("{\"cursor\":1}")
+    );
+}
+
+#[test]
+fn sync_batch_applies_records_and_catalog_in_one_fenced_transaction() {
+    let f = Fixture::new();
+    f.snapshot();
+    let fence = f.db.automation_library_version().unwrap();
+    let result =
+        f.db.apply_automation_library_sync_batch(crate::db::AutomationLibrarySyncBatch {
+            fence_version: fence,
+            expected_catalog_revision: 0,
+            catalog: Some(OwnerLibraryCatalog {
+                packs: vec![OwnerLibraryPack {
+                    id: "sync-profile".into(),
+                    name: "Sync profile".into(),
+                    description: "Owned by sync".into(),
+                    event_ids: vec!["sync-event".into()],
+                    action_ids: vec!["sync-action".into()],
+                }],
+                active_id: "sync-profile".into(),
+                templates: Vec::new(),
+            }),
+            changes: vec![
+                crate::db::AutomationLibrarySyncChange {
+                    kind: AutomationKind::Action,
+                    id: "sync-action".into(),
+                    record: Some(record("sync-action")),
+                },
+                crate::db::AutomationLibrarySyncChange {
+                    kind: AutomationKind::Event,
+                    id: "sync-event".into(),
+                    record: Some(json!({
+                        "id":"sync-event",
+                        "name":"Sync event",
+                        "enabled":false,
+                        "trigger":"test",
+                        "actionIds":["sync-action"]
+                    })),
+                },
+            ],
+        })
+        .unwrap();
+    assert!(result.changed);
+    assert!(result.local_version > fence);
+    let (catalog, _, definitions, generations) = f.snapshot();
+    assert_eq!(definitions.value["actions"][0]["id"], "sync-action");
+    assert_eq!(definitions.value["events"][0]["id"], "sync-event");
+    assert_eq!(catalog.active_id, "sync-profile");
+    assert_eq!(catalog.packs[0].action_ids, ["sync-action"]);
+    assert_eq!(generations.get("sync-profile"), Some(&1));
+}
+
+#[test]
+fn sync_batch_rejects_a_stale_fence_before_writing() {
+    let f = Fixture::new();
+    f.snapshot();
+    let fence = f.db.automation_library_version().unwrap();
+    assert!(matches!(
+        f.db.apply_automation_library_sync_batch(crate::db::AutomationLibrarySyncBatch {
+            fence_version: fence + 1,
+            expected_catalog_revision: 0,
+            catalog: None,
+            changes: vec![crate::db::AutomationLibrarySyncChange {
+                kind: AutomationKind::Action,
+                id: "stale-action".into(),
+                record: Some(record("stale-action")),
+            }],
+        }),
+        Err(DatabaseError::LibraryDefinitionConflict)
+    ));
+    let (_, _, definitions, _) = f.snapshot();
+    assert_eq!(definitions.value["actions"].as_array().unwrap().len(), 0);
+}
+
+#[test]
+fn sync_batch_rolls_back_every_record_when_a_later_write_fails() {
+    let f = Fixture::new();
+    f.snapshot();
+    let fence = f.db.automation_library_version().unwrap();
+    let result =
+        f.db.apply_automation_library_sync_batch(crate::db::AutomationLibrarySyncBatch {
+            fence_version: fence,
+            expected_catalog_revision: 0,
+            catalog: None,
+            changes: vec![
+                crate::db::AutomationLibrarySyncChange {
+                    kind: AutomationKind::Action,
+                    id: "rollback-action".into(),
+                    record: Some(record("rollback-action")),
+                },
+                crate::db::AutomationLibrarySyncChange {
+                    kind: AutomationKind::Event,
+                    id: "rollback-event".into(),
+                    // Missing `name`: the action write happens first in batch
+                    // order and must disappear with the transaction.
+                    record: Some(json!({"id":"rollback-event"})),
+                },
+            ],
+        });
+    assert!(result.is_err());
+    let (_, _, definitions, _) = f.snapshot();
+    assert_eq!(definitions.value["actions"].as_array().unwrap().len(), 0);
+    assert_eq!(definitions.value["events"].as_array().unwrap().len(), 0);
+    assert_eq!(f.db.automation_library_version().unwrap(), fence);
+}
+
+#[test]
+fn sync_batch_rolls_back_record_writes_when_the_catalog_is_invalid() {
+    let f = Fixture::new();
+    f.snapshot();
+    let fence = f.db.automation_library_version().unwrap();
+    let result =
+        f.db.apply_automation_library_sync_batch(crate::db::AutomationLibrarySyncBatch {
+            fence_version: fence,
+            expected_catalog_revision: 0,
+            catalog: Some(OwnerLibraryCatalog {
+                packs: Vec::new(),
+                active_id: "missing-profile".into(),
+                templates: Vec::new(),
+            }),
+            changes: vec![crate::db::AutomationLibrarySyncChange {
+                kind: AutomationKind::Action,
+                id: "catalog-rollback-action".into(),
+                record: Some(record("catalog-rollback-action")),
+            }],
+        });
+    assert!(result.is_err());
+    let (_, _, definitions, _) = f.snapshot();
+    assert_eq!(definitions.value["actions"].as_array().unwrap().len(), 0);
+    assert_eq!(f.db.automation_library_version().unwrap(), fence);
+}

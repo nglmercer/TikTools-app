@@ -152,7 +152,7 @@ impl AppCore {
             }
         }
     }
-    fn refresh_automation_snapshot_locked(
+    pub(crate) fn refresh_automation_snapshot_locked(
         &self,
     ) -> Result<crate::collaboration::Versioned<Value>, OperationError> {
         #[cfg(feature = "persistence")]

@@ -656,6 +656,16 @@ CREATE TABLE IF NOT EXISTS automation_library_version(
   version INTEGER NOT NULL CHECK(version>=0)
 );
 INSERT OR IGNORE INTO automation_library_version(id,version) VALUES (1,0);
+-- Cloud sync agreement state belongs to the automation write universe. Keeping
+-- it here lets a sync base advance conditionally on the exact library write
+-- counter instead of using a second database whose commit order cannot be
+-- transacted with automation writes. The JSON shape is validated by the control
+-- layer; storage only bounds the document.
+CREATE TABLE IF NOT EXISTS automation_library_sync_state(
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  base_json TEXT NOT NULL CHECK(length(CAST(base_json AS BLOB)) <= 8388608),
+  updated_at INTEGER NOT NULL
+);
 CREATE TRIGGER IF NOT EXISTS automation_library_version_behavior_actions_ins AFTER INSERT ON behavior_actions BEGIN UPDATE automation_library_version SET version=version+1 WHERE id=1; END;
 CREATE TRIGGER IF NOT EXISTS automation_library_version_behavior_actions_upd AFTER UPDATE ON behavior_actions BEGIN UPDATE automation_library_version SET version=version+1 WHERE id=1; END;
 CREATE TRIGGER IF NOT EXISTS automation_library_version_behavior_actions_del AFTER DELETE ON behavior_actions BEGIN UPDATE automation_library_version SET version=version+1 WHERE id=1; END;
@@ -677,7 +687,7 @@ COMMIT;
 /// Bumped whenever the schema constants or migrations below change shape.
 /// Stored in `PRAGMA application_id` so an app upgrade forces one full
 /// idempotent init even when the database file itself is untouched.
-pub(in crate::db) const SCHEMA_EPOCH: i64 = 2;
+pub(in crate::db) const SCHEMA_EPOCH: i64 = 3;
 
 /// An already-initialized database is recognized by matching stamps: the
 /// code epoch in `application_id` and the file's own `schema_version` in
