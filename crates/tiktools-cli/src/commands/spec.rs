@@ -37,6 +37,10 @@ pub struct VerbSpec {
     /// True for forms that mutate or destroy state (delete, reset, stop...).
     /// Agents use this to decide whether to confirm before executing.
     pub destructive: bool,
+    /// Alternative words `help search` matches in addition to usage, name and
+    /// summaries — parser aliases users type (`system exit` for `shutdown`)
+    /// or common synonyms. Never rendered: help shows only the canonical form.
+    pub synonyms: &'static [&'static str],
 }
 
 impl VerbSpec {
@@ -46,12 +50,19 @@ impl VerbSpec {
             usage,
             summary,
             destructive: false,
+            synonyms: &[],
         }
     }
 
     /// Marks a form that mutates or destroys state.
     pub const fn destructive(mut self) -> Self {
         self.destructive = true;
+        self
+    }
+
+    /// Declares search-only synonyms for this form.
+    pub const fn synonyms(mut self, synonyms: &'static [&'static str]) -> Self {
+        self.synonyms = synonyms;
         self
     }
 }
@@ -275,8 +286,15 @@ pub fn render_search(domains: &[DomainSpec], query: &str, locale: Locale) -> Str
         }
         for verb in domain.verbs {
             let translated = i18n::text(locale, &verb_key(domain.domain, verb.name), verb.summary);
-            let haystack = format!("{} {} {} {}", verb.usage, verb.name, verb.summary, translated)
-                .to_lowercase();
+            let haystack = format!(
+                "{} {} {} {} {}",
+                verb.usage,
+                verb.name,
+                verb.summary,
+                translated,
+                verb.synonyms.join(" ")
+            )
+            .to_lowercase();
             if needle.is_empty() || haystack.contains(&needle) {
                 found = true;
                 let _ = writeln!(text, "  {}", verb.usage);

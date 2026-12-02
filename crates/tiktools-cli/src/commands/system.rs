@@ -32,7 +32,12 @@ pub(crate) const SPEC: DomainSpec = DomainSpec {
         ),
         // Typing the verb is the intent confirmation, consistent with every
         // other destructive first-class form (plugin uninstall, points reset).
-        VerbSpec::new("shutdown", "system shutdown", "shut down the running host").destructive(),
+        // exit/stop/quit parse below as aliases; they stay out of help so the
+        // page lists one canonical destructive form, while `help search` still
+        // finds them through the synonyms.
+        VerbSpec::new("shutdown", "system shutdown", "shut down the running host")
+            .destructive()
+            .synonyms(&["exit", "stop", "quit"]),
     ],
 };
 
@@ -53,7 +58,7 @@ pub fn parse(args: &[String]) -> Result<Command, CommandError> {
         "snapshot" => Ok(Command::Snapshot),
         "doctor" => Ok(Command::Doctor),
         "request-input-access" => Ok(Command::RequestInputAccess),
-        "shutdown" => Ok(Command::Shutdown),
+        "shutdown" | "exit" | "stop" | "quit" => Ok(Command::Shutdown),
         other => Err(format!("unknown system verb `{other}`").into()),
     }
 }
