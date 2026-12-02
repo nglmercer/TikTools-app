@@ -437,15 +437,15 @@ describe('automation sync adapter exact scoped history', () => {
     await journal.reviewScope({ hostId: context.hostId, profileId: 'stage', profileGeneration: generation });
     await journal.submit({ operation: 'save-record', kind: 'event', record: event('event-wired', 'Wired'), profileId: 'stage' }, context);
     await journal.refreshSnapshot();
-    const before = transport.calls.filter((call) => call.method === RPC.automationLibrarySubmit).length;
+    const before = transport.calls.filter((call) => call.method === RPC.automationLibraryEnqueue).length;
     const changes = await adapters.event.list();
     const pending = defined(adapters.event.reset)(defined(changes[0]).id);
     expect(journal.draft.value?.mutation.operation).toBe('reset-profile');
-    expect(transport.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(before);
+    expect(transport.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(before);
     await journal.confirm();
     await pending;
     expect(host.source.events.some((row) => row.id === 'event-wired')).toBe(false);
-    expect(transport.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(before + 1);
+    expect(transport.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(before + 1);
     expect(journal.draft.value).toBeNull();
   });
 

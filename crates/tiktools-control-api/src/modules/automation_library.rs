@@ -11,14 +11,14 @@ pub use tiktools_core::control::{
     owner_library_versions_digest, validate_owner_library_history_query,
     validate_owner_library_profile_review, validate_owner_library_submit, LibrarySyncResult,
     OwnerLibraryAcknowledgement, OwnerLibraryCatalog, OwnerLibraryCloudProvenance,
-    OwnerLibraryEntry, OwnerLibraryHistoryEntry, OwnerLibraryHistoryPage,
-    OwnerLibraryHistoryPayloadState, OwnerLibraryHistoryQuery, OwnerLibraryIntent,
-    OwnerLibraryMutation, OwnerLibraryOperation, OwnerLibraryOutcome, OwnerLibraryPack,
-    OwnerLibraryProfile, OwnerLibraryProfileReview, OwnerLibraryProfileReviewState,
-    OwnerLibraryReceipt, OwnerLibraryRecord, OwnerLibraryRecordOperation,
-    OwnerLibraryReviewUnknown, OwnerLibrarySnapshot, OwnerLibraryState, OwnerLibrarySubmission,
-    OwnerLibrarySubmit, OWNER_LIBRARY_MAX_BYTES, OWNER_LIBRARY_MAX_CATALOG_BYTES,
-    OWNER_LIBRARY_MAX_RECORDS,
+    OwnerLibraryCommandPhase, OwnerLibraryCommandStatus, OwnerLibraryEntry,
+    OwnerLibraryHistoryEntry, OwnerLibraryHistoryPage, OwnerLibraryHistoryPayloadState,
+    OwnerLibraryHistoryQuery, OwnerLibraryIntent, OwnerLibraryMutation, OwnerLibraryOperation,
+    OwnerLibraryOutcome, OwnerLibraryPack, OwnerLibraryProfile, OwnerLibraryProfileReview,
+    OwnerLibraryProfileReviewState, OwnerLibraryReceipt, OwnerLibraryRecord,
+    OwnerLibraryRecordOperation, OwnerLibraryReviewUnknown, OwnerLibrarySnapshot,
+    OwnerLibraryState, OwnerLibrarySubmission, OwnerLibrarySubmit, OWNER_LIBRARY_MAX_BYTES,
+    OWNER_LIBRARY_MAX_CATALOG_BYTES, OWNER_LIBRARY_MAX_RECORDS,
 };
 
 #[derive(Default, Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -112,6 +112,20 @@ pub fn register(router: &mut ControlRouter) {
             .map_err(ApiError::from)
         },
     );
+    router.register_versioned::<OwnerLibrarySubmit, OwnerLibrarySubmission, _, _>(
+        "automation.library.enqueue",
+        "Durably admit one Owner graph/catalog transaction and complete it asynchronously",
+        true,
+        |core, context, params, meta| async move {
+            owner(context, meta)?;
+            super::blocking_task("automation.library.enqueue", move || {
+                core.owner_library_enqueue(params)
+            })
+            .await?
+            .map(|state| Versioned::new(state, Vec::new()))
+            .map_err(ApiError::from)
+        },
+    );
     router.register_versioned::<OwnerLibraryEmpty, OwnerLibraryState, _, _>(
         "automation.library.resolve",
         "Read the original library outcome without source or another dispatch",
@@ -176,6 +190,7 @@ pub fn register(router: &mut ControlRouter) {
         "automation.library.history",
         "automation.library.review_scope",
         "automation.library.submit",
+        "automation.library.enqueue",
         "automation.library.resolve",
         "automation.library.review_unknown",
         "automation.library.sync.now",
@@ -186,6 +201,7 @@ pub fn register(router: &mut ControlRouter) {
     for name in [
         "automation.library.review_scope",
         "automation.library.submit",
+        "automation.library.enqueue",
         "automation.library.resolve",
         "automation.library.review_unknown",
         "automation.library.sync.now",
@@ -194,6 +210,7 @@ pub fn register(router: &mut ControlRouter) {
         router.set_concurrency(name, ConcurrencyStrategy::ExclusiveTransition);
     }
     router.set_flags("automation.library.submit", true, false);
+    router.set_flags("automation.library.enqueue", true, false);
 }
 
 #[cfg(test)]
@@ -221,7 +238,7 @@ mod tests {
         assert!(owner(RequestContext::LocalOwner, None).is_ok());
         let mut router = ControlRouter::new();
         register(&mut router);
-        assert_eq!(router.metadata().len(), 9);
+        assert_eq!(router.metadata().len(), 10);
         for method in router.metadata() {
             let mutation = !matches!(
                 method.name.as_str(),
@@ -237,6 +254,7 @@ mod tests {
             assert_eq!(
                 method.destructive,
                 method.name == "automation.library.submit"
+                    || method.name == "automation.library.enqueue"
             );
             assert!(!method.durable_commands);
         }

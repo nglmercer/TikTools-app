@@ -172,6 +172,11 @@ pub struct AppCore {
     approved_points_coordination_wait: Mutex<Option<tokio::sync::oneshot::Sender<()>>>,
     #[cfg(feature = "persistence")]
     owner_adoption_gate: Mutex<()>,
+    /// Latest admitted owner-library execution. The journal excludes concurrent
+    /// pending commands; retaining the handle lets shutdown join the worker
+    /// rather than reporting a clean stop while its outcome is unresolved.
+    #[cfg(feature = "persistence")]
+    owner_library_worker: Mutex<Option<tokio::task::JoinHandle<()>>>,
     #[cfg(feature = "persistence")]
     coordination_worker: control::CoordinationWorker,
     #[cfg(feature = "app-update")]

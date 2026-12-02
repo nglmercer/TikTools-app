@@ -35,6 +35,11 @@ export interface LibraryRecord { intent: LibraryIntent; outcome: 'succeeded' | '
 export interface LibraryState { hostId: string; hostInstanceId: string; pending: LibraryIntent | null; recent: LibraryRecord[] }
 export interface LibraryAcknowledgement { value: LibraryReceipt; resourceVersions: ResourceVersion[]; command: CommandReceipt; hostInstanceId: string }
 export interface LibrarySubmission { state: LibraryState; acknowledgement: LibraryAcknowledgement | null }
+export type LibraryCommandPhase = 'accepted' | 'started' | 'succeeded' | 'rejected' | 'unconfirmed';
+export interface LibraryCommandStatus {
+  hostId: string; hostInstanceId: string; commandId: string; operation: LibraryOperation; target: string;
+  phase: LibraryCommandPhase; errorCode?: string; revision?: string;
+}
 export type LibraryHistoryPayloadState = 'none' | 'full' | 'digest' | 'redacted';
 export type LibraryRecordOperation = 'record-create' | 'record-update' | 'record-delete' | 'record-transfer';
 export interface LibraryHistoryQuery { hostId: string; profileId: string; profileGeneration: number; before?: string; limit: number }
@@ -317,10 +322,29 @@ export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation
   }
   return cloned;
 }
+export function parseLibraryCommandEvent(v: unknown): LibraryCommandStatus {
+  if (!exact(v, ['command'])) return invalid();
+  const command = v.command;
+  const baseKeys = ['hostId', 'hostInstanceId', 'commandId', 'operation', 'target', 'phase'];
+  if (!(exact(command, baseKeys) || exact(command, [...baseKeys, 'errorCode']) || exact(command, [...baseKeys, 'revision']) ||
+    exact(command, [...baseKeys, 'errorCode', 'revision'])) || !text(command.hostId) || !text(command.hostInstanceId) ||
+    typeof command.commandId !== 'string' || !/^owner-library-[0-9a-f]{32}$/.test(command.commandId) ||
+    !libraryOperations.includes(command.operation as LibraryOperation) ||
+    (command.operation === 'import-templates' ? command.target !== 'templates' : command.operation === 'assign-record' || command.operation === 'save-record' || command.operation === 'delete-record' ? !id(command.target) : !profileId(command.target)) ||
+    !['accepted', 'started', 'succeeded', 'rejected', 'unconfirmed'].includes(command.phase as string)) return invalid();
+  if (command.errorCode !== undefined && !text(command.errorCode, 128)) return invalid();
+  if (command.revision !== undefined && !validRevision(command.revision)) return invalid();
+  return command as unknown as LibraryCommandStatus;
+}
 export function parseLibrarySubmission(v: unknown, mutation: LibraryMutation, context: LibrarySnapshot): LibrarySubmission {
   if (!exact(v, ['state', 'acknowledgement'])) return invalid();
   const state = parseLibraryState(v.state);
   if (!sameLibraryHost(context, state)) return invalid();
+  const selected = state.pending ?? state.recent[0]?.intent;
+  if (!selected || selected.operation !== mutation.operation || selected.target !== libraryTarget(mutation) ||
+    selected.expectedRevision !== context.revision || selected.definitionDigest !== context.definitionDigest ||
+    selected.hostInstanceId !== context.hostInstanceId ||
+    selected.commandHash !== libraryCommandHash(mutation, context, selected.provenance ?? null)) return invalid();
   if (v.acknowledgement === null) return { state, acknowledgement: null };
   const a = v.acknowledgement; const result = state.recent[0];
   if (!result || result.outcome !== 'succeeded' || !result.receipt || state.pending || result.intent.operation !== mutation.operation || result.intent.target !== libraryTarget(mutation) ||

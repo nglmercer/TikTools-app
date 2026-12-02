@@ -36,7 +36,7 @@ it('blocks profile and template changes until the initial coherent library is re
     expect(trigger.attributes('disabled')).toBeDefined();
     expect(buttonByLabel(f.wrapper, t('automations.templates.open')).attributes('disabled')).toBeDefined();
     expect(f.wrapper.get('[data-test="library-loading"]').text()).toContain('Loading saved profiles');
-    expect(f.calls.some((call) => call.method === RPC.automationLibrarySubmit)).toBe(false);
+    expect(f.calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
     // Act: retry while the read is pending, then let that read fail; the controls must stay locked
     await f.wrapper.get('[data-test="library-retry-loading"]').trigger('click');
     await flushPromises();
@@ -53,7 +53,7 @@ it('blocks profile and template changes until the initial coherent library is re
     expect(buttonByLabel(f.wrapper, t('automations.templates.open')).attributes('disabled')).toBeUndefined();
     expect(f.wrapper.find('[data-test="library-loading"]').exists()).toBe(false);
     expect(f.wrapper.text()).not.toContain('initial snapshot unavailable');
-    expect(f.calls.some((call) => call.method === RPC.automationLibrarySubmit || call.method === RPC.appStateSet)).toBe(false);
+    expect(f.calls.some((call) => call.method === RPC.automationLibraryEnqueue || call.method === RPC.appStateSet)).toBe(false);
     await trigger.trigger('click');
     await nextTick();
     const panel = defined(document.querySelector('.profile-panel'), 'profile panel');

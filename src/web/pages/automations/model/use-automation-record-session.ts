@@ -50,8 +50,8 @@ export function useAutomationRecordSession(
     // recovery event would immediately re-block the save button the host just
     // confirmed. Operations from any other source still require review because
     // the editor revision no longer matches the visible host revision.
-    const ownSave = !!edit && !!newest && !previousIds.has(newest.intent.commandId) &&
-      newest.outcome === 'succeeded' && newest.intent.operation === 'save-record' &&
+    if (!newest || previousIds.has(newest.intent.commandId)) return;
+    const ownSave = !!edit && newest.outcome === 'succeeded' && newest.intent.operation === 'save-record' &&
       newest.intent.target === edit.candidate.id &&
       (edit.busy || automation.revisionFor(edit.kind, edit.candidate.id) === edit.revision);
     if (!ownSave) editor.requireRecoveryReview();

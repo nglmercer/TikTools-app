@@ -103,7 +103,7 @@ test('a lost graph reply retains its reviewed source and current comparison with
     const foundSource = currentReview.text();
     expect(foundSource).toContain('Frozen event');
     // Assert: exactly one submission reached the host, and nothing was written to browser storage
-    expect(f.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(1);
+    expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
     expect(storing).not.toHaveBeenCalled();
     f.journal.dismiss();
     await outcome;
@@ -130,7 +130,7 @@ test('membership review names the exact saved action and requested profile', asy
   expect(records.get('strong').text()).toBe('Original saved action');
   expect(f.review.text()).toContain('Original selected profile');
   expect(f.journal.draft.value?.mutation).toMatchObject({ kind: 'action', id: 'saved-target', profileId: 'requested-profile' });
-  expect(f.calls.some((call) => call.method === RPC.automationLibrarySubmit)).toBe(false);
+  expect(f.calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
   f.journal.dismiss();
   await outcome;
 });

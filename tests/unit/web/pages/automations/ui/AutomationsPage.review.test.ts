@@ -53,7 +53,7 @@ it('pins the base across background refreshes, preserves a conflicting draft and
     await buttonByText(wrapper, t('automations.editor.save')).trigger('click');
     await flushPromises();
     expect(requests.some((call) => call.method === RPC.automationUpdate)).toBe(false);
-    expect(calls.some((call) => call.method === RPC.automationLibrarySubmit)).toBe(false);
+    expect(calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
     expect(wrapper.text()).toContain('Your draft is retained');
     expect(toElement(buttonByText(wrapper, t('automations.editor.save')).element, HTMLButtonElement).disabled).toBe(true);
     await buttonByText(wrapper, t('automations.conflict.compare')).trigger('click');
@@ -128,7 +128,7 @@ it('pins the base across background refreshes, preserves a conflicting draft and
     await flushPromises();
     expect(wrapper.text()).toContain('outcome is unconfirmed');
     expect(wrapper.text()).toContain(t('automations.editor.unsaved'));
-    expect(calls.filter((r) => r.method === RPC.automationLibrarySubmit &&
+    expect(calls.filter((r) => r.method === RPC.automationLibraryEnqueue &&
       propertyOf(propertyOf(r.params, 'mutation'), 'operation') === LIBRARY_OPERATION.saveRecord)).toHaveLength(1);
     expect(calls.some((r) => r.method === RPC.automationDefinitionSubmit)).toBe(false);
     await goBack(wrapper);

@@ -5,12 +5,13 @@ use tiktools_control_api::{RemoteSession, RequestContext, RpcResponse};
 use tiktools_core::control::test_support::{pair_client, PairedClient};
 use tiktools_core::control::AutomationKind;
 
-const METHODS: [&str; 5] = [
+const METHODS: [&str; 6] = [
     "automation.library.snapshot",
     "automation.library.get",
     "automation.library.submit",
     "automation.library.resolve",
     "automation.library.review_unknown",
+    "automation.library.enqueue",
 ];
 mod support;
 use support::Fixture;
@@ -178,7 +179,45 @@ async fn library_operations_commit_graph_catalog_and_recover_original_metadata_a
 }
 
 #[tokio::test]
-async fn library_snapshot_fences_stale_universe_and_only_submit_has_large_owner_params() {
+async fn library_enqueue_admits_then_completes_the_exact_command() {
+    let f = Fixture::new();
+    let snapshot = f.snapshot().await;
+    let input = params(
+        &snapshot,
+        json!({"operation":"create-profile","id":"async","name":"Async","description":""}),
+    );
+    let accepted = result(f.owner(METHODS[5], input).await);
+    assert!(accepted["acknowledgement"].is_null());
+    let pending = accepted["state"]["pending"].clone();
+    assert!(!pending.is_null(), "{accepted}");
+    assert_eq!(pending["operation"], "create-profile");
+    assert_eq!(pending["target"], "async");
+    let command = pending["commandId"].as_str().unwrap().to_owned();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    loop {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "library worker timed out"
+        );
+        let state = result(f.owner(METHODS[1], json!({})).await);
+        if state["pending"].is_null() {
+            assert_eq!(state["recent"][0]["intent"]["commandId"], command);
+            assert_eq!(state["recent"][0]["outcome"], "succeeded");
+            break;
+        }
+        assert_eq!(state["pending"]["commandId"], command);
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    assert!(f.snapshot().await["catalog"]["packs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|pack| pack["id"] == "async"));
+    f.close().await;
+}
+
+#[tokio::test]
+async fn library_snapshot_fences_stale_universe_and_only_writes_have_large_owner_params() {
     let f = Fixture::new();
     let before = f.snapshot().await;
     f.core.automation_create(AutomationKind::Action,json!({"id":"concurrent","name":"Concurrent owner","enabled":false,"typeId":"core.log"})).unwrap();
@@ -225,7 +264,7 @@ async fn library_routes_deny_even_all_grants_and_reject_forged_proofs_before_int
         panic!()
     };
     for method in METHODS {
-        let params = if method == METHODS[2] {
+        let params = if method == METHODS[2] || method == METHODS[5] {
             input.clone()
         } else if method == METHODS[4] {
             json!({"commandId":format!("owner-library-{}","a".repeat(32)),"acknowledgeUnknown":true})

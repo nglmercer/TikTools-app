@@ -68,7 +68,7 @@ function fixture(read: (params: Record<string, unknown> | undefined) => unknown)
   };
   return { ...fake, native, state, environment, journal: libraryJournal(fake.client) };
 }
-const submits = (f: ReturnType<typeof fixture>) => f.calls.filter((call) => call.method === RPC.automationLibrarySubmit);
+const submits = (f: ReturnType<typeof fixture>) => f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue);
 
 describe('Cloud library import coordinator', () => {
   it('imports a template without visiting Automations, with real provenance, and settles only on confirmation', async () => {

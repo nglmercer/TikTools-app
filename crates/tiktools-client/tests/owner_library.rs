@@ -26,8 +26,22 @@ async fn library_sdk_preserves_large_owner_transactions_and_metadata_only_recove
     {
         let profile = format!("sdk-{index}");
         let snapshot = client.automation_library_snapshot().await.unwrap();
-        let created=client.automation_library_submit(input(&snapshot,json!({"operation":"create-profile","id":profile,"name":"SDK profile","description":""}))).await.unwrap();
-        assert!(created.acknowledgement.is_some());
+        let accepted=client.automation_library_enqueue(input(&snapshot,json!({"operation":"create-profile","id":profile,"name":"SDK profile","description":""}))).await.unwrap();
+        assert!(accepted.acknowledgement.is_none());
+        let command = accepted.state.pending.unwrap().command_id;
+        let deadline = std::time::Instant::now() + Duration::from_secs(3);
+        loop {
+            assert!(
+                std::time::Instant::now() < deadline,
+                "library worker timed out"
+            );
+            let state = client.automation_library_get().await.unwrap();
+            if state.pending.is_none() {
+                assert_eq!(state.recent[0].intent.command_id, command);
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(10)).await;
+        }
         let snapshot = client.automation_library_snapshot().await.unwrap();
         let actions:Vec<_>=(0..8).map(|n|json!({"id":format!("sdk-{index}-action-{n}"),"name":"Large SDK action","enabled":false,"typeId":"core.log","config":{"message":"s".repeat(170_000),"large":u64::MAX,"float":1.0,"tiny":0.000001,"bigFloat":1e21,"":"bmp","𐀀":"supplementary"}})).collect();
         let event_id = format!("sdk-{index}-event");

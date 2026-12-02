@@ -211,6 +211,8 @@ impl AppCore {
             #[cfg(feature = "persistence")]
             owner_adoption_gate: Mutex::new(()),
             #[cfg(feature = "persistence")]
+            owner_library_worker: Mutex::new(None),
+            #[cfg(feature = "persistence")]
             coordination_worker: control::CoordinationWorker::default(),
             #[cfg(feature = "app-update")]
             app_updater: RwLock::new(None),

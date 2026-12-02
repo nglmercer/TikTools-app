@@ -106,7 +106,7 @@ it('offers the sync panel for the events and for the actions, but not on the var
     await wrapper.get('.event-editor input[type="text"]').setValue('Followers');
     await buttonByText(wrapper, t('automations.editor.save')).trigger('click');
     await flushPromises();
-    expect(calls.find((call) => call.method === RPC.automationLibrarySubmit)?.params?.mutation).toMatchObject({
+    expect(calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation).toMatchObject({
       operation: LIBRARY_OPERATION.saveRecord,
       kind: 'event',
       record: { name: 'Followers', trigger: EVENT_KIND.tiktokGift },
@@ -124,7 +124,7 @@ it('offers the sync panel for the events and for the actions, but not on the var
     expect(wrapper.find('.action-editor').exists()).toBe(true);
     await buttonByText(wrapper, t('automations.editor.save')).trigger('click');
     await flushPromises();
-    expect(calls.find((call) => call.method === RPC.automationLibrarySubmit)?.params?.mutation).toMatchObject({
+    expect(calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation).toMatchObject({
       operation: LIBRARY_OPERATION.saveRecord,
       kind: 'action',
       record: { typeId: ACTION_TYPE.coreLog, name: 'Write to log' },
@@ -151,7 +151,7 @@ it('offers the sync panel for the events and for the actions, but not on the var
     await nextTick();
     item('automations.library.duplicate').click();
     await flushPromises();
-    const created = calls.find((call) => call.method === RPC.automationLibrarySubmit &&
+    const created = calls.find((call) => call.method === RPC.automationLibraryEnqueue &&
       propertyOf(propertyOf(call.params, 'mutation'), 'operation') === LIBRARY_OPERATION.saveRecord);
     const copy = propertyOf(propertyOf(created?.params, 'mutation'), 'record');
     expect(copy).toMatchObject({ name: itn('automations.library.duplicateName', { name: 'Big gifts' }) });
@@ -164,7 +164,7 @@ it('offers the sync panel for the events and for the actions, but not on the var
     expect(document.body.textContent).toContain(itn('automations.library.deleteTitle', { name: 'Chat hello' }));
     documentButton(t('automations.library.delete')).click();
     await flushPromises();
-    expect(calls.some((call) => call.method === RPC.automationLibrarySubmit &&
+    expect(calls.some((call) => call.method === RPC.automationLibraryEnqueue &&
       propertyOf(propertyOf(call.params, 'mutation'), 'operation') === LIBRARY_OPERATION.deleteRecord &&
       propertyOf(propertyOf(call.params, 'mutation'), 'id') === 'e2')).toBe(true);
     expect(calls.some((call) => call.method === RPC.automationDefinitionSubmit)).toBe(false);
@@ -189,7 +189,7 @@ it('offers the sync panel for the events and for the actions, but not on the var
     await nextTick();
     documentButton(t('automations.editor.deleteConfirm')).click();
     await flushPromises();
-    expect(calls.find((call) => call.method === RPC.automationLibrarySubmit)?.params?.mutation).toMatchObject({
+    expect(calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation).toMatchObject({
       operation: LIBRARY_OPERATION.deleteRecord,
       id: 'e2',
       kind: 'event',
@@ -208,13 +208,13 @@ it('offers the sync panel for the events and for the actions, but not on the var
     await nextTick();
     documentButton(t('automations.templates.create')).click();
     await flushPromises();
-    expect(calls.some((call) => call.method === RPC.automationLibrarySubmit)).toBe(false);
+    expect(calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
     // The confirm action is an icon button: it is found by its aria-label.
     defined(Array.from(document.querySelectorAll<HTMLButtonElement>('button'))
       .find((button) => button.getAttribute('aria-label') === t('libraryRecovery.confirm')))
       .click();
     await flushPromises();
-    const created = calls.filter((call) => call.method === RPC.automationLibrarySubmit);
+    const created = calls.filter((call) => call.method === RPC.automationLibraryEnqueue);
     expect(created).toHaveLength(1);
     expect(created[0]?.params?.mutation).toMatchObject({
       operation: LIBRARY_OPERATION.applyTemplate,

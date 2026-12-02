@@ -17,6 +17,7 @@ import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import OwnerLibraryReview from '@/features/recover-owner-library/ui/OwnerLibraryReview.vue';
 import AutomationsPage from './AutomationsPage.vue';
 import { testMessage } from '@/shared/i18n/test-message.ts';
+import { TOPIC } from '../../../../../tests/shared/index.ts';
 
 enableAutoUnmount(afterEach);
 const t = (key: string): string => testMessage('en', key);
@@ -82,7 +83,7 @@ async function mountPage(intercept?: (method: string, params: RpcParams | undefi
   const snapshot: BehaviorSnapshot = { actions: [logAction], events: [giftEvent, chatEvent], plugins: [], actionTypes, translations: {}, hostTemplates };
   const versions = new Map([['action:a1', '1'], ['event:e1', '1'], ['event:e2', '1']]);
   const requests: Array<{ method: string; meta?: RequestMetadata }> = [];
-  const { client, calls } = createFakeControlClient(nativeDefinitionHost((method, params, options) => {
+  const native = nativeDefinitionHost((method, params, options) => {
     requests.push({ method, meta: options?.meta });
     const overridden = intercept?.(method, params, options);
     if (overridden !== undefined) return overridden;
@@ -123,7 +124,10 @@ async function mountPage(intercept?: (method: string, params: RpcParams | undefi
       options?.onMetadata?.(metadata()); return next;
     }
     return {};
-  }).handle);
+  });
+  const fake = createFakeControlClient(native.handle);
+  native.library.onCommandEvent((command) => fake.emitTopic(TOPIC.automationLibraryCommand, { command }));
+  const { client, calls } = fake;
   const stores = createStoreHarness(client);
   const automation = stores.use(() => useAutomationStore());
   const initializing = automation.refresh();

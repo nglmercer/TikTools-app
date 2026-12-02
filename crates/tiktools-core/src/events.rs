@@ -103,6 +103,13 @@ pub enum DomainEvent {
     /// this topic instead of the compatibility push.
     #[serde(rename = "automation.runs.changed", rename_all = "camelCase")]
     AutomationRunsChanged { runs: Vec<serde_json::Value> },
+    /// Exact phase transition of one metadata-only owner-library command.
+    /// The payload contains no record source; clients use it only to correlate
+    /// completion and then read authoritative state/snapshots.
+    #[serde(rename = "automation.library.command", rename_all = "camelCase")]
+    AutomationLibraryCommand {
+        command: crate::control::OwnerLibraryCommandStatus,
+    },
     #[serde(rename = "live.connected", rename_all = "camelCase")]
     LiveConnected {
         unique_id: Option<String>,

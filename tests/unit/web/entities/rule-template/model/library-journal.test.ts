@@ -16,7 +16,7 @@ import { libraryPreview } from '../../../../../../src/web/entities/rule-template
 import { useRuleProfiles } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-state.ts';
 import { useRuleTemplates } from '../../../../../../src/web/entities/rule-template/model/rule-templates-state.ts';
 import { applyRuleTemplate, parseRuleTemplate } from '../../../../../../src/web/entities/rule-template/lib/rule-templates.ts';
-import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
+import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, FIXTURE_ID, LIBRARY_OPERATION, RPC, TOPIC, defined } from '../../../../../shared/index.ts';
 import { createAutomationHost } from '../../../../support/automation-host.ts';
 import { isRecord } from '../../../../support/json.ts';
 
@@ -59,6 +59,7 @@ function fixture() {
     templates: [],
   });
   const fake = createFakeControlClient(native.handle);
+  native.library.onCommandEvent((command) => fake.emitTopic(TOPIC.automationLibraryCommand, { command }));
   const journal = libraryJournal(fake.client);
   return { ...fake, native, source: host.source, journal, writes: host.writes, revisions: host.revisions };
 }
@@ -174,7 +175,7 @@ describe('atomic Owner library transition gateway', () => {
     await apply(f, { operation: 'delete-template', id: template.id });
     await apply(f, { operation: 'delete-profile', id: 'b' });
     // Assert: exactly ten library submissions were sent, one per operation, with no retries
-    expect(f.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(10);
+    expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(10);
     // Assert: no operation writes app-state keys or calls the legacy per-record commands directly
     expect(f.calls.some((call) => call.method === RPC.appStateSet || /^automation\.(create|delete|set_enablement)$/.test(call.method))).toBe(false);
     // Assert: the host journal records all ten outcomes and the library advances to revision 10
@@ -199,6 +200,8 @@ describe('atomic Owner library transition gateway', () => {
       await f.journal.confirm();
       expect(f.journal.draft.value?.mutation).toMatchObject({ entry: { event: { id: 'evt-original' }, actions: [{ name: 'act-original' }] } });
       expect(f.journal.draft.value?.submitted).toBe(true);
+      await vi.waitFor(() => expect(f.native.library.state().recent[0]?.outcome).toBe('succeeded'));
+      await f.journal.fetchState();
       expect(f.journal.state.value?.recent[0]?.outcome).toBe('succeeded');
       await f.journal.confirm();
       await f.journal.resolve();
@@ -209,7 +212,7 @@ describe('atomic Owner library transition gateway', () => {
       await reloaded.refresh();
       expect(reloaded.snapshot.value).toBeNull();
       expect(reloaded.state.value?.recent[0]?.intent.commandId).toBe(f.journal.state.value?.recent[0]?.intent.commandId);
-      expect(f.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(1);
+      expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
       expect(storing).not.toHaveBeenCalled();
       expect(JSON.stringify(reloaded.state.value)).not.toContain('private-source');
       f.journal.dismiss();
@@ -240,7 +243,7 @@ describe('atomic Owner library transition gateway', () => {
     const ready = new Promise<void>((resolve) => { committed = resolve; });
     const transport = createFakeControlClient(async (method, params, options) => {
       const result = await f.native.handle(method, params, options);
-      if (method === RPC.automationLibrarySubmit) {
+      if (method === RPC.automationLibraryEnqueue) {
         committed();
         await hold;
       }
@@ -266,7 +269,7 @@ describe('atomic Owner library transition gateway', () => {
     expect(journal.draft.value?.mutation).toMatchObject({ entry: { event: { id: 'evt-frozen', name: 'Newer name while saving' } } });
     expect(journal.draft.value).toMatchObject({ submitted: true, busy: false, reviewRequired: true });
     await journal.confirm();
-    expect(transport.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(1);
+    expect(transport.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
     journal.dismiss();
   });
 

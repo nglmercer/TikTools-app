@@ -124,7 +124,7 @@ describe('package apply with Cloud templates and profiles', () => {
     await confirmed.journal.confirm();
     await applying;
     expect(confirmed.bundles.journal?.entries[0]?.status).toBe('done');
-    expect(confirmed.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(1);
+    expect(confirmed.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
 
     const discarded = await ownerHost();
     const second = discarded.bundles.applyPackage();
@@ -132,6 +132,6 @@ describe('package apply with Cloud templates and profiles', () => {
     discarded.journal.dismiss();
     await second;
     expect(discarded.bundles.journal?.entries[0]).toMatchObject({ status: 'skipped', message: 'the template import was discarded' });
-    expect(discarded.calls.some((call) => call.method === RPC.automationLibrarySubmit)).toBe(false);
+    expect(discarded.calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
   });
 });

@@ -478,44 +478,46 @@ fn library_validation_covers_closed_nested_operations_and_source_free_recovery()
         serde_json::json!({"operation":"delete-template","id":"template"}),
     ] {
         let input = serde_json::json!({"mutation":mutation,"expectedRevision":"0","definitionDigest":"a".repeat(64),"hostId":"host","hostInstanceId":"instance"});
-        assert!(tiktools_client::validate_params("automation.library.submit", &input).is_ok());
-        for required in [
-            "mutation",
-            "expectedRevision",
-            "definitionDigest",
-            "hostId",
-            "hostInstanceId",
-        ] {
-            let mut bad = input.clone();
-            bad.as_object_mut().unwrap().remove(required);
-            assert_eq!(
-                tiktools_client::validate_params("automation.library.submit", &bad)
-                    .unwrap_err()
-                    .code,
-                "invalid_params"
-            );
+        for method in ["automation.library.submit", "automation.library.enqueue"] {
+            assert!(tiktools_client::validate_params(method, &input).is_ok());
+            for required in [
+                "mutation",
+                "expectedRevision",
+                "definitionDigest",
+                "hostId",
+                "hostInstanceId",
+            ] {
+                let mut bad = input.clone();
+                bad.as_object_mut().unwrap().remove(required);
+                assert_eq!(
+                    tiktools_client::validate_params(method, &bad)
+                        .unwrap_err()
+                        .code,
+                    "invalid_params"
+                );
+            }
+            for field in ["commandId", "authority", "proof", "permit", "record"] {
+                let mut bad = input.clone();
+                bad[field] = serde_json::json!({});
+                assert_eq!(
+                    tiktools_client::validate_params(method, &bad)
+                        .unwrap_err()
+                        .code,
+                    "invalid_params"
+                );
+                let mut nested = input.clone();
+                nested["mutation"][field] = serde_json::json!({});
+                assert_eq!(
+                    tiktools_client::validate_params(method, &nested)
+                        .unwrap_err()
+                        .code,
+                    "invalid_params"
+                );
+            }
+            let mut numeric = input.clone();
+            numeric["expectedRevision"] = serde_json::json!(0);
+            assert!(tiktools_client::validate_params(method, &numeric).is_err());
         }
-        for field in ["commandId", "authority", "proof", "permit", "record"] {
-            let mut bad = input.clone();
-            bad[field] = serde_json::json!({});
-            assert_eq!(
-                tiktools_client::validate_params("automation.library.submit", &bad)
-                    .unwrap_err()
-                    .code,
-                "invalid_params"
-            );
-            let mut nested = input.clone();
-            nested["mutation"][field] = serde_json::json!({});
-            assert_eq!(
-                tiktools_client::validate_params("automation.library.submit", &nested)
-                    .unwrap_err()
-                    .code,
-                "invalid_params"
-            );
-        }
-        let mut numeric = input;
-        numeric["expectedRevision"] = serde_json::json!(0);
-        assert!(tiktools_client::validate_params("automation.library.submit", &numeric).is_err());
     }
     let review =
         serde_json::json!({"commandId":"owner-library-original","acknowledgeUnknown":true});

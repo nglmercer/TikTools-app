@@ -1,7 +1,7 @@
 import type { BehaviorSnapshot } from '../../../../automation/behavior/types.ts';
 import type { AutomationKind, AutomationRecord } from '@/entities/automation/model/record-versions.ts';
 import { ControlCallError, type ControlCallOptions, type ResourceVersion, type RpcParams } from '@/shared/api/control-client.ts';
-import type { LibraryCatalog, LibraryHistoryEntry, LibraryHistoryPage, LibraryHistoryQuery, LibraryIntent, LibraryMutation, LibraryProfileReview, LibraryProfileReviewState, LibrarySnapshot, LibraryState } from '../model/library-contracts.ts';
+import type { LibraryCatalog, LibraryCommandStatus, LibraryHistoryEntry, LibraryHistoryPage, LibraryHistoryQuery, LibraryIntent, LibraryMutation, LibraryProfileReview, LibraryProfileReviewState, LibrarySnapshot, LibraryState } from '../model/library-contracts.ts';
 import { object } from '@/entities/automation/model/definition-contracts.ts';
 import { libraryOperations, libraryTarget, libraryDigest, libraryDefinitionDigest, libraryCommandHash } from '../model/library-contracts.ts';
 import { scalarCompare } from '@/shared/lib/canonical-json.ts';
@@ -19,6 +19,7 @@ export const fixtureDigest = libraryDigest;
 export function nativeLibraryHost(business: (method: string, params?: RpcParams, options?: ControlCallOptions) => unknown,
   host: () => { hostId: string; hostInstanceId: string } = () => ({ hostId: 'host-a', hostInstanceId: 'instance-a' })) {
   let state: LibraryState = { ...host(), pending: null, recent: [] };
+  let publishCommand: (command: LibraryCommandStatus) => void = () => {};
   let catalog: LibraryCatalog | null = null; let revision = '0'; let serial = 0; let loseReply = false;
   const generations = new Map<string, { generation: number; deleted: boolean }>([['default', { generation: 1, deleted: false }]]);
   const historyRows: LibraryHistoryEntry[] = [];
@@ -265,14 +266,32 @@ export function nativeLibraryHost(business: (method: string, params?: RpcParams,
       const result: LibraryProfileReviewState = { ...input, reviewedHistoryId: String(reviewed), updatedAt: Date.now() };
       return result;
     }
-    if (method !== 'automation.library.submit') throw new Error(`Unexpected library fixture method ${method}`);
+    if (method !== 'automation.library.submit' && method !== 'automation.library.enqueue') throw new Error(`Unexpected library fixture method ${method}`);
     const submitted = params?.mutation;
     if (!isLibraryMutation(submitted)) throw new Error('Library fixture expected a library mutation');
     const before = await readSnapshot(); const mutation = copy(submitted);
-    const intent: LibraryIntent = { commandId: `owner-library-${(++serial).toString(16).padStart(32, '0')}`, operation: mutation.operation,
+    const commandId = typeof params?.fixtureCommandId === 'string' ? params.fixtureCommandId : `owner-library-${(++serial).toString(16).padStart(32, '0')}`;
+    const intent: LibraryIntent = { commandId, operation: mutation.operation,
       target: libraryTarget(mutation), expectedRevision: String(params?.expectedRevision), definitionDigest: String(params?.definitionDigest),
       commandHash: libraryCommandHash(mutation, { revision: String(params?.expectedRevision), definitionDigest: String(params?.definitionDigest) }), hostInstanceId: String(params?.hostInstanceId), createdAt: 1 };
     state.pending = intent;
+    const command = (phase: LibraryCommandStatus['phase'], errorCode?: string, commandRevision?: string): LibraryCommandStatus => ({
+      ...host(), commandId: intent.commandId, operation: intent.operation, target: intent.target, phase,
+      ...(errorCode ? { errorCode } : {}), ...(commandRevision ? { revision: commandRevision } : {}),
+    });
+    if (method === 'automation.library.enqueue') {
+      const admitted = { state: copy(state), acknowledgement: null };
+      const loseAdmission = loseReply;
+      loseReply = false;
+      publishCommand(command('accepted'));
+      const execution = { ...params, fixtureCommandId: intent.commandId };
+      void Promise.resolve().then(async () => {
+        publishCommand(command('started'));
+        await handle('automation.library.submit', execution);
+      }).catch(() => {});
+      if (loseAdmission) throw new ControlCallError('timeout', 'Library admission reply lost after enqueue');
+      return admitted;
+    }
     const changed: ResourceVersion[] = [];
     const call = async (name: string, p: RpcParams, expected = '0') => business(name, p, { meta: { expectedRevision: expected }, onMetadata: (meta) => changed.push(...copy(meta?.resourceVersions ?? [])) });
     try {
@@ -382,6 +401,7 @@ export function nativeLibraryHost(business: (method: string, params?: RpcParams,
     } catch (failure) {
       const code = failure instanceof ControlCallError ? failure.code : 'invalid_params';
       state.recent.unshift({ intent, outcome: 'rejected', receipt: null, errorCode: code, recordedAt: 2 }); state.pending = null;
+      publishCommand(command('rejected', code));
       return { state: copy(state), acknowledgement: null };
     }
     revision = String(BigInt(revision) + 1n);
@@ -392,9 +412,11 @@ export function nativeLibraryHost(business: (method: string, params?: RpcParams,
       ...[...new Map(changed.map((version) => [`${version.scope}:${version.id}`, version])).values()].sort((a, b) => scalarCompare(a.scope, b.scope) || scalarCompare(a.id, b.id))];
     const receipt = { revision, catalogDigest: fixtureDigest(catalog), definitionDigest: after.definitionDigest, versionsDigest: fixtureDigest(versions), affectedResources: versions.length };
     state.recent.unshift({ intent, outcome: 'succeeded', receipt, errorCode: null, recordedAt: 2 }); state.recent = state.recent.slice(0, 16); state.pending = null;
+    publishCommand(command('succeeded', undefined, revision));
     if (loseReply) { loseReply = false; throw new ControlCallError('timeout', 'Library reply lost after commit'); }
     return { state: copy(state), acknowledgement: { value: receipt, resourceVersions: versions, hostInstanceId: host().hostInstanceId,
       command: { commandId: intent.commandId, state: 'succeeded', resource: { kind: 'automation', scope: 'library', id: 'catalog' }, committedAt: 2 } } };
   }
-  return { handle, readSnapshot, state: () => state, setState: (next: LibraryState) => { state = copy(next); }, setCatalog: (next: LibraryCatalog) => { catalog = copy(next); }, loseNextReply: () => { loseReply = true; } };
+  return { handle, readSnapshot, state: () => state, setState: (next: LibraryState) => { state = copy(next); }, setCatalog: (next: LibraryCatalog) => { catalog = copy(next); }, loseNextReply: () => { loseReply = true; },
+    onCommandEvent: (listener: (command: LibraryCommandStatus) => void) => { publishCommand = listener; } };
 }

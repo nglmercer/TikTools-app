@@ -3,14 +3,20 @@ import { ControlCallError, errorMessage, type ControlClient } from '@/shared/api
 import { ownerMutationGate } from '@/shared/api/owner-mutation-gate.ts';
 import { manualReview } from '@/features/review-shared/model/resolution-preference.ts';
 import { parseDefinitionState, parsePeerState } from '@/entities/automation/model/definition-contracts.ts';
-import { checkLibraryMutation, libraryTarget, parseLibrarySnapshot, parseLibraryState, parseLibrarySubmission, sameLibraryHost,
-  parseLibraryHistoryPage, parseLibraryProfileReviewState,
-  type LibraryAcknowledgement, type LibraryCloudProvenance, type LibraryHistoryPage, type LibraryHistoryQuery,
+import { checkLibraryMutation, parseLibrarySnapshot, parseLibraryState, parseLibrarySubmission, sameLibraryHost,
+  parseLibraryHistoryPage, parseLibraryProfileReviewState, parseLibraryCommandEvent,
+  type LibraryCloudProvenance, type LibraryCommandStatus, type LibraryHistoryPage, type LibraryHistoryQuery,
+  type LibraryIntent,
   type LibraryMutation, type LibraryProfileReview, type LibraryProfileReviewState, type LibrarySnapshot, type LibraryState } from './library-contracts.ts';
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
 export interface LibraryDraft {
   token: number; generation: number; mutation: LibraryMutation; context: LibrarySnapshot; busy: boolean; submitted: boolean; reviewRequired: boolean; error: string; provenance?: LibraryCloudProvenance | null;
+}
+export interface LibraryCompletion {
+  state: LibraryState;
+  snapshot: LibrarySnapshot;
+  resourceVersions: LibrarySnapshot['resourceVersions'];
 }
 function createLibrary(control: ControlClient) {
   const gate = ownerMutationGate(control);
@@ -71,7 +77,112 @@ function createLibrary(control: ControlClient) {
     })();
     return refreshing;
   }
-  async function submit(mutation: LibraryMutation, context: LibrarySnapshot, provenance?: LibraryCloudProvenance | null): Promise<LibraryAcknowledgement> {
+  type ActiveCommand = {
+    intent: LibraryIntent;
+    hostId: string;
+    hostInstanceId: string;
+    gap: boolean;
+    notify: (command: LibraryCommandStatus) => void;
+  };
+  let activeCommand: ActiveCommand | null = null;
+
+  const sameIntent = (left: LibraryIntent, right: LibraryIntent): boolean =>
+    left.commandId === right.commandId && left.operation === right.operation && left.target === right.target &&
+    left.expectedRevision === right.expectedRevision && left.definitionDigest === right.definitionDigest &&
+    left.commandHash === right.commandHash && left.hostInstanceId === right.hostInstanceId;
+  const exactRecord = (current: LibraryState, intent: LibraryIntent) =>
+    current.recent.find((record) => sameIntent(record.intent, intent));
+  const unconfirmed = (): ControlCallError =>
+    new ControlCallError('unconfirmed', 'The original library outcome requires review; no change was resent.');
+
+  /** Waits for the exact command, using state reads as the event-loss and reconnect fallback. */
+  async function waitForCommand(intent: LibraryIntent, context: LibrarySnapshot): Promise<LibraryCommandStatus> {
+    const eventStatus: { current: LibraryCommandStatus | null } = { current: null };
+    let wake: () => void = () => {};
+    const active: ActiveCommand = {
+      intent,
+      hostId: context.hostId,
+      hostInstanceId: context.hostInstanceId,
+      gap: false,
+      notify: (command) => { eventStatus.current = command; wake(); },
+    };
+    if (activeCommand) throw new ControlCallError('command_pending', 'An Owner library operation is in progress.');
+    activeCommand = active;
+    // Command subscriptions are scoped to the wait itself. A journal is shared
+    // for the whole control connection, so permanent listeners would leak every
+    // feature mount; the immediate state read below covers a fast worker that
+    // finished before this subscription was installed.
+    const stopTopic = control.onTopic('automation.library.command', (value) => {
+      let command: LibraryCommandStatus;
+      try { command = parseLibraryCommandEvent(value); }
+      catch (failure) { console.error('invalid automation library command event', failure); return; }
+      if (command.commandId === active.intent.commandId && command.hostId === active.hostId && command.hostInstanceId === active.hostInstanceId) active.notify(command);
+    });
+    const stopGap = control.onGap(() => { active.gap = true; });
+    try {
+      const deadline = Date.now() + 15_000;
+      let fallbackAt = 0;
+      while (Date.now() < deadline) {
+        if (eventStatus.current && ['succeeded', 'rejected', 'unconfirmed'].includes(eventStatus.current.phase)) return eventStatus.current;
+        if (active.gap || Date.now() >= fallbackAt) {
+          active.gap = false;
+          fallbackAt = Date.now() + 500;
+          const current = await fetchState();
+          if (!sameLibraryHost(context, current)) throw new ControlCallError('host_restarted', 'The Owner host changed while the library command was running.');
+          if (current.pending && sameIntent(current.pending, intent)) {
+            // Still admitted or executing; keep waiting for its exact terminal transition.
+          } else {
+            const record = exactRecord(current, intent);
+            if (record?.outcome === 'succeeded') {
+              return { hostId: current.hostId, hostInstanceId: current.hostInstanceId, commandId: intent.commandId, operation: intent.operation, target: intent.target,
+                phase: 'succeeded', ...(record.receipt ? { revision: record.receipt.revision } : {}) };
+            }
+            if (record?.outcome === 'rejected') {
+              return { hostId: current.hostId, hostInstanceId: current.hostInstanceId, commandId: intent.commandId, operation: intent.operation, target: intent.target,
+                phase: 'rejected', ...(record.errorCode ? { errorCode: record.errorCode } : {}) };
+            }
+            if (record?.outcome === 'reviewed-unknown') throw unconfirmed();
+          }
+        }
+        await new Promise<void>((resolve) => {
+          const timer = setTimeout(() => resolve(), 100);
+          wake = () => { clearTimeout(timer); resolve(); };
+          // A fast worker can finish between the state read and installation
+          // of this wakeup. Never parking that terminal transition behind the
+          // full timer also keeps completion latency independent of polling.
+          if (eventStatus.current) wake();
+        });
+      }
+      throw unconfirmed();
+    } finally {
+      stopTopic();
+      stopGap();
+      if (activeCommand === active) activeCommand = null;
+    }
+  }
+
+  /** Converts a terminal event into authoritative journal state plus a coherent snapshot. */
+  async function completeCommand(status: LibraryCommandStatus, intent: LibraryIntent, context: LibrarySnapshot): Promise<LibraryCompletion> {
+    if (status.phase === 'unconfirmed') throw unconfirmed();
+    let terminal: LibraryState;
+    try { terminal = await fetchState(); }
+    catch { throw unconfirmed(); }
+    if (!sameLibraryHost(context, terminal)) throw new ControlCallError('host_restarted', 'The Owner host changed while the library command was running.');
+    const record = exactRecord(terminal, intent);
+    if (status.phase === 'rejected') {
+      if (!record || record.outcome !== 'rejected') throw unconfirmed();
+      const code = record.errorCode ?? status.errorCode ?? 'unconfirmed';
+      throw new ControlCallError(code, `Library change rejected (${code}). Review the current library.`);
+    }
+    if (!record || record.outcome !== 'succeeded' || !record.receipt) throw unconfirmed();
+    if (status.revision && status.revision !== record.receipt.revision) throw new ControlCallError('protocol', 'Invalid native Owner library command completion.');
+    let current: LibrarySnapshot;
+    try { current = await refreshSnapshot(); }
+    catch (failure) { error.value = errorMessage(failure); throw unconfirmed(); }
+    return { state: terminal, snapshot: current, resourceVersions: current.resourceVersions };
+  }
+
+  async function submit(mutation: LibraryMutation, context: LibrarySnapshot, provenance?: LibraryCloudProvenance | null): Promise<LibraryCompletion> {
     if (!context?.hostId || !context.hostInstanceId) throw new ControlCallError('capability_unavailable', 'Review the current library before changing it.');
     const captured = clone(context); const candidate = checkLibraryMutation(mutation);
     if (refreshing) await refreshing;
@@ -87,17 +198,14 @@ function createLibrary(control: ControlClient) {
         if ([host, definition, adoption, approval].some((other) => !sameLibraryHost(captured, other))) throw new ControlCallError('host_restarted', 'The reviewed library belongs to a different host instance.');
         if (host.pending || definition.pending || adoption.pending || approval.pending) throw new ControlCallError('command_pending', 'Resolve the pending Owner operation before another change.');
         // Metadata preflight never refreshes or replaces the displayed source fence.
-        const result = parseLibrarySubmission(await control.call('automation.library.submit', { mutation: candidate,
+        const accepted = parseLibrarySubmission(await control.call('automation.library.enqueue', { mutation: candidate,
           expectedRevision: captured.revision, definitionDigest: captured.definitionDigest, hostId: captured.hostId, hostInstanceId: captured.hostInstanceId,
           ...(provenance ? { provenance } : {}) }), candidate, captured);
-        ++stateEpoch; state.value = result.state; unavailable.value = false;
-        if (!result.acknowledgement) {
-          const last = result.state.recent[0];
-          const rejected = last?.outcome === 'rejected' && last.intent.operation === candidate.operation && last.intent.target === libraryTarget(candidate) &&
-            last.intent.expectedRevision === captured.revision && last.intent.definitionDigest === captured.definitionDigest ? last.errorCode : null;
-          throw new ControlCallError(rejected ?? 'unconfirmed', rejected ? `Library change rejected (${rejected}). Review the current library.` : 'The original library outcome requires review.');
-        }
-        return result.acknowledgement;
+        ++stateEpoch; state.value = accepted.state; unavailable.value = false;
+        const pending = accepted.state.pending;
+        if (!pending) throw new ControlCallError('protocol', 'The Owner did not admit the exact library command.');
+        const status = await waitForCommand(pending, captured);
+        return await completeCommand(status, pending, captured);
       } catch (failure) {
         error.value = errorMessage(failure);
         try { await fetchState(); } catch { unavailable.value = true; }
@@ -120,14 +228,6 @@ function createLibrary(control: ControlClient) {
     draft.value = { ...captured, busy: true, submitted: true, error: '' };
     try {
       await submit(captured.mutation, captured.context, captured.provenance ?? null);
-      if (draft.value?.token !== captured.token) return;
-      // A fresh acknowledgement is metadata only. Display comes from a new
-      // coherent snapshot, never from the candidate or historical receipt.
-      // Keep this review busy until that read completes: the next operation
-      // must not borrow the catalog displayed before this known commit.
-      busy.value = true;
-      try { await refreshSnapshot(); } catch (failure) { error.value = errorMessage(failure); }
-      finally { busy.value = false; }
       if (draft.value?.token !== captured.token) return;
       draft.value = draft.value.generation === captured.generation ? null : { ...draft.value, busy: false, reviewRequired: true, error: '' };
       comparison.value = null; const pending = completion; completion = null;

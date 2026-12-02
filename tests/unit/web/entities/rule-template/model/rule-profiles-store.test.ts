@@ -54,7 +54,7 @@ test('a delayed owned save keeps the profile captured when the save began', asyn
 
   expect(saved.revision).toBe('1');
   expect(libraryJournal(client).draft.value).toBeNull();
-  expect(calls.find((call) => call.method === RPC.automationLibrarySubmit)?.params?.mutation).toMatchObject({
+  expect(calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation).toMatchObject({
     operation: LIBRARY_OPERATION.saveRecord,
     kind: 'action',
     profileId: 'a',
@@ -70,7 +70,7 @@ test('a rejected owned save does not write the record separately', async () => {
   const host = createAutomationHost({ appState: profileState('a') });
   const native = nativeDefinitionHost(host.handle);
   const { client, calls } = createFakeControlClient((method, params, options) => {
-    if (method === RPC.automationLibrarySubmit) throw new Error('owned save offline');
+    if (method === RPC.automationLibraryEnqueue) throw new Error('owned save offline');
     return native.handle(method, params, options);
   });
   const harness = createStoreHarness(client);
@@ -114,7 +114,7 @@ test('an owned delete uses one library mutation and removes membership with the 
   await profiles.deleteAction('owned-delete', '1', automation.sourceHost);
 
   expect(fake.calls.filter((call) => call.method === RPC.automationDefinitionSubmit)).toHaveLength(0);
-  expect(fake.calls.find((call) => call.method === RPC.automationLibrarySubmit)?.params?.mutation).toMatchObject({
+  expect(fake.calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation).toMatchObject({
     operation: LIBRARY_OPERATION.deleteRecord,
     kind: 'action',
     id: 'owned-delete',
@@ -177,7 +177,7 @@ test('updating an owned record preserves its owner instead of following the acti
   expect(host.writes).toContain(RPC.automationUpdate);
   expect(profiles.packs.find((pack) => pack.id === 'a')?.actionIds).toEqual(['owned']);
   expect(profiles.packs.find((pack) => pack.id === 'b')?.actionIds).toEqual([]);
-  expect(fake.calls.find((call) => call.method === RPC.automationLibrarySubmit)?.params?.mutation).toMatchObject({
+  expect(fake.calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation).toMatchObject({
     operation: LIBRARY_OPERATION.saveRecord,
     profileId: 'a',
   });

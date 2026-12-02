@@ -232,7 +232,7 @@ describe('CloudLibrary', () => {
       await flushPromises();
       expect(f.wrapper.text()).toContain(t('cloudLibrary.staged'));
       expect(button(f.wrapper, t('cloudLibrary.import')).attributes('disabled')).toBeUndefined();
-      expect(f.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(1);
+      expect(f.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
       f.wrapper.unmount();
     });
 
@@ -244,7 +244,7 @@ describe('CloudLibrary', () => {
       await flushPromises();
       expect(button(f.wrapper, t('cloudLibrary.import')).attributes('disabled')).toBeUndefined();
       expect(f.wrapper.find('[role="alert"]').exists()).toBe(false);
-      expect(f.calls.some((call) => call.method === RPC.automationLibrarySubmit)).toBe(false);
+      expect(f.calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
       f.wrapper.unmount();
     });
 
@@ -260,7 +260,7 @@ describe('CloudLibrary', () => {
       release();
       await flushPromises();
       expect(f.journal.draft.value).toBeNull();
-      expect(f.calls.some((call) => call.method === RPC.automationLibrarySubmit)).toBe(false);
+      expect(f.calls.some((call) => call.method === RPC.automationLibraryEnqueue)).toBe(false);
       f.wrapper.unmount();
     });
   });

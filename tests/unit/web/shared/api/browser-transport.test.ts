@@ -52,19 +52,21 @@ test('sends only while connected, delivers messages, and bounds buffered output'
   transport.detach();
 });
 
-test('large atomic library submits are scoped by method and still respect the bounded send queue', async () => {
-  const socket = new Socket();
-  const transport = createBrowserTransport({ url: 'ws://127.0.0.1/__local/ws', socket: () => socket });
-  const connected = transport.connect();
-  socket.open();
-  await connected;
-  const source = 'x'.repeat(2 * 1024 * 1024);
-  transport.send(JSON.stringify({ method: RPC.automationLibrarySubmit, params: { source } }));
-  expect(socket.sent).toHaveLength(1);
-  expect(() => transport.send(JSON.stringify({ method: RPC.automationUpdate, params: { source } }))).toThrow('queue is full');
-  socket.bufferedAmount = 7 * 1024 * 1024;
-  expect(() => transport.send(JSON.stringify({ method: RPC.automationLibrarySubmit, params: { source } }))).toThrow('queue is full');
-  transport.detach();
+test('large atomic library writes are scoped by method and still respect the bounded send queue', async () => {
+  for (const method of [RPC.automationLibrarySubmit, RPC.automationLibraryEnqueue]) {
+    const socket = new Socket();
+    const transport = createBrowserTransport({ url: 'ws://127.0.0.1/__local/ws', socket: () => socket });
+    const connected = transport.connect();
+    socket.open();
+    await connected;
+    const source = 'x'.repeat(2 * 1024 * 1024);
+    transport.send(JSON.stringify({ method, params: { source } }));
+    expect(socket.sent).toHaveLength(1);
+    expect(() => transport.send(JSON.stringify({ method: RPC.automationUpdate, params: { source } }))).toThrow('queue is full');
+    socket.bufferedAmount = 7 * 1024 * 1024;
+    expect(() => transport.send(JSON.stringify({ method, params: { source } }))).toThrow('queue is full');
+    transport.detach();
+  }
 });
 
 test('disconnect rejects transport work and reconnect never replays mutations', async () => {

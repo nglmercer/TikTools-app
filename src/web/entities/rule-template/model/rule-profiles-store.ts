@@ -111,8 +111,8 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
       // its owner. Transfer is a separate reviewed assign-record mutation.
       const owner = base.create ? profile : existingOwner;
       const submitted = structuredClone(record);
-      const acknowledgement = await library.submit({ operation: 'save-record', kind, record: submitted, profileId: owner }, current);
-      const revision = acknowledgement.resourceVersions.find((entry) => entry.scope === kind && entry.id === submitted.id)?.revision;
+      const completion = await library.submit({ operation: 'save-record', kind, record: submitted, profileId: owner }, current);
+      const revision = completion.resourceVersions.find((entry) => entry.scope === kind && entry.id === submitted.id)?.revision;
       if (!revision) throw new ControlCallError('protocol', 'The Owner did not confirm the owned record revision.');
       await automation.refresh();
       return { record: submitted, revision, host: { hostId: current.hostId, hostInstanceId: current.hostInstanceId } };

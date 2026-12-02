@@ -138,7 +138,10 @@ export function createBrowserTransport(options: {
       const bytes = new TextEncoder().encode(message).length;
       let limit = REQUEST_QUEUE_BYTES;
       if (bytes > REQUEST_QUEUE_BYTES && bytes <= 8 * 1024 * 1024 + 64 * 1024) {
-        try { if ((JSON.parse(message) as { method?: unknown }).method === 'automation.library.submit') limit = 8 * 1024 * 1024 + 64 * 1024; } catch { /* malformed frames retain the ordinary ceiling */ }
+        try {
+          const method = (JSON.parse(message) as { method?: unknown }).method;
+          if (method === 'automation.library.submit' || method === 'automation.library.enqueue') limit = 8 * 1024 * 1024 + 64 * 1024;
+        } catch { /* malformed frames retain the ordinary ceiling */ }
       }
       if (socket.bufferedAmount + bytes > limit) {
         throw new Error('local browser send queue is full');

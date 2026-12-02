@@ -10,6 +10,8 @@ use super::{
     OwnerLibraryProfileReviewState, OwnerLibraryReviewUnknown, OwnerLibrarySnapshot,
     OwnerLibraryState, OwnerLibrarySubmission, OwnerLibrarySubmit,
 };
+#[cfg(feature = "persistence")]
+use super::{OwnerLibraryCommandPhase, OwnerLibraryCommandStatus};
 use crate::AppCore;
 
 #[cfg(feature = "persistence")]
@@ -126,6 +128,48 @@ fn fresh_acknowledgement(
         command,
         host_instance_id: intent.host_instance_id.clone(),
     })
+}
+
+#[cfg(all(test, feature = "persistence"))]
+static OWNER_LIBRARY_TEST_PAUSE: std::sync::Mutex<
+    std::collections::BTreeMap<String, std::sync::mpsc::Receiver<()>>,
+> = std::sync::Mutex::new(std::collections::BTreeMap::new());
+
+#[cfg(all(test, feature = "persistence"))]
+pub(crate) fn pause_owner_library_worker(target: &str) -> std::sync::mpsc::Sender<()> {
+    let (sender, receiver) = std::sync::mpsc::channel();
+    crate::recover_mutex(&OWNER_LIBRARY_TEST_PAUSE, "owner library test pause")
+        .insert(target.to_owned(), receiver);
+    sender
+}
+
+#[cfg(all(test, feature = "persistence"))]
+fn owner_library_test_pause(target: &str) {
+    let receiver =
+        crate::recover_mutex(&OWNER_LIBRARY_TEST_PAUSE, "owner library test pause").remove(target);
+    if let Some(receiver) = receiver {
+        let _ = receiver.recv();
+    }
+}
+
+#[cfg(feature = "persistence")]
+fn command_status(
+    host_id: &str,
+    intent: &OwnerLibraryIntent,
+    phase: OwnerLibraryCommandPhase,
+    error_code: Option<String>,
+    revision: Option<String>,
+) -> OwnerLibraryCommandStatus {
+    OwnerLibraryCommandStatus {
+        host_id: host_id.to_owned(),
+        host_instance_id: intent.host_instance_id.clone(),
+        command_id: intent.command_id.clone(),
+        operation: intent.operation,
+        target: intent.target.clone(),
+        phase,
+        error_code,
+        revision,
+    }
 }
 
 impl AppCore {
@@ -474,6 +518,257 @@ impl AppCore {
                 "atomic automation library changes require persistence",
             ))
         }
+    }
+
+    /// Publishes one exact command transition. Event publication is advisory;
+    /// the durable journal remains authoritative when an event is missed.
+    #[cfg(feature = "persistence")]
+    fn publish_owner_library_command(&self, command: OwnerLibraryCommandStatus) {
+        self.events
+            .publish_domain(crate::events::DomainEvent::AutomationLibraryCommand { command });
+    }
+
+    /// Admits one asynchronous owner-library command. The full mutation moves
+    /// only into the in-memory worker item: the durable journal intentionally
+    /// remains metadata-only and is never replayed after process death.
+    #[cfg(feature = "persistence")]
+    fn admit_owner_library(
+        &self,
+        input: &OwnerLibrarySubmit,
+    ) -> Result<(OwnerLibraryIntent, String, OwnerLibraryState), OperationError> {
+        validate_owner_library_submit(input)?;
+        if self.is_shutdown() {
+            return Err(OperationError::capability_unavailable(
+                "host is shutting down",
+            ));
+        }
+        let _owner = self
+            .owner_adoption_gate
+            .lock()
+            .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+        let service = self
+            .collaboration()
+            .map_err(super::super::commands::service_error)?;
+        if input.host_id != service.host_id() || input.host_instance_id != service.instance_id() {
+            return Err(OperationError {
+                code: "host_restarted",
+                message: "Owner host identity changed; review again".into(),
+                data: None,
+            });
+        }
+        {
+            let _coordination = self
+                .coordination_gate
+                .lock()
+                .map_err(|_| OperationError::internal("command coordination is unavailable"))?;
+            let _writer = self.automation_gate()?;
+            self.db.ensure_automation_library().map_err(failure)?;
+        }
+        let mut bytes = [0u8; 16];
+        getrandom::fill(&mut bytes)
+            .map_err(|_| OperationError::internal("command identity is unavailable"))?;
+        let intent = OwnerLibraryIntent {
+            command_id: format!(
+                "owner-library-{}",
+                bytes
+                    .iter()
+                    .map(|byte| format!("{byte:02x}"))
+                    .collect::<String>()
+            ),
+            operation: input.mutation.operation(),
+            target: input.mutation.target().into(),
+            expected_revision: input.expected_revision.clone(),
+            definition_digest: input.definition_digest.clone(),
+            command_hash: owner_library_command_hash(input),
+            host_instance_id: input.host_instance_id.clone(),
+            created_at: library_now(),
+            provenance: input.provenance.clone(),
+        };
+        crash("before_intent");
+        self.db
+            .owner_library_begin(&input.host_id, &intent, input)
+            .map_err(failure)?;
+        crash("after_intent");
+        let state = self
+            .db
+            .owner_library_state(&input.host_id, service.instance_id())
+            .map_err(failure)?;
+        if state.pending.as_ref() != Some(&intent) {
+            return Err(failure(crate::db::DatabaseError::Invalid(
+                "unverified library admission".into(),
+            )));
+        }
+        Ok((intent, input.host_id.clone(), state))
+    }
+
+    /// Executes an already admitted command inside the owner serialization
+    /// boundary. The pending row is re-verified before dispatch so recovery or
+    /// a host restart cannot cause a stale in-memory command to mutate state.
+    #[cfg(feature = "persistence")]
+    fn execute_admitted_owner_library(
+        &self,
+        input: &OwnerLibrarySubmit,
+        intent: &OwnerLibraryIntent,
+        host_id: &str,
+    ) -> Result<OwnerLibrarySubmission, OperationError> {
+        let _owner = self
+            .owner_adoption_gate
+            .lock()
+            .map_err(|_| OperationError::internal("Owner coordinator is unavailable"))?;
+        let service = self
+            .collaboration()
+            .map_err(super::super::commands::service_error)?;
+        let before = self
+            .db
+            .owner_library_state(host_id, service.instance_id())
+            .map_err(failure)?;
+        if before.pending.as_ref() != Some(intent) {
+            return Err(OperationError {
+                code: "stale_view",
+                message: "pending Owner library change was replaced".into(),
+                data: None,
+            });
+        }
+        self.publish_owner_library_command(command_status(
+            host_id,
+            intent,
+            OwnerLibraryCommandPhase::Started,
+            None,
+            None,
+        ));
+        crash("before_dispatch");
+        let original = self.execute_owner_library(input, intent);
+        crash("after_effect");
+        let mut rejection = None;
+        let original = match original {
+            Ok(result) => {
+                self.db
+                    .owner_library_resolve(host_id, false, None)
+                    .map_err(failure)?;
+                Some(result)
+            }
+            Err(error) if library_rejection(error.code) => {
+                rejection = Some(error.code.to_owned());
+                self.db
+                    .owner_library_resolve(host_id, false, Some(error.code))
+                    .map_err(failure)?;
+                None
+            }
+            Err(error) => return Err(error),
+        };
+        crash("after_record");
+        let state = self
+            .db
+            .owner_library_state(host_id, service.instance_id())
+            .map_err(failure)?;
+        let acknowledgement = original
+            .map(|result| fresh_acknowledgement(intent, &state, result))
+            .transpose()?;
+        let revision = state
+            .recent
+            .first()
+            .and_then(|row| row.receipt.as_ref())
+            .map(|receipt| receipt.revision.clone());
+        self.publish_owner_library_command(command_status(
+            host_id,
+            intent,
+            if acknowledgement.is_some() {
+                OwnerLibraryCommandPhase::Succeeded
+            } else {
+                OwnerLibraryCommandPhase::Rejected
+            },
+            rejection,
+            revision,
+        ));
+        Ok(OwnerLibrarySubmission {
+            state,
+            acknowledgement,
+        })
+    }
+
+    /// Durable asynchronous admission. The response is built from the pending
+    /// state before the worker is allowed to complete, so clients always receive
+    /// `accepted` rather than racing a very fast terminal transition.
+    #[cfg(feature = "persistence")]
+    pub fn owner_library_enqueue(
+        self: &std::sync::Arc<Self>,
+        input: OwnerLibrarySubmit,
+    ) -> Result<OwnerLibrarySubmission, OperationError> {
+        let (intent, host_id, state) = self.admit_owner_library(&input)?;
+        self.publish_owner_library_command(command_status(
+            &host_id,
+            &intent,
+            OwnerLibraryCommandPhase::Accepted,
+            None,
+            None,
+        ));
+        let core = self.clone();
+        let worker_intent = intent.clone();
+        let worker_host = host_id.clone();
+        // Serialize handle publication with shutdown's take/join step: a worker
+        // admitted before shutdown is never hidden from the shutdown ladder.
+        let mut slot = crate::recover_mutex(&self.owner_library_worker, "owner library worker");
+        let handle = tokio::task::spawn_blocking(move || {
+            #[cfg(test)]
+            owner_library_test_pause(&worker_intent.target);
+            if core.is_shutdown() {
+                core.publish_owner_library_command(command_status(
+                    &worker_host,
+                    &worker_intent,
+                    OwnerLibraryCommandPhase::Unconfirmed,
+                    None,
+                    None,
+                ));
+                return;
+            }
+            let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                core.execute_admitted_owner_library(&input, &worker_intent, &worker_host)
+            }));
+            let error = match outcome {
+                Ok(Ok(_)) => None,
+                Ok(Err(error)) => Some(error.code.to_owned()),
+                Err(_) => {
+                    tracing::error!(command_id=%worker_intent.command_id, "owner library worker panicked");
+                    Some("internal".to_owned())
+                }
+            };
+            if let Some(code) = error {
+                let still_pending = core
+                    .db
+                    .owner_library_state(&worker_host, &worker_intent.host_instance_id)
+                    .ok()
+                    .and_then(|state| state.pending)
+                    .is_some_and(|pending| pending.command_id == worker_intent.command_id);
+                if still_pending {
+                    core.publish_owner_library_command(command_status(
+                        &worker_host,
+                        &worker_intent,
+                        OwnerLibraryCommandPhase::Unconfirmed,
+                        Some(code),
+                        None,
+                    ));
+                }
+            }
+        });
+        if let Some(previous) = slot.take() {
+            drop(previous);
+        }
+        *slot = Some(handle);
+        Ok(OwnerLibrarySubmission {
+            state,
+            acknowledgement: None,
+        })
+    }
+
+    #[cfg(not(feature = "persistence"))]
+    pub fn owner_library_enqueue(
+        &self,
+        input: OwnerLibrarySubmit,
+    ) -> Result<OwnerLibrarySubmission, OperationError> {
+        let _ = input;
+        Err(OperationError::capability_unavailable(
+            "atomic automation library changes require persistence",
+        ))
     }
 
     pub fn owner_library_resolve(&self) -> Result<OwnerLibraryState, OperationError> {

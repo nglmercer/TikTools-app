@@ -776,3 +776,86 @@ owner_library_process_death! {
     process_termination_import_templates => OwnerLibraryOperation::ImportTemplates,
     process_termination_delete_template => OwnerLibraryOperation::DeleteTemplate,
 }
+
+#[tokio::test]
+async fn enqueue_returns_pending_admission_then_completes_the_exact_command() {
+    let f = Fixture::new();
+    f.seed();
+    let mut events = f.core().events.subscribe_domain();
+    let request = f.input(mutation(OwnerLibraryOperation::CreateProfile));
+    let expected_hash = owner_library_command_hash(&request);
+    let expected_revision = request.expected_revision.clone();
+    let accepted = f.core().owner_library_enqueue(request).unwrap();
+    assert!(accepted.acknowledgement.is_none());
+    let pending = accepted.state.pending.clone().unwrap();
+    assert_eq!(pending.operation, OwnerLibraryOperation::CreateProfile);
+    assert_eq!(pending.command_hash, expected_hash);
+    assert_eq!(pending.expected_revision, expected_revision);
+
+    let mut phases = Vec::new();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    while !phases.contains(&OwnerLibraryCommandPhase::Succeeded) {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "library worker timed out"
+        );
+        let event = tokio::time::timeout(std::time::Duration::from_secs(1), events.recv())
+            .await
+            .unwrap()
+            .unwrap();
+        if let crate::events::DomainEvent::AutomationLibraryCommand { command } = event {
+            if command.command_id == pending.command_id {
+                phases.push(command.phase);
+            }
+        }
+    }
+    assert_eq!(
+        phases,
+        vec![
+            OwnerLibraryCommandPhase::Accepted,
+            OwnerLibraryCommandPhase::Started,
+            OwnerLibraryCommandPhase::Succeeded,
+        ]
+    );
+    let state = f.core().owner_library_state().unwrap();
+    assert!(state.pending.is_none());
+    let row = state.recent.first().unwrap();
+    assert_eq!(row.intent.command_id, pending.command_id);
+    assert_eq!(row.outcome, OwnerLibraryOutcome::Succeeded);
+    assert!(row.receipt.is_some());
+}
+
+#[tokio::test]
+async fn enqueue_excludes_a_second_write_while_the_first_is_pending() {
+    let f = Fixture::new();
+    f.seed();
+    let release = pause_owner_library_worker("paused-profile");
+    let accepted = f
+        .core()
+        .owner_library_enqueue(f.input(OwnerLibraryMutation::CreateProfile {
+            id: "paused-profile".into(),
+            name: "Paused".into(),
+            description: "".into(),
+        }))
+        .unwrap();
+    assert!(accepted.state.pending.is_some());
+    let second = f
+        .core()
+        .owner_library_enqueue(f.input(mutation(OwnerLibraryOperation::ImportTemplates)));
+    assert!(second.is_err());
+    assert_eq!(second.unwrap_err().code, "library_pending");
+    release.send(()).unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(3);
+    loop {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "library worker timed out"
+        );
+        if f.core().owner_library_state().unwrap().pending.is_none() {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    let row = &f.core().owner_library_state().unwrap().recent[0];
+    assert_eq!(row.outcome, OwnerLibraryOutcome::Succeeded);
+}

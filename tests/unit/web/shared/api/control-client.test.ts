@@ -165,18 +165,21 @@ describe('createControlClient', () => {
       control.detach();
     });
 
-    it('allows a bounded complete local library submission while other methods retain their ceiling', async () => {
+    it('allows bounded complete local library writes while other methods retain their ceiling', async () => {
       const ipc = installMockIpc();
       const control = createControlClient();
       control.attach();
-      const pending = control.call(RPC.automationLibrarySubmit, { blob: 'x'.repeat(2 * 1024 * 1024) });
-      expect(ipc.sent).toHaveLength(1);
-      respond(sentId(), { result: { accepted: true } });
-      await expect(pending).resolves.toEqual({ accepted: true });
-      await expect(control.call(RPC.automationLibrarySubmit, { blob: 'x'.repeat(8 * 1024 * 1024 + 64 * 1024) })).rejects.toMatchObject({
-        code: ERROR_CODE.tooLarge,
-      });
-      expect(ipc.sent).toHaveLength(1);
+      for (const method of [RPC.automationLibrarySubmit, RPC.automationLibraryEnqueue]) {
+        const pending = control.call(method, { blob: 'x'.repeat(2 * 1024 * 1024) });
+        expect(ipc.sent).toHaveLength(1);
+        respond(sentId(), { result: { accepted: true } });
+        await expect(pending).resolves.toEqual({ accepted: true });
+        await expect(control.call(method, { blob: 'x'.repeat(8 * 1024 * 1024 + 64 * 1024) })).rejects.toMatchObject({
+          code: ERROR_CODE.tooLarge,
+        });
+        expect(ipc.sent).toHaveLength(1);
+        ipc.sent.length = 0;
+      }
       control.detach();
     });
 

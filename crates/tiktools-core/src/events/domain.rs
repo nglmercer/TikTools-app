@@ -22,6 +22,7 @@ impl DomainEvent {
             Self::PluginStatus { .. } => "plugin.status",
             Self::AutomationRunCompleted { .. } => "automation.run.completed",
             Self::AutomationRunsChanged { .. } => "automation.runs.changed",
+            Self::AutomationLibraryCommand { .. } => "automation.library.command",
             Self::LiveConnected { .. } => "live.connected",
             Self::LiveDisconnected => "live.disconnected",
             Self::LiveMonitorChanged { .. } => "live.monitor",

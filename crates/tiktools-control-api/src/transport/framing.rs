@@ -16,6 +16,7 @@ fn has_document_input(method: &str) -> bool {
     matches!(
         method,
         "automation.library.submit"
+            | "automation.library.enqueue"
             | "cloud.backup.createNamed"
             | "cloud.backup.preview"
             | "cloud.backup.restore"

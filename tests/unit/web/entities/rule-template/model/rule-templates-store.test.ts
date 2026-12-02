@@ -51,7 +51,7 @@ test('template gallery imports freeze collision IDs across uncertainty and never
   expect(journal.draft.value?.mutation).toMatchObject({ operation: LIBRARY_OPERATION.importTemplates, templates: [{ id }] });
   journal.dismiss();
   expect(await retry).toBe(0);
-  expect(fake.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(1);
+  expect(fake.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
   expect(fake.calls.some((call) => call.method === RPC.appStateSet)).toBe(false);
   automation.dispose();
 });
@@ -85,6 +85,6 @@ test('retained raw template catalogs normalize UI defaults without rewriting sou
   expect(templates.custom[0]?.event).toMatchObject({ enabled: true, filters: [], cooldownMs: 0, cooldownScope: 'global', runMode: 'all' });
   expect(templates.custom[0]?.actions[0]?.config.message).toHaveLength(100_000);
   expect(libraryJournal(fake.client).snapshot.value?.catalog.templates).toEqual(documents);
-  expect(fake.calls.some((call) => call.method === RPC.appStateSet || call.method === RPC.automationLibrarySubmit)).toBe(false);
+  expect(fake.calls.some((call) => call.method === RPC.appStateSet || call.method === RPC.automationLibraryEnqueue)).toBe(false);
   automation.dispose();
 });

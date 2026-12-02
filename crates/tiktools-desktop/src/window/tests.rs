@@ -445,11 +445,13 @@ fn oversized_webview_requests_are_rejected_at_the_boundary() {
 }
 
 #[test]
-fn only_the_exact_owner_library_submit_gets_the_large_local_request_budget() {
+fn only_exact_owner_library_write_methods_get_the_large_local_request_budget() {
     for method in [
         "automation.library.submit",
+        "automation.library.enqueue",
         "automation.library.resolve",
         "automation.library.submit.other",
+        "automation.library.enqueue.other",
         "automation.update",
     ] {
         let value = serde_json::json!({"method":method,"params":{"blob":"x".repeat(tiktools_control_api::MAX_REQUEST_BYTES),"note":"automation.library.submit"}});
@@ -457,7 +459,7 @@ fn only_the_exact_owner_library_submit_gets_the_large_local_request_budget() {
         assert!(!webview_request_too_large(&raw));
         assert_eq!(
             webview_parsed_request_too_large(&raw, &value),
-            method != "automation.library.submit"
+            method != "automation.library.submit" && method != "automation.library.enqueue"
         );
     }
 }

@@ -17,6 +17,8 @@ pub(crate) const LIBRARY_STATE_KEYS: [&str; 3] = [
 ];
 
 mod runtime;
+#[cfg(all(test, feature = "persistence"))]
+pub(crate) use runtime::pause_owner_library_worker;
 #[cfg(feature = "persistence")]
 pub(crate) use runtime::{library_now, library_rejection};
 
@@ -264,6 +266,34 @@ pub struct OwnerLibraryAcknowledgement {
 pub struct OwnerLibrarySubmission {
     pub state: OwnerLibraryState,
     pub acknowledgement: Option<OwnerLibraryAcknowledgement>,
+}
+
+/// Observable phase of one exact owner-library command. Terminal phases are
+/// published only after the metadata journal resolution attempt; they never
+/// carry record source or secret-bearing configuration.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "kebab-case")]
+pub enum OwnerLibraryCommandPhase {
+    Accepted,
+    Started,
+    Succeeded,
+    Rejected,
+    Unconfirmed,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OwnerLibraryCommandStatus {
+    pub host_id: String,
+    pub host_instance_id: String,
+    pub command_id: String,
+    pub operation: OwnerLibraryOperation,
+    pub target: String,
+    pub phase: OwnerLibraryCommandPhase,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error_code: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, JsonSchema)]

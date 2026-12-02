@@ -7,10 +7,11 @@ use tiktools_control_api::modules::automation_library::{
     validate_owner_library_submit, OwnerLibraryEmpty,
 };
 pub use tiktools_control_api::modules::automation_library::{
-    LibrarySyncResult, OwnerLibraryAcknowledgement, OwnerLibraryCatalog, OwnerLibraryEntry,
-    OwnerLibraryHistoryEntry, OwnerLibraryHistoryPage, OwnerLibraryHistoryPayloadState,
-    OwnerLibraryHistoryQuery, OwnerLibraryIntent, OwnerLibraryMutation, OwnerLibraryOperation,
-    OwnerLibraryOutcome, OwnerLibraryPack, OwnerLibraryProfile, OwnerLibraryProfileReview,
+    LibrarySyncResult, OwnerLibraryAcknowledgement, OwnerLibraryCatalog, OwnerLibraryCommandPhase,
+    OwnerLibraryCommandStatus, OwnerLibraryEntry, OwnerLibraryHistoryEntry,
+    OwnerLibraryHistoryPage, OwnerLibraryHistoryPayloadState, OwnerLibraryHistoryQuery,
+    OwnerLibraryIntent, OwnerLibraryMutation, OwnerLibraryOperation, OwnerLibraryOutcome,
+    OwnerLibraryPack, OwnerLibraryProfile, OwnerLibraryProfileReview,
     OwnerLibraryProfileReviewState, OwnerLibraryReceipt, OwnerLibraryRecord,
     OwnerLibraryRecordOperation, OwnerLibraryReviewUnknown, OwnerLibrarySnapshot,
     OwnerLibraryState, OwnerLibrarySubmission, OwnerLibrarySubmit,
@@ -26,6 +27,7 @@ pub(crate) const METHODS: &[&str] = &[
     "automation.library.sync.replace_unreadable",
     "automation.library.history",
     "automation.library.review_scope",
+    "automation.library.enqueue",
 ];
 const BYTES: usize = 8 * 1024 * 1024;
 const STATE_BYTES: usize = 256 * 1024;
@@ -832,6 +834,25 @@ impl TikToolsClient {
         validate_owner_library_submit(&input).map_err(|e| ClientError::new(e.code, e.message))?;
         validate_submission(
             &self.call_with_meta(METHODS[2], &input, None).await?,
+            &input,
+        )
+    }
+    /// Admits the exact validated mutation without waiting for execution. The
+    /// same strict submission validation applies: the pending state must match
+    /// the original input, revision, digest and command hash exactly.
+    pub async fn automation_library_enqueue(
+        &self,
+        input: OwnerLibrarySubmit,
+    ) -> Result<OwnerLibrarySubmission, ClientError> {
+        write_sources(&input).map_err(|_| {
+            ClientError::new(
+                "invalid_params",
+                "library source exceeds its bounded structure or size",
+            )
+        })?;
+        validate_owner_library_submit(&input).map_err(|e| ClientError::new(e.code, e.message))?;
+        validate_submission(
+            &self.call_with_meta(METHODS[9], &input, None).await?,
             &input,
         )
     }

@@ -121,7 +121,7 @@ describe('AppShell library review', () => {
     await outcome;
     expect(settled).toBe(true);
     expect(dialogs()).toHaveLength(0);
-    expect(shell.calls.filter((call) => call.method === RPC.automationLibrarySubmit)).toHaveLength(1);
+    expect(shell.calls.filter((call) => call.method === RPC.automationLibraryEnqueue)).toHaveLength(1);
     shell.wrapper.unmount();
   });
 });

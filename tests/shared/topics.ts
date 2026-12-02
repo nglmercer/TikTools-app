@@ -6,6 +6,7 @@ export const TOPIC = {
   pointsChanged: 'points.changed',
   pluginEvent: 'plugin.event',
   workflowChanged: 'workflow.changed',
+  automationLibraryCommand: 'automation.library.command',
   liveLikesRanking: 'live.likes-ranking',
   rankingUpdated: 'ranking.updated',
   eventGap: 'event.gap',

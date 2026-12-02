@@ -23,6 +23,7 @@ impl AppCore {
             #[cfg(feature = "cloud-auth")]
             self.stop_cloud_sync_worker().await;
             self.stop_coordination().await;
+            self.stop_owner_library_worker().await;
             self.stop_competition_action_worker().await;
         }
         {
@@ -135,6 +136,27 @@ impl AppCore {
         }
         self.shutdown_finished.store(true, Ordering::Release);
         self.shutdown_complete.notify_waiters();
+    }
+
+    #[cfg(feature = "persistence")]
+    async fn stop_owner_library_worker(&self) {
+        let task = recover_mutex(&self.owner_library_worker, "owner library worker").take();
+        if let Some(mut task) = task {
+            match tokio::time::timeout(std::time::Duration::from_secs(5), &mut task).await {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => {
+                    self.shutdown_update_safe.store(false, Ordering::Release);
+                    tracing::error!(%error, "owner library worker failed; application update is unsafe");
+                }
+                Err(_) => {
+                    task.abort();
+                    self.shutdown_update_safe.store(false, Ordering::Release);
+                    tracing::error!(
+                        "owner library worker did not stop within five seconds; application update is unsafe"
+                    );
+                }
+            }
+        }
     }
 
     /// Updates must not proceed if shutdown left plugin or durable work unresolved.
