@@ -38,18 +38,45 @@ export function startTour(steps: TourStep[], labels: { next: string; back: strin
   }
 
   let poller: ReturnType<typeof setInterval> | undefined;
+  let clickTarget: Element | null = null;
+  let clickListener: (() => void) | null = null;
   function clearPoller() {
     if (poller !== undefined) clearInterval(poller);
     poller = undefined;
   }
+  function clearClickTarget() {
+    if (clickTarget && clickListener) clickTarget.removeEventListener('click', clickListener, true);
+    clickTarget = null;
+    clickListener = null;
+  }
 
-  function place() {
+  function place(retries = 2) {
     clearPoller();
+    clearClickTarget();
     const step = steps[index];
     if (!step) { stop(); return; }
     step.prepare?.();
-    const el = target(step);
-    if (!el) { index += 1; place(); return; }
+    // prepare() typically switches tabs or expands sections: the target does
+    // not exist until Vue re-renders, so measuring happens after two frames
+    // (one for the state change, one for the layout settle).
+    requestAnimationFrame(() => {
+      if (closed) return;
+      requestAnimationFrame(() => {
+        if (closed) return;
+        const el = target(step);
+        if (!el) {
+          if (retries > 0) { place(retries - 1); return; }
+          index += 1;
+          place();
+          return;
+        }
+        render(el, step);
+      });
+    });
+  }
+
+  function render(el: Element, step: TourStep) {
+    if (closed) return;
     el.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     const rect = el.getBoundingClientRect();
     const pad = 6;
@@ -90,13 +117,11 @@ export function startTour(steps: TourStep[], labels: { next: string; back: strin
     } else {
       const forward = () => { index += 1; place(); };
       if (step.interactive === true) {
-        const listener = () => {
-          el.removeEventListener('click', listener, true);
-          forward();
-        };
+        clickTarget = el;
+        clickListener = () => forward();
         // Capture: the control's own handler must still run (it starts the
         // download, opens the picker, ...) — the tour only observes.
-        el.addEventListener('click', listener, true);
+        el.addEventListener('click', clickListener, true);
       }
       if (step.advanceWhen !== undefined) {
         poller = setInterval(() => {
@@ -118,14 +143,16 @@ export function startTour(steps: TourStep[], labels: { next: string; back: strin
     if (closed) return;
     closed = true;
     clearPoller();
+    clearClickTarget();
     overlay.remove();
-    window.removeEventListener('resize', place);
+    window.removeEventListener('resize', relayout);
   }
 
   overlay.addEventListener('click', (event) => {
     if (event.target === overlay) stop();
   });
-  window.addEventListener('resize', place);
+  const relayout = () => place();
+  window.addEventListener('resize', relayout);
   document.body.append(overlay);
   place();
   return { stop, active: () => !closed };
