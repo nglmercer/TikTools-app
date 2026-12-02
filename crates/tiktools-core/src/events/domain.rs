@@ -14,6 +14,7 @@ impl DomainEvent {
             Self::PluginStopped { .. } => "plugin.stopped",
             Self::PluginProgress { .. } => "plugin.progress",
             Self::PluginSettingsChanged { .. } => "plugin.settings-changed",
+            Self::PluginUiChanged { .. } => "plugin.ui-changed",
             Self::PluginUpdated { .. } => "plugin.updated",
             Self::PluginJob { .. } => "plugin.job",
             Self::PluginUpdates { .. } => "plugin.updates",

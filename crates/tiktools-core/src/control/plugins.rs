@@ -153,6 +153,19 @@ impl AppCore {
         })
     }
 
+    /// Dev-loop hook: republishes nothing about the runtime — only the
+    /// advisory `plugin.ui-changed` domain event so open webview frames
+    /// reload rebuilt UI assets. Validating the plugin exists keeps typos
+    /// in the dev script visible instead of silently reloading nothing.
+    pub fn plugin_notify_ui_changed(&self, id: &str) -> Result<(), OperationError> {
+        let plugin = self.require_discovered(id)?;
+        self.events
+            .publish_domain(crate::events::DomainEvent::PluginUiChanged {
+                plugin_id: plugin.manifest.id.clone(),
+            });
+        Ok(())
+    }
+
     /// Minimal update path for a process plugin whose backend binary or
     /// manifest was replaced: bless the manifest on disk, then stop and start
     /// the runtime only if it was running. A stopped plugin is left stopped.

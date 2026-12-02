@@ -60,6 +60,12 @@ pub enum DomainEvent {
     },
     #[serde(rename = "plugin.settings-changed", rename_all = "camelCase")]
     PluginSettingsChanged { plugin_id: String },
+    /// Dev-loop signal: the plugin's webview UI assets were rebuilt and
+    /// re-staged, so open frames should reload their document. Carries no
+    /// runtime transition — the process is untouched — which is exactly why
+    /// `plugin.started` cannot model it.
+    #[serde(rename = "plugin.ui-changed", rename_all = "camelCase")]
+    PluginUiChanged { plugin_id: String },
     #[serde(rename = "plugin.updated", rename_all = "camelCase")]
     PluginUpdated {
         plugin_id: String,

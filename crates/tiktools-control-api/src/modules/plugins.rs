@@ -202,6 +202,19 @@ pub fn register(router: &mut ControlRouter) {
             .map_err(ApiError::from)
         },
     );
+    router.register_typed::<PluginIdParams, OkResult, _, _>(
+        "plugins.ui-changed",
+        "Publishes plugin.ui-changed so open webview frames reload rebuilt UI assets (dev-loop hook)",
+        true,
+        |core: Arc<AppCore>, params: PluginIdParams| async move {
+            crate::modules::blocking_task("plugins.ui-changed", move || {
+                core.plugin_notify_ui_changed(&params.plugin_id)
+            })
+            .await?
+            .map(|()| OkResult::ok())
+            .map_err(ApiError::from)
+        },
+    );
     router.register_typed::<PluginInstallParams, PluginInstallResult, _, _>(
         "plugins.install",
         "Installs a .plugin archive (identity comes from plugin.json)",
