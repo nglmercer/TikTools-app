@@ -20,7 +20,7 @@ const USAGE =
   '`test web [filter] [--watch|--changed]`, `test bun <area> [filter]`,\n' +
   '`test plugin <name> [filter]`, `test e2e [filter]`, `test --changed`.\n' +
   'Internal steps used by CI and guides: frontend-lint, frontend-typecheck:vize, frontend-test, frontend-build,\n' +
-  'rust-lint, rust <cargo args>, rust-test-sharded, widgets, plugins <args>, tasks, plugin:<id>:<command>, e2e [args], package,\n' +
+  'rust-lint, rust <cargo args>, rust-test-sharded, widgets, plugins <args>, tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
   'version [check|bump <v>], release [cut <v>|watch [run-id]], contracts [args], serve [args], packaged, prepare-plugins, sync-web [target-web-directory].\n' +
   'Site tasks: docs dev|check|build|test|preview, demo dev|build, site dev|build|preview.';
 
@@ -267,6 +267,33 @@ try {
       if (!args.length) throw new Error(`\`bun scripts/task.ts rust\` needs cargo arguments.\n${USAGE}`);
       await cargo(...args);
       break;
+    case 'cli': {
+      // Transparent passthrough to the debug control CLI (`bun run tiktools ...`).
+      // Builds it only when missing: a cargo freshness check costs minutes on
+      // this workspace even when nothing changed, so after editing Rust crates
+      // rebuild explicitly with `bun scripts/task.ts rust build -p tiktools-cli`.
+      const cliBinary = join(root, isWindows ? 'target/debug/tiktools.exe' : 'target/debug/tiktools');
+      const built = await stat(cliBinary).then(
+        (info) => info.isFile(),
+        () => false,
+      );
+      if (!built) {
+        console.error('target/debug/tiktools is missing; building it once now.');
+        await cargo('build', '-p', 'tiktools-cli', '--locked');
+      }
+      // Exit codes are propagated exactly (host_unavailable is 3, ...), which
+      // the shared runner cannot express; CLI calls are short-lived, so child
+      // tracking adds nothing here.
+      const cliArgs = args[0] === '--' ? args.slice(1) : args;
+      const child = Bun.spawn([cliBinary, ...cliArgs], {
+        cwd: root,
+        stdin: 'inherit',
+        stdout: 'inherit',
+        stderr: 'inherit',
+      });
+      process.exitCode = (await child.exited) ?? 1;
+      break;
+    }
     case 'rust-test-sharded':
       needNoArgs('rust-test-sharded', args);
       await script('rust-test-sharded.ts');

@@ -4,6 +4,19 @@
 
 - Never add `Co-Authored-By` (or any co-author trailer) to commits in this repository.
 
+## Dev control CLI
+
+- `bun run tiktools <args>` is the control CLI passthrough (`scripts/task.ts cli`): it runs
+  `target/debug/tiktools` forwarding every argument and propagating the exact exit code. The
+  binary is built only when missing — cargo's freshness check costs minutes on this machine,
+  so after editing Rust crates rebuild explicitly with
+  `bun scripts/task.ts rust build -p tiktools-cli`.
+- Do not symlink the binary into `~/.local/bin` and do not `cargo install --path
+  crates/tiktools-cli`: both diverge silently from the checkout the developer is actually
+  testing, and production usage goes through the packaged AppImage anyway.
+- Control commands need a running host; for headless use start one with
+  `bun run tiktools host --ipc` (refuses to start if one is already running).
+
 ## Resource constraints
 
 - This machine has **2 CPUs and 14 GiB RAM**. Never run heavy verification
