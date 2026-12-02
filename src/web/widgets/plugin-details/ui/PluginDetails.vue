@@ -75,8 +75,12 @@ const tabs = computed(() => [
   ...(removable.value ? [{ value: 'versions' as const, label: t('plugins.details.tabs.versions'), icon: IconHistory }] : []),
 ]);
 
+/** While an enable/disable RPC is in flight the switch shows its target
+ * state immediately: the call blocks until the plugin process is up, which
+ * can take tens of seconds for large binaries. */
+const enabledPending = computed(() => plugins.pendingEnabled.get(id.value));
 const enabled = computed({
-  get: () => props.plugin.enabled,
+  get: () => enabledPending.value ?? props.plugin.enabled,
   set: (value: boolean) => plugins.setEnabled(id.value, value),
 });
 
@@ -183,6 +187,7 @@ function uninstall(): void {
       <template v-else>
         <BaseSwitch
           v-model="enabled"
+          :disabled="enabledPending !== undefined"
           :aria-label="t('plugins.details.enabled')"
         />
         <span

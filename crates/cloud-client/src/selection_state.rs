@@ -83,13 +83,16 @@ pub(super) fn matches_edit(record: &Record, edit: &Edit) -> bool {
     }
 }
 
+/// Selection keys are plugin ids, so this mirrors
+/// `tiktools_plugin_api::manifest::is_valid_plugin_id`: first-party plugins
+/// use bare ids (`tts`, `vad`) as often as dotted ones (`sonicboom.server`),
+/// and requiring a dot silently dropped every bare-id selection.
 pub(super) fn valid_key(key: &str) -> bool {
-    key.len() <= 128
-        && key.split_once('.').is_some()
-        && key.split('.').all(|p| {
-            !p.is_empty()
-                && p.bytes()
-                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == b'-' || c == b'_')
+    let bytes = key.as_bytes();
+    (2..=128).contains(&bytes.len())
+        && bytes[0].is_ascii_lowercase()
+        && bytes[1..].iter().all(|byte| {
+            byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'.' | b'_' | b'-')
         })
 }
 

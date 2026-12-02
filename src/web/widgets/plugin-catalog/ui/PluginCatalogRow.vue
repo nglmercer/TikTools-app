@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { PluginStatus } from '../../../../automation/behavior/types.ts';
+import { usePluginsStore } from '@/entities/plugin/model/plugins-store.ts';
 import type { PluginsPanelTab } from '@/entities/plugin/lib/plugin-catalog.ts';
 import type { PluginCommand } from '@/entities/plugin/lib/plugin-menu.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
@@ -18,6 +20,15 @@ import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 const props = defineProps<{ row: CatalogRow; tab: PluginsPanelTab; checkingUpdates?: boolean }>();
 const emit = defineEmits<{ open: [key: string]; command: [id: string, command: PluginCommand]; update: [id: string, version?: string] }>();
 const { t } = useI18n();
+const pluginsStore = usePluginsStore();
+/** Enable/disable blocks until the plugin process is up; the switch shows the
+ * target state while the RPC is in flight instead of appearing frozen. */
+const enabledPending = computed(() =>
+  props.row.kind === 'local' ? pluginsStore.pendingEnabled.get(props.row.plugin.descriptor.id) : undefined,
+);
+const effectiveEnabled = computed(() =>
+  props.row.kind === 'local' ? (enabledPending.value ?? props.row.plugin.enabled) : false,
+);
 function rowName(row: CatalogRow): string {
   if (row.kind === 'local') return localizedText(row.plugin.descriptor.name);
   if (row.kind === 'remote') return row.entry.name;
@@ -40,13 +51,14 @@ function rowSub(row: CatalogRow): string {
 <template>
   <li
     class="plugin-catalog__row"
-    :class="{ 'plugin-catalog__row--off': row.kind === 'local' && row.plugin.installed && !row.plugin.enabled }"
+    :class="{ 'plugin-catalog__row--off': row.kind === 'local' && row.plugin.installed && !effectiveEnabled }"
     :data-plugin-key="row.key"
   >
     <BaseSwitch
       v-if="row.kind === 'local' && row.plugin.installed"
       class="plugin-catalog__control"
-      :model-value="row.plugin.enabled"
+      :model-value="effectiveEnabled"
+      :disabled="enabledPending !== undefined"
       :aria-label="t('plugins.catalog.enable', { name: rowName(row) })"
       @update:model-value="emit('command', row.plugin.descriptor.id, 'toggle-enabled')"
     />

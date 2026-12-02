@@ -75,6 +75,11 @@ export function usePlugins(control: ControlClient, callbacks: PluginsCallbacks) 
     {},
   );
   const pluginProgress = ref<Extract<HostMessage, { type: 'plugin-progress' }> | null>(null);
+  /** Plugins with an in-flight enable/disable RPC, mapped to the target state.
+   * `plugins.enable` blocks until the process is up (seconds for large
+   * binaries), so the toggle reflects this target immediately instead of
+   * appearing frozen until the behavior projection catches up. */
+  const pendingEnabled = ref(new Map<string, boolean>());
   let pluginProgressTimer: ReturnType<typeof setTimeout> | undefined;
 
   const applySettings = (result: PluginSettingsResult): void => {
@@ -357,7 +362,11 @@ export function usePlugins(control: ControlClient, callbacks: PluginsCallbacks) 
   };
 
   const handleSetPluginEnabled = (id: string, enabled: boolean): void => {
-    void mutateInstallState(enabled ? 'plugins.enable' : 'plugins.disable', { pluginId: id });
+    if (pendingEnabled.value.has(id)) return;
+    pendingEnabled.value.set(id, enabled);
+    void mutateInstallState(enabled ? 'plugins.enable' : 'plugins.disable', { pluginId: id }).finally(() => {
+      if (!disposed) pendingEnabled.value.delete(id);
+    });
   };
 
   const dispose = (): void => {
@@ -378,6 +387,7 @@ export function usePlugins(control: ControlClient, callbacks: PluginsCallbacks) 
     pluginConnections,
     pluginProvision,
     pluginProgress,
+    pendingEnabled,
     dismissPluginProgress,
     executeAction,
     handleGetPluginSettings,

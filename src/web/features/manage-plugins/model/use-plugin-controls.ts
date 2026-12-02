@@ -32,6 +32,7 @@ export function usePluginControls() {
     settings: refs.pluginSettings,
     connections: refs.pluginConnections,
     provision: refs.pluginProvision,
+    pendingEnabled: store.pendingEnabled,
     actionOptions: refs.actionOptions,
     openMediaPicker: store.openMediaPicker,
     loadSettings: store.handleGetPluginSettings,

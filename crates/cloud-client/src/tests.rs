@@ -233,6 +233,27 @@ fn offline_edits_require_explicit_resolution() {
     assert!(state.entries["acme.plugin"].pending.is_none());
 }
 
+#[test]
+fn bare_plugin_ids_stage_like_dotted_ones() {
+    // First-party plugins use bare ids (`tts`, `vad`) as often as dotted
+    // ones; the selection key is the plugin id, not a publisher namespace.
+    let mut state = SyncState::new("https://cloud.example".into(), "user".into());
+    state
+        .stage(
+            "tts".into(),
+            Edit::Put(PluginSelection {
+                schema_version: 1,
+                plugin_id: "tts".into(),
+                version: "0.2.0".into(),
+                enabled: true,
+            }),
+        )
+        .unwrap();
+    assert!(state.entries["tts"].pending.is_some());
+    state.stage("tts".into(), Edit::Delete).unwrap();
+    assert!(state.entries["tts"].pending.is_some());
+}
+
 fn selection(version: &str) -> PluginSelection {
     PluginSelection {
         schema_version: 1,
