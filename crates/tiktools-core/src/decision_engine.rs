@@ -745,7 +745,7 @@ mod tests {
         )
         .unwrap();
         let mut event = json!({"type":"tiktok.chat"});
-        write_event_decisions(&mut event, &[decision.clone()]);
+        write_event_decisions(&mut event, std::slice::from_ref(&decision));
         assert_eq!(read_event_decisions(&event), vec![decision]);
     }
 

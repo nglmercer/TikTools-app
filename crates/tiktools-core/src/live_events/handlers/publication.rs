@@ -44,7 +44,7 @@ impl AppCore {
         }
         let admission_decisions = automation
             .as_ref()
-            .map(|event| crate::decision_engine::read_event_decisions(event))
+            .map(crate::decision_engine::read_event_decisions)
             .unwrap_or_default();
         // Originals are delivered before any persistence work. Backfill only
         // reads their journal; it never calls this admission path again.

@@ -275,10 +275,15 @@ impl PluginUiBroker {
             let Some(name) = topic.as_str().filter(|name| {
                 !name.is_empty()
                     && name.len() <= MAX_TOPIC_LEN
-                    && (name.starts_with("plugin.") || *name == "host.locale" || *name == "host.theme")
+                    && (name.starts_with("plugin.")
+                        || *name == "host.locale"
+                        || *name == "host.theme")
             }) else {
                 return (
-                    error_response(id, "event topics are plugin.* names or host locale/theme topics"),
+                    error_response(
+                        id,
+                        "event topics are plugin.* names or host locale/theme topics",
+                    ),
                     None,
                 );
             };

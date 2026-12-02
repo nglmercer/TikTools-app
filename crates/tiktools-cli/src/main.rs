@@ -29,12 +29,7 @@ fn help_render(filter: Option<&str>, json: bool, all: bool) -> Result<String, St
             serde_json::to_string(&commands::spec::render_json(&selected)).unwrap_or_default(),
         );
     }
-    commands::spec::render(
-        &domains,
-        filter,
-        commands::i18n::Locale::resolve(),
-        all,
-    )
+    commands::spec::render(&domains, filter, commands::i18n::Locale::resolve(), all)
 }
 
 /// Localized usage-error hint. Humans hit it on every malformed command, so
@@ -76,7 +71,10 @@ fn run() -> i32 {
         || args[0] == "--help"
         || args[0] == "-h"
         || args[0] == "help"
-        || args.iter().skip(1).any(|arg| arg == "--help" || arg == "-h");
+        || args
+            .iter()
+            .skip(1)
+            .any(|arg| arg == "--help" || arg == "-h");
     if help_requested {
         let all = args.iter().any(|arg| arg == "--all");
         let help_args: Vec<&str> = args
@@ -101,11 +99,7 @@ fn run() -> i32 {
             let domains = commands::spec::registry();
             print!(
                 "{}",
-                commands::spec::render_search(
-                    &domains,
-                    &query,
-                    commands::i18n::Locale::resolve(),
-                )
+                commands::spec::render_search(&domains, &query, commands::i18n::Locale::resolve(),)
             );
             return 0;
         }

@@ -242,7 +242,13 @@ fn render_index(domains: &[&DomainSpec], locale: Locale) -> String {
     let _ = writeln!(text, "\n{header}");
     for domain in domains {
         let summary = i18n::text(locale, &domain_key(domain.domain), domain.summary);
-        let _ = writeln!(text, "  {:width$} — {}", domain.domain, summary, width = width);
+        let _ = writeln!(
+            text,
+            "  {:width$} — {}",
+            domain.domain,
+            summary,
+            width = width
+        );
     }
     // Exit codes are the one convention every caller needs before they pick a
     // command; the remaining conventions stay in the full page only.
@@ -271,7 +277,8 @@ fn render_index(domains: &[&DomainSpec], locale: Locale) -> String {
 pub fn render_search(domains: &[DomainSpec], query: &str, locale: Locale) -> String {
     use std::fmt::Write;
     let needle = query.trim().to_lowercase();
-    let header = i18n::text(locale, "chrome.search-header", "search").replace("{query}", query.trim());
+    let header =
+        i18n::text(locale, "chrome.search-header", "search").replace("{query}", query.trim());
     let mut text = format!("{header}\n");
     let mut found = false;
     for domain in domains {
@@ -299,7 +306,8 @@ pub fn render_search(domains: &[DomainSpec], query: &str, locale: Locale) -> Str
                 found = true;
                 let _ = writeln!(text, "  {}", verb.usage);
                 if !verb.summary.is_empty() {
-                    let summary = i18n::text(locale, &verb_key(domain.domain, verb.name), verb.summary);
+                    let summary =
+                        i18n::text(locale, &verb_key(domain.domain, verb.name), verb.summary);
                     let _ = writeln!(text, "      {}", summary);
                 }
             }

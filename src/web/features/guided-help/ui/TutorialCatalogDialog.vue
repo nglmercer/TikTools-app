@@ -10,7 +10,6 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { startDynamicTour, startTour } from '../model/coordinator.ts';
 import { requestPluginTour } from '@/entities/plugin/api/plugin-webview-host.ts';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
-import { storeToRefs } from 'pinia';
 import { tourRegistry } from '../model/registry.ts';
 import { automationActionExampleType, type TourRequirementSnapshot } from '../model/tour-requirements.ts';
 import type { TutorialCategory, TutorialTag } from '../model/tutorial-catalog.ts';
@@ -57,7 +56,6 @@ const props = withDefaults(defineProps<{
 
 const open = defineModel<boolean>('open', { default: false });
 const { t } = useI18n();
-const { pluginUis } = storeToRefs(useAutomationStore());
 const router = inject(routerKey, null);
 const {
   query,
@@ -110,7 +108,7 @@ async function launch(id: string): Promise<void> {
   const webview = webviewGuide(id);
   if (webview && router) {
     const { pluginId, tourId } = webview;
-    const ui = pluginUis.value.find((candidateUi) => candidateUi.pluginId === pluginId);
+    const ui = useAutomationStore().pluginUis.find((candidateUi) => candidateUi.pluginId === pluginId);
     const pageId = ui?.pages[0]?.id;
     requestPluginTour(pluginId, tourId);
     if (pageId) void router.push(`/plugins/${pluginId}/${pageId}`);
