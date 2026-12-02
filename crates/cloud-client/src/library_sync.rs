@@ -13,12 +13,12 @@ const LIBRARY_COLLECTION_PATH: &str = "api/v1/native/sync/collections/automation
 const LIBRARY_RECORD_PATH: &str = "api/v1/native/sync/collections/automation-profiles/library";
 const LIBRARY_PAGE_LIMIT: usize = 16;
 
-fn deserialize_schema_version_one<'de, D>(deserializer: D) -> Result<u32, D::Error>
+fn deserialize_supported_schema_version<'de, D>(deserializer: D) -> Result<u32, D::Error>
 where
     D: serde::Deserializer<'de>,
 {
     let version = u32::deserialize(deserializer)?;
-    if version == 1 {
+    if version == 1 || version == 2 {
         Ok(version)
     } else {
         Err(serde::de::Error::custom("unsupported schemaVersion"))
@@ -50,7 +50,7 @@ struct LibraryListing {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct LibraryRecord {
-    #[serde(deserialize_with = "deserialize_schema_version_one")]
+    #[serde(deserialize_with = "deserialize_supported_schema_version")]
     pub schema_version: u32,
     #[serde(deserialize_with = "deserialize_origin")]
     pub origin: String,
@@ -254,9 +254,23 @@ mod tests {
     }
 
     #[test]
+    fn library_record_accepts_schema_versions_one_and_two() {
+        for version in [1, 2] {
+            let value = json!({
+                "schemaVersion": version,
+                "origin": "ui",
+                "revision": "rev-1",
+                "snapshot": {},
+                "updatedAt": null,
+            });
+            assert!(serde_json::from_value::<LibraryRecord>(value).is_ok());
+        }
+    }
+
+    #[test]
     fn library_record_rejects_other_schema_version() {
         let value = json!({
-            "schemaVersion": 2,
+            "schemaVersion": 3,
             "origin": "ui",
             "revision": "rev-1",
             "snapshot": {},

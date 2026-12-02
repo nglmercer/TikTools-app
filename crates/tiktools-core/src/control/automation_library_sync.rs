@@ -23,7 +23,9 @@
 //!
 
 #[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
-use super::owner_library::{owner_library_digest, OwnerLibraryCatalog, OwnerLibraryPack};
+use super::owner_library::{
+    library_profile_id, owner_library_digest, OwnerLibraryCatalog, OwnerLibraryPack,
+};
 #[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
 use super::AutomationKind;
 use super::OperationError;
@@ -284,12 +286,303 @@ fn remote_catalog_map(snapshot: &Value) -> Result<BTreeMap<String, Value>, Opera
     catalog_map(&catalog)
 }
 
+/// Stable format marker of the profile-scoped automation-library snapshot.
+/// The marker is inside the one atomic Cloud record: profile documents are
+/// logical sections of that record, so a migration cannot expose half-written
+/// ownership state the way independently written record keys could.
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+const LIBRARY_SYNC_V2_FORMAT: &str = "automation-library-sync/v2";
+
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn invalid_remote(message: &str) -> OperationError {
+    OperationError::invalid(format!(
+        "remote automation library snapshot is invalid: {message}"
+    ))
+}
+
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn exact_object<'a>(
+    value: &'a Value,
+    keys: &[&str],
+    what: &str,
+) -> Result<&'a serde_json::Map<String, Value>, OperationError> {
+    let object = value
+        .as_object()
+        .ok_or_else(|| invalid_remote(&format!("{what} must be an object")))?;
+    if object.keys().any(|key| !keys.contains(&key.as_str())) {
+        return Err(invalid_remote(&format!("{what} has an unexpected shape")));
+    }
+    Ok(object)
+}
+
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn text_field<'a>(
+    object: &'a serde_json::Map<String, Value>,
+    key: &str,
+    what: &str,
+) -> Result<&'a str, OperationError> {
+    object
+        .get(key)
+        .and_then(Value::as_str)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| invalid_remote(&format!("{what} is missing")))
+}
+
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn validate_v2_migration(value: Option<&Value>) -> Result<(), OperationError> {
+    let Some(value) = value else {
+        return Ok(());
+    };
+    let migration = exact_object(
+        value,
+        &[
+            "fromSchemaVersion",
+            "sourceRevision",
+            "sourceToken",
+            "migratedByHostId",
+        ],
+        "migration",
+    )?;
+    if migration.get("fromSchemaVersion").and_then(Value::as_u64) != Some(1) {
+        return Err(invalid_remote("migration must come from schema version 1"));
+    }
+    for key in ["sourceRevision", "sourceToken", "migratedByHostId"] {
+        if !migration.get(key).is_some_and(Value::is_string) {
+            return Err(invalid_remote("migration metadata is malformed"));
+        }
+    }
+    Ok(())
+}
+
+/// Migration metadata carried forward in every v2 publication. A v1 source is
+/// migrated once and marked with the Cloud/server revisions that identified it;
+/// an existing v2 marker is preserved unchanged.
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn publication_migration(
+    remote: Option<&LibrarySyncRecord>,
+    server_token: Option<&str>,
+    host_id: &str,
+) -> Option<Value> {
+    let remote = remote?;
+    if remote.schema_version == 2 {
+        return remote.snapshot.get("migration").cloned();
+    }
+    if remote.schema_version == 1 {
+        return Some(serde_json::json!({
+            "fromSchemaVersion": 1,
+            "sourceRevision": remote.revision,
+            "sourceToken": server_token.unwrap_or(""),
+            "migratedByHostId": host_id,
+        }));
+    }
+    None
+}
+
+/// Reads the profile-scoped v2 snapshot back into the flat merge keyspace.
+/// Ownership is explicit and exclusive: every record appears inside exactly
+/// one profile section, records outside custom sections belong to `default`,
+/// and duplicate placement is malformed rather than a merge conflict.
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn remote_state_v2(snapshot: &Value) -> Result<BTreeMap<String, Value>, OperationError> {
+    let root = exact_object(
+        snapshot,
+        &[
+            "format",
+            "hostId",
+            "hostInstanceId",
+            "revision",
+            "manifest",
+            "profiles",
+            "templates",
+            "migration",
+        ],
+        "v2 snapshot",
+    )?;
+    if root.get("format").and_then(Value::as_str) != Some(LIBRARY_SYNC_V2_FORMAT) {
+        return Err(invalid_remote("unsupported format marker"));
+    }
+    for key in ["hostId", "hostInstanceId", "revision"] {
+        text_field(root, key, key)?;
+    }
+    validate_v2_migration(root.get("migration"))?;
+    let manifest_value = root
+        .get("manifest")
+        .ok_or_else(|| invalid_remote("manifest is missing"))?;
+    let manifest = exact_object(
+        manifest_value,
+        &["activeProfile", "profiles", "templates"],
+        "manifest",
+    )?;
+    let active = text_field(manifest, "activeProfile", "active profile")?;
+    if !library_profile_id(active) {
+        return Err(invalid_remote("active profile id is invalid"));
+    }
+    let metadata = manifest
+        .get("profiles")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid_remote("manifest profiles must be a list"))?;
+    let manifest_templates = manifest
+        .get("templates")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid_remote("manifest templates must be a list"))?;
+    let sections = root
+        .get("profiles")
+        .and_then(Value::as_object)
+        .ok_or_else(|| invalid_remote("profiles must be an object"))?;
+    if !sections.contains_key("default") {
+        return Err(invalid_remote("the default profile section is missing"));
+    }
+
+    let mut meta_by_id = BTreeMap::new();
+    for item in metadata {
+        let item = exact_object(item, &["id", "name", "description"], "profile metadata")?;
+        let id = text_field(item, "id", "profile id")?;
+        if id == "default" || !library_profile_id(id) {
+            return Err(invalid_remote("profile id is invalid"));
+        }
+        let name = text_field(item, "name", "profile name")?;
+        let description = item
+            .get("description")
+            .and_then(Value::as_str)
+            .ok_or_else(|| invalid_remote("profile description is missing"))?;
+        if meta_by_id
+            .insert(id.to_owned(), (name.to_owned(), description.to_owned()))
+            .is_some()
+        {
+            return Err(invalid_remote("duplicate profile id in manifest"));
+        }
+    }
+    for id in sections.keys() {
+        if id != "default" && !meta_by_id.contains_key(id) {
+            return Err(invalid_remote(
+                "profile section is missing manifest metadata",
+            ));
+        }
+        if !library_profile_id(id) {
+            return Err(invalid_remote("profile section id is invalid"));
+        }
+    }
+    for id in meta_by_id.keys() {
+        if !sections.contains_key(id) {
+            return Err(invalid_remote("manifest profile is missing its section"));
+        }
+    }
+
+    let templates_value = root
+        .get("templates")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid_remote("templates must be a list"))?;
+    let mut template_ids = BTreeSet::new();
+    for template in templates_value {
+        let id = template
+            .get("id")
+            .and_then(Value::as_str)
+            .filter(|id| !id.is_empty())
+            .ok_or_else(|| invalid_remote("template has no id"))?;
+        if !template_ids.insert(id.to_owned()) {
+            return Err(invalid_remote("duplicate template id"));
+        }
+    }
+    let manifest_template_ids: BTreeSet<String> = manifest_templates
+        .iter()
+        .map(|value| {
+            value
+                .as_str()
+                .map(str::to_owned)
+                .ok_or_else(|| invalid_remote("manifest template id is malformed"))
+        })
+        .collect::<Result<_, _>>()?;
+    if manifest_template_ids.len() != manifest_templates.len() {
+        return Err(invalid_remote("duplicate template id in manifest"));
+    }
+    if template_ids != manifest_template_ids {
+        return Err(invalid_remote(
+            "manifest templates do not match the template documents",
+        ));
+    }
+
+    let mut all_actions = Vec::new();
+    let mut all_events = Vec::new();
+    let mut packs = Vec::new();
+    for (profile_id, section) in sections {
+        let section = exact_object(section, &["actions", "events"], "profile section")?;
+        let mut action_ids = Vec::new();
+        let mut event_ids = Vec::new();
+        for (list, ids, target) in [
+            ("actions", &mut action_ids, &mut all_actions),
+            ("events", &mut event_ids, &mut all_events),
+        ] {
+            let records = section
+                .get(list)
+                .and_then(Value::as_array)
+                .ok_or_else(|| invalid_remote("profile records must be lists"))?;
+            for record in records {
+                let id = record
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .filter(|id| !id.is_empty())
+                    .ok_or_else(|| invalid_remote("library record has no id"))?;
+                ids.push(id.to_owned());
+                target.push(record.clone());
+            }
+        }
+        if profile_id != "default" {
+            let (name, description) = meta_by_id
+                .get(profile_id)
+                .ok_or_else(|| invalid_remote("profile metadata is missing"))?;
+            packs.push(OwnerLibraryPack {
+                id: profile_id.clone(),
+                name: name.clone(),
+                description: description.clone(),
+                event_ids,
+                action_ids,
+            });
+        }
+    }
+    if active != "default" && !packs.iter().any(|pack| pack.id == active) {
+        return Err(invalid_remote("active profile does not exist"));
+    }
+    let definitions = serde_json::json!({"actions": all_actions, "events": all_events});
+    let mut state = record_map(&definitions)?;
+    let catalog = OwnerLibraryCatalog {
+        packs,
+        active_id: active.to_owned(),
+        templates: templates_value.clone(),
+    };
+    state.extend(catalog_map(&catalog)?);
+    Ok(state)
+}
+
 /// Everything a Cloud snapshot contributes to the merge: records and catalog.
+/// A missing format marker is the legacy global v1 shape; a present marker
+/// must be the supported profile-scoped v2 shape.
 #[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
 fn remote_state(snapshot: &Value) -> Result<BTreeMap<String, Value>, OperationError> {
-    let mut state = remote_records(snapshot)?;
-    state.extend(remote_catalog_map(snapshot)?);
-    Ok(state)
+    match snapshot.get("format") {
+        Some(Value::String(format)) if format == LIBRARY_SYNC_V2_FORMAT => {
+            remote_state_v2(snapshot)
+        }
+        Some(_) => Err(invalid_remote("unsupported format marker")),
+        None => {
+            let mut state = remote_records(snapshot)?;
+            state.extend(remote_catalog_map(snapshot)?);
+            Ok(state)
+        }
+    }
+}
+
+/// Validates that the transport envelope schema and the snapshot format agree,
+/// then reads the snapshot into the merge keyspace.
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn remote_record_state(
+    record: &LibrarySyncRecord,
+) -> Result<BTreeMap<String, Value>, OperationError> {
+    let snapshot_is_v2 =
+        record.snapshot.get("format").and_then(Value::as_str) == Some(LIBRARY_SYNC_V2_FORMAT);
+    if (record.schema_version == 2) != snapshot_is_v2 {
+        return Err(invalid_remote("schema version and snapshot format differ"));
+    }
+    remote_state(&record.snapshot)
 }
 
 /// The outcome of merging the two sides against the base, decided without I/O.
@@ -397,6 +690,134 @@ fn merge_id_sets(base: &[String], local: &[String], remote: &[String]) -> Vec<St
     out
 }
 
+/// Profile that owns one record in a merge keyspace, or `default` when no
+/// custom profile lists it. Malformed/non-array membership fields simply do
+/// not claim the record; catalog validation remains the authoritative shape
+/// check before anything is written.
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn owner_in_profile_items<'a>(
+    items: impl IntoIterator<Item = (&'a String, &'a Value)>,
+    field: &str,
+    id: &str,
+) -> String {
+    items
+        .into_iter()
+        .find_map(|(key, profile)| {
+            if !key.starts_with("profile:") {
+                return None;
+            }
+            let claimed = profile
+                .get(field)
+                .and_then(Value::as_array)
+                .is_some_and(|ids| ids.iter().any(|member| member.as_str() == Some(id)));
+            claimed.then(|| key.trim_start_matches("profile:").to_owned())
+        })
+        .unwrap_or_else(|| "default".to_owned())
+}
+
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn owner_in_merge_items(map: &BTreeMap<String, Value>, record_kind: &str, id: &str) -> String {
+    let field = if record_kind == "action" {
+        "actionIds"
+    } else {
+        "eventIds"
+    };
+    owner_in_profile_items(map.iter(), field, id)
+}
+
+/// Reconciles the one cross-key invariant that record-by-record merging cannot
+/// represent: ownership of a record is one scalar value, not independent
+/// membership booleans on every profile. This matters especially for transfers
+/// to `default`, because default ownership is represented by the absence of a
+/// custom membership and therefore never produces a duplicate claimant.
+///
+/// A side that does not have the record abstains: deleting a record is not a
+/// transfer to default. When both sides have it, ownership is merged as a
+/// three-way scalar; if both sides changed it differently, the same UI/Cloud
+/// rule used for record conflicts chooses the winner. The losing profile
+/// memberships are then stripped so catalog validation never sees duplicate
+/// ownership. Returns the number of true transfer conflicts.
+#[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
+fn reconcile_unique_record_ownership(
+    merged: &mut BTreeMap<String, Value>,
+    base: &BTreeMap<String, String>,
+    base_profiles: &BTreeMap<String, Value>,
+    local: &BTreeMap<String, Value>,
+    remote: &BTreeMap<String, Value>,
+    this_is_ui: bool,
+) -> usize {
+    let record_keys: Vec<(String, String)> = merged
+        .keys()
+        .filter_map(|key| {
+            key.split_once(':')
+                .filter(|(kind, _)| *kind == "action" || *kind == "event")
+                .map(|(kind, id)| (kind.to_owned(), id.to_owned()))
+        })
+        .collect();
+    let mut conflicts = 0;
+    for (kind, id) in record_keys {
+        let field = if kind == "action" {
+            "actionIds"
+        } else {
+            "eventIds"
+        };
+        let record_key = format!("{kind}:{id}");
+        let base_owner = base
+            .contains_key(&record_key)
+            .then(|| owner_in_profile_items(base_profiles.iter(), field, &id));
+        let local_owner = local
+            .contains_key(&record_key)
+            .then(|| owner_in_merge_items(local, &kind, &id));
+        let remote_owner = remote
+            .contains_key(&record_key)
+            .then(|| owner_in_merge_items(remote, &kind, &id));
+        let mut chosen = match (local_owner, remote_owner) {
+            (Some(local_owner), Some(remote_owner)) => {
+                if local_owner == remote_owner {
+                    local_owner
+                } else if Some(&local_owner) == base_owner.as_ref() {
+                    remote_owner
+                } else if Some(&remote_owner) == base_owner.as_ref() {
+                    local_owner
+                } else {
+                    conflicts += 1;
+                    if this_is_ui {
+                        local_owner
+                    } else {
+                        remote_owner
+                    }
+                }
+            }
+            (Some(owner), None) | (None, Some(owner)) => owner,
+            (None, None) => "default".to_owned(),
+        };
+        if chosen != "default" && !merged.contains_key(&format!("profile:{chosen}")) {
+            chosen = "default".to_owned();
+        }
+
+        for (key, profile) in merged.iter_mut() {
+            if !key.starts_with("profile:") {
+                continue;
+            }
+            let profile_id = key.trim_start_matches("profile:");
+            let Some(ids) = profile.get_mut(field).and_then(Value::as_array_mut) else {
+                continue;
+            };
+            if profile_id == chosen {
+                if !ids
+                    .iter()
+                    .any(|member| member.as_str() == Some(id.as_str()))
+                {
+                    ids.push(Value::String(id.clone()));
+                }
+            } else {
+                ids.retain(|member| member.as_str() != Some(id.as_str()));
+            }
+        }
+    }
+    conflicts
+}
+
 /// Normalizes references after record/profile removals so the merged state is
 /// internally coherent before its effects are computed. Removing an action also
 /// removes references to it from merged events, matching the database cascade.
@@ -497,6 +918,14 @@ fn merge_library(
             merge.merged.insert(key.clone(), value);
         }
     }
+    merge.conflicts += reconcile_unique_record_ownership(
+        &mut merge.merged,
+        base,
+        base_profiles,
+        local,
+        remote,
+        this_is_ui,
+    );
     normalize_merged_references(&mut merge.merged);
     // Recompute the effects after cascade normalization. The normalized merged
     // state is authoritative for both the local batch and the Cloud snapshot.
@@ -515,32 +944,119 @@ fn merge_library(
     merge
 }
 
-/// The snapshot published to the Cloud: the owner-library shape, with the merged records.
+/// The snapshot published to the Cloud: one atomic v2 document whose logical
+/// profile sections make ownership explicit. The sections are not independent
+/// server records; keeping them inside the existing compare-and-set record
+/// preserves atomic publication while making ownership/profile scope precise.
 #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
 fn published_snapshot(
     host_id: &str,
     host_instance_id: &str,
     revision: &str,
-    catalog: Value,
+    catalog: &OwnerLibraryCatalog,
     merged: &BTreeMap<String, Value>,
+    migration: Option<Value>,
 ) -> Value {
-    let mut actions = Vec::new();
-    let mut events = Vec::new();
-    // Only records go in the definitions. Catalog keys travel in `catalog`.
-    for (key, value) in merged {
-        if key.starts_with("action:") {
-            actions.push(value.clone());
-        } else if key.starts_with("event:") {
-            events.push(value.clone());
+    let mut sections: BTreeMap<String, (Vec<Value>, Vec<Value>)> = BTreeMap::new();
+    sections.insert("default".to_owned(), (Vec::new(), Vec::new()));
+    for pack in &catalog.packs {
+        sections.insert(pack.id.clone(), (Vec::new(), Vec::new()));
+    }
+
+    // Custom-profile membership order is part of the catalog value. Build those
+    // sections in manifest order rather than sorted record-key order; otherwise
+    // parsing the published document would produce a different profile digest
+    // and synchronization could oscillate without any user-visible change.
+    for pack in &catalog.packs {
+        let section = sections
+            .get_mut(&pack.id)
+            .expect("every catalog pack has a profile section");
+        for id in &pack.action_ids {
+            if let Some(record) = merged.get(&format!("action:{id}")) {
+                section.0.push(record.clone());
+            }
+        }
+        for id in &pack.event_ids {
+            if let Some(record) = merged.get(&format!("event:{id}")) {
+                section.1.push(record.clone());
+            }
         }
     }
-    serde_json::json!({
+    for (key, value) in merged {
+        let (is_action, id) = if let Some(id) = key.strip_prefix("action:") {
+            (true, id)
+        } else if let Some(id) = key.strip_prefix("event:") {
+            (false, id)
+        } else {
+            continue;
+        };
+        let owned = catalog.packs.iter().any(|pack| {
+            if is_action {
+                pack.action_ids.iter().any(|member| member == id)
+            } else {
+                pack.event_ids.iter().any(|member| member == id)
+            }
+        });
+        if owned {
+            continue;
+        }
+        let section = sections
+            .get_mut("default")
+            .expect("the default profile section is always present");
+        if is_action {
+            section.0.push(value.clone());
+        } else {
+            section.1.push(value.clone());
+        }
+    }
+
+    let mut profiles = serde_json::Map::new();
+    for (id, (actions, events)) in sections {
+        profiles.insert(
+            id,
+            serde_json::json!({
+                "actions": actions,
+                "events": events,
+            }),
+        );
+    }
+    let metadata: Vec<Value> = catalog
+        .packs
+        .iter()
+        .map(|pack| {
+            serde_json::json!({
+                "id": pack.id,
+                "name": pack.name,
+                "description": pack.description,
+            })
+        })
+        .collect();
+    let template_ids: Vec<Value> = catalog
+        .templates
+        .iter()
+        .filter_map(|template| template.get("id").and_then(Value::as_str))
+        .map(|id| Value::String(id.to_owned()))
+        .collect();
+    let mut snapshot = serde_json::json!({
+        "format": LIBRARY_SYNC_V2_FORMAT,
         "hostId": host_id,
         "hostInstanceId": host_instance_id,
         "revision": revision,
-        "catalog": catalog,
-        "definitions": {"actions": actions, "events": events},
-    })
+        "manifest": {
+            "activeProfile": catalog.active_id,
+            "profiles": metadata,
+            "templates": template_ids,
+        },
+        "profiles": Value::Object(profiles),
+        "templates": catalog.templates,
+    });
+    if let Some(migration) = migration {
+        snapshot
+            .as_object_mut()
+            .expect("the published snapshot is an object")
+            .insert("migration".to_owned(), migration);
+    }
+    snapshot
 }
 
 #[cfg(all(feature = "cloud-auth", feature = "persistence"))]
@@ -709,7 +1225,7 @@ impl AppCore {
         };
 
         let remote_map = match remote.as_ref() {
-            Some(record) => match remote_state(&record.snapshot) {
+            Some(record) => match remote_record_state(record) {
                 Ok(state) => state,
                 Err(error) => {
                     return Ok(refused(format!("{}: {}", error.code, error.message)));
@@ -732,7 +1248,11 @@ impl AppCore {
 
         // Nothing moved on either side since the base. Only the cursor needs
         // to catch up, and even that write is fenced on the unchanged library.
+        let needs_format_migration = remote
+            .as_ref()
+            .is_some_and(|record| record.schema_version != 2);
         if remote.is_some()
+            && !needs_format_migration
             && capture.base.local_version == Some(capture.local_version)
             && server_token == capture.base.revision
         {
@@ -764,13 +1284,17 @@ impl AppCore {
         } else {
             BTreeMap::new()
         };
-        let merge = merge_library(
+        let mut merge = merge_library(
             &base_records,
             &base_profiles,
             &capture.local_map,
             &remote_map,
             this_is_ui,
         );
+        // Even a content-identical legacy document is republished once in the
+        // profile-scoped v2 shape. The compare-and-set publication remains the
+        // migration fence: only one host can perform that replacement.
+        merge.publish |= needs_format_migration;
 
         // Everything is checked before the first write.
         let merged_catalog = match merged_catalog(&merge.merged) {
@@ -840,18 +1364,16 @@ impl AppCore {
                     "automation library changed while syncing; review the library and retry",
                 ));
             }
-            let catalog_value = serde_json::to_value(&merged_catalog).map_err(|_| {
-                OperationError::internal("automation library catalog is unavailable")
-            })?;
             let snapshot = published_snapshot(
                 &capture.host_id,
                 &capture.host_instance_id,
                 &capture.stored_revision,
-                catalog_value,
+                &merged_catalog,
                 &merge.merged,
+                publication_migration(remote.as_ref(), server_token.as_deref(), &capture.host_id),
             );
             let record = cloud_client::LibraryRecord {
-                schema_version: 1,
+                schema_version: 2,
                 origin: origin.to_owned(),
                 revision: applied.local_version.to_string(),
                 snapshot,
@@ -936,7 +1458,7 @@ impl AppCore {
         };
         let cursor = session.library_head().await.map_err(cloud_error)?;
         if let Some(record) = remote.as_ref() {
-            if remote_state(&record.snapshot).is_ok() {
+            if remote_record_state(record).is_ok() {
                 return Err(OperationError::invalid(
                     "the Cloud library record is readable; use automation.library.sync.now",
                 ));
@@ -946,14 +1468,13 @@ impl AppCore {
         let capture = tokio::task::spawn_blocking(move || core.capture_library_sync_state())
             .await
             .map_err(|_| sync_worker_error())??;
-        let catalog_value = serde_json::to_value(&capture.catalog)
-            .map_err(|_| OperationError::internal("automation library catalog is unavailable"))?;
         let snapshot = published_snapshot(
             &capture.host_id,
             &capture.host_instance_id,
             &capture.stored_revision,
-            catalog_value,
+            &capture.catalog,
             &capture.local_map,
+            None,
         );
         let core = self.clone();
         let expected = capture.local_version;
@@ -970,7 +1491,7 @@ impl AppCore {
             ));
         }
         let record = cloud_client::LibraryRecord {
-            schema_version: 1,
+            schema_version: 2,
             origin: origin.to_owned(),
             revision: capture.local_version.to_string(),
             snapshot,
@@ -1252,6 +1773,150 @@ mod tests {
         assert!(merge.publish);
     }
 
+    fn profile_values(map: &BTreeMap<String, Value>) -> BTreeMap<String, Value> {
+        map.iter()
+            .filter(|(key, _)| key.starts_with("profile:"))
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect()
+    }
+
+    fn transfer_fixture() -> (
+        BTreeMap<String, Value>,
+        BTreeMap<String, Value>,
+        BTreeMap<String, Value>,
+    ) {
+        let mut base = catalog_map(&OwnerLibraryCatalog {
+            packs: vec![
+                serde_json::from_value(profile("pa", "A")).unwrap(),
+                serde_json::from_value(profile("pb", "B")).unwrap(),
+            ],
+            active_id: "default".into(),
+            templates: Vec::new(),
+        })
+        .unwrap();
+        base.insert("event:e".into(), event("e", "v1"));
+        let mut local = base.clone();
+        local
+            .get_mut("profile:pa")
+            .unwrap()
+            .get_mut("eventIds")
+            .and_then(Value::as_array_mut)
+            .unwrap()
+            .push(json!("e"));
+        let mut remote = base.clone();
+        remote
+            .get_mut("profile:pb")
+            .unwrap()
+            .get_mut("eventIds")
+            .and_then(Value::as_array_mut)
+            .unwrap()
+            .push(json!("e"));
+        (base, local, remote)
+    }
+
+    #[test]
+    fn concurrent_transfers_to_different_profiles_keep_exactly_one_owner() {
+        let (base, local, remote) = transfer_fixture();
+        let base_profiles = profile_values(&base);
+        let ui = merge_library(&base_of_map(&base), &base_profiles, &local, &remote, true);
+        assert_eq!(ui.conflicts, 1);
+        assert_eq!(ui.merged["profile:pa"]["eventIds"], json!(["e"]));
+        assert_eq!(ui.merged["profile:pb"]["eventIds"], json!([]));
+
+        let agent = merge_library(&base_of_map(&base), &base_profiles, &local, &remote, false);
+        assert_eq!(agent.conflicts, 1);
+        assert_eq!(agent.merged["profile:pa"]["eventIds"], json!([]));
+        assert_eq!(agent.merged["profile:pb"]["eventIds"], json!(["e"]));
+    }
+
+    #[test]
+    fn transfer_to_default_conflicts_with_transfer_to_another_profile() {
+        let (mut base, _, _) = transfer_fixture();
+        base.get_mut("profile:pa")
+            .unwrap()
+            .get_mut("eventIds")
+            .and_then(Value::as_array_mut)
+            .unwrap()
+            .push(json!("e"));
+        let mut local = base.clone();
+        local
+            .get_mut("profile:pa")
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .insert("eventIds".into(), json!([]));
+        let mut remote = base.clone();
+        remote
+            .get_mut("profile:pa")
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .insert("eventIds".into(), json!([]));
+        remote
+            .get_mut("profile:pb")
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .insert("eventIds".into(), json!(["e"]));
+
+        let ui = merge_library(
+            &base_of_map(&base),
+            &profile_values(&base),
+            &local,
+            &remote,
+            true,
+        );
+        assert_eq!(ui.conflicts, 1);
+        assert_eq!(ui.merged["profile:pa"]["eventIds"], json!([]));
+        assert_eq!(ui.merged["profile:pb"]["eventIds"], json!([]));
+
+        let agent = merge_library(
+            &base_of_map(&base),
+            &profile_values(&base),
+            &local,
+            &remote,
+            false,
+        );
+        assert_eq!(agent.conflicts, 1);
+        assert_eq!(agent.merged["profile:pa"]["eventIds"], json!([]));
+        assert_eq!(agent.merged["profile:pb"]["eventIds"], json!(["e"]));
+    }
+
+    #[test]
+    fn a_one_sided_transfer_moves_ownership_without_a_conflict() {
+        let (mut base, _, _) = transfer_fixture();
+        base.get_mut("profile:pa")
+            .unwrap()
+            .get_mut("eventIds")
+            .and_then(Value::as_array_mut)
+            .unwrap()
+            .push(json!("e"));
+        let mut local = base.clone();
+        local
+            .get_mut("profile:pa")
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .insert("eventIds".into(), json!([]));
+        local
+            .get_mut("profile:pb")
+            .unwrap()
+            .as_object_mut()
+            .unwrap()
+            .insert("eventIds".into(), json!(["e"]));
+        let remote = base.clone();
+        let merge = merge_library(
+            &base_of_map(&base),
+            &profile_values(&base),
+            &local,
+            &remote,
+            true,
+        );
+        assert_eq!(merge.conflicts, 0);
+        assert_eq!(merge.merged["profile:pa"]["eventIds"], json!([]));
+        assert_eq!(merge.merged["profile:pb"]["eventIds"], json!(["e"]));
+    }
+
     #[test]
     fn a_missing_active_profile_falls_back_to_the_default_profile() {
         // The active id names a profile that is not in the merged state.
@@ -1366,6 +2031,214 @@ mod tests {
         assert_eq!(
             merge.local_changes.get(ACTIVE_KEY),
             Some(&Some(Value::String("default".to_owned())))
+        );
+    }
+
+    #[test]
+    fn v2_publication_round_trips_profile_scoped_ownership() {
+        let pack = OwnerLibraryPack {
+            id: "stage".into(),
+            name: "Stage".into(),
+            description: "Live show".into(),
+            event_ids: vec!["owned-event".into()],
+            action_ids: vec!["owned-action".into()],
+        };
+        let catalog = OwnerLibraryCatalog {
+            packs: vec![pack],
+            active_id: "stage".into(),
+            templates: vec![template("template-one", "Template")],
+        };
+        let mut merged = catalog_map(&catalog).unwrap();
+        merged.insert("event:owned-event".into(), event("owned-event", "owned"));
+        merged.insert(
+            "action:owned-action".into(),
+            action("owned-action", "owned"),
+        );
+        merged.insert(
+            "event:default-event".into(),
+            event("default-event", "default"),
+        );
+
+        let snapshot = published_snapshot("host", "instance", "7", &catalog, &merged, None);
+        assert_eq!(snapshot["format"], json!(LIBRARY_SYNC_V2_FORMAT));
+        assert_eq!(
+            snapshot["profiles"]["stage"]["events"][0]["id"],
+            json!("owned-event")
+        );
+        assert_eq!(
+            snapshot["profiles"]["default"]["events"][0]["id"],
+            json!("default-event")
+        );
+        assert_eq!(remote_state(&snapshot).unwrap(), merged);
+    }
+
+    #[test]
+    fn v2_remote_rejects_duplicate_record_ownership() {
+        let snapshot = json!({
+            "format": LIBRARY_SYNC_V2_FORMAT,
+            "hostId": "host",
+            "hostInstanceId": "instance",
+            "revision": "1",
+            "manifest": {
+                "activeProfile": "stage",
+                "profiles": [{"id":"stage","name":"Stage","description":""}],
+                "templates": []
+            },
+            "profiles": {
+                "default": {"actions": [], "events": [event("shared", "one")]},
+                "stage": {"actions": [], "events": [event("shared", "two")]}
+            },
+            "templates": []
+        });
+        assert!(remote_state(&snapshot).is_err());
+    }
+
+    #[test]
+    fn v2_remote_rewrites_section_membership_as_profile_ownership() {
+        let snapshot = json!({
+            "format": LIBRARY_SYNC_V2_FORMAT,
+            "hostId": "host",
+            "hostInstanceId": "instance",
+            "revision": "1",
+            "manifest": {
+                "activeProfile": "stage",
+                "profiles": [{"id":"stage","name":"Stage","description":""}],
+                "templates": []
+            },
+            "profiles": {
+                "default": {"actions": [], "events": []},
+                "stage": {"actions": [action("a", "owned")], "events": [event("e", "owned")]}
+            },
+            "templates": []
+        });
+        let state = remote_state(&snapshot).unwrap();
+        assert_eq!(state["profile:stage"]["eventIds"], json!(["e"]));
+        assert_eq!(state["profile:stage"]["actionIds"], json!(["a"]));
+        assert_eq!(state["event:e"]["name"], json!("owned"));
+        assert_eq!(state["action:a"]["name"], json!("owned"));
+    }
+
+    #[test]
+    fn v2_publication_preserves_custom_profile_membership_order() {
+        let pack = OwnerLibraryPack {
+            id: "stage".into(),
+            name: "Stage".into(),
+            description: String::new(),
+            event_ids: vec!["z-event".into(), "a-event".into()],
+            action_ids: vec!["z-action".into(), "a-action".into()],
+        };
+        let catalog = OwnerLibraryCatalog {
+            packs: vec![pack],
+            active_id: "default".into(),
+            templates: Vec::new(),
+        };
+        let mut merged = catalog_map(&catalog).unwrap();
+        for id in ["a-event", "z-event"] {
+            merged.insert(format!("event:{id}"), event(id, id));
+        }
+        for id in ["a-action", "z-action"] {
+            merged.insert(format!("action:{id}"), action(id, id));
+        }
+        let snapshot = published_snapshot("host", "instance", "1", &catalog, &merged, None);
+        assert_eq!(remote_state(&snapshot).unwrap(), merged);
+    }
+
+    #[test]
+    fn malformed_v2_sections_are_rejected_without_panicking() {
+        let mut snapshot = json!({
+            "format": LIBRARY_SYNC_V2_FORMAT,
+            "hostId": "host",
+            "hostInstanceId": "instance",
+            "revision": "1",
+            "profiles": {"default": {"actions": [], "events": []}},
+            "templates": []
+        });
+        assert!(remote_state(&snapshot).is_err());
+        snapshot["manifest"] = json!({"activeProfile":"default","profiles":[],"templates":[]});
+        snapshot["profiles"]["default"]
+            .as_object_mut()
+            .unwrap()
+            .remove("events");
+        assert!(remote_state(&snapshot).is_err());
+    }
+
+    #[test]
+    fn envelope_schema_must_match_the_snapshot_format() {
+        let v1_snapshot = json!({
+            "catalog": {"packs": [], "activeId": "default", "templates": []},
+            "definitions": {"actions": [], "events": []}
+        });
+        let v2_snapshot = published_snapshot(
+            "host",
+            "instance",
+            "1",
+            &OwnerLibraryCatalog::default(),
+            &BTreeMap::new(),
+            None,
+        );
+        let record = |schema_version, snapshot| LibrarySyncRecord {
+            schema_version,
+            origin: "agent".into(),
+            revision: "1".into(),
+            snapshot,
+        };
+        assert!(remote_record_state(&record(1, v1_snapshot.clone())).is_ok());
+        assert!(remote_record_state(&record(2, v2_snapshot.clone())).is_ok());
+        assert!(remote_record_state(&record(1, v2_snapshot)).is_err());
+        assert!(remote_record_state(&record(2, v1_snapshot)).is_err());
+    }
+
+    #[test]
+    fn migrating_a_v1_snapshot_preserves_the_exact_flat_merge_state() {
+        let catalog = OwnerLibraryCatalog {
+            packs: vec![OwnerLibraryPack {
+                id: "stage".into(),
+                name: "Stage".into(),
+                description: String::new(),
+                event_ids: vec!["z-event".into(), "a-event".into()],
+                action_ids: vec!["z-action".into()],
+            }],
+            active_id: "stage".into(),
+            templates: vec![template("template-one", "Template")],
+        };
+        let actions = vec![action("z-action", "owned")];
+        let events = vec![
+            event("z-event", "owned z"),
+            event("a-event", "owned a"),
+            event("default-event", "default"),
+        ];
+        let legacy = json!({
+            "catalog": serde_json::to_value(&catalog).unwrap(),
+            "definitions": {"actions": actions, "events": events}
+        });
+        let flat = remote_state(&legacy).unwrap();
+        let migrated = published_snapshot("host", "instance", "1", &catalog, &flat, None);
+        assert_eq!(migrated["format"], json!(LIBRARY_SYNC_V2_FORMAT));
+        assert_eq!(remote_state(&migrated).unwrap(), flat);
+    }
+
+    #[test]
+    fn migration_metadata_is_created_for_v1_and_preserved_for_v2() {
+        let v1 = LibrarySyncRecord {
+            schema_version: 1,
+            origin: "agent".into(),
+            revision: "local-revision".into(),
+            snapshot: json!({}),
+        };
+        let migration = publication_migration(Some(&v1), Some("44"), "host").unwrap();
+        assert_eq!(migration["fromSchemaVersion"], json!(1));
+        assert_eq!(migration["sourceRevision"], json!("local-revision"));
+        assert_eq!(migration["sourceToken"], json!("44"));
+        assert_eq!(migration["migratedByHostId"], json!("host"));
+
+        let v2 = LibrarySyncRecord {
+            schema_version: 2,
+            snapshot: json!({"migration": migration.clone()}),
+            ..v1
+        };
+        assert_eq!(
+            publication_migration(Some(&v2), Some("45"), "other-host"),
+            Some(migration)
         );
     }
 

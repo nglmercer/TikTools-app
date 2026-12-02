@@ -130,6 +130,15 @@ Define:
 - `automation-library-sync/v1`: existing global snapshot document;
 - `automation-library-sync/v2`: profile-scoped documents plus a manifest.
 
+Implementation decision for the first v2 migration: the profile documents are
+logical sections inside the existing single `automation-profiles/library`
+compare-and-set record rather than independent record keys. That record is the
+only atomic write boundary the legacy sync API currently provides. Splitting
+ownership across independent keys without an atomic batch commit could expose
+half-written profile ownership, so the v2 manifest and profile sections keep
+the explicit ownership model inside the atomic record. The backend validates
+the v2 shape and rejects a legacy v1 overwrite of an existing v2 record.
+
 Rules:
 
 1. New hosts read v2 when present.
