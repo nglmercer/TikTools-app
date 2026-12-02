@@ -1,7 +1,7 @@
 {
   "name": "@tiktools/plugin-ui",
-  "version": "4.3.0",
-  "description": "Restricted broker client for TikTools webview plugin UIs",
+  "version": "4.4.0",
+  "description": "Restricted broker client and shared UI kit for TikTools webview plugin UIs",
   "license": "MIT",
   "type": "module",
   "sideEffects": false,
@@ -9,13 +9,19 @@
     ".": "./src/broker.ts",
     "./tour": "./src/tour.ts",
     "./icons": "./src/icons.ts",
-    "./kit.css": "./src/kit.css"
+    "./kit.css": "./src/kit.css",
+    "./vue/TrimSlider": "./src/vue/TrimSlider.vue",
+    "./vue/TrimSlider.vue": "./src/vue/TrimSlider.vue"
   },
   "files": [
     "src/broker.ts",
     "README.md",
     "src/kit.css",
     "src/tour.ts",
-    "src/icons.ts"
-  ]
+    "src/icons.ts",
+    "src/vue/TrimSlider.vue"
+  ],
+  "peerDependencies": {
+    "vue": ">=3.4.0"
+  }
 }

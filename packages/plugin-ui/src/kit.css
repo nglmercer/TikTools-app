@@ -122,3 +122,69 @@
 .tk-masonry { column-width: 300px; column-gap: 16px; }
 .tk-masonry > * { break-inside: avoid; margin: 0 0 16px; }
 .tk-masonry > .tk-masonry__wide { column-span: all; }
+
+/* ---- TrimSlider (vue/TrimSlider) ----------------------------------------
+   Dual-thumb range slider for selecting a bounded region inside a longer
+   timeline. The two native range inputs share one track; only their thumbs
+   grab pointer events so both stay draggable where they overlap. */
+.tk-trim { display: flex; flex-direction: column; gap: 2px; min-width: 180px; flex: 1 1 180px; }
+.tk-trim__track { position: relative; height: 22px; }
+.tk-trim__track::before {
+  content: "";
+  position: absolute;
+  top: 9px;
+  left: 0;
+  right: 0;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tk-field);
+  border: 1px solid var(--tk-border);
+}
+.tk-trim__selection {
+  position: absolute;
+  top: 9px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--tk-accent);
+  pointer-events: none;
+  z-index: 1;
+}
+.tk-trim__range {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  pointer-events: none;
+}
+.tk-trim__range::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--tk-text);
+  border: 2px solid var(--tk-accent);
+  pointer-events: auto;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+}
+.tk-trim__range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--tk-text);
+  border: 2px solid var(--tk-accent);
+  pointer-events: auto;
+  cursor: pointer;
+}
+.tk-trim__range::-moz-range-track { background: transparent; }
+.tk-trim__labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--tk-muted);
+}
