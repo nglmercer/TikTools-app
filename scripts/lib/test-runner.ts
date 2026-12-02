@@ -20,6 +20,8 @@ export const TEST_USAGE =
 
 export const FAST_BUN_ROOTS = ['tests/bun'];
 
+export const BUN_TEST_PARALLELISM = '--parallel=2';
+
 export const WIDGETS_VITEST_CONFIG = 'vitest.widgets.config.ts';
 
 /** `bun x --no-install vitest ...`: never installs, always the locked local binary. */
@@ -53,7 +55,7 @@ export function fastSuiteCommands(options: { bun?: string; changed?: boolean } =
   const changed = options.changed ?? false;
   return [
     // `bun test --changed` and the `./` root prefixes are covered by `bunPathArg`.
-    [bun, 'test', ...(changed ? ['--changed'] : []), ...FAST_BUN_ROOTS.map(bunPathArg)],
+    [bun, 'test', BUN_TEST_PARALLELISM, ...(changed ? ['--changed'] : []), ...FAST_BUN_ROOTS.map(bunPathArg)],
     vitestCommand(bun, { changed }),
     vitestCommand(bun, { config: WIDGETS_VITEST_CONFIG, changed }),
   ];

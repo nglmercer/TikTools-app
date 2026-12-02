@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 
 import {
+  BUN_TEST_PARALLELISM,
   FAST_BUN_ROOTS,
   WIDGETS_VITEST_CONFIG,
   buildTestCommands,
@@ -172,15 +173,15 @@ describe('command dispatch', () => {
     const cmds = buildTestCommands({ area: 'default', watch: false, changed: false }, {});
     expect(cmds).toEqual(fastSuiteCommands());
     expect(cmds).toHaveLength(3);
-    expect(cmds[0]?.slice(1)).toEqual(['test', ...FAST_BUN_ROOTS.map(bunPathArg)]);
-    expect(cmds[0]?.[2]).toBe('./tests/bun');
+    expect(cmds[0]?.slice(1)).toEqual(['test', BUN_TEST_PARALLELISM, ...FAST_BUN_ROOTS.map(bunPathArg)]);
+    expect(cmds[0]?.[3]).toBe('./tests/bun');
     expect(cmds[1]?.slice(1)).toEqual(['x', '--no-install', 'vitest', 'run']);
     expect(cmds[2]?.slice(1)).toEqual(['x', '--no-install', 'vitest', 'run', '--config', WIDGETS_VITEST_CONFIG]);
   });
 
   test('--changed reaches every fast suite and filters stay name based', () => {
     const cmds = fastSuiteCommands({ bun: 'bun', changed: true });
-    expect(cmds[0]).toEqual(['bun', 'test', '--changed', ...FAST_BUN_ROOTS.map(bunPathArg)]);
+    expect(cmds[0]).toEqual(['bun', 'test', BUN_TEST_PARALLELISM, '--changed', ...FAST_BUN_ROOTS.map(bunPathArg)]);
     expect(cmds[1]).toEqual(['bun', 'x', '--no-install', 'vitest', 'run', '--changed']);
     expect(cmds[2]).toEqual(['bun', 'x', '--no-install', 'vitest', 'run', '--config', 'vitest.widgets.config.ts', '--changed']);
     expect(buildTestCommands({ area: 'default', watch: false, changed: true }, {})).toEqual(fastSuiteCommands({ changed: true }));

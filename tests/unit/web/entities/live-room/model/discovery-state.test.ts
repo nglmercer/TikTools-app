@@ -27,8 +27,6 @@ function channel(uniqueId: string, roomId: string, viewers = 1): LiveChannel {
   return { uniqueId, roomId, nickname: uniqueId.toUpperCase(), title: `t-${uniqueId}`, viewers };
 }
 
-const wait = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
 describe('createDiscoveryState', () => {
   it('performs no request until the explorer is opened', async () => {
     const { control, calls } = stubControl(() => page([]));
@@ -103,10 +101,15 @@ describe('createDiscoveryState', () => {
     await flushPromises();
     const afterOpen = calls.length;
 
-    discovery.setKeyword('m');
-    discovery.setKeyword('mu');
-    discovery.setKeyword('mus');
-    await wait(450);
+    vi.useFakeTimers();
+    try {
+      discovery.setKeyword('m');
+      discovery.setKeyword('mu');
+      discovery.setKeyword('mus');
+      await vi.advanceTimersByTimeAsync(350);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(calls.length - afterOpen).toBe(1);
     expect(calls.at(-1)?.params).toMatchObject({ keyword: 'mus' });
@@ -175,9 +178,14 @@ describe('createDiscoveryState', () => {
     await flushPromises();
     const before = calls.length;
 
-    discovery.setKeyword('música');
-    discovery.dispose();
-    await wait(450);
+    vi.useFakeTimers();
+    try {
+      discovery.setKeyword('música');
+      discovery.dispose();
+      await vi.advanceTimersByTimeAsync(450);
+    } finally {
+      vi.useRealTimers();
+    }
 
     expect(calls.length).toBe(before);
   });

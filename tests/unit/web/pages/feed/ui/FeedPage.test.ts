@@ -49,7 +49,6 @@ async function mountFeed(call?: CallHandler, view: 'stage' | 'list' = 'list') {
   }
   const push = async (event: UiEvent) => {
     emit(TOPIC.liveUiEvent, { event });
-    await new Promise((resolve) => setTimeout(resolve, 120));
     await flushPromises();
   };
   return { wrapper, store, push, emit };

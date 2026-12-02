@@ -173,11 +173,13 @@ const { copied, copy } = useJsonCopy(
         :key="index"
         class="base-json__line"
         :data-line="index + 1"
-      ><span
+      ><template
         v-for="(token, at) in line"
         :key="at"
+      ><span
+        v-if="token.kind !== 'ws' && token.kind !== 'text'"
         :class="`json-token--${token.kind}`"
-      >{{ token.text }}</span>{{ index < code.lines.length - 1 ? '\n' : '' }}</span></pre>
+      >{{ token.text }}</span><template v-else>{{ token.text }}</template></template>{{ index < code.lines.length - 1 ? '\n' : '' }}</span></pre>
       <JsonTreeView
         v-else
         :rows="tree.rows"

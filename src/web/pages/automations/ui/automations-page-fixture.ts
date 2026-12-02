@@ -74,6 +74,8 @@ interface MountExtras {
   announce?: string[];
   /** Route query the page is opened with, as a link from elsewhere would. */
   query?: string;
+  /** Mount the shell-level owner-library review dialog for the rare test that interacts with it. */
+  withLibraryReview?: boolean;
 }
 
 async function mountPage(intercept?: (method: string, params: RpcParams | undefined, options?: ControlCallOptions) => unknown, waitForInitial = true, extras: MountExtras = {}) {
@@ -131,8 +133,11 @@ async function mountPage(intercept?: (method: string, params: RpcParams | undefi
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/automations', component: { render: () => null } }] });
   await router.push(`/automations${extras.query ?? ''}`);
   const wrapper = mountWithPlugins(AutomationsPage, { attachTo: document.body, global: { plugins: [router, ...stores.plugins] } });
-  // The app shell mounts the one library review dialog; the page only starts the requests.
-  mountWithPlugins(OwnerLibraryReview, { attachTo: document.body, global: { plugins: [router, ...stores.plugins] } });
+  // The app shell mounts the one library review dialog; most page tests never
+  // interact with it, so only the template-review scenario pays for it.
+  if (extras.withLibraryReview) {
+    mountWithPlugins(OwnerLibraryReview, { attachTo: document.body, global: { plugins: [router, ...stores.plugins] } });
+  }
   await flushPromises();
   calls.length = 0;
   return { wrapper, calls, requests, snapshot, versions, automation, client, initializing, router };

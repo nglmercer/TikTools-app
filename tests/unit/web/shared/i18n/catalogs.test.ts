@@ -27,6 +27,7 @@ function flatten(tree: Tree, prefix = ''): Map<string, string> {
 }
 
 const placeholders = (message: string): string[] => [...message.matchAll(/\{(\w+)\}/g)].map((match) => defined(match[1])).sort();
+const compilerSyntax = /[{}@|]/;
 
 afterEach(async () => {
   await activateLocale('en');
@@ -52,8 +53,9 @@ describe('message catalogs', () => {
     }
   });
 
-  it.each(supportedLocales)('%s compiles every message', async (locale) => {
-    const keys = [...flatten(english).keys()];
+  it.each(supportedLocales)('%s compiles every message with compiler syntax', async (locale) => {
+    const catalog = flatten((await catalogs[locale]()).default);
+    const keys = [...flatten(english).keys()].filter((key) => compilerSyntax.test(defined(catalog.get(key))));
     const errors: string[] = [];
     let current = '';
     // Vue-i18n can report a compiler error and return the raw message instead of

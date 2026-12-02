@@ -1,10 +1,10 @@
 import {
   type VueWrapper,
   flushPromises,
-  beforeEach,
   describe,
   expect,
   it,
+  vi,
   ControlCallError,
   type PluginStatus,
   t,
@@ -17,16 +17,25 @@ import {
 } from '../../../../../../src/web/pages/plugins/ui/plugins-page-fixture.ts';
 import { FIXTURE_ID, PLUGIN_ID, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
 
+const VIEW_STATE_WRITE_MS = 200;
+const SEARCH_DEBOUNCE_MS = 300;
+
+async function advanceDebounce(ms: number, action: () => Promise<void>): Promise<void> {
+  vi.useFakeTimers();
+  try {
+    await action();
+    await vi.advanceTimersByTimeAsync(ms);
+    await flushPromises();
+  } finally {
+    vi.useRealTimers();
+  }
+  await flushPromises();
+}
+
 describe('PluginsPage catalog', () => {
   describe('on a host that announces the unified catalog', () => {
     const unified = (plugins?: PluginStatus[]) => mountPage(plugins, undefined, undefined, [RPC.catalogItems]);
     const savedView = () => JSON.parse(localStorage.getItem(STORAGE_KEY.viewState) ?? '{}').plugins?.view;
-
-    // A previous test's debounced save must not land in this test's storage.
-    beforeEach(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 350));
-      localStorage.clear();
-    });
 
     it('still opens on the installed plugins and never requests the Cloud catalog', async () => {
       const { wrapper, calls } = await unified();
@@ -49,8 +58,9 @@ describe('PluginsPage catalog', () => {
     it('does not write the implicit view as a choice', async () => {
       const { wrapper } = await unified();
       expect(savedView()).toBeUndefined();
-      await defined(wrapper.findAll('[role="tab"]').find((tab) => tab.text() === t('plugins.views.processors'))).trigger('click');
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await advanceDebounce(VIEW_STATE_WRITE_MS, async () => {
+        await defined(wrapper.findAll('[role="tab"]').find((tab) => tab.text() === t('plugins.views.processors'))).trigger('click');
+      });
       expect(savedView()).toBe('processors');
     });
   });
@@ -100,9 +110,9 @@ describe('PluginsPage catalog', () => {
       // and the registry answers with the repository release entries.
       const { wrapper, calls } = await explore();
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
-      await wrapper.get('input[type="search"]').setValue('hernan-lc/plugins-example-tiktools');
-      await new Promise((resolve) => setTimeout(resolve, 350));
-      await flushPromises();
+      await advanceDebounce(SEARCH_DEBOUNCE_MS, async () => {
+        await wrapper.get('input[type="search"]').setValue('hernan-lc/plugins-example-tiktools');
+      });
       const search = calls.find((call) => call.method === RPC.registrySearch);
       expect(search?.params?.query).toBe('hernan-lc/plugins-example-tiktools');
       const rows = wrapper.findAll('.plugin-catalog__row').map((row) => row.text());
@@ -118,9 +128,9 @@ describe('PluginsPage catalog', () => {
         return undefined;
       });
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
-      await wrapper.get('input[type="search"]').setValue('acme/beta-plugins');
-      await new Promise((resolve) => setTimeout(resolve, 350));
-      await flushPromises();
+      await advanceDebounce(SEARCH_DEBOUNCE_MS, async () => {
+        await wrapper.get('input[type="search"]').setValue('acme/beta-plugins');
+      });
       const row = wrapper.get('.plugin-catalog__row');
       expect(row.text()).toContain('Beta Tool');
       expect(row.text()).toContain(t('plugins.catalog.betaChannel'));
@@ -129,9 +139,9 @@ describe('PluginsPage catalog', () => {
     it('searches only the Cloud catalog for plain text, never the registry', async () => {
       const { wrapper, calls } = await explore();
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
-      await wrapper.get('input[type="search"]').setValue('acme');
-      await new Promise((resolve) => setTimeout(resolve, 350));
-      await flushPromises();
+      await advanceDebounce(SEARCH_DEBOUNCE_MS, async () => {
+        await wrapper.get('input[type="search"]').setValue('acme');
+      });
       expect(methods(calls)).not.toContain(RPC.registrySearch);
       expect(calls.some((call) => call.method === RPC.catalogItems && call.params?.query === 'acme')).toBe(true);
     });

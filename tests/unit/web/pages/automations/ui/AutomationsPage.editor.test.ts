@@ -198,7 +198,7 @@ it('offers the sync panel for the events and for the actions, but not on the var
   });
 
   it('applies a built-in rule template', async () => {
-    const { wrapper, calls } = await mountPage();
+    const { wrapper, calls } = await mountPage(undefined, true, { withLibraryReview: true });
     await buttonByLabel(wrapper, t('automations.templates.open')).trigger('click');
     await nextTick();
     const card = defined(Array.from(document.querySelectorAll<HTMLButtonElement>('.rule-templates__card')).find((entry) =>
