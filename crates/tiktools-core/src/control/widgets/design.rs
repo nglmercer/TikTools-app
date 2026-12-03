@@ -11,6 +11,7 @@ pub(super) fn portable_design(raw: &str) -> Option<String> {
     copy_card_style(&source, &mut design);
     copy_avatar(&source, &mut design);
     copy_badge(&source, &mut design);
+    copy_motion(&source, &mut design);
     (!design.is_empty()).then(|| serde_json::Value::Object(design).to_string())
 }
 
@@ -244,6 +245,36 @@ fn copy_badge(source: &serde_json::Value, design: &mut serde_json::Map<String, s
         }
         if !kept.is_empty() {
             design.insert("badge".to_owned(), serde_json::Value::Object(kept));
+        }
+    }
+}
+
+/// Motion preferences mirror the WebView `normalizeMotion` bounds: preset and
+/// easing are closed sets, durations clamp to the editor ranges. Without this
+/// copy the builder motion preview never reached OBS.
+fn copy_motion(source: &serde_json::Value, design: &mut serde_json::Map<String, serde_json::Value>) {
+    if let Some(motion) = source.get("motion").and_then(|value| value.as_object()) {
+        let mut kept = serde_json::Map::new();
+        if let Some(preset) = motion.get("preset").and_then(|value| value.as_str()) {
+            if matches!(
+                preset,
+                "none" | "fade" | "slide-up" | "slide-down" | "slide-left" | "slide-right" | "pop"
+            ) {
+                kept.insert("preset".to_owned(), serde_json::Value::from(preset));
+            }
+        }
+        for (key, min, max) in [("enterMs", 0.0, 2000.0), ("exitMs", 0.0, 2000.0), ("staggerMs", 0.0, 500.0)] {
+            if let Some(number) = portable_number(motion.get(key), min, max) {
+                kept.insert(key.to_owned(), serde_json::Value::from(number.round()));
+            }
+        }
+        if let Some(easing) = motion.get("easing").and_then(|value| value.as_str()) {
+            if matches!(easing, "linear" | "standard" | "spring") {
+                kept.insert("easing".to_owned(), serde_json::Value::from(easing));
+            }
+        }
+        if !kept.is_empty() {
+            design.insert("motion".to_owned(), serde_json::Value::Object(kept));
         }
     }
 }

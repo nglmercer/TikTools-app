@@ -51,6 +51,28 @@ fn copied_design_covers_layout_avatar_badge_and_hidden_text() {
     assert!(super::portable_design(r#"{"hiddenText":"title"}"#).is_none());
     assert!(super::portable_design(r#"{"align":"diagonal"}"#).is_none());
 }
+#[test]
+fn copied_design_preserves_motion_preferences() {
+    let result = super::portable_design(
+        r##"{"motion":{"preset":"slide-up","enterMs":650,"exitMs":300.4,"easing":"spring","staggerMs":50,"evil":"x"},"other":1}"##,
+    )
+    .unwrap();
+    let value: serde_json::Value = serde_json::from_str(&result).unwrap();
+    assert_eq!(
+        value,
+        serde_json::json!({
+            "motion": {"preset": "slide-up", "enterMs": 650.0, "exitMs": 300.0, "easing": "spring", "staggerMs": 50.0},
+        })
+    );
+    // Unknown presets and easings drop out; out-of-range durations clamp.
+    let result = super::portable_design(
+        r##"{"motion":{"preset":"warp","enterMs":99999,"easing":"bouncy"}}"##,
+    )
+    .unwrap();
+    let value: serde_json::Value = serde_json::from_str(&result).unwrap();
+    assert_eq!(value, serde_json::json!({"motion": {"enterMs": 2000.0}}));
+    assert!(super::portable_design(r#"{"motion":{"preset":"warp"}}"#).is_none());
+}
 use super::*;
 use crate::AppCore;
 use serde_json::Value;
