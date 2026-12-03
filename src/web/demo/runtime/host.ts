@@ -12,6 +12,7 @@ import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
 import { demoActivity } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
 import { openLiveRelay, LIVE_RELAY_API_URL, type LiveRelaySession } from './live-relay.ts';
+import { fetchLiveDiscoveryPage } from './live-discovery.ts';
 // Type-only: the vendored decoder itself is lazy-loaded by live-relay.ts and
 // never becomes part of the deterministic demo bundle.
 import type { LiveEvent as RelayLiveEvent } from '../vendor/tiktok-live/types.ts';
@@ -274,7 +275,30 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     return state.liveStatus;
   });
   add('live.disconnect', () => { closeRelaySession(); state.liveStatus.connected = false; wire.emitTopic('live.disconnected', {}); return state.liveStatus; });
-  add('live.channels', () => ({ rooms: [], nextOffset: null, fetchedAt: DEMO_AT, source: 'demo' }));
+  // Explore panel pagination threads the worker's opaque server cursor through
+  // the numeric offset contract: the offset's value is only a key the client
+  // echoes back, never an arithmetic position.
+  const channelCursors = new Map<string, string>();
+  addAsync('live.channels', async (p) => {
+    if (!options.liveRelay) return { rooms: [], nextOffset: null, fetchedAt: DEMO_AT, source: 'demo' };
+    const keyword = typeof p.keyword === 'string' ? p.keyword.trim() : '';
+    const offset = typeof p.offset === 'number' && Number.isInteger(p.offset) && p.offset > 0 ? p.offset : 0;
+    const cursor = offset === 0 ? null : channelCursors.get(`${keyword}::${offset}`) ?? null;
+    if (offset > 0 && cursor === null) {
+      // A continuation the host never issued — a reset landed mid-pagination,
+      // or the client jumped — ends the list gracefully instead of erroring.
+      return { rooms: [], nextOffset: null, fetchedAt: Date.now(), source: 'tiktok-live-search' };
+    }
+    const page = await fetchLiveDiscoveryPage(LIVE_RELAY_API_URL, keyword, cursor);
+    let nextOffset: number | null = null;
+    if (page.nextCursor !== null) {
+      const serverOffset = Number(page.nextCursor.split(':')[0]);
+      nextOffset = Number.isSafeInteger(serverOffset) && serverOffset > offset ? serverOffset : offset + Math.max(1, page.rooms.length);
+      channelCursors.set(`${keyword}::${nextOffset}`, page.nextCursor);
+      if (channelCursors.size > 100) channelCursors.clear();
+    }
+    return { rooms: page.rooms, nextOffset, fetchedAt: Date.now(), source: 'tiktok-live-search' };
+  });
   const monitor = { enabled: false, phase: 'stopped', uniqueId: 'demo_creator', pollIntervalSeconds: 30, checks: 0, failures: 0, lastCheckedAt: null as number | null, nextCheckAt: null as number | null, lastError: null };
   add('live.monitor.status', () => monitor);
   add('live.monitor.start', (p) => { Object.assign(monitor, { enabled: true, phase: 'waiting', uniqueId: bounded(p.uniqueId, 'uniqueId', 64), checks: monitor.checks + 1, lastCheckedAt: DEMO_AT }); return monitor; });

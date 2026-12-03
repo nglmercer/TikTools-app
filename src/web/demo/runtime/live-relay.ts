@@ -38,7 +38,7 @@ function apiError(payload: unknown, fallback: string): DemoRpcError {
   return new DemoRpcError(code, message);
 }
 
-async function ticket(apiBase: string, uniqueId: string): Promise<{ roomId: string }> {
+async function ticket(apiBase: string, uniqueId: string): Promise<{ roomId: string; relayToken: string }> {
   let response: Response;
   try {
     response = await fetch(`${apiBase}/v1/connect`, {
@@ -55,12 +55,19 @@ async function ticket(apiBase: string, uniqueId: string): Promise<{ roomId: stri
   if (!isPlainRecord(payload) || payload['status'] !== 'live' || typeof payload['roomId'] !== 'string' || !/^\d+$/.test(payload['roomId'])) {
     throw new DemoRpcError('creator_offline', 'This creator is not live right now.');
   }
-  return { roomId: payload['roomId'] };
+  // Since the relay-token hardening the ticket is what authorizes the socket:
+  // browser WebSockets cannot send an Authorization header, so the short-lived
+  // token travels in the relay URL instead.
+  if (typeof payload['relayToken'] !== 'string' || !payload['relayToken']) {
+    throw new DemoRpcError('live_connect_failed', 'The LIVE relay ticket did not carry a relay token.');
+  }
+  return { roomId: payload['roomId'], relayToken: payload['relayToken'] };
 }
 
-function socketUrl(apiBase: string, uniqueId: string): string {
+function socketUrl(apiBase: string, uniqueId: string, relayToken: string): string {
   const url = new URL('/v1/live', apiBase);
   url.searchParams.set('uniqueId', uniqueId);
+  url.searchParams.set('relayToken', relayToken);
   url.protocol = url.protocol === 'http:' ? 'ws:' : 'wss:';
   return url.toString();
 }
@@ -113,8 +120,8 @@ async function messageBytes(data: unknown): Promise<Uint8Array<ArrayBuffer> | nu
 
 export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_URL, handlers: LiveRelayHandlers = {}): Promise<LiveRelaySession> {
   const base = apiBase.replace(/\/+$/, '');
-  const { roomId } = await ticket(base, uniqueId);
-  const socket = new WebSocket(socketUrl(base, uniqueId));
+  const { roomId, relayToken } = await ticket(base, uniqueId);
+  const socket = new WebSocket(socketUrl(base, uniqueId, relayToken));
   socket.binaryType = 'arraybuffer';
   await waitForOpen(socket);
 
