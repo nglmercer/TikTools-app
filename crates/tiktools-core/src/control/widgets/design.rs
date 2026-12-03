@@ -252,7 +252,10 @@ fn copy_badge(source: &serde_json::Value, design: &mut serde_json::Map<String, s
 /// Motion preferences mirror the WebView `normalizeMotion` bounds: preset and
 /// easing are closed sets, durations clamp to the editor ranges. Without this
 /// copy the builder motion preview never reached OBS.
-fn copy_motion(source: &serde_json::Value, design: &mut serde_json::Map<String, serde_json::Value>) {
+fn copy_motion(
+    source: &serde_json::Value,
+    design: &mut serde_json::Map<String, serde_json::Value>,
+) {
     if let Some(motion) = source.get("motion").and_then(|value| value.as_object()) {
         let mut kept = serde_json::Map::new();
         if let Some(preset) = motion.get("preset").and_then(|value| value.as_str()) {
@@ -263,7 +266,11 @@ fn copy_motion(source: &serde_json::Value, design: &mut serde_json::Map<String, 
                 kept.insert("preset".to_owned(), serde_json::Value::from(preset));
             }
         }
-        for (key, min, max) in [("enterMs", 0.0, 2000.0), ("exitMs", 0.0, 2000.0), ("staggerMs", 0.0, 500.0)] {
+        for (key, min, max) in [
+            ("enterMs", 0.0, 2000.0),
+            ("exitMs", 0.0, 2000.0),
+            ("staggerMs", 0.0, 500.0),
+        ] {
             if let Some(number) = portable_number(motion.get(key), min, max) {
                 kept.insert(key.to_owned(), serde_json::Value::from(number.round()));
             }
