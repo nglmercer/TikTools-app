@@ -13,6 +13,7 @@ export const demoTestId = {
   guideStatus: 'demo-guide-status',
   eventCount: 'demo-event-count',
   metrics: 'demo-metrics',
+  liveToggle: 'demo-live-toggle',
 } as const;
 
 /** Controls of the documentation frame that wraps the demo. */

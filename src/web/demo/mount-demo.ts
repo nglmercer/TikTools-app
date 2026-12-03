@@ -61,8 +61,20 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
   }
   const tourActions: { start?: (id: string, trigger?: HTMLElement) => void; stop?: () => void } = {};
   const onLocale = (locale: DemoLocale) => { const url = new URL(location.href); url.searchParams.set(demoParam.locale, locale); location.assign(url.href); };
+  // The real-live toggle belongs only to the standalone demo: embedded,
+  // framed and showcase presentations must stay purely fictional so their
+  // guided scripts never diverge. Switching modes is a navigation because the
+  // host is constructed with the mode at boot.
+  const liveToggleMode = options.embed || options.framed || options.showcase ? undefined : options.live;
+  const toggleLiveMode = () => {
+    const url = new URL(location.href);
+    if (options.live) url.searchParams.delete(demoParam.live);
+    else url.searchParams.set(demoParam.live, '1');
+    location.assign(url.href);
+  };
   const toolbarApp = createApp({ setup: () => () => h(DemoToolbar, {
-    ...toolbarState, locale: options.locale, embed: options.embed,
+    ...toolbarState, locale: options.locale, embed: options.embed, liveMode: liveToggleMode,
+    onToggleLive: toggleLiveMode,
     docsUrl: new URL(`../${options.locale}/`, location.href).href,
     onLocale,
     onPlay: () => { void playback.play(); },

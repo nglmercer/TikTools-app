@@ -44,6 +44,12 @@ const props = defineProps<{
   showStep?: boolean;
   /** Connection states are explained where the connection is being configured. */
   showCases?: boolean;
+  /**
+   * Real-live mode state for the standalone demo toggle. `undefined` hides the
+   * toggle entirely (embedded, framed and showcase presentations stay purely
+   * fictional so their guided scripts never diverge).
+   */
+  liveMode?: boolean;
 }>();
 const emit = defineEmits<{
   locale: [value: DemoLocale];
@@ -55,6 +61,7 @@ const emit = defineEmits<{
   cancelGuide: [];
   catalog: [];
   connectionCase: [value: 'normal' | 'offline' | 'auth'];
+  toggleLive: [];
 }>();
 
 const { t: translate } = useI18n();
@@ -100,7 +107,19 @@ function demoPreviewUrl(id: string): string {
           class="demo-toolbar__brand-divider"
           aria-hidden="true"
         >/</span><span>{{ t.demo }}</span></a>
-        <span class="demo-toolbar__badge"><span aria-hidden="true" />{{ t.fictional }}</span>
+        <span
+          class="demo-toolbar__badge"
+          :class="{ 'demo-toolbar__badge--live': liveMode }"
+        ><span aria-hidden="true" />{{ liveMode ? t.realLive : t.fictional }}</span>
+        <button
+          v-if="liveMode !== undefined"
+          type="button"
+          class="demo-toolbar__live-toggle"
+          :title="t.realLiveHint"
+          :aria-label="liveMode ? t.useSampleData : t.useRealLive"
+          :data-testid="demoTestId.liveToggle"
+          @click="emit('toggleLive')"
+        >{{ liveMode ? t.useSampleData : t.useRealLive }}</button>
       </div>
       <div class="demo-toolbar__utilities">
         <a
@@ -166,7 +185,7 @@ function demoPreviewUrl(id: string): string {
       </template>
       <div class="demo-toolbar__controls">
         <label
-          v-if="showCases"
+          v-if="showCases && !liveMode"
           class="demo-toolbar__field demo-toolbar__case"
         ><span>{{ copy.connectionStates.label }}</span><BaseComboBox
           :aria-label="copy.connectionStates.label"
@@ -181,6 +200,7 @@ function demoPreviewUrl(id: string): string {
           :aria-label="t.demo"
         >
           <BaseButton
+            v-if="!liveMode"
             variant="primary"
             :data-testid="demoTestId.play"
             :disabled="playbackDisabled"
@@ -192,7 +212,7 @@ function demoPreviewUrl(id: string): string {
             </template>{{ paused ? t.play : t.pause }}
           </BaseButton>
           <BaseButton
-            v-if="showStep"
+            v-if="showStep && !liveMode"
             :data-testid="demoTestId.step"
             :disabled="playbackDisabled"
             @click="emit('step')"
@@ -245,6 +265,7 @@ function demoPreviewUrl(id: string): string {
         aria-live="polite"
       >
         <span
+          v-if="!liveMode"
           :data-testid="demoTestId.playbackStatus"
           :data-status="status"
         >{{ playbackLabel }}</span>

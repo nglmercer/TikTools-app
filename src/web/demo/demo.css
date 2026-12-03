@@ -20,6 +20,11 @@ html[data-demo-showcase] #demo-controls { display:none; }
 .demo-toolbar__brand-divider { color:var(--color-border-strong); }
 .demo-toolbar__badge { display:inline-flex; align-items:center; gap:6px; padding:2px 8px; border:1px solid var(--color-border-subtle); border-radius:4px; font-size:11px; color:var(--color-text-muted); white-space:nowrap; }
 .demo-toolbar__badge > span { width:5px; height:5px; border-radius:50%; background:var(--color-success); }
+.demo-toolbar__badge--live { color:var(--color-text); border-color:var(--color-danger); }
+.demo-toolbar__badge--live > span { background:var(--color-danger); }
+.demo-toolbar__live-toggle { padding:2px 4px; border:none; background:none; color:var(--color-accent); font-size:11px; font-weight:600; cursor:pointer; text-decoration:underline; text-underline-offset:2px; white-space:nowrap; }
+.demo-toolbar__live-toggle:hover { color:var(--color-accent-hover); }
+.demo-toolbar__live-toggle:focus-visible { outline:2px solid var(--color-accent); outline-offset:1px; border-radius:2px; }
 .demo-toolbar__docs { display:inline-flex; gap:6px; color:var(--color-text-muted); text-decoration:none; white-space:nowrap; }
 .demo-toolbar__docs:hover { color:var(--color-text); }
 .demo-toolbar__language { width:112px; }
