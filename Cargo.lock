@@ -5430,7 +5430,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 [[package]]
 name = "ttl-live-discovery"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=720ba7ad17dea99376bb6497292dfcdfeefdea4f#720ba7ad17dea99376bb6497292dfcdfeefdea4f"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=557d7a7d03a2097f81f02f48a51c1e7cfa3289dd#557d7a7d03a2097f81f02f48a51c1e7cfa3289dd"
 dependencies = [
  "reqwest",
  "serde_json",
@@ -5442,7 +5442,7 @@ dependencies = [
 [[package]]
 name = "ttl-live-events"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=720ba7ad17dea99376bb6497292dfcdfeefdea4f#720ba7ad17dea99376bb6497292dfcdfeefdea4f"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=557d7a7d03a2097f81f02f48a51c1e7cfa3289dd#557d7a7d03a2097f81f02f48a51c1e7cfa3289dd"
 dependencies = [
  "base64",
  "prost",
@@ -5457,7 +5457,7 @@ dependencies = [
 [[package]]
 name = "ttl-live-proto"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=720ba7ad17dea99376bb6497292dfcdfeefdea4f#720ba7ad17dea99376bb6497292dfcdfeefdea4f"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=557d7a7d03a2097f81f02f48a51c1e7cfa3289dd#557d7a7d03a2097f81f02f48a51c1e7cfa3289dd"
 dependencies = [
  "prost",
  "prost-build",
@@ -5468,7 +5468,7 @@ dependencies = [
 [[package]]
 name = "ttl-live-ws"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=720ba7ad17dea99376bb6497292dfcdfeefdea4f#720ba7ad17dea99376bb6497292dfcdfeefdea4f"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=557d7a7d03a2097f81f02f48a51c1e7cfa3289dd#557d7a7d03a2097f81f02f48a51c1e7cfa3289dd"
 dependencies = [
  "flate2",
  "futures-util",
@@ -5482,7 +5482,7 @@ dependencies = [
 [[package]]
 name = "ttl-sign-core"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=720ba7ad17dea99376bb6497292dfcdfeefdea4f#720ba7ad17dea99376bb6497292dfcdfeefdea4f"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=557d7a7d03a2097f81f02f48a51c1e7cfa3289dd#557d7a7d03a2097f81f02f48a51c1e7cfa3289dd"
 dependencies = [
  "rand",
  "serde",
@@ -5493,7 +5493,7 @@ dependencies = [
 [[package]]
 name = "ttl-sign-embedded"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=720ba7ad17dea99376bb6497292dfcdfeefdea4f#720ba7ad17dea99376bb6497292dfcdfeefdea4f"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=557d7a7d03a2097f81f02f48a51c1e7cfa3289dd#557d7a7d03a2097f81f02f48a51c1e7cfa3289dd"
 dependencies = [
  "rand",
  "rquickjs",
@@ -5505,7 +5505,7 @@ dependencies = [
 [[package]]
 name = "ttl-sign-headless"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=720ba7ad17dea99376bb6497292dfcdfeefdea4f#720ba7ad17dea99376bb6497292dfcdfeefdea4f"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=557d7a7d03a2097f81f02f48a51c1e7cfa3289dd#557d7a7d03a2097f81f02f48a51c1e7cfa3289dd"
 dependencies = [
  "reqwest",
  "tracing",
