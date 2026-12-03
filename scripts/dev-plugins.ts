@@ -109,6 +109,14 @@ async function stagePlugin(pluginsRepository: string, packageDirectory: string):
     const stagedEntryPath = join(stagedDirectory, entry);
     await mkdir(dirname(stagedEntryPath), { recursive: true });
     await cp(builtEntryPath, stagedEntryPath);
+    // Rust plugins linking the ORT WebGPU EP need libwebgpu_dawn next to the
+    // binary: ort ships it as a NEEDED dependency resolved through $ORIGIN.
+    for (const runtimeLibrary of ['libwebgpu_dawn.so', 'webgpu_dawn.dll', 'libwebgpu_dawn.dylib']) {
+      const runtimeLibraryPath = join(targetDirectory, 'debug', runtimeLibrary);
+      if (await exists(runtimeLibraryPath)) {
+        await cp(runtimeLibraryPath, join(dirname(stagedEntryPath), runtimeLibrary));
+      }
+    }
     if (detectHostTarget().os !== 'windows') await chmod(stagedEntryPath, 0o755);
     stagedManifest = { ...manifest, entry };
   }
