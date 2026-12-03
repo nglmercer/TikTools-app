@@ -1,14 +1,39 @@
 {
-  "plugins": ["vue", "typescript", "oxc"],
-  "jsPlugins": ["oxlint-plugin-vize"],
+  "plugins": [
+    "vue",
+    "typescript",
+    "oxc"
+  ],
+  "jsPlugins": [
+    "oxlint-plugin-vize"
+  ],
   "settings": {
-    "vize": { "helpLevel": "short", "preset": "essential" }
+    "vize": {
+      "helpLevel": "short",
+      "preset": "essential"
+    }
   },
-  "env": { "browser": true, "node": true, "es2024": true },
-  "categories": { "correctness": "error" },
+  "env": {
+    "browser": true,
+    "node": true,
+    "es2024": true
+  },
+  "categories": {
+    "correctness": "error"
+  },
   "rules": {
-    "no-empty": ["error", { "allowEmptyCatch": true }],
-    "typescript/no-empty-object-type": ["error", { "allowInterfaces": "with-single-extends" }],
+    "no-empty": [
+      "error",
+      {
+        "allowEmptyCatch": true
+      }
+    ],
+    "typescript/no-empty-object-type": [
+      "error",
+      {
+        "allowInterfaces": "with-single-extends"
+      }
+    ],
     "typescript/no-explicit-any": "error",
     "typescript/no-unused-vars": "error",
     "typescript/no-non-null-asserted-optional-chain": "error",
@@ -20,16 +45,33 @@
   },
   "overrides": [
     {
-      "files": ["tests/**/*.ts", "src/**/testing/**/*.ts"],
+      "files": [
+        "tests/**/*.ts",
+        "src/**/testing/**/*.ts"
+      ],
       "rules": {
-        "typescript/consistent-type-assertions": ["error", { "assertionStyle": "never" }],
+        "typescript/consistent-type-assertions": [
+          "error",
+          {
+            "assertionStyle": "never"
+          }
+        ],
         "typescript/no-non-null-assertion": "error"
       }
     }
   ],
   "ignorePatterns": [
-    "dist/**", "node_modules/**", "out/**", "release/**", "target/**",
-    "vendor/**", ".dev-plugins/**", ".plugin-staging/**", "docs/.generated/**",
-    "src/universal/**", "**/*.html"
+    "dist/**",
+    "node_modules/**",
+    "out/**",
+    "release/**",
+    "target/**",
+    "vendor/**",
+    "src/web/demo/vendor/**",
+    ".dev-plugins/**",
+    ".plugin-staging/**",
+    "docs/.generated/**",
+    "src/universal/**",
+    "**/*.html"
   ]
 }

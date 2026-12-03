@@ -42,6 +42,7 @@
     "vue-tsc": "^3.3.14"
   },
   "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
     "@vueuse/motion": "^3.0.3",
     "driver.js": "^1.14.0",
     "pinia": "^4.1.0",

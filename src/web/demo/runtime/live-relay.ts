@@ -1,6 +1,10 @@
 import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import { DemoRpcError } from './transport.ts';
 import { ackFrame, decodeBatchHint, decodePushFrame, enterRoomFrame, heartbeatFrame } from './live-protobuf.ts';
+// Type-only: erased at compile time, so the vendored decoder never reaches the
+// deterministic demo bundle. The runtime decode arrives through the lazy
+// dynamic import of ./live-events.ts below.
+import type { LiveEvent } from '../vendor/tiktok-live/types.ts';
 
 export const LIVE_RELAY_API_URL = 'https://ttl-live-signer.nglmercer.workers.dev';
 const OPEN_TIMEOUT_MS = 15_000;
@@ -19,6 +23,13 @@ export interface LiveRelaySession {
   close(): void;
   setCloseHandler(handler: ((code: number, reason: string) => void) | null): void;
 }
+
+export interface LiveRelayHandlers {
+  /** Decoded room events in wire order; roomUser carries viewer statistics. */
+  onEvents?: (events: LiveEvent[]) => void;
+}
+
+type LiveEventsModule = typeof import('./live-events.ts');
 
 function apiError(payload: unknown, fallback: string): DemoRpcError {
   const error = isPlainRecord(payload) && isPlainRecord(payload['error']) ? payload['error'] : null;
@@ -100,7 +111,7 @@ async function messageBytes(data: unknown): Promise<Uint8Array<ArrayBuffer> | nu
   return null;
 }
 
-export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_URL): Promise<LiveRelaySession> {
+export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_URL, handlers: LiveRelayHandlers = {}): Promise<LiveRelaySession> {
   const base = apiBase.replace(/\/+$/, '');
   const { roomId } = await ticket(base, uniqueId);
   const socket = new WebSocket(socketUrl(base, uniqueId));
@@ -110,16 +121,41 @@ export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_U
   let closed = false;
   let closeHandler: ((code: number, reason: string) => void) | null = null;
   const stats: LiveRelayStats = { messages: 0, bytes: 0, acks: 0, decodeErrors: 0 };
-  const heartbeat = setInterval(() => {
-    if (closed || socket.readyState !== WebSocket.OPEN) return;
-    try { socket.send(heartbeatFrame(roomId)); }
-    catch { socket.close(1011, 'heartbeat failed'); }
-  }, HEARTBEAT_MS);
+
+  // TikTok directs the heartbeat cadence per room inside the fetch batch; the
+  // fixed interval is only the initial fallback until the first batch arrives.
+  let heartbeatMs = HEARTBEAT_MS;
+  let heartbeatTimer: ReturnType<typeof setTimeout> | null = null;
+  const scheduleHeartbeat = (): void => {
+    heartbeatTimer = setTimeout(() => {
+      if (!closed && socket.readyState === WebSocket.OPEN) {
+        try { socket.send(heartbeatFrame(roomId)); }
+        catch { socket.close(1011, 'heartbeat failed'); }
+      }
+      if (!closed) scheduleHeartbeat();
+    }, heartbeatMs);
+  };
+  scheduleHeartbeat();
+  const stopHeartbeat = (): void => {
+    if (heartbeatTimer !== null) clearTimeout(heartbeatTimer);
+    heartbeatTimer = null;
+  };
+
+  // The schema decoder is a separate lazy chunk: it starts downloading after
+  // the socket is open and only real-live mode ever pays for it. When it cannot
+  // load, the minimal hint parser still keeps ACKs — and the room — alive.
+  let parserModule: LiveEventsModule | null | undefined;
+  async function loadParser(): Promise<LiveEventsModule | null> {
+    if (parserModule !== undefined) return parserModule;
+    try { parserModule = await import('./live-events.ts'); }
+    catch { parserModule = null; }
+    return parserModule;
+  }
 
   const finish = (code: number, reason: string) => {
     if (closed) return;
     closed = true;
-    clearInterval(heartbeat);
+    stopHeartbeat();
     closeHandler?.(code, reason);
   };
 
@@ -132,9 +168,23 @@ export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_U
       const frame = decodePushFrame(input);
       if (frame.payloadType !== 'msg') return;
       const compressed = frame.headers.get('compress_type') === 'gzip';
-      const batch = decodeBatchHint(compressed ? await gunzip(frame.payload) : frame.payload);
-      if (batch.needAck && socket.readyState === WebSocket.OPEN) {
-        socket.send(ackFrame(frame.logId, batch.internalExt));
+      const batchPayload = compressed ? await gunzip(frame.payload) : frame.payload;
+      let internalExt = '';
+      let needAck = false;
+      const parser = await loadParser();
+      if (parser) {
+        const batch = parser.parseLiveBatch(batchPayload);
+        internalExt = batch.internalExt;
+        needAck = batch.needAck;
+        if (batch.heartbeatMs > 0) heartbeatMs = batch.heartbeatMs;
+        if (batch.events.length > 0) handlers.onEvents?.(batch.events);
+      } else {
+        const batch = decodeBatchHint(batchPayload);
+        internalExt = batch.internalExt;
+        needAck = batch.needAck;
+      }
+      if (needAck && socket.readyState === WebSocket.OPEN) {
+        socket.send(ackFrame(frame.logId, internalExt || '-'));
         stats.acks += 1;
       }
     } catch {
@@ -142,14 +192,19 @@ export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_U
     }
   }
 
-  socket.addEventListener('message', (event) => { void process(event.data); });
+  // Frames are processed one at a time in arrival order: event order is the
+  // feed order, and a slow gunzip never interleaves two batches.
+  let chain: Promise<void> = Promise.resolve();
+  socket.addEventListener('message', (event) => {
+    chain = chain.then(() => process(event.data)).catch(() => { stats.decodeErrors += 1; });
+  });
   socket.addEventListener('close', (event) => finish(event.code, event.reason));
   socket.addEventListener('error', () => { stats.decodeErrors += 1; });
 
   try {
     socket.send(enterRoomFrame(roomId));
   } catch {
-    clearInterval(heartbeat);
+    stopHeartbeat();
     try { socket.close(); } catch { /* already closed */ }
     throw new DemoRpcError('network_unavailable', 'The LIVE relay could not join the room.');
   }

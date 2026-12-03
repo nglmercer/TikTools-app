@@ -2,7 +2,7 @@ import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/beh
 import type { AutomationEvent } from '../../../automation/types.ts';
 import { matchesAllFilters } from '../../../automation/behavior/filter-simulation.ts';
 import { renderTemplate } from '../../../automation/behavior/templates.ts';
-import type { AnalyticsTotals } from '../../../shared/messages.ts';
+import type { AnalyticsTotals, UiEvent } from '../../../shared/messages.ts';
 import type { RequestMetadata, ResourceVersion } from '@/shared/api/control-contracts.ts';
 import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import { isRuntimeVariable, variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
@@ -11,7 +11,10 @@ import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
 import { demoActivity } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
-import { openLiveRelay, type LiveRelaySession } from './live-relay.ts';
+import { openLiveRelay, LIVE_RELAY_API_URL, type LiveRelaySession } from './live-relay.ts';
+// Type-only: the vendored decoder itself is lazy-loaded by live-relay.ts and
+// never becomes part of the deterministic demo bundle.
+import type { LiveEvent as RelayLiveEvent } from '../vendor/tiktok-live/types.ts';
 import { demoLimits, demoTiming } from '../contract.ts';
 import type { ConnectionCase } from '../frame-messages.ts';
 
@@ -140,6 +143,96 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     relaySession = null;
     session?.close();
   };
+  // Real-live event adaptation: upstream normalized events become the same
+  // topics the simulated playback emits, so the feed, rankings and viewer
+  // statistics render real activity without any UI branch. Points and
+  // automations stay simulated: real viewers have no demo leaderboard rows.
+  let relayCursor = 0;
+  const relayLikes = new Map<string, { total: number; uniqueId: string; nickname: string; userId: string; avatarUrl?: string }>();
+  const relayViewerLabel = (user: { uniqueId: string; nickname: string }): string => user.uniqueId || user.nickname || 'unknown';
+  function emitRelayEvents(events: RelayLiveEvent[], creatorId: string): void {
+    if (disposed) return;
+    const roomId = state.liveStatus.roomId ?? 'demo-room';
+    let likesChanged = false;
+    for (const item of events) {
+      if (item.type === 'unknown') continue;
+      if (item.type === 'roomUser') {
+        wire.emitTopic('room.stats', {
+          viewers: item.viewers,
+          totalUsers: item.totalUser,
+          topViewers: item.topViewers.map((viewer) => ({
+            rank: viewer.rank, score: viewer.score, delta: viewer.delta,
+            uniqueId: relayViewerLabel(viewer.user), nickname: viewer.user.nickname, userId: viewer.user.userId,
+            ...(viewer.user.avatarUrl ? { avatarUrl: viewer.user.avatarUrl } : {}),
+          })),
+        });
+        continue;
+      }
+      if (item.type === 'social' && item.action !== 1 && item.action !== 3) continue;
+      relayCursor += 1;
+      const user = item.user;
+      const author = relayViewerLabel(user);
+      const event: UiEvent = {
+        kind: 'chat', author, nickname: user.nickname, text: '',
+        ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}),
+        msgId: item.msgId, correlationId: item.msgId, feedCursor: relayCursor,
+        roomId, creatorId, isHistory: item.isHistory === true,
+      };
+      if (item.type === 'chat') {
+        event.text = item.comment;
+        event.sourceType = 'tiktok.chat';
+        if (item.emotes?.length) event.emotes = item.emotes;
+      } else if (item.type === 'emoteChat') {
+        event.sourceType = 'tiktok.chat';
+        if (item.emotes?.length) event.emotes = item.emotes;
+      } else if (item.type === 'gift') {
+        event.kind = 'gift';
+        event.text = item.giftName;
+        event.i18nKey = 'giftSent';
+        event.sourceType = 'tiktok.gift';
+        event.giftDetails = {
+          giftId: item.giftId, name: item.giftName, count: item.repeatCount,
+          diamonds: item.diamondCount * item.repeatCount,
+          ...(item.giftIconUrl ? { imageUrl: item.giftIconUrl } : {}),
+          groupId: item.groupId, repeatEnd: item.repeatEnd, streakable: item.streakable === true,
+        };
+      } else if (item.type === 'like') {
+        event.kind = 'like';
+        event.text = `${item.count} likes`;
+        event.i18nKey = 'likeSent';
+        event.sourceType = 'tiktok.like';
+        event.likeCount = item.count;
+        const key = user.userId || author;
+        const previous = relayLikes.get(key)?.total ?? 0;
+        event.likeUserTotal = previous + item.count;
+        event.likeViewerKey = key;
+        relayLikes.set(key, { total: event.likeUserTotal, uniqueId: author, nickname: user.nickname, userId: user.userId, ...(user.avatarUrl ? { avatarUrl: user.avatarUrl } : {}) });
+        likesChanged = true;
+      } else if (item.type === 'member') {
+        event.kind = 'member';
+        event.text = 'Joined the LIVE';
+        event.i18nKey = 'joinedLive';
+        event.sourceType = 'tiktok.join';
+      } else if (item.type === 'social') {
+        event.kind = 'social';
+        event.text = item.action === 1 ? 'Followed the creator' : 'Shared the LIVE';
+        event.i18nKey = item.action === 1 ? 'followedCreator' : 'sharedLive';
+        event.sourceType = item.action === 1 ? 'tiktok.follow' : 'tiktok.share';
+      } else continue;
+      wire.emitTopic('live.ui-event', { event, cursor: relayCursor, sequence: relayCursor });
+    }
+    if (likesChanged) {
+      const leaders = [...relayLikes.values()]
+        .sort((left, right) => right.total - left.total)
+        .slice(0, 10)
+        .map((viewer, index) => ({
+          rank: index + 1, score: viewer.total, uniqueId: viewer.uniqueId,
+          nickname: viewer.nickname, userId: viewer.userId,
+          ...(viewer.avatarUrl ? { avatarUrl: viewer.avatarUrl } : {}),
+        }));
+      wire.emitTopic('live.likes-ranking', { creatorId, roomId, leaders });
+    }
+  }
   add('live.status', () => state.liveStatus);
   addAsync('live.connect', async (p) => {
     const uniqueId = bounded(p.uniqueId ?? 'demo_creator', 'uniqueId', 64);
@@ -158,8 +251,13 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     }
     closeRelaySession();
     state.liveStatus.connected = false;
+    relayLikes.clear();
     const generation = relayGeneration;
-    const session = await openLiveRelay(uniqueId);
+    const session = await openLiveRelay(uniqueId, LIVE_RELAY_API_URL, {
+      onEvents: (events) => {
+        if (!disposed && generation === relayGeneration) emitRelayEvents(events, uniqueId);
+      },
+    });
     if (disposed || generation !== relayGeneration) {
       session.close();
       throw new DemoRpcError('superseded', 'The LIVE connection was replaced before it finished opening.');
