@@ -158,7 +158,7 @@ install -m 0755 "$xkb_libdir/libxkbcommon-x11.so.0" "$xkb_library"
 # the bundle already carries; seeding it makes the tray deterministic instead
 # of host-dependent.
 shopt -s nullglob
-appindicator_candidates=(/usr/lib/*/libayatana-appindicator3.so.1.0.0)
+appindicator_candidates=(/usr/lib/libayatana-appindicator3.so.1.0.0 /usr/lib/*/libayatana-appindicator3.so.1.0.0)
 shopt -u nullglob
 if [ "${#appindicator_candidates[@]}" -eq 0 ]; then
   echo "linuxdeploy-plugin-tiktoolswebkit: missing libayatana-appindicator3.so.1.0.0; install libayatana-appindicator3-1" >&2
