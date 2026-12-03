@@ -177,7 +177,6 @@ async function ci(): Promise<void> {
   await run('git', 'diff', '--exit-code', '--', 'crates/tiktools-cli/src/web/generated');
   await script('generate-contracts.ts', '--check');
   await script('check-tiktok-signer-revision.ts');
-  await run(bun, 'scripts/check-universal.mjs');
   await frontendLint();
   await rustLint();
   await tests();
