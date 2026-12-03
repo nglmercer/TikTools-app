@@ -49,6 +49,40 @@ fn enriched_intel_paths_match_generic_filters() {
 }
 
 #[test]
+fn not_starts_with_excludes_prefixed_messages_and_lists_mean_none_of() {
+    let service = AutomationService::default();
+    let record = json!({
+        "id": "event",
+        "enabled": true,
+        "trigger": "tiktok.chat",
+        "filters": [{
+            "path": "event.data.comment",
+            "operator": "not-starts-with",
+            "values": ["!f1 ", "!m1 "],
+        }],
+    });
+    let event = |comment: &str| json!({
+        "type": "tiktok.chat",
+        "user": {"uniqueId": "alice"},
+        "data": {"comment": comment},
+    });
+    assert!(service.event_record_matches(&record, &event("hola a todos")));
+    assert!(!service.event_record_matches(&record, &event("!f1 hola")));
+    assert!(!service.event_record_matches(&record, &event("!M1 hola")));
+    assert!(service.event_record_matches(&record, &event("!f2 hola")));
+    assert!(service.event_record_matches(&record, &event("!f10 hola")));
+
+    let single = json!({
+        "id": "event",
+        "enabled": true,
+        "trigger": "tiktok.chat",
+        "filters": [{"path": "event.data.comment", "operator": "not-starts-with", "value": "!"}],
+    });
+    assert!(!service.event_record_matches(&single, &event("!cualquier cosa")));
+    assert!(service.event_record_matches(&single, &event("texto normal")));
+}
+
+#[test]
 fn matches_filters_and_enforces_user_cooldowns() {
     let service = AutomationService::default();
     service.replace_snapshot(&json!({

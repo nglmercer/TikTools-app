@@ -1366,6 +1366,72 @@
       "matches": true
     },
     {
+      "label": "not-starts-with passes a non-prefixed message",
+      "event": "chat",
+      "filter": {
+        "path": "event.data.comment",
+        "operator": "not-starts-with",
+        "value": "HELLO"
+      },
+      "matches": false
+    },
+    {
+      "label": "not-starts-with passes when the prefix appears only later",
+      "event": "chat",
+      "filter": {
+        "path": "event.data.comment",
+        "operator": "not-starts-with",
+        "value": "World"
+      },
+      "matches": true
+    },
+    {
+      "label": "not-starts-with ignores ASCII case",
+      "event": "chat",
+      "filter": {
+        "path": "event.data.comment",
+        "operator": "not-starts-with",
+        "value": "hello"
+      },
+      "matches": false
+    },
+    {
+      "label": "not-starts-with empty never matches",
+      "event": "chat",
+      "filter": {
+        "path": "event.data.comment",
+        "operator": "not-starts-with",
+        "value": ""
+      },
+      "matches": false
+    },
+    {
+      "label": "not-starts-with values list means none of",
+      "event": "chat",
+      "filter": {
+        "path": "event.data.comment",
+        "operator": "not-starts-with",
+        "values": [
+          "World",
+          "Hello"
+        ]
+      },
+      "matches": false
+    },
+    {
+      "label": "not-starts-with values list passes when none prefix",
+      "event": "chat",
+      "filter": {
+        "path": "event.data.comment",
+        "operator": "not-starts-with",
+        "values": [
+          "World",
+          "bye"
+        ]
+      },
+      "matches": true
+    },
+    {
       "label": "contains sharp s does not expand",
       "event": "chat",
       "filter": {

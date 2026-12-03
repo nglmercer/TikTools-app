@@ -28,7 +28,7 @@ export interface EventFieldDefinition {
 }
 
 const NUMBER_OPS: FilterOperator[] = ['gte', 'gt', 'lte', 'lt', 'eq', 'neq'];
-const TEXT_OPS: FilterOperator[] = ['eq', 'neq', 'in', 'contains', 'starts-with'];
+const TEXT_OPS: FilterOperator[] = ['eq', 'neq', 'in', 'contains', 'starts-with', 'not-starts-with'];
 const PICK_OPS: FilterOperator[] = ['eq', 'neq', 'in'];
 const BOOL_OPS: FilterOperator[] = ['is-true', 'is-false'];
 

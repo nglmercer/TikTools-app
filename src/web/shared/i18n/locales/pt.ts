@@ -957,6 +957,7 @@ export default {
       in: 'é um de',
       contains: 'contém',
       'starts-with': 'começa com',
+      'not-starts-with': 'não começa com',
       'is-true': 'é verdadeiro',
       'is-false': 'é falso',
     },

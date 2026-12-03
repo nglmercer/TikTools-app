@@ -134,6 +134,7 @@ function predicateMatches(
     case 'neq': return numeric ? leftNumber !== rightNumber : left !== candidate;
     case 'contains': return asciiLower(left).includes(asciiLower(candidate));
     case 'starts-with': return asciiLower(left).startsWith(asciiLower(candidate));
+    case 'not-starts-with': return !asciiLower(left).startsWith(asciiLower(candidate));
     default: return false;
   }
 }
@@ -168,8 +169,8 @@ export function filterOutcome(filter: object, event: unknown, index = 0): Filter
 
   const list = candidates(spec, operator);
   if (list.length === 0) return UNMATCHED;
-  // `neq` with a list means «none of»: `any` is normalized to `all`.
-  const requireAll = spec.quantifier === 'all' || operator === 'neq';
+  // `neq`/`not-starts-with` with a list means «none of»: `any` is normalized to `all`.
+  const requireAll = spec.quantifier === 'all' || operator === 'neq' || operator === 'not-starts-with';
   if (requireAll) {
     if (list.every((candidate) => predicateMatches(operator, left, leftNumber, candidate))) {
       return matchedOutcome(spec, index, list[0]!);

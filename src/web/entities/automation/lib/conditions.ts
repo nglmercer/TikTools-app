@@ -24,13 +24,14 @@ export const OPERATOR_CODE: Record<FilterOperator, string> = {
   in: 'in',
   contains: '∋',
   'starts-with': '^=',
+  'not-starts-with': '!^=',
   'is-true': '= true',
   'is-false': '= false',
 };
 
 /** Operators that compare against a value or a value list. */
 const VALUE_OPERATORS: ReadonlySet<FilterOperator> = new Set([
-  'gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'in',
+  'gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in',
 ]);
 
 function language(locale: string): Language {

@@ -955,6 +955,7 @@ export default {
       in: "いずれかに一致",
       contains: "含む",
       'starts-with': "次で始まる",
+      'not-starts-with': "次で始まらない",
       'is-true': "真である",
       'is-false': "偽である",
     },

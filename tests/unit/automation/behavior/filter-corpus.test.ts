@@ -63,7 +63,7 @@ describe('shared filter corpus', () => {
     expect(corpus.recordCases.length).toBeGreaterThan(0);
     expect(corpus.productionCases.length).toBeGreaterThan(0);
     const operators = new Set(corpus.filterCases.map((entry) => propertyOf(filterOf(entry), 'operator')));
-    for (const operator of ['gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'in', 'is-true', 'is-false']) {
+    for (const operator of ['gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in', 'is-true', 'is-false']) {
       expect(operators.has(operator)).toBe(true);
     }
   });

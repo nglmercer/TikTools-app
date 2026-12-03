@@ -96,7 +96,7 @@ pub fn validate_plugin_template(entry: &Value) -> Result<(), ManifestError> {
 /// the editor's bounded instantiation understands. Anything else fails
 /// closed at merge time instead of reaching a client half-parsed.
 fn validate_template_filter(filter: &Value, max_value_len: usize) -> Result<(), ManifestError> {
-    const OPERATORS: [&str; 11] = [
+    const OPERATORS: [&str; 12] = [
         "gte",
         "gt",
         "lte",
@@ -105,6 +105,7 @@ fn validate_template_filter(filter: &Value, max_value_len: usize) -> Result<(), 
         "neq",
         "contains",
         "starts-with",
+        "not-starts-with",
         "in",
         "is-true",
         "is-false",

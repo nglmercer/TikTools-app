@@ -23,7 +23,7 @@ const MAX_ACTIONS = 8;
 const MAX_FILTERS = 12;
 
 const OPERATORS: readonly FilterOperator[] = [
-  'gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'in', 'is-true', 'is-false',
+  'gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in', 'is-true', 'is-false',
 ];
 
 

@@ -194,6 +194,9 @@ fn predicate_matches(
         "starts-with" => left
             .to_ascii_lowercase()
             .starts_with(&candidate.to_ascii_lowercase()),
+        "not-starts-with" => !left
+            .to_ascii_lowercase()
+            .starts_with(&candidate.to_ascii_lowercase()),
         _ => false,
     }
 }
@@ -254,7 +257,8 @@ pub(crate) fn evaluate_filter(filter: &Value, event: &Value, index: usize) -> Fi
             // `neq` with a list means «none of»: `any` is normalized to `all`
             // so a stored draft cannot express the almost-always-true form.
             let require_all = filter.get("quantifier").and_then(Value::as_str) == Some("all")
-                || operator == "neq";
+                || operator == "neq"
+                || operator == "not-starts-with";
             if require_all {
                 if candidates
                     .iter()

@@ -294,6 +294,7 @@ fn event_filter(f: &Value) -> bool {
                     | "neq"
                     | "contains"
                     | "starts-with"
+                    | "not-starts-with"
                     | "in"
                     | "is-true"
                     | "is-false"

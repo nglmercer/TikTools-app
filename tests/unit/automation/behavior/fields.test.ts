@@ -58,6 +58,7 @@ describe('operatorsForPath', () => {
       'in',
       'contains',
       'starts-with',
+      'not-starts-with',
     ]);
     expect(findField(EVENT_KIND.tiktokGift, 'event.data.repeatEnd')?.kind).toBe('boolean');
     expect(operatorsForPath(EVENT_KIND.tiktokGift, 'event.data.repeatEnd')).toEqual([
@@ -78,6 +79,7 @@ describe('operatorsForPath', () => {
       'in',
       'contains',
       'starts-with',
+      'not-starts-with',
       'is-true',
       'is-false',
     ]);
