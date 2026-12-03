@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 /** Dual-thumb range slider for audio trimming: start (min) and end (max)
- * bounds over a fixed 0-30s window (references are capped at 30 seconds).
+ * bounds over a timeline (references are capped at 30 seconds).
  * Two overlapping native range inputs keep keyboard and assistive semantics. */
 const props = defineProps<{
   start: number;
@@ -14,24 +14,53 @@ const emit = defineEmits<{
   'update:duration': [value: number];
 }>();
 
-const limit = computed(() => props.max ?? 30);
-const end = computed(() => Math.min(limit.value, props.start + props.duration));
+const MIN_SELECTION_SECONDS = 2;
+const MAX_SELECTION_SECONDS = 30;
+const STEP_SECONDS = 0.1;
+
+const limit = computed(() => Math.max(STEP_SECONDS, props.max ?? 30));
+const minimumSelection = computed(() => Math.min(MIN_SELECTION_SECONDS, limit.value));
+const end = computed(() => {
+  const start = clamp(props.start, 0, limit.value);
+  const maxEnd = Math.min(limit.value, start + MAX_SELECTION_SECONDS);
+  return Math.min(maxEnd, start + Math.max(0, props.duration));
+});
+const selectionDuration = computed(() => Math.max(0, end.value - props.start));
+
+function clamp(value: number, min: number, max: number): number {
+  if (!Number.isFinite(value)) return min;
+  return Math.min(max, Math.max(min, value));
+}
+
+function stepped(value: number): number {
+  return Math.round(value / STEP_SECONDS) * STEP_SECONDS;
+}
+
+function emitSelection(start: number, endSeconds: number): void {
+  const nextStart = stepped(clamp(start, 0, limit.value));
+  let nextEnd = stepped(clamp(endSeconds, nextStart, limit.value));
+  if (nextEnd - nextStart > MAX_SELECTION_SECONDS) {
+    nextEnd = Math.min(limit.value, nextStart + MAX_SELECTION_SECONDS);
+  }
+  const minimum = Math.min(minimumSelection.value, limit.value - nextStart);
+  if (minimum > 0 && nextEnd - nextStart < minimum) {
+    nextEnd = Math.min(limit.value, nextStart + minimum);
+  }
+  emit('update:start', Number(nextStart.toFixed(1)));
+  emit('update:duration', Number(Math.max(0, nextEnd - nextStart).toFixed(1)));
+}
 
 function onStart(event: Event): void {
   const value = Number((event.target as HTMLInputElement).value);
-  // Moving start keeps the selection inside the 30s cap as well.
-  const clamped = Math.min(value, end.value - 1);
-  const start = Math.max(0, clamped);
-  emit('update:start', start);
-  if (end.value - start > 30) emit('update:duration', 30);
+  const minStart = Math.max(0, end.value - MAX_SELECTION_SECONDS);
+  const maxStart = Math.max(minStart, end.value - minimumSelection.value);
+  emitSelection(clamp(value, minStart, maxStart), end.value);
 }
 function onEnd(event: Event): void {
   const value = Number((event.target as HTMLInputElement).value);
-  // The reference clip itself must stay inside the backend's 2-30s window,
-  // so the end thumb clamps to start+30 even when the source is longer.
-  const clamped = Math.max(value, props.start + 1);
-  const capped = Math.min(clamped, props.start + 30);
-  emit('update:duration', Math.min(limit.value, capped) - props.start);
+  const minEnd = Math.min(limit.value, props.start + minimumSelection.value);
+  const maxEnd = Math.min(limit.value, props.start + MAX_SELECTION_SECONDS);
+  emitSelection(props.start, clamp(value, minEnd, maxEnd));
 }
 </script>
 
@@ -47,7 +76,7 @@ function onEnd(event: Event): void {
         type="range"
         min="0"
         :max="limit"
-        step="0.5"
+        step="0.1"
         :value="start"
         aria-label="trim start"
         @input="onStart"
@@ -57,7 +86,7 @@ function onEnd(event: Event): void {
         type="range"
         min="0"
         :max="limit"
-        step="0.5"
+        step="0.1"
         :value="end"
         aria-label="trim end"
         @input="onEnd"
@@ -65,7 +94,7 @@ function onEnd(event: Event): void {
     </div>
     <div class="tk-trim__labels">
       <span>{{ start.toFixed(1) }}s</span>
-      <span>{{ duration.toFixed(1) }}s</span>
+      <span>{{ selectionDuration.toFixed(1) }}s</span>
       <span>{{ end.toFixed(1) }}s</span>
     </div>
   </div>

@@ -188,3 +188,7 @@
   font-size: 11px;
   color: var(--tk-muted);
 }
+.tk-trim__labels span:nth-child(2) {
+  color: var(--tk-accent);
+  font-weight: 600;
+}
