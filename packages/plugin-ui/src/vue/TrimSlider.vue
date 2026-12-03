@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
-/** Dual-thumb range slider for audio trimming: start (min) and end (max)
- * bounds over a timeline (references are capped at 30 seconds).
- * Two overlapping native range inputs keep keyboard and assistive semantics. */
+/** Dual-thumb slider for audio trimming: start (min) and end (max) bounds over
+ * a timeline. Custom pointer handling avoids the overlapping-native-input hit
+ * testing problems seen in embedded WebKit views while keyboard interaction
+ * keeps the control accessible. */
 const props = defineProps<{
   start: number;
   duration: number;
@@ -17,15 +18,20 @@ const emit = defineEmits<{
 const MIN_SELECTION_SECONDS = 2;
 const MAX_SELECTION_SECONDS = 30;
 const STEP_SECONDS = 0.1;
+const PAGE_SECONDS = 1;
 
 const limit = computed(() => Math.max(STEP_SECONDS, props.max ?? 30));
 const minimumSelection = computed(() => Math.min(MIN_SELECTION_SECONDS, limit.value));
+const track = ref<HTMLElement | null>(null);
 const end = computed(() => {
   const start = clamp(props.start, 0, limit.value);
   const maxEnd = Math.min(limit.value, start + MAX_SELECTION_SECONDS);
   return Math.min(maxEnd, start + Math.max(0, props.duration));
 });
 const selectionDuration = computed(() => Math.max(0, end.value - props.start));
+const startPercent = computed(() => (clamp(props.start, 0, limit.value) / limit.value) * 100);
+const endPercent = computed(() => (end.value / limit.value) * 100);
+const selectionPercent = computed(() => Math.max(0, endPercent.value - startPercent.value));
 
 function clamp(value: number, min: number, max: number): number {
   if (!Number.isFinite(value)) return min;
@@ -50,46 +56,116 @@ function emitSelection(start: number, endSeconds: number): void {
   emit('update:duration', Number(Math.max(0, nextEnd - nextStart).toFixed(1)));
 }
 
-function onStart(event: Event): void {
-  const value = Number((event.target as HTMLInputElement).value);
+function updateStart(value: number): void {
   const minStart = Math.max(0, end.value - MAX_SELECTION_SECONDS);
   const maxStart = Math.max(minStart, end.value - minimumSelection.value);
   emitSelection(clamp(value, minStart, maxStart), end.value);
 }
-function onEnd(event: Event): void {
-  const value = Number((event.target as HTMLInputElement).value);
+
+function updateEnd(value: number): void {
   const minEnd = Math.min(limit.value, props.start + minimumSelection.value);
   const maxEnd = Math.min(limit.value, props.start + MAX_SELECTION_SECONDS);
   emitSelection(props.start, clamp(value, minEnd, maxEnd));
+}
+
+function updateThumb(thumb: 'start' | 'end', value: number): void {
+  if (thumb === 'start') updateStart(value);
+  else updateEnd(value);
+}
+
+function pointerSeconds(event: PointerEvent): number {
+  const element = track.value;
+  if (!element) return 0;
+  const rect = element.getBoundingClientRect();
+  if (rect.width <= 0) return 0;
+  return clamp(((event.clientX - rect.left) / rect.width) * limit.value, 0, limit.value);
+}
+
+let activeThumb: 'start' | 'end' | null = null;
+
+function moveActiveThumb(event: PointerEvent): void {
+  if (!activeThumb) return;
+  updateThumb(activeThumb, pointerSeconds(event));
+}
+
+function endDrag(): void {
+  activeThumb = null;
+  window.removeEventListener('pointermove', moveActiveThumb);
+  window.removeEventListener('pointerup', endDrag);
+  window.removeEventListener('pointercancel', endDrag);
+}
+
+function beginDrag(thumb: 'start' | 'end', event: PointerEvent, moveImmediately: boolean): void {
+  if (event.button !== 0) return;
+  event.preventDefault();
+  activeThumb = thumb;
+  if (moveImmediately) moveActiveThumb(event);
+  window.addEventListener('pointermove', moveActiveThumb);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
+}
+
+function onTrackPointerDown(event: PointerEvent): void {
+  const value = pointerSeconds(event);
+  const thumb = Math.abs(value - props.start) <= Math.abs(value - end.value) ? 'start' : 'end';
+  beginDrag(thumb, event, true);
+}
+
+function onThumbPointerDown(thumb: 'start' | 'end', event: PointerEvent): void {
+  beginDrag(thumb, event, false);
+}
+
+function keyValue(current: number, event: KeyboardEvent): number | null {
+  if (event.key === 'ArrowLeft' || event.key === 'ArrowDown') return current - STEP_SECONDS;
+  if (event.key === 'ArrowRight' || event.key === 'ArrowUp') return current + STEP_SECONDS;
+  if (event.key === 'PageDown') return current - PAGE_SECONDS;
+  if (event.key === 'PageUp') return current + PAGE_SECONDS;
+  if (event.key === 'Home') return 0;
+  if (event.key === 'End') return limit.value;
+  return null;
+}
+
+function onThumbKeydown(thumb: 'start' | 'end', event: KeyboardEvent): void {
+  const current = thumb === 'start' ? props.start : end.value;
+  const value = keyValue(current, event);
+  if (value === null) return;
+  event.preventDefault();
+  updateThumb(thumb, value);
 }
 </script>
 
 <template>
   <div class="tk-trim">
-    <div class="tk-trim__track">
+    <div ref="track" class="tk-trim__track" @pointerdown="onTrackPointerDown">
       <div
         class="tk-trim__selection"
-        :style="{ left: `${(start / limit) * 100}%`, width: `${((end - start) / limit) * 100}%` }"
+        :style="{ left: `${startPercent}%`, width: `${selectionPercent}%` }"
       />
-      <input
-        class="tk-trim__range"
-        type="range"
-        min="0"
-        :max="limit"
-        step="0.1"
-        :value="start"
+      <button
+        type="button"
+        class="tk-trim__thumb tk-trim__thumb--start"
+        :style="{ left: `${startPercent}%` }"
+        role="slider"
         aria-label="trim start"
-        @input="onStart"
+        :aria-valuemin="0"
+        :aria-valuemax="limit"
+        :aria-valuenow="start"
+        :aria-valuetext="`${start.toFixed(1)} seconds`"
+        @pointerdown.stop="onThumbPointerDown('start', $event)"
+        @keydown="onThumbKeydown('start', $event)"
       />
-      <input
-        class="tk-trim__range"
-        type="range"
-        min="0"
-        :max="limit"
-        step="0.1"
-        :value="end"
+      <button
+        type="button"
+        class="tk-trim__thumb tk-trim__thumb--end"
+        :style="{ left: `${endPercent}%` }"
+        role="slider"
         aria-label="trim end"
-        @input="onEnd"
+        :aria-valuemin="0"
+        :aria-valuemax="limit"
+        :aria-valuenow="end"
+        :aria-valuetext="`${end.toFixed(1)} seconds`"
+        @pointerdown.stop="onThumbPointerDown('end', $event)"
+        @keydown="onThumbKeydown('end', $event)"
       />
     </div>
     <div class="tk-trim__labels">
