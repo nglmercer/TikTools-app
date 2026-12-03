@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia';
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { WidgetLayer, WidgetLayerSeed } from '../../../../widgets/sdk/template.ts';
-import type { WidgetKind } from '../../../../widgets/sdk/templates.ts';
+import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
 import { cloneDesign } from '@/entities/overlay/lib/editor-history.ts';
 import { gatewayTone, isOverlayKind, overlayKinds } from '@/entities/overlay/lib/overlay-host.ts';
 import { useOverlaysStore } from '@/entities/overlay/model/overlays-store.ts';
@@ -36,8 +36,8 @@ const store = useOverlaysStore();
 const { status, statusError, refreshing, designs, designsError } = storeToRefs(store);
 
 const savedKind = loadViewState().widgets?.selectedKind;
-const kind = ref<WidgetKind>(isOverlayKind(savedKind) ? savedKind : 'follow');
-const pendingKind = ref<WidgetKind | null>(null);
+const kind = ref<OverlayKind>(isOverlayKind(savedKind) ? savedKind : 'follow');
+const pendingKind = ref<OverlayKind | null>(null);
 const confirmOpen = ref(false);
 const saving = ref(false);
 const saveError = ref<string | null>(null);
@@ -52,7 +52,7 @@ const editor = useDesignEditor(kind, source, {
 });
 
 const items = computed(() => overlayKinds.map((value) => ({ kind: value, name: t(`overlays.kinds.${value}.name`) })));
-const selected = computed<WidgetKind | null>({
+const selected = computed<OverlayKind | null>({
   get: () => kind.value,
   set: (next) => {
     if (next) requestKind(next);
@@ -67,7 +67,7 @@ const gatewayText = computed(() => {
 const gatewayHint = computed(() => statusError.value ?? status.value?.error ?? null);
 const kindName = computed(() => t(`overlays.kinds.${kind.value}.name`));
 
-function requestKind(next: WidgetKind): void {
+function requestKind(next: OverlayKind): void {
   if (next === kind.value) return;
   if (editor.dirty.value) {
     pendingKind.value = next;
@@ -201,7 +201,7 @@ onBeforeUnmount(() => store.dispose());
       class="overlays-page__mobile-kind"
       :options="items.map(item => ({ value: item.kind, label: item.name }))"
       :aria-label="t('overlays.widgets')"
-      @update:model-value="requestKind($event as WidgetKind)"
+      @update:model-value="requestKind($event as OverlayKind)"
     />
     <div class="overlays-page__workspace">
       <BasePanel

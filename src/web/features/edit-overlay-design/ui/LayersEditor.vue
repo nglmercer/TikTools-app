@@ -37,7 +37,7 @@ const index = computed(() => layers.value.findIndex((layer) => layer.id === sele
 const layer = computed(() => layers.value[index.value] ?? null);
 const tokens = computed(() => props.editor.schema.value.tokens);
 const kinds = computed<WidgetLayer['kind'][]>(() =>
-  props.editor.template.value.id === 'gift' ? ['text', 'avatar', 'art'] : ['text', 'avatar'],
+  props.editor.kind.value === 'gift' ? ['text', 'avatar', 'art'] : ['text', 'avatar'],
 );
 const addMenu = computed<MenuEntry[]>(() =>
   kinds.value.map((kind) => ({

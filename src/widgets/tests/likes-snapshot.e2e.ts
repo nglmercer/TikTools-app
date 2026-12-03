@@ -10,12 +10,12 @@ test('likes widget renders backend snapshots without summing events', async ({ p
     hook.emitEnvelope(snapshot);
   });
   await expect(page.getByText('Ranking incomplete')).toBeVisible();
-  await expect(page.locator('.likes-row')).toHaveCount(1);
-  await expect(page.locator('.likes-row')).toContainText('Ana');
-  await expect(page.locator('.likes-row')).toContainText('15');
+  await expect(page.locator('.overlay-board-row')).toHaveCount(1);
+  await expect(page.locator('.overlay-board-row')).toContainText('Ana');
+  await expect(page.locator('.overlay-board-row')).toContainText('15');
   await page.evaluate(() => {
     (window as unknown as { __tiktoolsWidgetTest: { emitEnvelope(value: unknown): void } }).__tiktoolsWidgetTest.emitEnvelope({ topic: 'live.likes-ranking-full', data: { creatorId: 'creator', roomId: 'new-room', leaders: [] } });
   });
-  await expect(page.locator('.likes-row')).toHaveCount(0);
+  await expect(page.locator('.overlay-board-row')).toHaveCount(0);
   await expect(page.getByText('Ranking incomplete')).toHaveCount(0);
 });

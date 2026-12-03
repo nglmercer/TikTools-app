@@ -2,7 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, shallowRef } from 'vue';
 import { normalizeDesign, parseDesign } from '../../../../widgets/sdk/design.ts';
 import type { WidgetStyle } from '../../../../widgets/sdk/template.ts';
-import type { WidgetKind } from '../../../../widgets/sdk/templates.ts';
+import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { overlayKinds, parseGatewayStatus, type GatewayStatus } from '../lib/overlay-host.ts';
@@ -15,14 +15,14 @@ export interface CopyOutcome {
   message: string;
 }
 
-const designKey = (kind: WidgetKind): string => `widgets.design.${kind}`;
+const designKey = (kind: OverlayKind): string => `widgets.design.${kind}`;
 
 export const useOverlaysStore = defineStore('overlays', () => {
   const client = useControlClient();
   const status = shallowRef<GatewayStatus | null>(null);
   const statusError = ref<string | null>(null);
   const refreshing = ref(false);
-  const designs = shallowRef<Partial<Record<WidgetKind, WidgetStyle>>>({});
+  const designs = shallowRef<Partial<Record<OverlayKind, WidgetStyle>>>({});
   const designsLoading = ref(false);
   const designsError = ref<string | null>(null);
   let startingAttempts = 0;
@@ -56,7 +56,7 @@ export const useOverlaysStore = defineStore('overlays', () => {
   }
 
   /** Ranking widgets also need their ranking and visualization options. */
-  async function copySourceUrl(kind: WidgetKind, options: Record<string, unknown> = {}): Promise<CopyOutcome> {
+  async function copySourceUrl(kind: OverlayKind, options: Record<string, unknown> = {}): Promise<CopyOutcome> {
     try {
       const result = await client.call<{ ok?: unknown }>('widgets.copyObsUrl', { ...options, widget: kind });
       return { ok: result?.ok === true, message: '' };
@@ -80,7 +80,7 @@ export const useOverlaysStore = defineStore('overlays', () => {
     }
   }
 
-  async function saveDesign(kind: WidgetKind, design: WidgetStyle): Promise<void> {
+  async function saveDesign(kind: OverlayKind, design: WidgetStyle): Promise<void> {
     const normalized = normalizeDesign(design);
     await client.call('app.state.set', { key: designKey(kind), value: JSON.stringify(normalized) });
     designs.value = { ...designs.value, [kind]: normalized };

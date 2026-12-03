@@ -74,7 +74,7 @@ test('follow alert arrives over the real widget transport', async ({ page }) => 
   await waitForStatus(page, 'connected');
   expect(page.url()).not.toContain('?token=');
   gateway.sendEvent(makeTestFollowEnvelope());
-  const card = page.locator('.follow-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
   await expect(card.getByText('Viewer Name')).toBeVisible();
   await expect(card).toBeHidden({ timeout: 8000 });
@@ -84,7 +84,7 @@ test('share alert arrives over the real widget transport', async ({ page }) => {
   await page.goto(`${gateway.baseUrl}/widgets/share/?duration=1500#token=${gateway.widgetToken}`);
   await waitForStatus(page, 'connected');
   gateway.sendEvent(makeTestShareEnvelope({ user: { nickname: 'live-sharer' } }));
-  const card = page.locator('.share-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
   await expect(card.getByText('live-sharer')).toBeVisible();
   await expect(card.getByText('shared the LIVE!')).toBeVisible();
@@ -94,7 +94,7 @@ test('subscribe alert arrives over the real widget transport', async ({ page }) 
   await page.goto(`${gateway.baseUrl}/widgets/subscribe/?duration=1500#token=${gateway.widgetToken}`);
   await waitForStatus(page, 'connected');
   gateway.sendEvent(makeTestSubscribeEnvelope({ user: { nickname: 'live-subscriber' } }));
-  const card = page.locator('.subscribe-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
   await expect(card.getByText('live-subscriber')).toBeVisible();
   await expect(card.getByText('just subscribed!')).toBeVisible();
@@ -104,8 +104,8 @@ test('chat messages arrive over the real widget transport', async ({ page }) => 
   await page.goto(`${gateway.baseUrl}/widgets/chat/#token=${gateway.widgetToken}`);
   await waitForStatus(page, 'connected');
   gateway.sendEvent(makeTestChatEnvelope({ comment: 'transport hello' }));
-  await expect(page.locator('.chat-list').getByText('transport hello')).toBeVisible();
-  await expect(page.locator('.chat-message')).toHaveCount(1);
+  await expect(page.locator('.overlay-list').getByText('transport hello')).toBeVisible();
+  await expect(page.locator('.overlay-item-card')).toHaveCount(1);
 });
 
 test('gift combo aggregates over the real widget transport', async ({ page }) => {
@@ -114,7 +114,7 @@ test('gift combo aggregates over the real widget transport', async ({ page }) =>
   for (const envelope of makeTestGiftCombo(3, { giftName: 'Rose', diamondCount: 1 })) {
     gateway.sendEvent(envelope);
   }
-  const card = page.locator('.gift-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
   await expect(card.getByText('Rose')).toBeVisible();
   await expect(card.getByText('×3')).toBeVisible();
@@ -126,7 +126,7 @@ test('wrong widget credential never renders', async ({ page }) => {
   await waitForStatus(page, 'auth-failed');
   gateway.sendEvent(makeTestFollowEnvelope());
   await page.waitForTimeout(1000);
-  await expect(page.locator('.follow-card')).toHaveCount(0);
+  await expect(page.locator('.overlay-item-card')).toHaveCount(0);
 });
 
 
@@ -138,8 +138,8 @@ test('opaque chat and standalone emotes retain metadata through the real gateway
   const payload = envelope.data as { event: { data: Record<string, unknown> } };
   payload.event.data.emotes = [{ id: '987654', imageUrl: 'https://cdn.example.test/emote.png', packageId: 'creator' }];
   gateway.sendEvent(envelope);
-  await expect(page.locator('.chat-message')).toContainText('Hola 👩🏽‍💻 世界');
-  await expect(page.locator('.chat-message img.chat-emote')).toHaveCount(1);
+  await expect(page.locator('.overlay-item-card')).toContainText('Hola 👩🏽‍💻 世界');
+  await expect(page.locator('.overlay-item-card img.chat-emote')).toHaveCount(1);
   const standalone = structuredClone(envelope);
   const standaloneEvent = (standalone.data as { event: { id: string; type: string; data: Record<string, unknown> } }).event;
   standaloneEvent.id = 'standalone';
@@ -147,6 +147,6 @@ test('opaque chat and standalone emotes retain metadata through the real gateway
   // A separate canonical type may legitimately use the same upstream id.
   delete standaloneEvent.data.comment;
   gateway.sendEvent(standalone);
-  await expect(page.locator('.chat-message')).toHaveCount(2);
-  await expect(page.locator('.chat-message img.chat-emote')).toHaveCount(2);
+  await expect(page.locator('.overlay-item-card')).toHaveCount(2);
+  await expect(page.locator('.overlay-item-card img.chat-emote')).toHaveCount(2);
 });

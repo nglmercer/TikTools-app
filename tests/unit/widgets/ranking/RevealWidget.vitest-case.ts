@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
-import RevealWidget from '../../../../src/widgets/ranking/RevealWidget.vue';
+import RevealWheel from '../../../../src/widgets/runtime/render/RevealWheel.vue';
 import { RevealController, parseRevealResult } from '../../../../src/widgets/shared/reveal-controller.ts';
 import { defined } from '../../../shared/index.ts';
 const event = {
@@ -26,7 +26,7 @@ describe('committed result reveal', () => {
     expect(controller.handleEnvelope(event)).toBe(true);
     expect(controller.handleEnvelope(event)).toBe(false);
     const result = defined(parseRevealResult(event));
-    const wrapper = mount(RevealWidget, { props: { result, status: 'connected', debug: false } });
+    const wrapper = mount(RevealWheel, { props: { result } });
     expect(wrapper.text()).toContain('Revealing winner');
     wrapper.find('.wheel').trigger('animationend');
     await wrapper.vm.$nextTick();
@@ -72,7 +72,7 @@ describe('committed result reveal', () => {
   });
   test('includes omitted candidates in the wheel without changing the stored winner', () => {
     const result = defined(parseRevealResult({ ...event, data: { result: { ...event.data.result, eligibleCount: 4, otherWeight: 6 } } }));
-    const wrapper = mount(RevealWidget, { props: { result, status: 'connected', debug: false } });
+    const wrapper = mount(RevealWheel, { props: { result } });
     expect(wrapper.find('.wheel').attributes('style')).toContain('--rotation: 1710deg');
     expect(wrapper.text()).toContain('Other: 2 participants');
     expect(parseRevealResult({ ...event, data: { result: { ...event.data.result, eligibleCount: 1, otherWeight: 6 } } })).toBeNull();

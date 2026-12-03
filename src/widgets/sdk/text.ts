@@ -36,7 +36,7 @@ export function isHiddenField(design: WidgetStyle | undefined, field: TextField)
     || (design?.layers !== undefined && !design.layers.some((layer) => layer.kind === 'text' && layer.field === field));
 }
 export const widgetDesignKey: InjectionKey<ComputedRef<WidgetStyle>> = Symbol('widget-design');
-export type WidgetTextEvent = { displayName: string; uniqueId?: string; giftName?: string; count?: number; totalDiamonds?: number; text?: string };
+export type WidgetTextEvent = { displayName: string; uniqueId?: string; giftName?: string; count?: number; totalDiamonds?: number; text?: string; emotes?: import('../../shared/emotes/types.ts').LiveEmote[] };
 
 /** One pass, plain text only: event values are never evaluated as templates or HTML. */
 export function interpolateText(template: string, values: Record<string, string>): string {

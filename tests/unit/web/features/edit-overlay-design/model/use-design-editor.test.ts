@@ -2,7 +2,7 @@ import { translator } from '@/shared/i18n/test-message.ts';
 import { describe, expect, it } from 'vitest';
 import { ref } from 'vue';
 import type { WidgetStyle } from '../../../../../../src/widgets/sdk/template.ts';
-import type { WidgetKind } from '../../../../../../src/widgets/sdk/templates.ts';
+import type { OverlayKind } from '../../../../../../src/widgets/runtime/document.ts';
 import { scalarControls, type ControlLabels } from '../../../../../../src/web/features/edit-overlay-design/lib/design-controls.ts';
 import { useDesignEditor } from '../../../../../../src/web/features/edit-overlay-design/model/use-design-editor.ts';
 
@@ -19,7 +19,7 @@ const labels: ControlLabels = {
 };
 const controls = scalarControls(labels);
 
-function setup(kind: WidgetKind = 'follow', design: WidgetStyle = {}) {
+function setup(kind: OverlayKind = 'follow', design: WidgetStyle = {}) {
   const source = ref<WidgetStyle>(design);
   const editor = useDesignEditor(ref(kind), source, {
     layer: (seed) => seed.field ?? seed.kind,

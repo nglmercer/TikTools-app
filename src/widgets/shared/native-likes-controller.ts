@@ -1,7 +1,18 @@
 /** Renders the native, locally observed like leaderboard; never sums events. */
 import { isRecord } from './event-parser.ts';
 import { safeImageUrl } from './ranking-controller.ts';
-import type { LikeBoardEntry, LikesControllerHandlers } from './likes-controller.ts';
+
+export interface LikeBoardEntry {
+  userId?: string;
+  uniqueId: string;
+  displayName: string;
+  avatarUrl: string | null;
+  total: number;
+}
+
+export interface LikesControllerHandlers {
+  onBoard: (entries: LikeBoardEntry[]) => void;
+}
 
 export class NativeLikesController {
   constructor(private readonly handlers: LikesControllerHandlers, private readonly maxEntries: number, private readonly onIntegrity?: (degraded: boolean) => void) {}

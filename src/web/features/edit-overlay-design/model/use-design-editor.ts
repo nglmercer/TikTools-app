@@ -1,7 +1,8 @@
 import { computed, ref, shallowRef, type Ref } from 'vue';
 import { defaultWidgetLayers, updateWidgetLayer } from '../../../../widgets/sdk/layers.ts';
 import type { WidgetLayer, WidgetLayerSeed, WidgetStyle, WidgetTemplateToken } from '../../../../widgets/sdk/template.ts';
-import { widgetTemplates, type WidgetKind } from '../../../../widgets/sdk/templates.ts';
+import { editorSchemaFor } from '../../../../widgets/runtime/editor-schema.ts';
+import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
 import { orderedTextFields, textDefaults, type TextField } from '../../../../widgets/sdk/text.ts';
 import { cloneDesign, EditorHistory } from '@/entities/overlay/lib/editor-history.ts';
 import { designDefaults, isStructuralControl, withoutKeys, type DesignDefaults, type ScalarControl } from '../lib/design-controls.ts';
@@ -23,9 +24,8 @@ export interface DesignEditorLabels {
 
 export type Placement = 'top' | 'bottom';
 
-export function useDesignEditor(kind: Readonly<Ref<WidgetKind>>, source: Readonly<Ref<WidgetStyle>>, labels: DesignEditorLabels) {
-  const template = computed(() => widgetTemplates[kind.value]);
-  const schema = computed(() => template.value.schema);
+export function useDesignEditor(kind: Readonly<Ref<OverlayKind>>, source: Readonly<Ref<WidgetStyle>>, labels: DesignEditorLabels) {
+  const schema = computed(() => editorSchemaFor(kind.value));
   const defaults = computed(() => designDefaults(schema.value));
   const textFields = computed(() => [...schema.value.textFields]);
   const draft = ref<WidgetStyle>({});
@@ -238,7 +238,7 @@ export function useDesignEditor(kind: Readonly<Ref<WidgetKind>>, source: Readonl
   load();
 
   return {
-    template,
+    kind,
     schema,
     defaults,
     draft,

@@ -30,7 +30,7 @@ test('follow widget keeps a transparent OBS stage', async ({ page }) => {
     return names;
   });
   expect(backgrounds).toEqual(['rgba(0, 0, 0, 0)', 'rgba(0, 0, 0, 0)']);
-  await expect(page.locator('.follow-card')).toHaveCount(0);
+  await expect(page.locator('.overlay-item-card')).toHaveCount(0);
 });
 
 test('follow alert appears with the viewer name, then disappears', async ({ page }) => {
@@ -39,7 +39,7 @@ test('follow alert appears with the viewer name, then disappears', async ({ page
   await page.evaluate(() => {
     (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestFollow();
   });
-  const card = page.locator('.follow-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
   await expect(card.getByText('Viewer Name')).toBeVisible();
   await expect(card).toBeHidden({ timeout: 5000 });
@@ -54,7 +54,7 @@ test('duplicate and historical follows never render', async ({ page }) => {
     hook.emitTestFollow({ id: 'dup-1' });
     hook.emitTestFollow({ id: 'dup-1' });
   });
-  const card = page.locator('.follow-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
   await expect(card).toBeHidden({ timeout: 5000 });
   // No second alert was queued by the duplicate.
@@ -79,7 +79,7 @@ test('gift combo updates one alert in place, then completes', async ({ page }) =
       diamondCount: 1,
     });
   });
-  const card = page.locator('.gift-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
   await expect(card.getByText('Rose')).toBeVisible();
   await expect(card.getByText('×5')).toBeVisible();
@@ -92,7 +92,7 @@ test('gift combo updates one alert in place, then completes', async ({ page }) =
 test('gift alerts replace one card at a time during transitions', async ({ page }) => {
   await page.goto('/gift/?duration=900');
   await waitForTestHook(page);
-  const card = page.locator('.gift-card');
+  const card = page.locator('.overlay-item-card');
 
   await page.evaluate(() => {
     const hook = (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest;
@@ -109,7 +109,7 @@ test('gift alerts replace one card at a time during transitions', async ({ page 
     let max = 0;
     const deadline = performance.now() + 1000;
     while (performance.now() < deadline) {
-      max = Math.max(max, document.querySelectorAll('.gift-card').length);
+      max = Math.max(max, document.querySelectorAll('.overlay-item-card').length);
       await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
     }
     return max;
@@ -125,7 +125,7 @@ test('share alert appears with the viewer name, then disappears', async ({ page 
   await page.evaluate(() => {
     (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestShare();
   });
-  const card = page.locator('.share-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
   await expect(card.getByText('Viewer Name')).toBeVisible();
   await expect(card.getByText('shared the LIVE!')).toBeVisible();
@@ -138,7 +138,7 @@ test('subscribe alert appears with the viewer name, then disappears', async ({ p
   await page.evaluate(() => {
     (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestSubscribe();
   });
-  const card = page.locator('.subscribe-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
   await expect(card.getByText('Viewer Name')).toBeVisible();
   await expect(card.getByText('just subscribed!')).toBeVisible();
@@ -155,7 +155,7 @@ test('subscribe widget ignores plain joins', async ({ page }) => {
     });
   });
   await page.waitForTimeout(700);
-  await expect(page.locator('.subscribe-card')).toHaveCount(0);
+  await expect(page.locator('.overlay-item-card')).toHaveCount(0);
 });
 
 test('chat overlay lists messages in order and honors the limit', async ({ page }) => {
@@ -167,9 +167,9 @@ test('chat overlay lists messages in order and honors the limit', async ({ page 
     hook.emitTestChat({ comment: 'second message' });
     hook.emitTestChat({ comment: 'third message' });
   });
-  const list = page.locator('.chat-list');
+  const list = page.locator('.overlay-list');
   await expect(list.getByText('third message')).toBeVisible();
-  await expect(page.locator('.chat-message')).toHaveCount(2);
+  await expect(page.locator('.overlay-item-card')).toHaveCount(2);
   await expect(list.getByText('first message')).toHaveCount(0);
   await expect(list.getByText('Viewer Name').first()).toBeVisible();
 });
@@ -183,9 +183,9 @@ test('gift widget falls back when the artwork fails to load', async ({ page }) =
       giftIconUrl: 'http://127.0.0.1:9/missing.png',
     });
   });
-  const card = page.locator('.gift-card');
+  const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
-  await expect(card.locator('.gift-art svg')).toBeVisible();
+  await expect(card.locator('.widget-layer-media.is-art svg')).toBeVisible();
   await expect(card.getByText('Galaxy')).toBeVisible();
 });
 test('OBS widgets apply the saved design snapshot from the URL fragment', async ({ page }) => {
@@ -194,12 +194,15 @@ test('OBS widgets apply the saved design snapshot from the URL fragment', async 
   }));
   for (const kind of ['follow', 'gift', 'chat', 'share', 'subscribe']) {
     await page.goto(`/${kind}/#demo=${kind}&design=${design}`);
-    const card = page.locator(kind === 'chat' ? '.chat-message' : `.${kind}-card`).first();
+    const card = page.locator('.overlay-item-card').first();
     await expect(card).toBeVisible();
     await expect(card).toHaveCSS('background-color', 'rgb(17, 34, 51)');
     await expect(card).toHaveCSS('border-radius', '32px');
-    await expect(card.locator(`.${kind}-name`)).toHaveText('Hello Viewer Name');
-    await expect(card.locator(`.${kind}-kicker`)).toHaveCount(0);
+    await expect(card.locator('.is-name').first()).toHaveText('Hello Viewer Name');
+    // Empty title/streakTitle templates render no kicker line at all.
+    await expect(card.locator('.is-title')).toHaveCount(0);
+    await expect(card.locator('.is-streakTitle')).toHaveCount(0);
+    // Interpolation stays plain text: the HTML tags render literally, never as elements.
     await expect(card).toContainText('<b>Thanks Viewer Name</b>');
     await expect(card.locator('b')).toHaveCount(0);
   }

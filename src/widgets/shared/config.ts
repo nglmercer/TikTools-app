@@ -128,27 +128,6 @@ export function parseFollowSettings(search: string): FollowWidgetSettings {
   };
 }
 
-/**
- * Preview mode from the URL fragment (`#demo=follow|gift|combo|chat|share|
- * subscribe`). The widget injects synthetic content locally after mount — no
- * gateway connection is attempted for the demo. Used by the TikTools preview
- * iframes.
- */
-export type WidgetDemoMode = 'follow' | 'gift' | 'combo' | 'chat' | 'share' | 'subscribe' | 'likes';
-
-export function parseDemoMode(hash: string): WidgetDemoMode | null {
-  const params = new URLSearchParams(hash.startsWith('#') ? hash.slice(1) : hash);
-  const demo = params.get('demo');
-  return demo === 'follow' ||
-    demo === 'gift' ||
-    demo === 'combo' ||
-    demo === 'chat' ||
-    demo === 'share' ||
-    demo === 'subscribe' ||
-    demo === 'likes'
-    ? demo
-    : null;
-}
 
 export interface LikesWidgetSettings {
   maxEntries: number;

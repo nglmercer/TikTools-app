@@ -1,11 +1,11 @@
-import type { WidgetKind } from '../../../../widgets/sdk/templates.ts';
+import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
 import { isPlainRecord as isRecord } from '@/shared/api/control-wire.ts';
 
 export const GATEWAY_DEFAULT_HOST = '127.0.0.1';
 export const GATEWAY_DEFAULT_PORT = 17452;
 export const REDACTED_TOKEN = '••••••••';
 
-export const overlayKinds: readonly WidgetKind[] = ['follow', 'gift', 'chat', 'share', 'subscribe', 'likes', 'ranking'];
+export const overlayKinds: readonly OverlayKind[] = ['follow', 'gift', 'chat', 'share', 'subscribe', 'likes', 'ranking'];
 
 export type GatewayState =
   | 'missing'
@@ -34,11 +34,11 @@ const gatewayStates: readonly GatewayState[] = [
   'ready',
 ];
 
-export function isOverlayKind(value: unknown): value is WidgetKind {
+export function isOverlayKind(value: unknown): value is OverlayKind {
   return typeof value === 'string' && (overlayKinds as readonly string[]).includes(value);
 }
 
-export function redactedSourceUrl(port: number, kind: WidgetKind): string {
+export function redactedSourceUrl(port: number, kind: OverlayKind): string {
   return `http://${GATEWAY_DEFAULT_HOST}:${port}/widgets/${kind}/#token=${REDACTED_TOKEN}`;
 }
 

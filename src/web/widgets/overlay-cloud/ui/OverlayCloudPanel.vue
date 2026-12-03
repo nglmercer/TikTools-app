@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { WidgetKind } from '../../../../widgets/sdk/templates.ts';
+import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
 import { overlayKinds, isOverlayKind } from '@/entities/overlay/lib/overlay-host.ts';
 import { useOverlaysStore } from '@/entities/overlay/model/overlays-store.ts';
 import { useCloudOverlayStore } from '@/entities/overlay/model/cloud-overlay-store.ts';
@@ -22,7 +22,7 @@ import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
 import OverlayLibraryPreview from './OverlayLibraryPreview.vue';
 
 const open = defineModel<boolean>('open', { default: false });
-const emit = defineEmits<{ select: [kind: WidgetKind] }>();
+const emit = defineEmits<{ select: [kind: OverlayKind] }>();
 const { t } = useI18n();
 const capabilities = useCapabilityStore();
 const designs = useOverlaysStore();

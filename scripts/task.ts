@@ -1,6 +1,6 @@
-import { readdir, stat } from 'node:fs/promises';
+import { cp, rm, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { assertWidgetBundle } from './lib/gateway-widgets.ts';
+import { assertWidgetBundle, GATEWAY_WIDGET_KINDS } from './lib/gateway-widgets.ts';
 import { ProcessCancelled, createProcessRunner, exitCodeForSignal, forwardTerminationSignals } from './lib/process-runner.ts';
 import { fastSuiteCommands, runTargetedTests, verifyRustFilter } from './lib/test-runner.ts';
 import { runSiteTask } from './lib/site-tasks.ts';
@@ -62,13 +62,18 @@ async function assertFile(relative: string, hint: string): Promise<void> {
 }
 
 async function widgets(): Promise<void> {
-  const dirs = await readdir(join(root, 'src/widgets'), { withFileTypes: true });
-  const configs: string[] = [];
-  for (const dir of dirs)
-    if (dir.isDirectory() && (await Bun.file(join(root, 'src/widgets', dir.name, 'vite.config.ts')).exists()))
-      configs.push(dir.name);
-  if (!configs.length) throw new Error('No widget build configurations found');
-  for (const name of configs.sort()) await tool('vite', 'build', '--config', `src/widgets/${name}/vite.config.ts`);
+  // One schema-driven runtime bundle serves every widget path: the unified
+  // overlay bundle builds once and fans out into each `/widgets/<kind>/`
+  // directory, where the runtime derives the kind and behavior from the URL.
+  await tool('vite', 'build', '--config', 'src/widgets/overlay/vite.config.ts');
+  const built = join(root, 'dist', 'widgets', 'overlay');
+  if (!(await stat(join(built, 'index.html')).then((info) => info.isFile(), () => false)))
+    throw new Error('overlay runtime bundle missing: dist/widgets/overlay/index.html');
+  for (const kind of GATEWAY_WIDGET_KINDS) {
+    const target = join(root, 'dist', 'widgets', kind);
+    await rm(target, { recursive: true, force: true });
+    await cp(built, target, { recursive: true });
+  }
   // Fail loudly when a widget bundle is absent instead of letting the
   // gateway or the widget suites serve a 404.
   await assertWidgetBundle(join(root, 'dist', 'widgets'));

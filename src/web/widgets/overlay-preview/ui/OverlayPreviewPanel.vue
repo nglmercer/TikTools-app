@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import WidgetHost from '../../../../widgets/sdk/WidgetHost.vue';
+import OverlayHost from '../../../../widgets/runtime/OverlayHost.vue';
+import { compileLegacyDocument } from '../../../../widgets/runtime/compile-legacy.ts';
+import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
 import type { WidgetStyle } from '../../../../widgets/sdk/template.ts';
-import { widgetTemplates, type WidgetKind } from '../../../../widgets/sdk/templates.ts';
 import { canCopySourceUrl, GATEWAY_DEFAULT_PORT, redactedSourceUrl } from '@/entities/overlay/lib/overlay-host.ts';
 import { useOverlaysStore } from '@/entities/overlay/model/overlays-store.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -18,7 +19,7 @@ import RankingSourceOptions, { type RankingSourceSettings } from './RankingSourc
 const COPIED_MS = 2_000;
 
 const props = defineProps<{
-  kind: WidgetKind;
+  kind: OverlayKind;
   design: WidgetStyle;
 }>();
 
@@ -39,10 +40,24 @@ onMounted(() => {
   if (canvas.value) resizeObserver.observe(canvas.value);
 });
 
-const template = computed(() => widgetTemplates[props.kind]);
 const port = computed(() => store.status?.port ?? GATEWAY_DEFAULT_PORT);
 const url = computed(() => redactedSourceUrl(port.value, props.kind));
 const rankingSource = ref<RankingSourceSettings>({ rankingId: '', visualization: 'ranking', competitionId: '', showLabels: true, showPercentages: false, showLegend: true });
+
+/** The preview compiles exactly what OBS will compile at boot: kind + the
+ * ranking source options + the saved design into one v2 document. */
+const document = computed(() => {
+  if (props.kind !== 'ranking') return compileLegacyDocument(props.kind, '', props.design);
+  const source = rankingSource.value;
+  const params = new URLSearchParams();
+  params.set('rankingId', 'preview');
+  params.set('visualization', source.visualization);
+  if (source.competitionId) params.set('competitionId', source.competitionId);
+  params.set('showLabels', String(source.showLabels));
+  params.set('showPercentages', String(source.showPercentages));
+  params.set('showLegend', String(source.showLegend));
+  return compileLegacyDocument('ranking', `?${params.toString()}`, props.design);
+});
 const copyReady = computed(() => canCopySourceUrl(store.status?.state ?? null) && !store.refreshing && (props.kind !== 'ranking' || !!rankingSource.value.rankingId));
 
 function rankingOptions(): Record<string, unknown> {
@@ -109,11 +124,10 @@ onBeforeUnmount(() => {
           class="overlay-preview__stage"
           :style="{ transform: `translate(-50%, -50%) scale(${previewScale})` }"
         >
-          <WidgetHost
+          <OverlayHost
             :key="kind"
-            :template="template"
+            :document="document"
             mode="preview"
-            :design="design"
             :replay-key="replay"
           />
         </div>

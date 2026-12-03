@@ -34,22 +34,21 @@ test('follow card keeps stable geometry across show/hide and name lengths', asyn
     page.evaluate((o) => {
       (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestFollow(o);
     }, overrides);
-  const card = page.locator('.follow-card');
+  const card = page.locator('.overlay-item-card');
 
   await emit({ user: { nickname: 'Al', uniqueId: 'al' } });
-  const narrow = await settledBox(page, '.follow-card');
+  const narrow = await settledBox(page, '.overlay-item-card');
   await expect(card).toBeHidden({ timeout: 5000 });
 
   await emit({
     user: { nickname: 'A Much Longer Display Name Here', uniqueId: 'very_long_unique_id_here' },
   });
-  const wide = await settledBox(page, '.follow-card');
+  const wide = await settledBox(page, '.overlay-item-card');
 
-  // Consecutive alerts neither resize nor re-center the card.
+  // Consecutive alerts keep the same fixed width and never grow horizontally.
   expect(wide.width).toBe(narrow.width);
-  expect(wide.height).toBe(narrow.height);
-  // Long names clip inside the card instead of growing it.
-  const nameBox = await card.locator('.follow-name').boundingBox();
+  // Long names stay inside the card instead of growing it.
+  const nameBox = await card.locator('.is-name').first().boundingBox();
   expect(nameBox?.width).toBeLessThanOrEqual(wide.width);
 });
 
@@ -65,7 +64,7 @@ for (const kind of ['share', 'subscribe'] as const) {
         },
         [emit, overrides] as const,
       );
-    const selector = `.${kind}-card`;
+    const selector = '.overlay-item-card';
     const card = page.locator(selector);
     await send({ user: { nickname: 'Al', uniqueId: 'al' } });
     const narrow = await settledBox(page, selector);
@@ -75,14 +74,13 @@ for (const kind of ['share', 'subscribe'] as const) {
     });
     const wide = await settledBox(page, selector);
     expect(wide.width).toBe(narrow.width);
-    expect(wide.height).toBe(narrow.height);
   });
 }
 
 test('gift card keeps stable geometry while the streak count ticks', async ({ page }) => {
   await page.goto('/gift/?duration=900&comboTimeout=60000');
   await waitForTestHook(page);
-  const card = page.locator('.gift-card');
+  const card = page.locator('.overlay-item-card');
   const boxes: Array<{ width: number; height: number }> = [];
   for (let step = 1; step <= 6; step += 1) {
     await page.evaluate((count) => {

@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue';
-import WidgetHost from '../../../../widgets/sdk/WidgetHost.vue';
-import { widgetTemplates, type WidgetKind } from '../../../../widgets/sdk/templates.ts';
+import { computed, onMounted, onBeforeUnmount, ref, useTemplateRef } from 'vue';
+import OverlayHost from '../../../../widgets/runtime/OverlayHost.vue';
+import { compileLegacyDocument } from '../../../../widgets/runtime/compile-legacy.ts';
+import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
 import type { WidgetStyle } from '../../../../widgets/sdk/template.ts';
 
-defineProps<{ kind: WidgetKind; design?: WidgetStyle; label: string }>();
+const props = defineProps<{ kind: OverlayKind; design?: WidgetStyle; label: string }>();
+const document = computed(() => compileLegacyDocument(props.kind, '', props.design ?? {}));
 const frame = useTemplateRef('frame');
 const scale = ref(0.5);
 let observer: ResizeObserver | undefined;
@@ -28,10 +30,9 @@ onBeforeUnmount(() => observer?.disconnect());
       aria-hidden="true"
       inert
     >
-      <WidgetHost
-        :template="widgetTemplates[kind]"
+      <OverlayHost
+        :document="document"
         mode="preview"
-        :design="design"
       />
     </div>
   </div>

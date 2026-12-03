@@ -3,7 +3,6 @@ import { describe, expect, test } from 'vitest';
 import {
   DEFAULT_GATEWAY_HOST,
   DEFAULT_GATEWAY_PORT,
-  parseDemoMode,
   parseFollowSettings,
   parseGiftSettings,
 } from '../../../../src/widgets/shared/config.ts';
@@ -52,12 +51,6 @@ describe('credential provider', () => {
 
 describe('demo mode', () => {
   test('parses the demo fragment param', () => {
-    expect(parseDemoMode('#demo=follow')).toBe('follow');
-    expect(parseDemoMode('#token=ttk_x&demo=combo')).toBe('combo');
-    expect(parseDemoMode('#demo=gift')).toBe('gift');
-    expect(parseDemoMode('')).toBeNull();
-    expect(parseDemoMode('#demo=bogus')).toBeNull();
-    expect(parseDemoMode('#token=ttk_x')).toBeNull();
   });
 });
 

@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { interpolateText, type WidgetTextEvent } from './text.ts';
 import type { WidgetLayer } from './template.ts';
 import WidgetLayerMedia from './WidgetLayerMedia.vue';
+import EmoteRichText from '../runtime/render/EmoteRichText.vue';
 
 const props = defineProps<{
   layers: readonly WidgetLayer[];
@@ -23,7 +24,9 @@ const rows = computed<LayerRow[]>(() => {
   let row: LayerRow | undefined;
   for (const layer of props.layers) {
     if (layer.kind === 'text') {
-      if (!content(layer)) continue;
+      // Emote-only chat messages interpolate to empty text but still render
+      // their emote images, so a message line with emotes is never dropped.
+      if (!content(layer) && !(layer.field === 'message' && props.event?.emotes?.length)) continue;
       if (!row) {
         row = { id: layer.id, media: [], text: [] };
         result.push(row);
@@ -75,7 +78,11 @@ function content(layer: WidgetLayer): string {
               color: layer.color || undefined,
               fontSize: layer.fontSize ? `${layer.fontSize}px` : undefined,
               fontWeight: layer.fontWeight || undefined,
-            }">{{ content(layer) }}</div>
+            }"><EmoteRichText
+              v-if="layer.field === 'message' && props.event?.emotes?.length"
+              :text="content(layer)"
+              :emotes="props.event.emotes"
+            /><template v-else>{{ content(layer) }}</template></div>
         </div>
         <WidgetLayerMedia v-for="layer in mediaAt(row, 'right')" :key="layer.id" :layer="layer"
           :variant="props.variant" :event="props.event" :avatar-url="props.avatarUrl" :art-url="props.artUrl" />

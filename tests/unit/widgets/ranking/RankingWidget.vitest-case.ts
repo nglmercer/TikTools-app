@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { mount } from '@vue/test-utils';
-import RankingWidget from '../../../../src/widgets/ranking/RankingWidget.vue';
+import RankingChart from '../../../../src/widgets/runtime/render/RankingChart.vue';
 import type { RankingSnapshot } from '../../../../src/widgets/shared/ranking-controller.ts';
 import { FIXTURE_ID } from '../../../shared/index.ts';
 const snapshot: RankingSnapshot = {
@@ -16,7 +16,7 @@ const snapshot: RankingSnapshot = {
 describe('ranking widget', () => {
   test('accounts for scores outside the displayed entries and offers chart controls', async () => {
     const partial = { ...snapshot, totalScore: 20, totalParticipants: 3 };
-    const wrapper = mount(RankingWidget, { props: { snapshot: partial, visualization: 'donut', status: 'connected', debug: false, showPercentages: true } });
+    const wrapper = mount(RankingChart, { props: { snapshot: partial, visualization: 'donut', showPercentages: true } });
     expect(wrapper.find('.chart').text()).toBe('20');
     expect(wrapper.find('.other').text()).toContain('5');
     expect(wrapper.text()).toContain('50.0%');
@@ -29,8 +29,8 @@ describe('ranking widget', () => {
     expect(wrapper.text()).toContain('10');
   });
   test('shows poll shares against the complete snapshot total', () => {
-    const wrapper = mount(RankingWidget, {
-      props: { snapshot: { ...snapshot, totalScore: 20, totalParticipants: 3 }, visualization: 'poll', status: 'connected', debug: false },
+    const wrapper = mount(RankingChart, {
+      props: { snapshot: { ...snapshot, totalScore: 20, totalParticipants: 3 }, visualization: 'poll' },
     });
     expect(wrapper.text()).toContain('Poll');
     expect(wrapper.text()).toContain('50.0%');
@@ -38,7 +38,7 @@ describe('ranking widget', () => {
   });
   test('renders one backend snapshot in each supported mode', () => {
     for (const visualization of ['ranking', 'bar', 'pie', 'donut'] as const) {
-      const wrapper = mount(RankingWidget, { props: { snapshot, visualization, status: 'connected', debug: false } });
+      const wrapper = mount(RankingChart, { props: { snapshot, visualization } });
       expect(wrapper.text()).toContain('Alice');
       expect(wrapper.text()).toContain('10');
       expect(wrapper.find('img').attributes('src')).toBe('https://cdn.example/alice.png');

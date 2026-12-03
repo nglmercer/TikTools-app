@@ -1,9 +1,11 @@
 import { enableAutoUnmount, mount } from '@vue/test-utils';
 import { afterEach, expect, test } from 'vitest';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
-import CloudOverlay from '../../../../../../src/widgets/cloud-overlay/CloudOverlay.vue';
+import OverlayCanvas from '../../../../../../src/widgets/runtime/render/OverlayCanvas.vue';
+import { compileCloudV1Document } from '../../../../../../src/widgets/runtime/compile-cloud-v1.ts';
 import { addElement, emptyOverlay, readOverlayDocument, updateElement, type OverlayDocument, type OverlayElement } from '../../../../../../src/shared/cloud-overlay-schema.ts';
 import CloudOverlayPreview from '../../../../../../src/web/entities/overlay/ui/CloudOverlayPreview.vue';
+import { defined } from '../../../../../shared/index.ts';
 
 enableAutoUnmount(afterEach);
 
@@ -25,14 +27,15 @@ function boxStyles(wrapper: ReturnType<typeof mount>, selector: string): string[
 test('one valid document gets the same geometry in the editor preview and the OBS widget', () => {
   const document = layoutDocument();
   expect(readOverlayDocument(document)).not.toBeNull();
+  const compiled = defined(compileCloudV1Document(document));
   const preview = mountWithPlugins(CloudOverlayPreview, { props: { document } });
-  const widget = mount(CloudOverlay, { props: { document, values: { 'viewer.name': 'Ana' } } });
+  const widget = mount(OverlayCanvas, { props: { document: compiled, item: null, stickyValues: {} } });
 
   const fromPreview = boxStyles(preview, '.overlay-preview__box');
   expect(fromPreview).toEqual(['25%|25%|50%|50%|0.5', '75%|0%|10%|10%|1']);
-  expect(boxStyles(widget, '.cloud-overlay__box')).toEqual(fromPreview);
+  expect(boxStyles(widget, '.overlay-canvas-box')).toEqual(fromPreview);
   expect(preview.get<HTMLElement>('.overlay-preview').element.style.aspectRatio)
-    .toBe(widget.get<HTMLElement>('.cloud-overlay').element.style.aspectRatio);
+    .toBe(widget.get<HTMLElement>('.overlay-canvas').element.style.aspectRatio);
 });
 
 test('presentation stays renderer specific while the geometry is shared', () => {
@@ -43,13 +46,14 @@ test('presentation stays renderer specific while the geometry is shared', () => 
       element.type === 'text' ? { ...element, source: { kind: 'field', field: 'chat.message' } } : element
     )),
   };
+  const compiled = defined(compileCloudV1Document(field));
   const preview = mountWithPlugins(CloudOverlayPreview, { props: { document: field } });
-  const widget = mount(CloudOverlay, { props: { document: field, values: { 'chat.message': 'hello' } } });
+  const widget = mount(OverlayCanvas, { props: { document: compiled, item: null, stickyValues: { 'chat.message': 'hello' } } });
   expect(preview.text()).toBe('{chat.message}');
   expect(widget.text()).toBe('hello');
 });
 
-test('the OBS widget renders nothing for a null document', () => {
-  const widget = mount(CloudOverlay, { props: { document: null, values: {} } });
-  expect(widget.find('.cloud-overlay').exists()).toBe(false);
+test('the OBS runtime renders nothing for a document that fails compilation', () => {
+  expect(compileCloudV1Document(null)).toBeNull();
+  expect(compileCloudV1Document({ overlayVersion: 1, elements: 'broken' })).toBeNull();
 });

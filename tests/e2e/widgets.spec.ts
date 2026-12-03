@@ -97,7 +97,7 @@ test('card styles preview, discard, save per widget, and reset', async ({ page }
   await page.getByRole('button', { name: t('overlays.editor.save'), exact: true }).click();
   await expect(page.getByText(t('overlays.editor.saved'), { exact: true })).toBeVisible();
   await page.getByRole('option', { name: t('overlays.kinds.gift.name'), exact: true }).click();
-  await expect(page.locator('.gift-card')).toHaveCSS('background-color', 'rgb(22, 22, 29)');
+  await expect(page.locator('.overlay-item-card')).toHaveCSS('background-color', 'rgb(22, 22, 29)');
   await page.getByRole('option', { name: t('overlays.kinds.follow.name'), exact: true }).click();
   await expect(background).toHaveValue('#112233');
   await page.getByRole('button', { name: t('overlays.editor.options'), exact: true }).click();
@@ -178,11 +178,11 @@ test('all widget previews render locally without a gateway and replay', async ({
   await page.getByRole('link', { name: t('navigation.overlays'), exact: true }).click();
   await expect(page.getByRole('button', { name: t('overlays.source.copy'), exact: true })).toBeDisabled();
   for (const [label, kind, selector] of [
-    [t('overlays.kinds.follow.name'), 'follow', '.follow-card'],
-    ['Gift alert', 'gift', '.gift-card'],
-    [t('overlays.kinds.chat.name'), 'chat', '.chat-message'],
-    [t('overlays.kinds.share.name'), 'share', '.share-card'],
-    [t('overlays.kinds.subscribe.name'), 'subscribe', '.subscribe-card'],
+    [t('overlays.kinds.follow.name'), 'follow', '.overlay-item-card'],
+    ['Gift alert', 'gift', '.overlay-item-card'],
+    [t('overlays.kinds.chat.name'), 'chat', '.overlay-item-card'],
+    [t('overlays.kinds.share.name'), 'share', '.overlay-item-card'],
+    [t('overlays.kinds.subscribe.name'), 'subscribe', '.overlay-item-card'],
   ]) {
     await page.getByRole('option', { name: label, exact: true }).click();
     await expect(page.locator(SEL.widgetHost)).toHaveAttribute('data-widget', defined(kind));

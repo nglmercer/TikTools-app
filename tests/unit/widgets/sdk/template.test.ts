@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { resolveWidgetDesign, styleVariables, type WidgetStyle } from '../../../../src/widgets/sdk/template.ts';
-import { widgetTemplates } from '../../../../src/widgets/sdk/templates.ts';
+import { editorSchemaFor } from '../../../../src/widgets/runtime/editor-schema.ts';
+import { overlayKinds } from '../../../../src/widgets/runtime/document.ts';
 import { textDefaults, textFields } from '../../../../src/widgets/sdk/text.ts';
 
 test('editor styling rejects CSS injection and bounds geometry', () => {
@@ -68,14 +69,15 @@ test('style variables expose bounded portable motion tokens', () => {
 
 const defaultsByKind: Record<string, Record<string, string>> = textDefaults;
 
-test('every template exposes one schema for editor and preview defaults', () => {
-  for (const [kind, template] of Object.entries(widgetTemplates)) {
+test('every kind exposes one schema for editor and preview defaults', () => {
+  for (const kind of overlayKinds) {
+    const schema = editorSchemaFor(kind);
     const defaults = Object.keys(defaultsByKind[kind] ?? {}).flatMap((key) => textFields.filter((field) => field === key));
     // Rankings expose only the title line their widget renders (see rankingSchema).
-    expect(template.schema.textFields).toEqual(kind === 'ranking' ? ['title'] : defaults);
-    expect(template.schema.defaultDesign.background).toBeTruthy();
-    expect(template.schema.defaultDesign.accent).toBeTruthy();
-    expect(resolveWidgetDesign(template, {}).text).toBeUndefined();
-    expect(resolveWidgetDesign(template, { text: { title: 'Custom' } }).text?.title).toBe('Custom');
+    expect(schema.textFields).toEqual(kind === 'ranking' ? ['title'] : defaults);
+    expect(schema.defaultDesign.background).toBeTruthy();
+    expect(schema.defaultDesign.accent).toBeTruthy();
+    expect(resolveWidgetDesign({ schema }, {}).text).toBeUndefined();
+    expect(resolveWidgetDesign({ schema }, { text: { title: 'Custom' } }).text?.title).toBe('Custom');
   }
 });
