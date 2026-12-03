@@ -398,6 +398,7 @@ fn pack_injects_target_without_touching_source_manifest() {
         entry: Some(entry),
         output: output.clone(),
         target: Some("linux-x64-gnu".to_owned()),
+        runtime_files: Vec::new(),
     })
     .unwrap();
     assert_eq!(packed.manifest.targets, ["linux-x64-gnu"]);
@@ -427,6 +428,7 @@ fn pack_records_unix_modes() {
         entry: Some(entry),
         output: output.clone(),
         target: Some("linux-x64-gnu".to_owned()),
+        runtime_files: Vec::new(),
     })
     .unwrap();
     let mut archive = zip::ZipArchive::new(File::open(&output).unwrap()).unwrap();
@@ -446,6 +448,52 @@ fn pack_records_unix_modes() {
     );
 }
 
+#[cfg(unix)]
+#[test]
+fn pack_includes_runtime_file_bytes_and_checksums() {
+    use std::os::unix::fs::symlink;
+    let directory = TempDir::new("pack-runtime-file");
+    let (manifest, entry) = source_package(&directory, process_manifest());
+    let target = directory.join("target-library.so");
+    fs::write(&target, b"runtime library").unwrap();
+    let link = directory.join("linked-library.so");
+    symlink(&target, &link).unwrap();
+    let output = directory.join("runtime-file.plugin");
+    pack(&PackRequest {
+        manifest,
+        entry: Some(entry),
+        output: output.clone(),
+        target: Some("linux-x64-gnu".to_owned()),
+        runtime_files: vec![("libwebgpu_dawn.so".to_owned(), link)],
+    })
+    .unwrap();
+    assert_eq!(
+        read_entry(&output, "target-test/libwebgpu_dawn.so"),
+        b"runtime library"
+    );
+    let checksums: serde_json::Value =
+        serde_json::from_slice(&read_entry(&output, "target-test/checksums.json")).unwrap();
+    assert!(checksums.get("libwebgpu_dawn.so").is_some());
+}
+
+#[test]
+fn pack_rejects_runtime_files_for_portable_runtimes() {
+    let directory = TempDir::new("pack-runtime-file-runtime");
+    let mut manifest = process_manifest();
+    manifest["runtime"] = serde_json::json!("wasm");
+    let (manifest, entry) = source_package(&directory, manifest);
+    let library = directory.join("library.so");
+    fs::write(&library, b"runtime library").unwrap();
+    assert!(pack(&PackRequest {
+        manifest,
+        entry: Some(entry),
+        output: directory.join("out.plugin"),
+        target: None,
+        runtime_files: vec![("library.so".to_owned(), library)],
+    })
+    .is_err());
+}
+
 #[test]
 fn pack_rejects_targets_for_portable_runtimes() {
     let directory = TempDir::new("pack-wasm");
@@ -457,6 +505,7 @@ fn pack_rejects_targets_for_portable_runtimes() {
         entry: Some(entry),
         output: directory.join("out.plugin"),
         target: Some("linux-x64-gnu".to_owned()),
+        runtime_files: Vec::new(),
     })
     .is_err());
 }
@@ -487,6 +536,7 @@ fn pack_keeps_node_modules_for_napi_vm_and_fresh_entry_bytes() {
         entry: Some(entry),
         output: output.clone(),
         target: None,
+        runtime_files: Vec::new(),
     })
     .unwrap();
     assert_eq!(read_entry(&output, "native-test/dist/index.js"), b"fresh");
@@ -512,6 +562,7 @@ fn pack_ignores_node_modules_and_lockfiles_for_other_runtimes() {
         entry: Some(entry),
         output: output.clone(),
         target: None,
+        runtime_files: Vec::new(),
     })
     .unwrap();
     let names = entry_names(&output);
@@ -553,6 +604,7 @@ fn pack_ships_lockfile_for_declared_native_libs() {
         entry: Some(entry),
         output: output.clone(),
         target: Some("linux-x64-gnu".to_owned()),
+        runtime_files: Vec::new(),
     })
     .unwrap();
     assert_eq!(
@@ -590,6 +642,7 @@ fn pack_includes_webview_ui_changelog_and_declarative_packages() {
         entry: None,
         output: output.clone(),
         target: None,
+        runtime_files: Vec::new(),
     })
     .unwrap();
     let names = entry_names(&output);
@@ -626,6 +679,7 @@ fn packed_demo(directory: &TempDir, id: &str) -> PathBuf {
         entry: Some(entry),
         output: directory.join("signed.plugin"),
         target: None,
+        runtime_files: Vec::new(),
     })
     .unwrap()
     .path
@@ -780,6 +834,7 @@ fn native_entries_keep_their_name_on_windows_targets() {
         entry: Some(entry),
         output: directory.join("native.plugin"),
         target: Some("win32-x64-msvc".to_owned()),
+        runtime_files: Vec::new(),
     })
     .unwrap();
     assert_eq!(packed.manifest.entry, "native/target-test.bin");

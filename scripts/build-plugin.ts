@@ -1,5 +1,5 @@
 import { mkdir, readFile, stat } from 'node:fs/promises';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, externalPluginDirectories, resolvePluginsRepository } from './lib/external-plugins.ts';
 import { compileNapiVmGuest, prepareNativeAddons } from './lib/napi-vm.ts';
 import { assertPluginId } from './lib/plugin-id.ts';
@@ -47,6 +47,44 @@ async function exists(path: string): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+function webgpuRuntimeLibraryName(os: PluginBuildTarget['os']): string {
+  if (os === 'windows') return 'webgpu_dawn.dll';
+  if (os === 'macos') return 'libwebgpu_dawn.dylib';
+  return 'libwebgpu_dawn.so';
+}
+
+function captureOutput(command: string, args: string[]): string | null {
+  const result = Bun.spawnSync({
+    cmd: [command, ...args],
+    stdout: 'pipe',
+    stderr: 'ignore',
+  });
+  if (!result.success) return null;
+  return new TextDecoder().decode(result.stdout);
+}
+
+function binaryReferencesLibrary(entryPath: string, libraryName: string, os: PluginBuildTarget['os']): boolean {
+  const output = os === 'windows'
+    ? captureOutput('objdump', ['-p', entryPath])
+    : os === 'macos'
+      ? captureOutput('otool', ['-L', entryPath])
+      : captureOutput('readelf', ['-d', entryPath]);
+  if (output === null) return true;
+  return output.toLowerCase().includes(libraryName.toLowerCase());
+}
+
+async function runtimeFileArguments(
+  builtEntryPath: string | null,
+  runtime: string,
+  target: PluginBuildTarget,
+): Promise<string[]> {
+  if (!builtEntryPath || (runtime !== 'process' && runtime !== 'native')) return [];
+  const libraryName = webgpuRuntimeLibraryName(target.os);
+  const libraryPath = join(dirname(builtEntryPath), libraryName);
+  if (!(await exists(libraryPath)) || !binaryReferencesLibrary(builtEntryPath, libraryName, target.os)) return [];
+  return ['--runtime-file', `${libraryName}=${libraryPath}`];
 }
 
 function printHelp(): void {
@@ -319,6 +357,7 @@ for (const { directory, manifestPath, manifest } of targets) {
 
   const archiveName = artifactFileName(id, version, packageTarget);
   const archivePath = join(outDirectory, archiveName);
+  const runtimeFiles = await runtimeFileArguments(builtEntryPath, runtime, selectedTarget);
   runInherit('node', [
     cargoWrapper,
     'run',
@@ -330,6 +369,7 @@ for (const { directory, manifestPath, manifest } of targets) {
     '--manifest',
     manifestPath,
     ...(builtEntryPath ? ['--entry', builtEntryPath] : []),
+    ...runtimeFiles,
     '--output',
     archivePath,
     ...(packageTarget ? ['--target', packageTarget] : []),

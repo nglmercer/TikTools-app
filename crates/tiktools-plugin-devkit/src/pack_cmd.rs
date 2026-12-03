@@ -14,8 +14,27 @@ use crate::{
     validate::{load_manifest, manifest_path},
 };
 
-const PACK_USAGE: &str = "tiktools-plugin pack [dir] [--entry <built-entry>] [--out-dir dist] [--target <plugin-target>] [--sign <key.json>]\ntiktools-plugin pack --manifest <plugin.json> --entry <built-entry> --output <file.plugin> [--target <plugin-target>]";
+const PACK_USAGE: &str = "tiktools-plugin pack [dir] [--entry <built-entry>] [--out-dir dist] [--target <plugin-target>] [--sign <key.json>] [--runtime-file <archive-path=source-path>]\ntiktools-plugin pack --manifest <plugin.json> --entry <built-entry> --output <file.plugin> [--target <plugin-target>]";
 const BUILD_USAGE: &str = "tiktools-plugin build [dir] [--target <plugin-target> | --all-targets] [--release] [--out-dir dist] [--sign <key.json>]";
+
+fn parse_runtime_files(args: &Args) -> Result<Vec<(String, PathBuf)>, String> {
+    args.flags("--runtime-file")
+        .into_iter()
+        .map(|value| {
+            let Some((archive_path, source_path)) = value.split_once('=') else {
+                return Err(format!(
+                    "--runtime-file must use <archive-path=source-path>: {value}"
+                ));
+            };
+            if archive_path.is_empty() || source_path.is_empty() {
+                return Err(format!(
+                    "--runtime-file must use <archive-path=source-path>: {value}"
+                ));
+            }
+            Ok((archive_path.to_owned(), PathBuf::from(source_path)))
+        })
+        .collect()
+}
 
 pub(crate) fn pack_command(raw: &[String]) -> CommandResult {
     let args = Args::parse(raw);
@@ -34,6 +53,7 @@ pub(crate) fn pack_command(raw: &[String]) -> CommandResult {
             entry: args.path("--entry"),
             output: PathBuf::from(output),
             target: args.flag("--target").map(ToOwned::to_owned),
+            runtime_files: parse_runtime_files(&args)?,
         })?
     } else {
         let manifest_path = manifest_path(args.positional(0));
@@ -148,6 +168,7 @@ pub(crate) fn pack_directory(
         entry,
         output: out_dir.join(file_name),
         target: target.map(ToOwned::to_owned),
+        runtime_files: Vec::new(),
     })?)
 }
 

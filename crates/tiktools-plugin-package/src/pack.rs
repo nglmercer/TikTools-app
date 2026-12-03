@@ -28,6 +28,7 @@ pub struct PackRequest {
     pub entry: Option<PathBuf>,
     pub output: PathBuf,
     pub target: Option<String>,
+    pub runtime_files: Vec<(String, PathBuf)>,
 }
 
 #[derive(Debug, Clone)]
@@ -133,6 +134,24 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
         {
             insert_file(&mut files, &relative, fs::read(&path)?)?;
         }
+    }
+    if !request.runtime_files.is_empty() && !executable {
+        return Err(PackageError::invalid(
+            "runtime files require a native or process plugin runtime",
+        ));
+    }
+    for (relative, source) in &request.runtime_files {
+        if !is_safe_relative_path(relative) {
+            return Err(PackageError::UnsafePath(relative.clone()));
+        }
+        let metadata = fs::metadata(source)?;
+        if !metadata.is_file() {
+            return Err(PackageError::invalid(format!(
+                "runtime file must be a regular file: {}",
+                source.display()
+            )));
+        }
+        insert_file(&mut files, relative, fs::read(source)?)?;
     }
 
     let mut checksums = Checksums::default();
