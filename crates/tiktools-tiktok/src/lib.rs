@@ -100,6 +100,14 @@ pub enum TikTokError {
     InvalidCreator,
     #[error("TikTok session is empty and guest bootstrap did not provide an identity")]
     EmptySession,
+    #[error("TikTok session expired or is no longer accepted; sign in again")]
+    SessionExpired,
+    #[error("TikTok requires interactive verification before this session can continue")]
+    ChallengeRequired,
+    #[error("TikTok creator is not live")]
+    CreatorOffline,
+    #[error("TikTok creator was not found")]
+    CreatorNotFound,
     #[error("TikTok discovery failed: {0}")]
     Discovery(String),
     #[error("TikTok rate limit (HTTP 429); wait before reconnecting")]
@@ -152,6 +160,7 @@ pub struct NativeTikTokClient {
     events: lifecycle::EventSender,
     owner: lifecycle::ConnectionOwner,
     cooldown: retry::Cooldown,
+    sessions: client::session::SessionStore,
 }
 
 #[cfg(test)]

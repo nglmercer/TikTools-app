@@ -92,7 +92,7 @@ fn classify_refusal(text: &str) -> DiscoveryFailureKind {
     {
         return DiscoveryFailureKind::RateLimited;
     }
-    if lowered.contains("login") || refusal_status_code(text) == Some(2483) {
+    if is_session_refusal(text) || is_challenge_refusal(text) {
         return DiscoveryFailureKind::AuthRequired;
     }
     DiscoveryFailureKind::Refused
@@ -100,6 +100,20 @@ fn classify_refusal(text: &str) -> DiscoveryFailureKind {
 
 pub(super) fn is_rate_limit_refusal(text: &str) -> bool {
     classify_refusal(text) == DiscoveryFailureKind::RateLimited
+}
+
+pub(super) fn is_session_refusal(text: &str) -> bool {
+    let lowered = text.to_ascii_lowercase();
+    matches!(refusal_status_code(text), Some(2483 | 20003))
+        || lowered.contains("please login your account first")
+        || lowered.contains("user doesn't login")
+}
+
+pub(super) fn is_challenge_refusal(text: &str) -> bool {
+    let lowered = text.to_ascii_lowercase();
+    lowered.contains("captcha")
+        || lowered.contains("prove you are human")
+        || lowered.contains("verification required")
 }
 
 /// Pull the numeric webcast status code out of a refusal message such as
@@ -170,6 +184,14 @@ mod tests {
         assert_eq!(refusal_status_code("no marker here"), None);
         assert_eq!(
             classify_refusal("status_code=2483: Please login"),
+            DiscoveryFailureKind::AuthRequired
+        );
+        assert_eq!(
+            classify_refusal("status_code=20003: session expired"),
+            DiscoveryFailureKind::AuthRequired
+        );
+        assert_eq!(
+            classify_refusal("status_code=10401: captcha challenge required"),
             DiscoveryFailureKind::AuthRequired
         );
     }

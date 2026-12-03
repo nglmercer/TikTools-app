@@ -2,14 +2,15 @@
 use crate::NativeTikTokConfig;
 use std::{path::PathBuf, time::Duration};
 
+pub(in super::super) const DEFAULT_BUNDLE_URL: &str = "https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/webmssdk/1.0.0.388/webmssdk.js";
+
 impl Default for NativeTikTokConfig {
     fn default() -> Self {
         Self {
             bundle_path: std::env::var_os("TIKTOOLS_TIKTOK_SIGNING_BUNDLE").map(PathBuf::from),
             bundle_cache_path: std::env::var_os("TIKTOOLS_TIKTOK_BUNDLE_CACHE").map(PathBuf::from),
-            bundle_url: std::env::var("TIKTOOLS_TIKTOK_BUNDLE_URL").unwrap_or_else(|_| {
-                "https://sf16-website-login.neutral.ttwstatic.com/obj/tiktok_web_login_static/webmssdk/1.0.0.388/webmssdk.js".to_owned()
-            }),
+            bundle_url: std::env::var("TIKTOOLS_TIKTOK_BUNDLE_URL")
+                .unwrap_or_else(|_| DEFAULT_BUNDLE_URL.to_owned()),
             reconnect: ttl_live_ws::ReconnectPolicy {
                 max_attempts: 5,
                 initial_backoff: Duration::from_secs(2),

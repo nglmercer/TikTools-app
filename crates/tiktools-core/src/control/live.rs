@@ -104,6 +104,28 @@ fn discovery_failure(error: tiktools_tiktok::discovery::DiscoveryFailure) -> Ope
     }
 }
 
+/// Map native connection failures onto stable control-plane codes. The UI can
+/// branch on the code while the message remains suitable for display.
+#[cfg(feature = "native-tiktok")]
+fn live_failure(error: tiktools_tiktok::TikTokError) -> OperationError {
+    use tiktools_tiktok::TikTokError as Error;
+    let code = match error {
+        Error::InvalidCreator => "invalid_params",
+        Error::EmptySession | Error::SessionExpired => "unauthenticated",
+        Error::ChallengeRequired => "challenge_required",
+        Error::CreatorOffline => "creator_offline",
+        Error::CreatorNotFound => "not_found",
+        Error::RateLimited { .. } => "rate_limited",
+        Error::RetryableTransport(_) => "timeout",
+        _ => "unavailable",
+    };
+    OperationError {
+        code,
+        message: error.to_string(),
+        data: None,
+    }
+}
+
 impl AppCore {
     // ------------------------------------------------------------------
     // Live.
@@ -208,7 +230,7 @@ impl AppCore {
                 room_id,
             })
             .await
-            .map_err(|error| OperationError::unavailable(error.to_string()))?;
+            .map_err(live_failure)?;
         // The ordered transport event worker publishes lifecycle topics.
         // Return the connection values directly even if persistence/UI
         // initialization is still queued; it must not duplicate topics.
@@ -260,7 +282,7 @@ impl AppCore {
             .live
             .pick_generation(session_cookie)
             .await
-            .map_err(|error| OperationError::unavailable(error.to_string()))?;
+            .map_err(live_failure)?;
         if self.live.connection_snapshot().generation != generation || !self.live.is_connected() {
             return Ok(self.live_status());
         }
@@ -371,5 +393,29 @@ mod tests {
         let long = "é".repeat(200);
         let capped = normalize_live_keyword(Some(long));
         assert_eq!(capped.chars().count(), 64);
+    }
+}
+
+#[cfg(all(test, feature = "native-tiktok"))]
+mod live_failure_tests {
+    use super::live_failure;
+    use tiktools_tiktok::TikTokError;
+
+    #[test]
+    fn live_failures_keep_actionable_control_codes() {
+        let cases = [
+            (TikTokError::EmptySession, "unauthenticated"),
+            (TikTokError::SessionExpired, "unauthenticated"),
+            (TikTokError::ChallengeRequired, "challenge_required"),
+            (TikTokError::CreatorOffline, "creator_offline"),
+            (TikTokError::CreatorNotFound, "not_found"),
+            (
+                TikTokError::RateLimited { retry_after: None },
+                "rate_limited",
+            ),
+        ];
+        for (error, code) in cases {
+            assert_eq!(live_failure(error).code, code);
+        }
     }
 }

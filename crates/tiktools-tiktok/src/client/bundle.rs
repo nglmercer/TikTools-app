@@ -1,5 +1,8 @@
 //! Signer source overrides, bounded downloads and cache replacement.
-use super::config::default_preset;
+use super::{
+    bundle_validation::{validate_bundle, MAX_BUNDLE_BYTES, WEBMSSDK_1_0_0_388_SHA256},
+    config::{default_preset, DEFAULT_BUNDLE_URL},
+};
 use crate::{retry, NativeTikTokConfig, TikTokError};
 use std::{path::Path, time::Duration};
 
@@ -7,11 +10,23 @@ pub(in super::super) async fn load_signing_bundle(
     config: &NativeTikTokConfig,
 ) -> Result<String, TikTokError> {
     if let Some(path) = config.bundle_path.as_deref() {
-        return read_bundle(path).await;
+        let source = read_bundle(path).await?;
+        validate_source(source.as_bytes(), config, false)?;
+        return Ok(source);
     }
     if let Some(path) = config.bundle_cache_path.as_deref() {
         if path.is_file() {
-            return read_bundle(path).await;
+            match read_bundle(path).await {
+                Ok(source) => match validate_source(source.as_bytes(), config, true) {
+                    Ok(()) => return Ok(source),
+                    Err(error) => {
+                        tracing::warn!(%error, path=%path.display(), "cached signing bundle failed validation; downloading a replacement")
+                    }
+                },
+                Err(error) => {
+                    tracing::warn!(%error, path=%path.display(), "cached signing bundle could not be read; downloading a replacement")
+                }
+            }
         }
     }
     let client = tiktools_plugin_sdk::http::client_builder()
@@ -45,12 +60,8 @@ pub(in super::super) async fn load_signing_bundle(
             response.status().as_u16()
         )));
     }
-    let bytes = read_limited_response(response, 8 * 1024 * 1024).await?;
-    if bytes.is_empty() {
-        return Err(TikTokError::Bundle(
-            "downloaded bundle has an invalid size".to_owned(),
-        ));
-    }
+    let bytes = read_limited_response(response, MAX_BUNDLE_BYTES).await?;
+    validate_source(&bytes, config, true)?;
     let source = String::from_utf8(bytes.to_vec())
         .map_err(|_| TikTokError::Bundle("downloaded bundle is not UTF-8".to_owned()))?;
     if let Some(path) = config.bundle_cache_path.as_deref() {
@@ -71,6 +82,36 @@ pub(in super::super) async fn load_signing_bundle(
         }
     }
     Ok(source)
+}
+
+fn expected_bundle_hash(config: &NativeTikTokConfig, pin_official: bool) -> Option<String> {
+    if let Ok(hash) = std::env::var("TIKTOOLS_TIKTOK_BUNDLE_SHA256") {
+        let hash = hash.trim();
+        if !hash.is_empty() {
+            return Some(hash.to_owned());
+        }
+    }
+    (pin_official && config.bundle_url == DEFAULT_BUNDLE_URL)
+        .then(|| WEBMSSDK_1_0_0_388_SHA256.to_owned())
+}
+
+fn validate_source(
+    bytes: &[u8],
+    config: &NativeTikTokConfig,
+    pin_official: bool,
+) -> Result<(), TikTokError> {
+    let identity = validate_bundle(bytes, expected_bundle_hash(config, pin_official).as_deref())
+        .map_err(|error| TikTokError::Bundle(error.to_string()))?;
+    tracing::debug!(
+        sha256 = %identity.sha256,
+        bytes = identity.bytes,
+        compressed_bytecode_bytes = identity.compressed_bytecode_bytes,
+        bytecode_bytes = identity.bytecode_bytes,
+        frontier_sign_offset = identity.frontier_sign_offset,
+        register_ws_signer_offset = identity.register_ws_signer_offset,
+        "validated TikTok signing bundle"
+    );
+    Ok(())
 }
 
 pub(in super::super) async fn read_limited_response(
@@ -104,8 +145,20 @@ pub(in super::super) async fn read_limited_response(
 pub(in super::super) async fn read_bundle(path: &Path) -> Result<String, TikTokError> {
     let display = path.display().to_string();
     let path = path.to_owned();
-    tokio::task::spawn_blocking(move || std::fs::read_to_string(&path))
-        .await
-        .map_err(|error| TikTokError::Bundle(error.to_string()))?
-        .map_err(|error| TikTokError::Bundle(format!("{display}: {error}")))
+    tokio::task::spawn_blocking(move || {
+        let metadata = std::fs::metadata(&path)
+            .map_err(|error| TikTokError::Bundle(format!("{display}: {error}")))?;
+        if metadata.len() == 0 || metadata.len() > MAX_BUNDLE_BYTES as u64 {
+            return Err(TikTokError::Bundle(format!(
+                "{display}: bundle size {} is outside the 1..={MAX_BUNDLE_BYTES} byte limit",
+                metadata.len()
+            )));
+        }
+        let bytes = std::fs::read(&path)
+            .map_err(|error| TikTokError::Bundle(format!("{display}: {error}")))?;
+        String::from_utf8(bytes)
+            .map_err(|_| TikTokError::Bundle(format!("{display}: bundle is not UTF-8")))
+    })
+    .await
+    .map_err(|error| TikTokError::Task(error.to_string()))?
 }

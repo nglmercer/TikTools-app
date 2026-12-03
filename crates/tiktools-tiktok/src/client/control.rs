@@ -16,6 +16,7 @@ impl NativeTikTokClient {
             events,
             owner: lifecycle::ConnectionOwner::new(),
             cooldown: retry::Cooldown::default(),
+            sessions: super::session::SessionStore::default(),
         }
     }
 

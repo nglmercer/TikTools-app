@@ -401,7 +401,7 @@ mod socket_tests {
         };
         let started = tokio::time::Instant::now();
         let result = context.run(|| crate::open_socket(&backend, "1")).await;
-        assert!(matches!(result, Err(TikTokError::Transport(message)) if message.contains("403")));
+        assert!(matches!(result, Err(TikTokError::SessionExpired)));
         assert_eq!(backend.signatures.load(Ordering::Relaxed), 2);
         assert!(started.elapsed() >= Duration::from_secs(30));
         server.await.unwrap();
@@ -409,10 +409,16 @@ mod socket_tests {
 
     #[test]
     fn only_transient_socket_statuses_are_retryable() {
-        for status in [400, 401, 403, 404] {
+        for status in [400, 404] {
             assert!(matches!(
                 TikTokError::from_socket(ttl_live_ws::WsError::HttpStatus(status)),
                 TikTokError::Transport(_)
+            ));
+        }
+        for status in [401, 403] {
+            assert!(matches!(
+                TikTokError::from_socket(ttl_live_ws::WsError::HttpStatus(status)),
+                TikTokError::SessionExpired
             ));
         }
         assert!(matches!(

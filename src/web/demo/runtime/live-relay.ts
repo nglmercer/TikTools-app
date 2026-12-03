@@ -17,8 +17,15 @@ export interface LiveRelayStats {
   decodeErrors: number;
 }
 
+export interface LiveRelaySnapshot {
+  viewers: number;
+  totalUsers: number;
+  gifts: Array<{ id: string; name: string; diamondCount: number; iconUrl?: string }>;
+}
+
 export interface LiveRelaySession {
   readonly roomId: string;
+  readonly snapshot: LiveRelaySnapshot | null;
   stats(): LiveRelayStats;
   close(): void;
   setCloseHandler(handler: ((code: number, reason: string) => void) | null): void;
@@ -62,6 +69,50 @@ async function ticket(apiBase: string, uniqueId: string): Promise<{ roomId: stri
     throw new DemoRpcError('live_connect_failed', 'The LIVE relay ticket did not carry a relay token.');
   }
   return { roomId: payload['roomId'], relayToken: payload['relayToken'] };
+}
+
+function finiteNumber(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) ? value : 0;
+}
+
+function parseSnapshot(payload: unknown): LiveRelaySnapshot | null {
+  if (!isPlainRecord(payload) || payload['status'] !== 'live' || !isPlainRecord(payload['roomInfo'])) return null;
+  const roomInfo = payload['roomInfo'];
+  const gifts: LiveRelaySnapshot['gifts'] = [];
+  if (Array.isArray(payload['gifts'])) {
+    for (const item of payload['gifts']) {
+      if (!isPlainRecord(item)) continue;
+      const id = finiteNumber(item['id']);
+      const name = typeof item['name'] === 'string' ? item['name'] : '';
+      if (!Number.isSafeInteger(id) || id <= 0 || !name) continue;
+      gifts.push({
+        id: String(id),
+        name,
+        diamondCount: finiteNumber(item['diamondCount']),
+        ...(typeof item['iconUrl'] === 'string' && item['iconUrl'] ? { iconUrl: item['iconUrl'] } : {}),
+      });
+    }
+  }
+  return {
+    viewers: finiteNumber(roomInfo['viewerCount']),
+    totalUsers: finiteNumber(roomInfo['totalViewers']),
+    gifts,
+  };
+}
+
+async function snapshot(apiBase: string, uniqueId: string): Promise<LiveRelaySnapshot | null> {
+  try {
+    const response = await fetch(`${apiBase}/v1/snapshot`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ uniqueId }),
+      signal: AbortSignal.timeout(OPEN_TIMEOUT_MS),
+    });
+    if (!response.ok) return null;
+    return parseSnapshot(await response.json().catch(() => null));
+  } catch {
+    return null;
+  }
 }
 
 function socketUrl(apiBase: string, uniqueId: string, relayToken: string): string {
@@ -120,10 +171,16 @@ async function messageBytes(data: unknown): Promise<Uint8Array<ArrayBuffer> | nu
 
 export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_URL, handlers: LiveRelayHandlers = {}): Promise<LiveRelaySession> {
   const base = apiBase.replace(/\/+$/, '');
+  const snapshotPromise = snapshot(base, uniqueId);
   const { roomId, relayToken } = await ticket(base, uniqueId);
   const socket = new WebSocket(socketUrl(base, uniqueId, relayToken));
   socket.binaryType = 'arraybuffer';
   await waitForOpen(socket);
+  const initialSnapshot = await snapshotPromise;
+  if (socket.readyState !== WebSocket.OPEN) {
+    try { socket.close(); } catch { /* already closed */ }
+    throw new DemoRpcError('network_unavailable', 'The LIVE relay WebSocket closed before joining the room.');
+  }
 
   let closed = false;
   let closeHandler: ((code: number, reason: string) => void) | null = null;
@@ -218,6 +275,7 @@ export async function openLiveRelay(uniqueId: string, apiBase = LIVE_RELAY_API_U
 
   return {
     roomId,
+    snapshot: initialSnapshot,
     stats: () => ({ ...stats }),
     close() {
       if (closed) return;

@@ -3,29 +3,29 @@ use super::{
     bundle::load_signing_bundle,
     config::default_preset,
     metadata::{clean_unique_id, gift_info, verified_room_creator},
-    session::resolve_session,
+    session::{resolve_session, SessionIdentity, SessionStore},
+    socket::build_backend,
 };
 use crate::{
     lifecycle, open_socket, retry, ConnectRequest, ConnectionInfo, ManagedConnection,
     NativeTikTokConfig, TikTokError,
 };
-use std::{sync::Arc, time::Duration};
+use std::time::Duration;
 
 pub(in super::super) async fn initialize_connection(
     config: NativeTikTokConfig,
     request: ConnectRequest,
     retry: retry::RetryContext,
+    sessions: SessionStore,
 ) -> Result<(ManagedConnection, ConnectionInfo), TikTokError> {
     let unique_id = clean_unique_id(&request.unique_id).ok_or(TikTokError::InvalidCreator)?;
     tracing::info!(creator = %unique_id, requested_room = ?request.room_id, "starting native TikTok connection");
-    let cookies = retry
-        .run(|| resolve_session(&request.session_cookie))
+    let mut session = retry
+        .run(|| resolve_session(&request.session_cookie, &sessions))
         .await?;
-    tracing::debug!(creator = %unique_id, "TikTok session resolved");
+    tracing::debug!(creator = %unique_id, guest = session.guest_generation().is_some(), "TikTok session resolved");
     let preset = default_preset();
-    let discovery = ttl_live_discovery::DiscoveryClient::new(&preset)
-        .map_err(TikTokError::from_discovery)?
-        .with_session(cookies.to_cookie_string());
+    let mut discovery = build_discovery(&preset, &session)?;
 
     let lookup = match request
         .room_id
@@ -39,23 +39,36 @@ pub(in super::super) async fn initialize_connection(
             }
             None
         }
-        None => Some(
-            retry
+        None => {
+            let mut lookup = retry
                 .run(|| async {
                     discovery
                         .room_lookup(&unique_id)
                         .await
                         .map_err(TikTokError::from_discovery)
                 })
-                .await?,
-        ),
+                .await;
+            if matches!(lookup, Err(TikTokError::SessionExpired))
+                && session.guest_generation().is_some()
+            {
+                discovery =
+                    refresh_guest_discovery(&sessions, &mut session, &preset, &retry).await?;
+                lookup = retry
+                    .run(|| async {
+                        discovery
+                            .room_lookup(&unique_id)
+                            .await
+                            .map_err(TikTokError::from_discovery)
+                    })
+                    .await;
+            }
+            Some(lookup?)
+        }
     };
     if let Some(lookup) = lookup.as_ref() {
         if !lookup.is_live() {
-            return Err(TikTokError::Discovery(format!(
-                "@{} is not live (status {})",
-                unique_id, lookup.status
-            )));
+            tracing::info!(creator = %unique_id, status = lookup.status, "TikTok creator is offline");
+            return Err(TikTokError::CreatorOffline);
         }
     }
     let room_id = request
@@ -71,14 +84,26 @@ pub(in super::super) async fn initialize_connection(
     // Metadata and gifts are useful but should not make a valid socket
     // unavailable when one of TikTok's JSON endpoints is temporarily
     // refused. The stream itself remains the source of live events.
-    let room_info = match lifecycle::interruptible(&retry.stop, async {
+    let mut room_info_result = lifecycle::interruptible(&retry.stop, async {
         discovery
             .room_info(&room_id)
             .await
             .map_err(TikTokError::from_discovery)
     })
-    .await
+    .await;
+    if matches!(room_info_result, Err(TikTokError::SessionExpired))
+        && session.guest_generation().is_some()
     {
+        discovery = refresh_guest_discovery(&sessions, &mut session, &preset, &retry).await?;
+        room_info_result = lifecycle::interruptible(&retry.stop, async {
+            discovery
+                .room_info(&room_id)
+                .await
+                .map_err(TikTokError::from_discovery)
+        })
+        .await;
+    }
+    let room_info = match room_info_result {
         Ok(info) => Some(info),
         Err(TikTokError::RateLimited { retry_after }) => {
             retry
@@ -91,14 +116,26 @@ pub(in super::super) async fn initialize_connection(
         Err(_) => None,
     };
     retry.run(|| async { Ok(()) }).await?;
-    let gifts = match lifecycle::interruptible(&retry.stop, async {
+    let mut gifts_result = lifecycle::interruptible(&retry.stop, async {
         discovery
             .gift_list(&room_id)
             .await
             .map_err(TikTokError::from_discovery)
     })
-    .await
+    .await;
+    if matches!(gifts_result, Err(TikTokError::SessionExpired))
+        && session.guest_generation().is_some()
     {
+        discovery = refresh_guest_discovery(&sessions, &mut session, &preset, &retry).await?;
+        gifts_result = lifecycle::interruptible(&retry.stop, async {
+            discovery
+                .gift_list(&room_id)
+                .await
+                .map_err(TikTokError::from_discovery)
+        })
+        .await;
+    }
+    let gifts = match gifts_result {
         Ok(gifts) => gifts,
         Err(TikTokError::RateLimited { retry_after }) => {
             retry
@@ -113,26 +150,19 @@ pub(in super::super) async fn initialize_connection(
     tracing::debug!(room_id = %room_id, gifts = gifts.len(), "TikTok room metadata loaded");
     let bundle = retry.run(|| load_signing_bundle(&config)).await?;
     tracing::debug!(room_id = %room_id, "TikTok signing bundle loaded");
-    let profile = ttl_sign_embedded::Profile {
-        user_agent: Some(preset.user_agent()),
-        cookie: Some(cookies.to_cookie_string()),
-        ..ttl_sign_embedded::Profile::default()
-    };
-    let signer = tokio::task::spawn_blocking(move || {
-        ttl_sign_embedded::EmbeddedSigner::new(bundle, profile)
-            .map_err(|error| TikTokError::Signer(error.to_string()))
-    })
-    .await
-    .map_err(|error| TikTokError::Task(error.to_string()))??;
-    let backend = ttl_sign_headless::HeadlessBackend::new(
-        ttl_sign_headless::HeadlessConfig::new(preset.clone(), cookies.clone()),
-        Box::new(signer),
-    )
-    .map_err(|error| TikTokError::Signer(error.to_string()))?;
-    let backend: Arc<dyn ttl_sign_core::SignerBackend> = Arc::new(backend);
-    let connection = retry
-        .run(|| open_socket(backend.as_ref(), &room_id))
-        .await?;
+    let mut backend = build_backend(&bundle, &preset, &session).await?;
+    let mut connection_result = retry.run(|| open_socket(backend.as_ref(), &room_id)).await;
+    if matches!(connection_result, Err(TikTokError::SessionExpired))
+        && session.guest_generation().is_some()
+    {
+        let generation = session
+            .guest_generation()
+            .expect("checked guest generation");
+        session = retry.run(|| sessions.refresh_guest(generation)).await?;
+        backend = build_backend(&bundle, &preset, &session).await?;
+        connection_result = retry.run(|| open_socket(backend.as_ref(), &room_id)).await;
+    }
+    let connection = connection_result?;
     tracing::info!(room_id = %room_id, "TikTok live WebSocket connected");
 
     let verified_creator =
@@ -180,10 +210,38 @@ pub(in super::super) async fn initialize_connection(
         ManagedConnection {
             connection: Some(connection),
             backend,
+            bundle,
+            preset,
+            session,
+            sessions,
+            session_refresh_attempted: false,
             room_id,
             retry,
             info: info.clone(),
         },
         info,
     ))
+}
+
+fn build_discovery(
+    preset: &ttl_sign_core::Preset,
+    session: &SessionIdentity,
+) -> Result<ttl_live_discovery::DiscoveryClient, TikTokError> {
+    Ok(ttl_live_discovery::DiscoveryClient::new(preset)
+        .map_err(TikTokError::from_discovery)?
+        .with_session(session.cookie_string()))
+}
+
+async fn refresh_guest_discovery(
+    sessions: &SessionStore,
+    session: &mut SessionIdentity,
+    preset: &ttl_sign_core::Preset,
+    retry: &retry::RetryContext,
+) -> Result<ttl_live_discovery::DiscoveryClient, TikTokError> {
+    let generation = session
+        .guest_generation()
+        .ok_or(TikTokError::SessionExpired)?;
+    *session = retry.run(|| sessions.refresh_guest(generation)).await?;
+    tracing::info!("TikTok guest session refreshed after discovery rejection");
+    build_discovery(preset, session)
 }

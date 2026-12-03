@@ -272,6 +272,14 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     });
     state.liveStatus = { connected: true, uniqueId, roomId: session.roomId, connectionId: `cloudflare-${session.roomId}`, native: false };
     wire.emitTopic('live.connected', state.liveStatus);
+    if (session.snapshot) {
+      wire.emitTopic('room.stats', {
+        viewers: session.snapshot.viewers,
+        totalUsers: session.snapshot.totalUsers,
+        topViewers: [],
+      });
+      if (session.snapshot.gifts.length > 0) wire.emitTopic('gifts.catalog', { gifts: session.snapshot.gifts });
+    }
     return state.liveStatus;
   });
   add('live.disconnect', () => { closeRelaySession(); state.liveStatus.connected = false; wire.emitTopic('live.disconnected', {}); return state.liveStatus; });

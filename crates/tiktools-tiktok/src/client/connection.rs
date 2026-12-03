@@ -27,28 +27,56 @@ impl NativeTikTokClient {
         &self,
         session_cookie: String,
     ) -> Result<(u64, ConnectionInfo), TikTokError> {
-        self.connect_selected(move |retry| async move {
-            let cookies = retry.run(|| resolve_session(&session_cookie)).await?;
-            let client = ttl_live_discovery::DiscoveryClient::new(&default_preset())
-                .map_err(TikTokError::from_discovery)?
-                .with_session(cookies.to_cookie_string());
-            let rooms = retry
-                .run(|| async {
-                    client
-                        .live_channels("live")
-                        .await
-                        .map_err(TikTokError::from_discovery)
+        let sessions = self.sessions.clone();
+        self.connect_selected(move |retry| {
+            let sessions = sessions.clone();
+            async move {
+                let cookies = retry
+                    .run(|| resolve_session(&session_cookie, &sessions))
+                    .await?;
+                let preset = default_preset();
+                let mut session = cookies;
+                let mut client = ttl_live_discovery::DiscoveryClient::new(&preset)
+                    .map_err(TikTokError::from_discovery)?
+                    .with_session(session.cookie_string());
+                let mut rooms_result = retry
+                    .run(|| async {
+                        client
+                            .live_channels("live")
+                            .await
+                            .map_err(TikTokError::from_discovery)
+                    })
+                    .await;
+                if matches!(rooms_result, Err(TikTokError::SessionExpired)) {
+                    if let Some(generation) = session.guest_generation() {
+                        session = retry.run(|| sessions.refresh_guest(generation)).await?;
+                        client = ttl_live_discovery::DiscoveryClient::new(&preset)
+                            .map_err(TikTokError::from_discovery)?
+                            .with_session(session.cookie_string());
+                        rooms_result = retry
+                            .run(|| async {
+                                client
+                                    .live_channels("live")
+                                    .await
+                                    .map_err(TikTokError::from_discovery)
+                            })
+                            .await;
+                    }
+                }
+                let rooms = rooms_result?;
+                let room = rooms.into_iter().next().ok_or_else(|| {
+                    TikTokError::Discovery("TikTok returned no live rooms".into())
+                })?;
+                Ok(ConnectRequest {
+                    unique_id: room.unique_id,
+                    session_cookie: if session.guest_generation().is_some() {
+                        String::new()
+                    } else {
+                        session_cookie.clone()
+                    },
+                    room_id: Some(room.room_id),
                 })
-                .await?;
-            let room = rooms
-                .into_iter()
-                .next()
-                .ok_or_else(|| TikTokError::Discovery("TikTok returned no live rooms".into()))?;
-            Ok(ConnectRequest {
-                unique_id: room.unique_id,
-                session_cookie: cookies.to_cookie_string(),
-                room_id: Some(room.room_id),
-            })
+            }
         })
         .await
     }
@@ -63,6 +91,7 @@ impl NativeTikTokClient {
         let config = self.config.clone();
         let events = self.events.clone();
         let cooldown = self.cooldown.clone();
+        let sessions = self.sessions.clone();
         self.owner
             .connect(move |generation, stop, state, ready| async move {
                 let retry = retry::RetryContext {
@@ -74,7 +103,7 @@ impl NativeTikTokClient {
                     generation,
                 };
                 let initialized = match selection(retry.clone()).await {
-                    Ok(request) => initialize_connection(config, request, retry).await,
+                    Ok(request) => initialize_connection(config, request, retry, sessions).await,
                     Err(error) => Err(error),
                 };
                 match initialized {

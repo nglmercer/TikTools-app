@@ -5016,14 +5016,18 @@ dependencies = [
 name = "tiktools-tiktok"
 version = "4.5.4"
 dependencies = [
+ "base64",
  "fastrand",
+ "flate2",
  "httpdate",
  "prost",
+ "regex",
  "reqwest",
  "rquickjs",
  "rustls",
  "serde",
  "serde_json",
+ "sha2 0.11.1",
  "thiserror 2.0.21",
  "tiktools-plugin-api",
  "tiktools-plugin-sdk",
