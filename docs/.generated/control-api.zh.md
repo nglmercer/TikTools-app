@@ -34,8 +34,11 @@
 | [`automation.enable`](#rpc-automation-enable) | true | false | false | compare-and-set | true |
 | [`automation.fire`](#rpc-automation-fire) | true | false | false | — | false |
 | [`automation.get`](#rpc-automation-get) | false | false | false | — | false |
+| [`automation.library.enqueue`](#rpc-automation-library-enqueue) | true | true | false | exclusive-transition | false |
 | [`automation.library.get`](#rpc-automation-library-get) | false | false | false | — | false |
+| [`automation.library.history`](#rpc-automation-library-history) | false | false | false | — | false |
 | [`automation.library.resolve`](#rpc-automation-library-resolve) | true | false | false | exclusive-transition | false |
+| [`automation.library.review_scope`](#rpc-automation-library-review-scope) | true | false | false | exclusive-transition | false |
 | [`automation.library.review_unknown`](#rpc-automation-library-review-unknown) | true | false | false | exclusive-transition | false |
 | [`automation.library.snapshot`](#rpc-automation-library-snapshot) | false | false | false | — | false |
 | [`automation.library.submit`](#rpc-automation-library-submit) | true | true | false | exclusive-transition | false |
@@ -186,6 +189,7 @@
 | [`plugins.stop`](#rpc-plugins-stop) | true | false | false | — | false |
 | [`plugins.token.import`](#rpc-plugins-token-import) | true | false | false | — | false |
 | [`plugins.token.provision`](#rpc-plugins-token-provision) | true | false | false | — | false |
+| [`plugins.ui-changed`](#rpc-plugins-ui-changed) | true | false | false | — | false |
 | [`plugins.ui.assets`](#rpc-plugins-ui-assets) | false | false | false | — | false |
 | [`plugins.uninstall`](#rpc-plugins-uninstall) | true | true | false | — | false |
 | [`plugins.updates.check`](#rpc-plugins-updates-check) | false | false | false | — | false |
@@ -5081,896 +5085,12 @@ One behavior event or action by id
 
 :::
 
-### automation.library.get {#rpc-automation-library-get}
+### automation.library.enqueue {#rpc-automation-library-enqueue}
 
 契约描述:
 
 ```text
-Owner-only pending library intent and recent metadata outcomes
-```
-
-`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
-
-::: details 参数
-
-```json contract-schema
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "title": "OwnerLibraryEmpty",
-  "type": "object"
-}
-```
-
-:::
-
-::: details 结果
-
-```json contract-schema
-{
-  "$defs": {
-    "OwnerLibraryCloudProvenance": {
-      "additionalProperties": false,
-      "description": "Exact remote identity of a Cloud document staged for local review. It is\nevidence bound to one review, never authority to send or apply data.",
-      "properties": {
-        "accountId": {
-          "type": "string"
-        },
-        "documentId": {
-          "type": "string"
-        },
-        "origin": {
-          "type": "string"
-        },
-        "revision": {
-          "type": "string"
-        },
-        "sha256": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "origin",
-        "accountId",
-        "documentId",
-        "revision",
-        "sha256"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryIntent": {
-      "additionalProperties": false,
-      "properties": {
-        "commandHash": {
-          "type": "string"
-        },
-        "commandId": {
-          "type": "string"
-        },
-        "createdAt": {
-          "format": "int64",
-          "type": "integer"
-        },
-        "definitionDigest": {
-          "type": "string"
-        },
-        "expectedRevision": {
-          "type": "string"
-        },
-        "hostInstanceId": {
-          "type": "string"
-        },
-        "operation": {
-          "$ref": "#/$defs/OwnerLibraryOperation"
-        },
-        "provenance": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OwnerLibraryCloudProvenance"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "target": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "commandId",
-        "operation",
-        "target",
-        "expectedRevision",
-        "definitionDigest",
-        "commandHash",
-        "hostInstanceId",
-        "createdAt"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryOperation": {
-      "enum": [
-        "create-profile",
-        "switch-profile",
-        "delete-profile",
-        "apply-template",
-        "import-profile",
-        "assign-record",
-        "import-templates",
-        "delete-template"
-      ],
-      "type": "string"
-    },
-    "OwnerLibraryOutcome": {
-      "enum": [
-        "succeeded",
-        "rejected",
-        "reviewed-unknown"
-      ],
-      "type": "string"
-    },
-    "OwnerLibraryReceipt": {
-      "additionalProperties": false,
-      "properties": {
-        "affectedResources": {
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "catalogDigest": {
-          "type": "string"
-        },
-        "definitionDigest": {
-          "type": "string"
-        },
-        "revision": {
-          "type": "string"
-        },
-        "versionsDigest": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "revision",
-        "catalogDigest",
-        "definitionDigest",
-        "versionsDigest",
-        "affectedResources"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryRecord": {
-      "additionalProperties": false,
-      "properties": {
-        "errorCode": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "intent": {
-          "$ref": "#/$defs/OwnerLibraryIntent"
-        },
-        "outcome": {
-          "$ref": "#/$defs/OwnerLibraryOutcome"
-        },
-        "receipt": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OwnerLibraryReceipt"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "recordedAt": {
-          "format": "int64",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "intent",
-        "outcome",
-        "recordedAt"
-      ],
-      "type": "object"
-    }
-  },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "properties": {
-    "hostId": {
-      "type": "string"
-    },
-    "hostInstanceId": {
-      "type": "string"
-    },
-    "pending": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/OwnerLibraryIntent"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "recent": {
-      "items": {
-        "$ref": "#/$defs/OwnerLibraryRecord"
-      },
-      "type": "array"
-    }
-  },
-  "required": [
-    "hostId",
-    "hostInstanceId",
-    "recent"
-  ],
-  "title": "OwnerLibraryState",
-  "type": "object"
-}
-```
-
-:::
-
-### automation.library.resolve {#rpc-automation-library-resolve}
-
-契约描述:
-
-```text
-Read the original library outcome without source or another dispatch
-```
-
-`{"sideEffect":true,"destructive":false,"requiresDesktop":false,"concurrency":"exclusive-transition","durableCommands":false}`
-
-::: details 参数
-
-```json contract-schema
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "title": "OwnerLibraryEmpty",
-  "type": "object"
-}
-```
-
-:::
-
-::: details 结果
-
-```json contract-schema
-{
-  "$defs": {
-    "OwnerLibraryCloudProvenance": {
-      "additionalProperties": false,
-      "description": "Exact remote identity of a Cloud document staged for local review. It is\nevidence bound to one review, never authority to send or apply data.",
-      "properties": {
-        "accountId": {
-          "type": "string"
-        },
-        "documentId": {
-          "type": "string"
-        },
-        "origin": {
-          "type": "string"
-        },
-        "revision": {
-          "type": "string"
-        },
-        "sha256": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "origin",
-        "accountId",
-        "documentId",
-        "revision",
-        "sha256"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryIntent": {
-      "additionalProperties": false,
-      "properties": {
-        "commandHash": {
-          "type": "string"
-        },
-        "commandId": {
-          "type": "string"
-        },
-        "createdAt": {
-          "format": "int64",
-          "type": "integer"
-        },
-        "definitionDigest": {
-          "type": "string"
-        },
-        "expectedRevision": {
-          "type": "string"
-        },
-        "hostInstanceId": {
-          "type": "string"
-        },
-        "operation": {
-          "$ref": "#/$defs/OwnerLibraryOperation"
-        },
-        "provenance": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OwnerLibraryCloudProvenance"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "target": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "commandId",
-        "operation",
-        "target",
-        "expectedRevision",
-        "definitionDigest",
-        "commandHash",
-        "hostInstanceId",
-        "createdAt"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryOperation": {
-      "enum": [
-        "create-profile",
-        "switch-profile",
-        "delete-profile",
-        "apply-template",
-        "import-profile",
-        "assign-record",
-        "import-templates",
-        "delete-template"
-      ],
-      "type": "string"
-    },
-    "OwnerLibraryOutcome": {
-      "enum": [
-        "succeeded",
-        "rejected",
-        "reviewed-unknown"
-      ],
-      "type": "string"
-    },
-    "OwnerLibraryReceipt": {
-      "additionalProperties": false,
-      "properties": {
-        "affectedResources": {
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "catalogDigest": {
-          "type": "string"
-        },
-        "definitionDigest": {
-          "type": "string"
-        },
-        "revision": {
-          "type": "string"
-        },
-        "versionsDigest": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "revision",
-        "catalogDigest",
-        "definitionDigest",
-        "versionsDigest",
-        "affectedResources"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryRecord": {
-      "additionalProperties": false,
-      "properties": {
-        "errorCode": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "intent": {
-          "$ref": "#/$defs/OwnerLibraryIntent"
-        },
-        "outcome": {
-          "$ref": "#/$defs/OwnerLibraryOutcome"
-        },
-        "receipt": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OwnerLibraryReceipt"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "recordedAt": {
-          "format": "int64",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "intent",
-        "outcome",
-        "recordedAt"
-      ],
-      "type": "object"
-    }
-  },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "properties": {
-    "hostId": {
-      "type": "string"
-    },
-    "hostInstanceId": {
-      "type": "string"
-    },
-    "pending": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/OwnerLibraryIntent"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "recent": {
-      "items": {
-        "$ref": "#/$defs/OwnerLibraryRecord"
-      },
-      "type": "array"
-    }
-  },
-  "required": [
-    "hostId",
-    "hostInstanceId",
-    "recent"
-  ],
-  "title": "OwnerLibraryState",
-  "type": "object"
-}
-```
-
-:::
-
-### automation.library.review_unknown {#rpc-automation-library-review-unknown}
-
-契约描述:
-
-```text
-Archive explicitly reviewed uncertainty for the original Owner library command
-```
-
-`{"sideEffect":true,"destructive":false,"requiresDesktop":false,"concurrency":"exclusive-transition","durableCommands":false}`
-
-::: details 参数
-
-```json contract-schema
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "properties": {
-    "acknowledgeUnknown": {
-      "type": "boolean"
-    },
-    "commandId": {
-      "type": "string"
-    }
-  },
-  "required": [
-    "commandId",
-    "acknowledgeUnknown"
-  ],
-  "title": "OwnerLibraryReviewUnknown",
-  "type": "object"
-}
-```
-
-:::
-
-::: details 结果
-
-```json contract-schema
-{
-  "$defs": {
-    "OwnerLibraryCloudProvenance": {
-      "additionalProperties": false,
-      "description": "Exact remote identity of a Cloud document staged for local review. It is\nevidence bound to one review, never authority to send or apply data.",
-      "properties": {
-        "accountId": {
-          "type": "string"
-        },
-        "documentId": {
-          "type": "string"
-        },
-        "origin": {
-          "type": "string"
-        },
-        "revision": {
-          "type": "string"
-        },
-        "sha256": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "origin",
-        "accountId",
-        "documentId",
-        "revision",
-        "sha256"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryIntent": {
-      "additionalProperties": false,
-      "properties": {
-        "commandHash": {
-          "type": "string"
-        },
-        "commandId": {
-          "type": "string"
-        },
-        "createdAt": {
-          "format": "int64",
-          "type": "integer"
-        },
-        "definitionDigest": {
-          "type": "string"
-        },
-        "expectedRevision": {
-          "type": "string"
-        },
-        "hostInstanceId": {
-          "type": "string"
-        },
-        "operation": {
-          "$ref": "#/$defs/OwnerLibraryOperation"
-        },
-        "provenance": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OwnerLibraryCloudProvenance"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "target": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "commandId",
-        "operation",
-        "target",
-        "expectedRevision",
-        "definitionDigest",
-        "commandHash",
-        "hostInstanceId",
-        "createdAt"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryOperation": {
-      "enum": [
-        "create-profile",
-        "switch-profile",
-        "delete-profile",
-        "apply-template",
-        "import-profile",
-        "assign-record",
-        "import-templates",
-        "delete-template"
-      ],
-      "type": "string"
-    },
-    "OwnerLibraryOutcome": {
-      "enum": [
-        "succeeded",
-        "rejected",
-        "reviewed-unknown"
-      ],
-      "type": "string"
-    },
-    "OwnerLibraryReceipt": {
-      "additionalProperties": false,
-      "properties": {
-        "affectedResources": {
-          "format": "uint32",
-          "minimum": 0,
-          "type": "integer"
-        },
-        "catalogDigest": {
-          "type": "string"
-        },
-        "definitionDigest": {
-          "type": "string"
-        },
-        "revision": {
-          "type": "string"
-        },
-        "versionsDigest": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "revision",
-        "catalogDigest",
-        "definitionDigest",
-        "versionsDigest",
-        "affectedResources"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryRecord": {
-      "additionalProperties": false,
-      "properties": {
-        "errorCode": {
-          "type": [
-            "string",
-            "null"
-          ]
-        },
-        "intent": {
-          "$ref": "#/$defs/OwnerLibraryIntent"
-        },
-        "outcome": {
-          "$ref": "#/$defs/OwnerLibraryOutcome"
-        },
-        "receipt": {
-          "anyOf": [
-            {
-              "$ref": "#/$defs/OwnerLibraryReceipt"
-            },
-            {
-              "type": "null"
-            }
-          ]
-        },
-        "recordedAt": {
-          "format": "int64",
-          "type": "integer"
-        }
-      },
-      "required": [
-        "intent",
-        "outcome",
-        "recordedAt"
-      ],
-      "type": "object"
-    }
-  },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "properties": {
-    "hostId": {
-      "type": "string"
-    },
-    "hostInstanceId": {
-      "type": "string"
-    },
-    "pending": {
-      "anyOf": [
-        {
-          "$ref": "#/$defs/OwnerLibraryIntent"
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
-    "recent": {
-      "items": {
-        "$ref": "#/$defs/OwnerLibraryRecord"
-      },
-      "type": "array"
-    }
-  },
-  "required": [
-    "hostId",
-    "hostInstanceId",
-    "recent"
-  ],
-  "title": "OwnerLibraryState",
-  "type": "object"
-}
-```
-
-:::
-
-### automation.library.snapshot {#rpc-automation-library-snapshot}
-
-契约描述:
-
-```text
-Coherent Owner graph, profile and custom template catalog with its reviewed digest
-```
-
-`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
-
-::: details 参数
-
-```json contract-schema
-{
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "title": "OwnerLibraryEmpty",
-  "type": "object"
-}
-```
-
-:::
-
-::: details 结果
-
-```json contract-schema
-{
-  "$defs": {
-    "OwnerLibraryCatalog": {
-      "additionalProperties": false,
-      "properties": {
-        "activeId": {
-          "type": "string"
-        },
-        "packs": {
-          "items": {
-            "$ref": "#/$defs/OwnerLibraryPack"
-          },
-          "type": "array"
-        },
-        "templates": {
-          "items": true,
-          "type": "array"
-        }
-      },
-      "required": [
-        "packs",
-        "activeId",
-        "templates"
-      ],
-      "type": "object"
-    },
-    "OwnerLibraryPack": {
-      "additionalProperties": false,
-      "properties": {
-        "actionIds": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "description": {
-          "type": "string"
-        },
-        "eventIds": {
-          "items": {
-            "type": "string"
-          },
-          "type": "array"
-        },
-        "id": {
-          "type": "string"
-        },
-        "name": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "id",
-        "name",
-        "description",
-        "eventIds",
-        "actionIds"
-      ],
-      "type": "object"
-    },
-    "ResourceKind": {
-      "enum": [
-        "live",
-        "viewer",
-        "ranking",
-        "competition",
-        "workflow",
-        "automation",
-        "plugin",
-        "widget"
-      ],
-      "type": "string"
-    },
-    "ResourceVersion": {
-      "additionalProperties": false,
-      "description": "Persisted resource version, shared with metadata-aware domain adapters.",
-      "properties": {
-        "id": {
-          "type": "string"
-        },
-        "kind": {
-          "$ref": "#/$defs/ResourceKind"
-        },
-        "revision": {
-          "type": "string"
-        },
-        "scope": {
-          "type": "string"
-        }
-      },
-      "required": [
-        "kind",
-        "id",
-        "scope",
-        "revision"
-      ],
-      "type": "object"
-    }
-  },
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
-  "properties": {
-    "catalog": {
-      "$ref": "#/$defs/OwnerLibraryCatalog"
-    },
-    "definitionDigest": {
-      "type": "string"
-    },
-    "definitions": true,
-    "hostId": {
-      "type": "string"
-    },
-    "hostInstanceId": {
-      "type": "string"
-    },
-    "resourceVersions": {
-      "items": {
-        "$ref": "#/$defs/ResourceVersion"
-      },
-      "type": "array"
-    },
-    "revision": {
-      "type": "string"
-    }
-  },
-  "required": [
-    "hostId",
-    "hostInstanceId",
-    "revision",
-    "definitionDigest",
-    "catalog",
-    "definitions",
-    "resourceVersions"
-  ],
-  "title": "OwnerLibrarySnapshot",
-  "type": "object"
-}
-```
-
-:::
-
-### automation.library.submit {#rpc-automation-library-submit}
-
-契约描述:
-
-```text
-One durable Owner graph/catalog transaction bound to its reviewed library snapshot
+Durably admit one Owner graph/catalog transaction and complete it asynchronously
 ```
 
 `{"sideEffect":true,"destructive":true,"requiresDesktop":false,"concurrency":"exclusive-transition","durableCommands":false}`
@@ -6164,6 +5284,50 @@ One durable Owner graph/catalog transaction bound to its reviewed library snapsh
         {
           "additionalProperties": false,
           "properties": {
+            "kind": {
+              "$ref": "#/$defs/AutomationKind"
+            },
+            "operation": {
+              "const": "save-record",
+              "type": "string"
+            },
+            "profileId": {
+              "type": "string"
+            },
+            "record": true
+          },
+          "required": [
+            "operation",
+            "kind",
+            "record",
+            "profileId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/AutomationKind"
+            },
+            "operation": {
+              "const": "delete-record",
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "kind",
+            "id"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "id": {
               "type": "string"
             },
@@ -6183,6 +5347,45 @@ One durable Owner graph/catalog transaction bound to its reviewed library snapsh
             "kind",
             "id",
             "profileId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AutomationKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "operation": {
+              "const": "reset-profile",
+              "type": "string"
+            },
+            "profileGeneration": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "profileId": {
+              "type": "string"
+            },
+            "recordId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "profileId",
+            "profileGeneration"
           ],
           "type": "object"
         },
@@ -6467,7 +5670,2020 @@ One durable Owner graph/catalog transaction bound to its reviewed library snapsh
         "delete-profile",
         "apply-template",
         "import-profile",
+        "save-record",
+        "delete-record",
         "assign-record",
+        "reset-profile",
+        "import-templates",
+        "delete-template"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryOutcome": {
+      "enum": [
+        "succeeded",
+        "rejected",
+        "reviewed-unknown"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "affectedResources": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "catalogDigest": {
+          "type": "string"
+        },
+        "definitionDigest": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "versionsDigest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision",
+        "catalogDigest",
+        "definitionDigest",
+        "versionsDigest",
+        "affectedResources"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "errorCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "intent": {
+          "$ref": "#/$defs/OwnerLibraryIntent"
+        },
+        "outcome": {
+          "$ref": "#/$defs/OwnerLibraryOutcome"
+        },
+        "receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerLibraryReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recordedAt": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "intent",
+        "outcome",
+        "recordedAt"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryState": {
+      "additionalProperties": false,
+      "properties": {
+        "hostId": {
+          "type": "string"
+        },
+        "hostInstanceId": {
+          "type": "string"
+        },
+        "pending": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerLibraryIntent"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recent": {
+          "items": {
+            "$ref": "#/$defs/OwnerLibraryRecord"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "hostId",
+        "hostInstanceId",
+        "recent"
+      ],
+      "type": "object"
+    },
+    "ResourceKind": {
+      "enum": [
+        "live",
+        "viewer",
+        "ranking",
+        "competition",
+        "workflow",
+        "automation",
+        "plugin",
+        "widget"
+      ],
+      "type": "string"
+    },
+    "ResourceVersion": {
+      "additionalProperties": false,
+      "description": "Persisted resource version, shared with metadata-aware domain adapters.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ResourceKind"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "scope",
+        "revision"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "acknowledgement": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OwnerLibraryAcknowledgement"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "state": {
+      "$ref": "#/$defs/OwnerLibraryState"
+    }
+  },
+  "required": [
+    "state"
+  ],
+  "title": "OwnerLibrarySubmission",
+  "type": "object"
+}
+```
+
+:::
+
+### automation.library.get {#rpc-automation-library-get}
+
+契约描述:
+
+```text
+Owner-only pending library intent and recent metadata outcomes
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details 参数
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "title": "OwnerLibraryEmpty",
+  "type": "object"
+}
+```
+
+:::
+
+::: details 结果
+
+```json contract-schema
+{
+  "$defs": {
+    "OwnerLibraryCloudProvenance": {
+      "additionalProperties": false,
+      "description": "Exact remote identity of a Cloud document staged for local review. It is\nevidence bound to one review, never authority to send or apply data.",
+      "properties": {
+        "accountId": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "origin",
+        "accountId",
+        "documentId",
+        "revision",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryIntent": {
+      "additionalProperties": false,
+      "properties": {
+        "commandHash": {
+          "type": "string"
+        },
+        "commandId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "definitionDigest": {
+          "type": "string"
+        },
+        "expectedRevision": {
+          "type": "string"
+        },
+        "hostInstanceId": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/OwnerLibraryOperation"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerLibraryCloudProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commandId",
+        "operation",
+        "target",
+        "expectedRevision",
+        "definitionDigest",
+        "commandHash",
+        "hostInstanceId",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryOperation": {
+      "enum": [
+        "create-profile",
+        "switch-profile",
+        "delete-profile",
+        "apply-template",
+        "import-profile",
+        "save-record",
+        "delete-record",
+        "assign-record",
+        "reset-profile",
+        "import-templates",
+        "delete-template"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryOutcome": {
+      "enum": [
+        "succeeded",
+        "rejected",
+        "reviewed-unknown"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "affectedResources": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "catalogDigest": {
+          "type": "string"
+        },
+        "definitionDigest": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "versionsDigest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision",
+        "catalogDigest",
+        "definitionDigest",
+        "versionsDigest",
+        "affectedResources"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "errorCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "intent": {
+          "$ref": "#/$defs/OwnerLibraryIntent"
+        },
+        "outcome": {
+          "$ref": "#/$defs/OwnerLibraryOutcome"
+        },
+        "receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerLibraryReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recordedAt": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "intent",
+        "outcome",
+        "recordedAt"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "hostId": {
+      "type": "string"
+    },
+    "hostInstanceId": {
+      "type": "string"
+    },
+    "pending": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OwnerLibraryIntent"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recent": {
+      "items": {
+        "$ref": "#/$defs/OwnerLibraryRecord"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "hostId",
+    "hostInstanceId",
+    "recent"
+  ],
+  "title": "OwnerLibraryState",
+  "type": "object"
+}
+```
+
+:::
+
+### automation.library.history {#rpc-automation-library-history}
+
+契约描述:
+
+```text
+Owner-only scoped automation profile history with exact generation and bounded paging
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details 参数
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "before": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "hostId": {
+      "type": "string"
+    },
+    "limit": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "profileGeneration": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "profileId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "hostId",
+    "profileId",
+    "profileGeneration",
+    "limit"
+  ],
+  "title": "OwnerLibraryHistoryQuery",
+  "type": "object"
+}
+```
+
+:::
+
+::: details 结果
+
+```json contract-schema
+{
+  "$defs": {
+    "AutomationKind": {
+      "description": "Behavior record family. The storage table is a closed allowlist: table\nnames are never derived from caller input.",
+      "enum": [
+        "event",
+        "action"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryHistoryEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "actorPrincipalId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actorSessionId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "after": true,
+        "afterDigest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "afterOwnerProfileId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "afterPayloadState": {
+          "$ref": "#/$defs/OwnerLibraryHistoryPayloadState"
+        },
+        "before": true,
+        "beforeDigest": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "beforeOwnerProfileId": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "beforePayloadState": {
+          "$ref": "#/$defs/OwnerLibraryHistoryPayloadState"
+        },
+        "commandId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "groupId": {
+          "type": "string"
+        },
+        "historyId": {
+          "type": "string"
+        },
+        "hostId": {
+          "type": "string"
+        },
+        "libraryRevision": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/OwnerLibraryRecordOperation"
+        },
+        "parentOperation": {
+          "$ref": "#/$defs/OwnerLibraryOperation"
+        },
+        "profileGeneration": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "profileId": {
+          "type": "string"
+        },
+        "recordId": {
+          "type": "string"
+        },
+        "recordKind": {
+          "$ref": "#/$defs/AutomationKind"
+        },
+        "recordRevision": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "historyId",
+        "hostId",
+        "commandId",
+        "libraryRevision",
+        "groupId",
+        "parentOperation",
+        "operation",
+        "profileId",
+        "profileGeneration",
+        "recordKind",
+        "recordId",
+        "recordRevision",
+        "beforePayloadState",
+        "afterPayloadState",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryHistoryPayloadState": {
+      "enum": [
+        "none",
+        "full",
+        "digest",
+        "redacted"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryOperation": {
+      "enum": [
+        "create-profile",
+        "switch-profile",
+        "delete-profile",
+        "apply-template",
+        "import-profile",
+        "save-record",
+        "delete-record",
+        "assign-record",
+        "reset-profile",
+        "import-templates",
+        "delete-template"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryRecordOperation": {
+      "enum": [
+        "record-create",
+        "record-update",
+        "record-delete",
+        "record-transfer"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "hostId": {
+      "type": "string"
+    },
+    "items": {
+      "items": {
+        "$ref": "#/$defs/OwnerLibraryHistoryEntry"
+      },
+      "type": "array"
+    },
+    "nextBefore": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "profileGeneration": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "profileId": {
+      "type": "string"
+    },
+    "reviewedHistoryId": {
+      "type": "string"
+    },
+    "truncated": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "hostId",
+    "profileId",
+    "profileGeneration",
+    "reviewedHistoryId",
+    "items",
+    "truncated"
+  ],
+  "title": "OwnerLibraryHistoryPage",
+  "type": "object"
+}
+```
+
+:::
+
+### automation.library.resolve {#rpc-automation-library-resolve}
+
+契约描述:
+
+```text
+Read the original library outcome without source or another dispatch
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":false,"concurrency":"exclusive-transition","durableCommands":false}`
+
+::: details 参数
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "title": "OwnerLibraryEmpty",
+  "type": "object"
+}
+```
+
+:::
+
+::: details 结果
+
+```json contract-schema
+{
+  "$defs": {
+    "OwnerLibraryCloudProvenance": {
+      "additionalProperties": false,
+      "description": "Exact remote identity of a Cloud document staged for local review. It is\nevidence bound to one review, never authority to send or apply data.",
+      "properties": {
+        "accountId": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "origin",
+        "accountId",
+        "documentId",
+        "revision",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryIntent": {
+      "additionalProperties": false,
+      "properties": {
+        "commandHash": {
+          "type": "string"
+        },
+        "commandId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "definitionDigest": {
+          "type": "string"
+        },
+        "expectedRevision": {
+          "type": "string"
+        },
+        "hostInstanceId": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/OwnerLibraryOperation"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerLibraryCloudProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commandId",
+        "operation",
+        "target",
+        "expectedRevision",
+        "definitionDigest",
+        "commandHash",
+        "hostInstanceId",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryOperation": {
+      "enum": [
+        "create-profile",
+        "switch-profile",
+        "delete-profile",
+        "apply-template",
+        "import-profile",
+        "save-record",
+        "delete-record",
+        "assign-record",
+        "reset-profile",
+        "import-templates",
+        "delete-template"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryOutcome": {
+      "enum": [
+        "succeeded",
+        "rejected",
+        "reviewed-unknown"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "affectedResources": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "catalogDigest": {
+          "type": "string"
+        },
+        "definitionDigest": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "versionsDigest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision",
+        "catalogDigest",
+        "definitionDigest",
+        "versionsDigest",
+        "affectedResources"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "errorCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "intent": {
+          "$ref": "#/$defs/OwnerLibraryIntent"
+        },
+        "outcome": {
+          "$ref": "#/$defs/OwnerLibraryOutcome"
+        },
+        "receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerLibraryReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recordedAt": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "intent",
+        "outcome",
+        "recordedAt"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "hostId": {
+      "type": "string"
+    },
+    "hostInstanceId": {
+      "type": "string"
+    },
+    "pending": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OwnerLibraryIntent"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recent": {
+      "items": {
+        "$ref": "#/$defs/OwnerLibraryRecord"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "hostId",
+    "hostInstanceId",
+    "recent"
+  ],
+  "title": "OwnerLibraryState",
+  "type": "object"
+}
+```
+
+:::
+
+### automation.library.review_scope {#rpc-automation-library-review-scope}
+
+契约描述:
+
+```text
+Advance one exact host/profile/generation review watermark without touching records
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":false,"concurrency":"exclusive-transition","durableCommands":false}`
+
+::: details 参数
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "hostId": {
+      "type": "string"
+    },
+    "profileGeneration": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "profileId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "hostId",
+    "profileId",
+    "profileGeneration"
+  ],
+  "title": "OwnerLibraryProfileReview",
+  "type": "object"
+}
+```
+
+:::
+
+::: details 结果
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "hostId": {
+      "type": "string"
+    },
+    "profileGeneration": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "profileId": {
+      "type": "string"
+    },
+    "reviewedHistoryId": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "format": "int64",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "hostId",
+    "profileId",
+    "profileGeneration",
+    "reviewedHistoryId",
+    "updatedAt"
+  ],
+  "title": "OwnerLibraryProfileReviewState",
+  "type": "object"
+}
+```
+
+:::
+
+### automation.library.review_unknown {#rpc-automation-library-review-unknown}
+
+契约描述:
+
+```text
+Archive explicitly reviewed uncertainty for the original Owner library command
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":false,"concurrency":"exclusive-transition","durableCommands":false}`
+
+::: details 参数
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "acknowledgeUnknown": {
+      "type": "boolean"
+    },
+    "commandId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "commandId",
+    "acknowledgeUnknown"
+  ],
+  "title": "OwnerLibraryReviewUnknown",
+  "type": "object"
+}
+```
+
+:::
+
+::: details 结果
+
+```json contract-schema
+{
+  "$defs": {
+    "OwnerLibraryCloudProvenance": {
+      "additionalProperties": false,
+      "description": "Exact remote identity of a Cloud document staged for local review. It is\nevidence bound to one review, never authority to send or apply data.",
+      "properties": {
+        "accountId": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "origin",
+        "accountId",
+        "documentId",
+        "revision",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryIntent": {
+      "additionalProperties": false,
+      "properties": {
+        "commandHash": {
+          "type": "string"
+        },
+        "commandId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "definitionDigest": {
+          "type": "string"
+        },
+        "expectedRevision": {
+          "type": "string"
+        },
+        "hostInstanceId": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/OwnerLibraryOperation"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerLibraryCloudProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commandId",
+        "operation",
+        "target",
+        "expectedRevision",
+        "definitionDigest",
+        "commandHash",
+        "hostInstanceId",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryOperation": {
+      "enum": [
+        "create-profile",
+        "switch-profile",
+        "delete-profile",
+        "apply-template",
+        "import-profile",
+        "save-record",
+        "delete-record",
+        "assign-record",
+        "reset-profile",
+        "import-templates",
+        "delete-template"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryOutcome": {
+      "enum": [
+        "succeeded",
+        "rejected",
+        "reviewed-unknown"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryReceipt": {
+      "additionalProperties": false,
+      "properties": {
+        "affectedResources": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "catalogDigest": {
+          "type": "string"
+        },
+        "definitionDigest": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "versionsDigest": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "revision",
+        "catalogDigest",
+        "definitionDigest",
+        "versionsDigest",
+        "affectedResources"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "errorCode": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "intent": {
+          "$ref": "#/$defs/OwnerLibraryIntent"
+        },
+        "outcome": {
+          "$ref": "#/$defs/OwnerLibraryOutcome"
+        },
+        "receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerLibraryReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recordedAt": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "intent",
+        "outcome",
+        "recordedAt"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "hostId": {
+      "type": "string"
+    },
+    "hostInstanceId": {
+      "type": "string"
+    },
+    "pending": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OwnerLibraryIntent"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "recent": {
+      "items": {
+        "$ref": "#/$defs/OwnerLibraryRecord"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "hostId",
+    "hostInstanceId",
+    "recent"
+  ],
+  "title": "OwnerLibraryState",
+  "type": "object"
+}
+```
+
+:::
+
+### automation.library.snapshot {#rpc-automation-library-snapshot}
+
+契约描述:
+
+```text
+Coherent Owner graph, profile and custom template catalog with its reviewed digest
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details 参数
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "title": "OwnerLibraryEmpty",
+  "type": "object"
+}
+```
+
+:::
+
+::: details 结果
+
+```json contract-schema
+{
+  "$defs": {
+    "OwnerLibraryCatalog": {
+      "additionalProperties": false,
+      "properties": {
+        "activeId": {
+          "type": "string"
+        },
+        "packs": {
+          "items": {
+            "$ref": "#/$defs/OwnerLibraryPack"
+          },
+          "type": "array"
+        },
+        "templates": {
+          "items": true,
+          "type": "array"
+        }
+      },
+      "required": [
+        "packs",
+        "activeId",
+        "templates"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryPack": {
+      "additionalProperties": false,
+      "properties": {
+        "actionIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "description": {
+          "type": "string"
+        },
+        "eventIds": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description",
+        "eventIds",
+        "actionIds"
+      ],
+      "type": "object"
+    },
+    "ResourceKind": {
+      "enum": [
+        "live",
+        "viewer",
+        "ranking",
+        "competition",
+        "workflow",
+        "automation",
+        "plugin",
+        "widget"
+      ],
+      "type": "string"
+    },
+    "ResourceVersion": {
+      "additionalProperties": false,
+      "description": "Persisted resource version, shared with metadata-aware domain adapters.",
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ResourceKind"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "scope": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "scope",
+        "revision"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "catalog": {
+      "$ref": "#/$defs/OwnerLibraryCatalog"
+    },
+    "definitionDigest": {
+      "type": "string"
+    },
+    "definitions": true,
+    "hostId": {
+      "type": "string"
+    },
+    "hostInstanceId": {
+      "type": "string"
+    },
+    "profileGenerations": {
+      "additionalProperties": {
+        "format": "uint32",
+        "minimum": 0,
+        "type": "integer"
+      },
+      "description": "Exact current generation of every live owning profile, including\n`default`. Generation is snapshot metadata, not editable catalog data.",
+      "type": "object"
+    },
+    "resourceVersions": {
+      "items": {
+        "$ref": "#/$defs/ResourceVersion"
+      },
+      "type": "array"
+    },
+    "revision": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "hostId",
+    "hostInstanceId",
+    "revision",
+    "definitionDigest",
+    "profileGenerations",
+    "catalog",
+    "definitions",
+    "resourceVersions"
+  ],
+  "title": "OwnerLibrarySnapshot",
+  "type": "object"
+}
+```
+
+:::
+
+### automation.library.submit {#rpc-automation-library-submit}
+
+契约描述:
+
+```text
+One durable Owner graph/catalog transaction bound to its reviewed library snapshot
+```
+
+`{"sideEffect":true,"destructive":true,"requiresDesktop":false,"concurrency":"exclusive-transition","durableCommands":false}`
+
+::: details 参数
+
+```json contract-schema
+{
+  "$defs": {
+    "AutomationKind": {
+      "description": "Behavior record family. The storage table is a closed allowlist: table\nnames are never derived from caller input.",
+      "enum": [
+        "event",
+        "action"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryCloudProvenance": {
+      "additionalProperties": false,
+      "description": "Exact remote identity of a Cloud document staged for local review. It is\nevidence bound to one review, never authority to send or apply data.",
+      "properties": {
+        "accountId": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "origin",
+        "accountId",
+        "documentId",
+        "revision",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryEntry": {
+      "additionalProperties": false,
+      "properties": {
+        "actions": {
+          "items": true,
+          "type": "array"
+        },
+        "event": true
+      },
+      "required": [
+        "actions",
+        "event"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryMutation": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "description": {
+              "type": "string"
+            },
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "create-profile",
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "id",
+            "name",
+            "description"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "switch-profile",
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "id"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "delete-profile",
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "id"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "additionalEntries": {
+              "items": {
+                "$ref": "#/$defs/OwnerLibraryEntry"
+              },
+              "type": [
+                "array",
+                "null"
+              ]
+            },
+            "entry": {
+              "$ref": "#/$defs/OwnerLibraryEntry"
+            },
+            "operation": {
+              "const": "apply-template",
+              "type": "string"
+            },
+            "profileId": {
+              "type": "string"
+            },
+            "templates": {
+              "items": true,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "entry",
+            "profileId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "entries": {
+              "items": {
+                "$ref": "#/$defs/OwnerLibraryEntry"
+              },
+              "type": "array"
+            },
+            "operation": {
+              "const": "import-profile",
+              "type": "string"
+            },
+            "profile": {
+              "$ref": "#/$defs/OwnerLibraryProfile"
+            },
+            "templates": {
+              "items": true,
+              "type": [
+                "array",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "profile",
+            "entries"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "$ref": "#/$defs/AutomationKind"
+            },
+            "operation": {
+              "const": "save-record",
+              "type": "string"
+            },
+            "profileId": {
+              "type": "string"
+            },
+            "record": true
+          },
+          "required": [
+            "operation",
+            "kind",
+            "record",
+            "profileId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/AutomationKind"
+            },
+            "operation": {
+              "const": "delete-record",
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "kind",
+            "id"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/AutomationKind"
+            },
+            "operation": {
+              "const": "assign-record",
+              "type": "string"
+            },
+            "profileId": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "kind",
+            "id",
+            "profileId"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AutomationKind"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "operation": {
+              "const": "reset-profile",
+              "type": "string"
+            },
+            "profileGeneration": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "profileId": {
+              "type": "string"
+            },
+            "recordId": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "operation",
+            "profileId",
+            "profileGeneration"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "const": "import-templates",
+              "type": "string"
+            },
+            "templates": {
+              "items": true,
+              "type": "array"
+            }
+          },
+          "required": [
+            "operation",
+            "templates"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "delete-template",
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "id"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "OwnerLibraryProfile": {
+      "additionalProperties": false,
+      "properties": {
+        "description": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "definitionDigest": {
+      "type": "string"
+    },
+    "expectedRevision": {
+      "type": "string"
+    },
+    "hostId": {
+      "type": "string"
+    },
+    "hostInstanceId": {
+      "type": "string"
+    },
+    "mutation": {
+      "$ref": "#/$defs/OwnerLibraryMutation"
+    },
+    "provenance": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/OwnerLibraryCloudProvenance"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "mutation",
+    "expectedRevision",
+    "definitionDigest",
+    "hostId",
+    "hostInstanceId"
+  ],
+  "title": "OwnerLibrarySubmit",
+  "type": "object"
+}
+```
+
+:::
+
+::: details 结果
+
+```json contract-schema
+{
+  "$defs": {
+    "CommandReceipt": {
+      "properties": {
+        "commandId": {
+          "type": "string"
+        },
+        "committedAt": {
+          "format": "int64",
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "resource": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CommandResource"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "state": {
+          "$ref": "#/$defs/CommandState"
+        }
+      },
+      "required": [
+        "commandId",
+        "state"
+      ],
+      "type": "object"
+    },
+    "CommandResource": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/ResourceKind"
+        },
+        "scope": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "id",
+        "scope"
+      ],
+      "type": "object"
+    },
+    "CommandState": {
+      "enum": [
+        "accepted",
+        "running",
+        "succeeded",
+        "failed",
+        "unknown"
+      ],
+      "type": "string"
+    },
+    "OwnerLibraryAcknowledgement": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "$ref": "#/$defs/CommandReceipt"
+        },
+        "hostInstanceId": {
+          "type": "string"
+        },
+        "resourceVersions": {
+          "items": {
+            "$ref": "#/$defs/ResourceVersion"
+          },
+          "type": "array"
+        },
+        "value": {
+          "$ref": "#/$defs/OwnerLibraryReceipt"
+        }
+      },
+      "required": [
+        "value",
+        "resourceVersions",
+        "command",
+        "hostInstanceId"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryCloudProvenance": {
+      "additionalProperties": false,
+      "description": "Exact remote identity of a Cloud document staged for local review. It is\nevidence bound to one review, never authority to send or apply data.",
+      "properties": {
+        "accountId": {
+          "type": "string"
+        },
+        "documentId": {
+          "type": "string"
+        },
+        "origin": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "string"
+        },
+        "sha256": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "origin",
+        "accountId",
+        "documentId",
+        "revision",
+        "sha256"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryIntent": {
+      "additionalProperties": false,
+      "properties": {
+        "commandHash": {
+          "type": "string"
+        },
+        "commandId": {
+          "type": "string"
+        },
+        "createdAt": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "definitionDigest": {
+          "type": "string"
+        },
+        "expectedRevision": {
+          "type": "string"
+        },
+        "hostInstanceId": {
+          "type": "string"
+        },
+        "operation": {
+          "$ref": "#/$defs/OwnerLibraryOperation"
+        },
+        "provenance": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OwnerLibraryCloudProvenance"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "target": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "commandId",
+        "operation",
+        "target",
+        "expectedRevision",
+        "definitionDigest",
+        "commandHash",
+        "hostInstanceId",
+        "createdAt"
+      ],
+      "type": "object"
+    },
+    "OwnerLibraryOperation": {
+      "enum": [
+        "create-profile",
+        "switch-profile",
+        "delete-profile",
+        "apply-template",
+        "import-profile",
+        "save-record",
+        "delete-record",
+        "assign-record",
+        "reset-profile",
         "import-templates",
         "delete-template"
       ],
@@ -25012,6 +26228,57 @@ Mints an API token via the plugin provisioning flow (password is used once, neve
     "ok"
   ],
   "title": "PluginProvisionResult",
+  "type": "object"
+}
+```
+
+:::
+
+### plugins.ui-changed {#rpc-plugins-ui-changed}
+
+契约描述:
+
+```text
+Publishes plugin.ui-changed so open webview frames reload rebuilt UI assets (dev-loop hook)
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details 参数
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "pluginId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "pluginId"
+  ],
+  "title": "PluginIdParams",
+  "type": "object"
+}
+```
+
+:::
+
+::: details 结果
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "`{ ok: true }` result shared by fire-and-forget mutations.",
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok"
+  ],
+  "title": "OkResult",
   "type": "object"
 }
 ```

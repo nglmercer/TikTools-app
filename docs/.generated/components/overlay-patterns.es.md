@@ -26,7 +26,7 @@ Slots: `leading`, `status`, `subtitle`, `actions`, `default`, `footer`.
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |
-| `kind` | `WidgetKind` | Obligatoria | `—` |
+| `kind` | `OverlayKind` | Obligatoria | `—` |
 | `design` | `WidgetStyle` | Opcional | `undefined` |
 | `label` | `string` | Obligatoria | `—` |
 

@@ -26,7 +26,7 @@ Slots: `leading`, `status`, `subtitle`, `actions`, `default`, `footer`.
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |
-| `kind` | `WidgetKind` | 必須 | `—` |
+| `kind` | `OverlayKind` | 必須 | `—` |
 | `design` | `WidgetStyle` | 任意 | `undefined` |
 | `label` | `string` | 必須 | `—` |
 

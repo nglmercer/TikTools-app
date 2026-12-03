@@ -26,7 +26,7 @@ Slots: `leading`, `status`, `subtitle`, `actions`, `default`, `footer`.
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
-| `kind` | `WidgetKind` | 必需 | `—` |
+| `kind` | `OverlayKind` | 必需 | `—` |
 | `design` | `WidgetStyle` | 可选 | `undefined` |
 | `label` | `string` | 必需 | `—` |
 
