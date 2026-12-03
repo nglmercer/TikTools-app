@@ -11,14 +11,14 @@ export interface DemoReply<T = unknown> { result: T; meta?: ResponseMetadata }
 export interface DemoMethod {
   description: string;
   destructive: boolean;
-  invoke(params: unknown, meta: RequestMetadata | undefined): DemoReply;
+  invoke(params: unknown, meta: RequestMetadata | undefined): DemoReply | Promise<DemoReply>;
 }
 
 /** Each supported operation supplies its own parser and typed result; there is no default success. */
 export function demoMethod<P, R>(
   description: string,
   parse: (value: unknown) => P,
-  run: (params: P, meta: RequestMetadata | undefined) => DemoReply<R>,
+  run: (params: P, meta: RequestMetadata | undefined) => DemoReply<R> | Promise<DemoReply<R>>,
   destructive = false,
 ): DemoMethod {
   return { description, destructive, invoke: (params, meta) => run(parse(params), meta) };
@@ -85,6 +85,24 @@ export function createDemoTransport(definitions: Readonly<Record<string, DemoMet
     flush();
   }
 
+  function enqueueReply(id: string | number | null, reply: DemoReply): void {
+    if (reply.meta !== undefined && !isResponseMetadata(reply.meta)) throw new DemoRpcError('protocol', 'Invalid simulated response metadata.');
+    enqueue({ type: 'rpc-response', response: { jsonrpc: '2.0', id, result: reply.result, ...(reply.meta ? { meta: reply.meta } : {}) } });
+  }
+
+  function enqueueFailure(id: string | number | null, failure: unknown): void {
+    const error = failure instanceof DemoRpcError ? failure : new DemoRpcError('invalid_request', failure instanceof SyntaxError ? 'Malformed JSON request.' : 'The simulated operation failed.');
+    enqueue({ type: 'rpc-response', response: { jsonrpc: '2.0', id, error: { code: error.code, message: error.message, ...(error.data === undefined ? {} : { data: error.data }) } } });
+  }
+
+  function enqueueAsyncFailure(id: string | number | null, failure: unknown): void {
+    try { enqueueFailure(id, failure); } catch { /* Async responses have no caller left to receive a synchronous transport failure. */ }
+  }
+
+  function isPromiseLike(value: DemoReply | Promise<DemoReply>): value is Promise<DemoReply> {
+    return typeof (value as Promise<DemoReply>).then === 'function';
+  }
+
   const transport: ControlTransport = {
     attach(next, onDisconnect, onReconnect) {
       generation += 1;
@@ -116,11 +134,19 @@ export function createDemoTransport(definitions: Readonly<Record<string, DemoMet
         if (!method) throw new DemoRpcError('method_not_found', `This demo does not support ${request.method}.`);
         const metadata = request.meta === undefined ? undefined : objectParams(request.meta) as RequestMetadata;
         const reply = method.invoke(request.params ?? {}, metadata);
-        if (reply.meta !== undefined && !isResponseMetadata(reply.meta)) throw new DemoRpcError('protocol', 'Invalid simulated response metadata.');
-        enqueue({ type: 'rpc-response', response: { jsonrpc: '2.0', id, result: reply.result, ...(reply.meta ? { meta: reply.meta } : {}) } });
+        if (isPromiseLike(reply)) {
+          const mine = generation;
+          void reply.then((resolved) => {
+            if (mine !== generation) return;
+            try { enqueueReply(id, resolved); }
+            catch (failure) { enqueueAsyncFailure(id, failure); }
+          }, (failure) => {
+            if (mine !== generation) return;
+            enqueueAsyncFailure(id, failure);
+          });
+        } else enqueueReply(id, reply);
       } catch (failure) {
-        const error = failure instanceof DemoRpcError ? failure : new DemoRpcError('invalid_request', failure instanceof SyntaxError ? 'Malformed JSON request.' : 'The simulated operation failed.');
-        enqueue({ type: 'rpc-response', response: { jsonrpc: '2.0', id, error: { code: error.code, message: error.message, ...(error.data === undefined ? {} : { data: error.data }) } } });
+        enqueueFailure(id, failure);
       }
     },
   };

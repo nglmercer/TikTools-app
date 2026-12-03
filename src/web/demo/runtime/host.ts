@@ -11,6 +11,7 @@ import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
 import { demoActivity } from '../fixtures/audience.ts';
 import { createDemoTransport, demoMethod, DemoRpcError, objectParams, stringParam, type DemoMethod } from './transport.ts';
+import { openLiveRelay, type LiveRelaySession } from './live-relay.ts';
 import { demoLimits, demoTiming } from '../contract.ts';
 import type { ConnectionCase } from '../frame-messages.ts';
 
@@ -20,7 +21,9 @@ const fail = (message: string): never => { throw new DemoRpcError('demo_unsuppor
 const safeNumber = (value: unknown, fallback = 0) => typeof value === 'number' && Number.isFinite(value) ? Math.max(-10000, Math.min(10000, value)) : fallback;
 
 /** Deliberately explicit host: supported methods mutate bounded memory, never execute external effects. */
-export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en') {
+export interface DemoHostOptions { liveRelay?: boolean }
+
+export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', options: DemoHostOptions = {}) {
   const { state, snapshot } = scenarioState(scenario);
   const methods: Record<string, DemoMethod> = {};
   const versions = new Map<string, string>();
@@ -45,14 +48,25 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en') 
     if (kind !== 'action' && kind !== 'event') throw new DemoRpcError('invalid_params', 'Expected action or event.');
     return kind === 'action' ? snapshot.actions : snapshot.events;
   }
+  function trace(name: string, p: Record<string, unknown>): void {
+    if (disposed) throw new DemoRpcError('transport', 'Demo disposed.');
+    // Keep a bounded diagnostic trace without retaining visitor source,
+    // credentials or megabyte-sized request objects after dispatch.
+    state.calls.push({ method: name, params: { bytes: new TextEncoder().encode(JSON.stringify(p)).length } });
+    if (state.calls.length > 160) state.calls.shift();
+  }
   function add<R>(name: string, run: (p: Record<string, unknown>, meta?: RequestMetadata) => R, destructive = false) {
     methods[name] = demoMethod(name, objectParams, (p, meta) => {
-      if (disposed) throw new DemoRpcError('transport', 'Demo disposed.');
-      // Keep a bounded diagnostic trace without retaining visitor source,
-      // credentials or megabyte-sized request objects after dispatch.
-      state.calls.push({ method: name, params: { bytes: new TextEncoder().encode(JSON.stringify(p)).length } });
-      if (state.calls.length > 160) state.calls.shift();
+      trace(name, p);
       const result = clone(run(p, meta));
+      committed.add(name);
+      return { result };
+    }, destructive);
+  }
+  function addAsync<R>(name: string, run: (p: Record<string, unknown>, meta?: RequestMetadata) => Promise<R>, destructive = false) {
+    methods[name] = demoMethod(name, objectParams, async (p, meta) => {
+      trace(name, p);
+      const result = clone(await run(p, meta));
       committed.add(name);
       return { result };
     }, destructive);
@@ -118,17 +132,50 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en') 
   });
   add('automation.fire', (p) => { const event = objectParams(p.record) as unknown as LiveEvent; const action = snapshot.actions.find((r) => event.actionIds?.includes(r.id)); if (!action) fail('Choose an action.'); const run = runAction(action!, event.id); return { trigger: event.trigger, eventSource: 'sample', pinned: true, matched: 1, draftMatched: 1, status: run.status, summary: run.summary, durationMs: 1 }; });
   add('automation.script.analyze', () => fail('Visitor code is never analyzed or executed in this demo.'));
+  let relaySession: LiveRelaySession | null = null;
+  let relayGeneration = 0;
+  const closeRelaySession = (): void => {
+    relayGeneration += 1;
+    const session = relaySession;
+    relaySession = null;
+    session?.close();
+  };
   add('live.status', () => state.liveStatus);
-  add('live.connect', (p) => {
+  addAsync('live.connect', async (p) => {
     const uniqueId = bounded(p.uniqueId ?? 'demo_creator', 'uniqueId', 64);
     if (connectionExample.kind !== 'normal') {
       state.liveStatus.connected = false;
       wire.emitTopic('live.error', { phase: connectionExample.kind, message: connectionExample.message });
       throw new DemoRpcError(connectionExample.kind === 'offline' ? 'creator_offline' : 'authentication_required', connectionExample.message);
     }
-    state.liveStatus = { connected: true, uniqueId, roomId: 'demo-room', connectionId: 'demo-connection', native: false }; wire.emitTopic('live.connected', state.liveStatus); return state.liveStatus;
+    if (!options.liveRelay || uniqueId === 'demo_creator') {
+      state.liveStatus = { connected: true, uniqueId, roomId: 'demo-room', connectionId: 'demo-connection', native: false };
+      wire.emitTopic('live.connected', state.liveStatus);
+      return state.liveStatus;
+    }
+    if (typeof p.sessionCookie === 'string' && p.sessionCookie.trim()) {
+      throw new DemoRpcError('authentication_required', 'The public browser demo only supports guest LIVE access; do not enter a session cookie.');
+    }
+    closeRelaySession();
+    state.liveStatus.connected = false;
+    const generation = relayGeneration;
+    const session = await openLiveRelay(uniqueId);
+    if (disposed || generation !== relayGeneration) {
+      session.close();
+      throw new DemoRpcError('superseded', 'The LIVE connection was replaced before it finished opening.');
+    }
+    relaySession = session;
+    session.setCloseHandler((code, reason) => {
+      if (relaySession !== session) return;
+      relaySession = null;
+      state.liveStatus.connected = false;
+      wire.emitTopic('live.disconnected', { code, reason });
+    });
+    state.liveStatus = { connected: true, uniqueId, roomId: session.roomId, connectionId: `cloudflare-${session.roomId}`, native: false };
+    wire.emitTopic('live.connected', state.liveStatus);
+    return state.liveStatus;
   });
-  add('live.disconnect', () => { state.liveStatus.connected = false; wire.emitTopic('live.disconnected', {}); return state.liveStatus; });
+  add('live.disconnect', () => { closeRelaySession(); state.liveStatus.connected = false; wire.emitTopic('live.disconnected', {}); return state.liveStatus; });
   add('live.channels', () => ({ rooms: [], nextOffset: null, fetchedAt: DEMO_AT, source: 'demo' }));
   const monitor = { enabled: false, phase: 'stopped', uniqueId: 'demo_creator', pollIntervalSeconds: 30, checks: 0, failures: 0, lastCheckedAt: null as number | null, nextCheckAt: null as number | null, lastError: null };
   add('live.monitor.status', () => monitor);
@@ -257,9 +304,9 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en') 
   }
   return { ...wire, state, step, get paused() { return paused; }, setPaused(value: boolean) { paused = value; }, tick() { return !paused && step(); }, simulateError(value: boolean) { logError = value; },
     setConnectionExample(kind: ConnectionCase, message = '') { connectionExample = { kind, message }; },
-    diagnostics: () => ({ ...wire.diagnostics(), ticks, paused, disposed, calls: state.calls.length, events: state.feedJournal?.length ?? 0, runs: state.automationRuns.length }),
+    diagnostics: () => ({ ...wire.diagnostics(), ticks, paused, disposed, calls: state.calls.length, events: state.feedJournal?.length ?? 0, runs: state.automationRuns.length, relay: relaySession?.stats() ?? null }),
     wasSuccessful(method: string) { return committed.has(method); },
     pluginInstalled() { return snapshot.plugins.some((plugin) => plugin.installed); },
-    dispose() { disposed = true; paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
+    dispose() { disposed = true; closeRelaySession(); paused = true; wire.transport.detach(); committed.clear(); versions.clear(); cooldowns.clear(); sessionLikes.clear(); state.calls = []; state.feedJournal = []; state.automationRuns = []; },
   };
 }

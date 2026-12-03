@@ -189,7 +189,12 @@ describe('public demo host', () => {
     expect(parseDemoOptions('').framed).toBe(false);
     expect(parseDemoOptions('?preview=1').preview).toBe(true);
     expect(parseDemoOptions('').preview).toBe(false);
-    for (const params of ['?framed=0', '?framed=true', '?framed=other', '?preview=0', '?preview=true']) expect(() => parseDemoOptions(params)).toThrow();
+    expect(parseDemoOptions('?live=1').live).toBe(true);
+    expect(parseDemoOptions('').live).toBe(false);
+    for (const params of ['?framed=0', '?framed=true', '?framed=other', '?preview=0', '?preview=true']) {
+      expect(() => parseDemoOptions(params)).toThrow();
+    }
+    for (const params of ['?live=0', '?live=true']) expect(() => parseDemoOptions(params)).toThrow();
     expect(parseDemoOptions('?embed=feed').initialEvents).toBe(1);
     expect(parseDemoOptions('?embed=feed&events=9').initialEvents).toBe(9);
     for (const params of [

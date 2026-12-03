@@ -33,7 +33,7 @@ import type { ShowcaseFrameState } from './frame-messages.ts';
 const GUIDE_BUSY_STATES: readonly string[] = ['preparing', 'active'];
 const isGuideBusy = (guideState: string) => GUIDE_BUSY_STATES.includes(guideState);
 export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, storage: { clear(): void }) {
-  const host = createDemoHost(options.scenario, options.locale);
+  const host = createDemoHost(options.scenario, options.locale, { liveRelay: options.live });
   configureAppClock(() => DEMO_AT + host.diagnostics().ticks * demoTiming.tickMs);
   const client = createControlClient({ transport: host.transport });
   if (options.embed || !validDemoRoute(location.hash.slice(1))) location.hash = options.route;

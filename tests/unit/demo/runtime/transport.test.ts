@@ -20,6 +20,19 @@ describe('demo ControlTransport protocol', () => {
     expect(client.diagnostics?.().pending).toBe(0);
     client.detach();
   });
+  it('answers asynchronous methods through the same correlated response envelope', async () => {
+    const peer = createDemoTransport({
+      'sample.async': demoMethod('Read asynchronous fixture', objectParams, async () => {
+        await Promise.resolve();
+        return { result: { value: 8 } };
+      }),
+    });
+    const client = createControlClient({ transport: peer.transport, timeoutMs: 1000 });
+    client.attach();
+    expect(await client.call('sample.async', {})).toEqual({ value: 8 });
+    expect(client.diagnostics?.().pending).toBe(0);
+    client.detach();
+  });
   it('discovers exactly the registered methods and rejects unsupported effects immediately', async () => {
     const peer = createDemoTransport({ 'sample.read': demoMethod('Read fixture', objectParams, () => ({ result: null })) });
     const client = createControlClient({ transport: peer.transport, timeoutMs: 1000 });

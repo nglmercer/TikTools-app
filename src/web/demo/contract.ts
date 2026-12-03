@@ -4,7 +4,7 @@
  */
 export const demoParam = {
   scenario: 'scenario', locale: 'locale', instance: 'instance', route: 'route', theme: 'theme',
-  embed: 'embed', tour: 'tour', events: 'events', framed: 'framed', preview: 'preview', showcase: 'showcase', record: 'record', pace: 'pace',
+  embed: 'embed', tour: 'tour', events: 'events', framed: 'framed', preview: 'preview', showcase: 'showcase', record: 'record', pace: 'pace', live: 'live',
 } as const;
 export type DemoParam = typeof demoParam[keyof typeof demoParam];
 /** Boolean URL flags are exactly `1`; anything else is rejected by the parser. */
