@@ -217,7 +217,7 @@ function resolveTarget(target: TourTarget): Element | null {
 function visibleTarget(element: Element): boolean {
   if (element.closest('[hidden]')) return false;
   if (element instanceof HTMLElement && typeof element.checkVisibility === 'function') {
-    return element.checkVisibility();
+    return element.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
   }
   return true;
 }
