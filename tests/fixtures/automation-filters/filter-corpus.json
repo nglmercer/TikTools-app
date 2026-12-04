@@ -4155,80 +4155,28 @@
       "matches": true
     },
     {
-      "label": "moderation-low defaults: score 0.8 spam score 0.2",
+      "label": "moderation-low: clean verdict passes",
       "event": {
         "type": "tiktok.chat",
         "data": {},
         "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.2
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low",
+                  "confidence": 0.5
+                }
+              }
             }
           }
         }
       },
       "filters": [
         {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.9"
-        }
-      ],
-      "matches": false,
-      "template": "moderation-low",
-      "answers": {}
-    },
-    {
-      "label": "moderation-low defaults: score 0.8 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.9"
-        }
-      ],
-      "matches": false,
-      "template": "moderation-low",
-      "answers": {}
-    },
-    {
-      "label": "moderation-low defaults: score 0.9 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.9
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.9"
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "neq",
+          "value": "high"
         }
       ],
       "matches": true,
@@ -4236,26 +4184,57 @@
       "answers": {}
     },
     {
-      "label": "moderation-low defaults: score 0.2 spam score 0.9",
+      "label": "moderation-low: medium verdict passes",
       "event": {
         "type": "tiktok.chat",
         "data": {},
         "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.2
-            },
-            "spam": {
-              "score": 0.9
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "medium",
+                  "confidence": 0.9
+                }
+              }
             }
           }
         }
       },
       "filters": [
         {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.9"
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "neq",
+          "value": "high"
+        }
+      ],
+      "matches": true,
+      "template": "moderation-low",
+      "answers": {}
+    },
+    {
+      "label": "moderation-low: high verdict blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "high",
+                  "confidence": 0.99
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "neq",
+          "value": "high"
         }
       ],
       "matches": false,
@@ -4263,484 +4242,132 @@
       "answers": {}
     },
     {
-      "label": "moderation-medium defaults: score 0.8 spam score 0.2",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.2
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.7"
-        }
-      ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {}
-    },
-    {
-      "label": "moderation-medium defaults: score 0.8 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.7"
-        }
-      ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {}
-    },
-    {
-      "label": "moderation-medium defaults: score 0.9 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.9
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.7"
-        }
-      ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {}
-    },
-    {
-      "label": "moderation-medium defaults: score 0.2 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.2
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.7"
-        }
-      ],
-      "matches": false,
-      "template": "moderation-medium",
-      "answers": {}
-    },
-    {
-      "label": "moderation-high defaults: repetition 0.8 spam score 0.7",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.7
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.5"
-        },
-        {
-          "path": "event.intel.comment.spam.score",
-          "operator": "gte",
-          "value": "0.8"
-        }
-      ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {}
-    },
-    {
-      "label": "moderation-high defaults: repetition 0.8 spam score 0.8",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.8
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.5"
-        },
-        {
-          "path": "event.intel.comment.spam.score",
-          "operator": "gte",
-          "value": "0.8"
-        }
-      ],
-      "matches": true,
-      "template": "moderation-high",
-      "answers": {}
-    },
-    {
-      "label": "moderation-high defaults: repetition 0.9 spam score 1.0",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.9
-            },
-            "spam": {
-              "score": 1.0
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.5"
-        },
-        {
-          "path": "event.intel.comment.spam.score",
-          "operator": "gte",
-          "value": "0.8"
-        }
-      ],
-      "matches": true,
-      "template": "moderation-high",
-      "answers": {}
-    },
-    {
-      "label": "moderation-high defaults: repetition 0.2 spam score 1.0",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.2
-            },
-            "spam": {
-              "score": 1.0
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.5"
-        },
-        {
-          "path": "event.intel.comment.spam.score",
-          "operator": "gte",
-          "value": "0.8"
-        }
-      ],
-      "matches": false,
-      "template": "moderation-high",
-      "answers": {}
-    },
-    {
-      "label": "moderation-medium {'threshold': '0.75'}: score 0.8 spam score 0.2",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.2
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.75"
-        }
-      ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {
-        "threshold": "0.75"
-      }
-    },
-    {
-      "label": "moderation-medium {'threshold': '0.75'}: score 0.8 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.75"
-        }
-      ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {
-        "threshold": "0.75"
-      }
-    },
-    {
-      "label": "moderation-medium {'threshold': '0.75'}: score 0.9 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.9
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.75"
-        }
-      ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {
-        "threshold": "0.75"
-      }
-    },
-    {
-      "label": "moderation-medium {'threshold': '0.75'}: score 0.2 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.2
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.75"
-        }
-      ],
-      "matches": false,
-      "template": "moderation-medium",
-      "answers": {
-        "threshold": "0.75"
-      }
-    },
-    {
-      "label": "moderation-medium {'threshold': '0.85'}: score 0.8 spam score 0.2",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.2
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.85"
-        }
-      ],
-      "matches": false,
-      "template": "moderation-medium",
-      "answers": {
-        "threshold": "0.85"
-      }
-    },
-    {
-      "label": "moderation-medium {'threshold': '0.85'}: score 0.8 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.8
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.85"
-        }
-      ],
-      "matches": false,
-      "template": "moderation-medium",
-      "answers": {
-        "threshold": "0.85"
-      }
-    },
-    {
-      "label": "moderation-medium {'threshold': '0.85'}: score 0.9 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.9
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.85"
-        }
-      ],
-      "matches": true,
-      "template": "moderation-medium",
-      "answers": {
-        "threshold": "0.85"
-      }
-    },
-    {
-      "label": "moderation-medium {'threshold': '0.85'}: score 0.2 spam score 0.9",
-      "event": {
-        "type": "tiktok.chat",
-        "data": {},
-        "intel": {
-          "comment": {
-            "composition": {
-              "repetitionScore": 0.2
-            },
-            "spam": {
-              "score": 0.9
-            }
-          }
-        }
-      },
-      "filters": [
-        {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.85"
-        }
-      ],
-      "matches": false,
-      "template": "moderation-medium",
-      "answers": {
-        "threshold": "0.85"
-      }
-    },
-    {
-      "label": "moderation-medium: unenriched chat",
+      "label": "moderation-low: unenriched chat passes",
       "event": {
         "type": "tiktok.chat",
         "data": {}
       },
       "filters": [
         {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.7"
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "neq",
+          "value": "high"
+        }
+      ],
+      "matches": true,
+      "template": "moderation-low",
+      "answers": {}
+    },
+    {
+      "label": "moderation-low: severity alone decides",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "high",
+                  "confidence": 0.01
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "neq",
+          "value": "high"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-low",
+      "answers": {}
+    },
+    {
+      "label": "moderation-medium: clean verdict passes",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low",
+                  "confidence": 0.1
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        }
+      ],
+      "matches": true,
+      "template": "moderation-medium",
+      "answers": {}
+    },
+    {
+      "label": "moderation-medium: confident clean verdict passes",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low",
+                  "confidence": 0.9
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        }
+      ],
+      "matches": true,
+      "template": "moderation-medium",
+      "answers": {}
+    },
+    {
+      "label": "moderation-medium: medium verdict blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "medium",
+                  "confidence": 0.9
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
         }
       ],
       "matches": false,
@@ -4748,26 +4375,446 @@
       "answers": {}
     },
     {
-      "label": "moderation-high: unenriched chat",
+      "label": "moderation-medium: high verdict blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "high",
+                  "confidence": 0.99
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-medium",
+      "answers": {}
+    },
+    {
+      "label": "moderation-medium: unenriched chat blocked",
       "event": {
         "type": "tiktok.chat",
         "data": {}
       },
       "filters": [
         {
-          "path": "event.intel.comment.composition.repetitionScore",
-          "operator": "gte",
-          "value": "0.5"
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-medium",
+      "answers": {}
+    },
+    {
+      "label": "moderation-medium: confidence is not consulted",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low"
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        }
+      ],
+      "matches": true,
+      "template": "moderation-medium",
+      "answers": {}
+    },
+    {
+      "label": "moderation-high: threshold boundary passes",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low",
+                  "confidence": 0.7
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
         },
         {
-          "path": "event.intel.comment.spam.score",
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
           "operator": "gte",
-          "value": "0.8"
+          "value": "0.7"
+        }
+      ],
+      "matches": true,
+      "template": "moderation-high",
+      "answers": {}
+    },
+    {
+      "label": "moderation-high: low confidence blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low",
+                  "confidence": 0.4
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.7"
         }
       ],
       "matches": false,
       "template": "moderation-high",
       "answers": {}
+    },
+    {
+      "label": "moderation-high: missing confidence blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low"
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.7"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-high",
+      "answers": {}
+    },
+    {
+      "label": "moderation-high: medium verdict blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "medium",
+                  "confidence": 0.99
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.7"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-high",
+      "answers": {}
+    },
+    {
+      "label": "moderation-high: high verdict blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "high",
+                  "confidence": 0.99
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.7"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-high",
+      "answers": {}
+    },
+    {
+      "label": "moderation-high: unenriched chat blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {}
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.7"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-high",
+      "answers": {}
+    },
+    {
+      "label": "moderation-high: clean verdict without confidence field blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low"
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.7"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-high",
+      "answers": {}
+    },
+    {
+      "label": "moderation-high {'confidence': '0.3'}: moderate confidence passes",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low",
+                  "confidence": 0.4
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.3"
+        }
+      ],
+      "matches": true,
+      "template": "moderation-high",
+      "answers": {
+        "confidence": "0.3"
+      }
+    },
+    {
+      "label": "moderation-high {'confidence': '0.3'}: low confidence still blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low",
+                  "confidence": 0.2
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.3"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-high",
+      "answers": {
+        "confidence": "0.3"
+      }
+    },
+    {
+      "label": "moderation-high {'confidence': '0.9'}: confident verdict blocked",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "low",
+                  "confidence": 0.8
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.9"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-high",
+      "answers": {
+        "confidence": "0.9"
+      }
+    },
+    {
+      "label": "moderation-high {'confidence': '0.5'}: medium verdict blocked regardless",
+      "event": {
+        "type": "tiktok.chat",
+        "data": {},
+        "intel": {
+          "providers": {
+            "moderation": {
+              "comment": {
+                "moderation": {
+                  "severity": "medium",
+                  "confidence": 0.99
+                }
+              }
+            }
+          }
+        }
+      },
+      "filters": [
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.severity",
+          "operator": "eq",
+          "value": "low"
+        },
+        {
+          "path": "event.intel.providers.moderation.comment.moderation.confidence",
+          "operator": "gte",
+          "value": "0.5"
+        }
+      ],
+      "matches": false,
+      "template": "moderation-high",
+      "answers": {
+        "confidence": "0.5"
+      }
     }
   ]
 }

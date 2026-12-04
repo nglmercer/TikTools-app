@@ -117,8 +117,8 @@ it('configures a condition template and discards it with the other unsaved edits
   const changed = defined(defined(wrapper.emitted<[LiveEvent]>('change')).at(-1))[0];
   expect(changed.name).toBe(t('packages.categories.moderation'));
   expect(changed.filters).toEqual([
-    { path: 'event.intel.comment.composition.repetitionScore', operator: 'gte', value: '0.75' },
-    { path: 'event.intel.comment.spam.score', operator: 'gte', value: '0.8' },
+    { path: 'event.intel.providers.moderation.comment.moderation.severity', operator: 'eq', value: 'low' },
+    { path: 'event.intel.providers.moderation.comment.moderation.confidence', operator: 'gte', value: '0.75' },
   ]);
   expect(event.filters).toEqual([]);
   expect(wrapper.emitted('save')).toBeUndefined();

@@ -326,7 +326,7 @@ onBeforeUnmount(() => {
             <BaseCompactSelect
               v-model="ownerProfileId"
               :options="ownerOptions"
-              :aria-label="t('syncChanges.ownerProfile')"
+              :ariaLabel="t('syncChanges.ownerProfile')"
               :title="t('syncChanges.ownerProfile')"
               test-id="automation-owner-scope"
             />

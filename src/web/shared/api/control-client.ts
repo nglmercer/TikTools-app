@@ -97,6 +97,10 @@ export function createControlClient(options?: { timeoutMs?: number; transport?: 
       const handlers = pushes.get(value['type']);
       if (!handlers) { ignoredMessages += 1; return; }
       handledMessages += 1;
+      // Trust boundary: `type` is already proven by the `pushes` registry lookup
+      // above, but payload shapes are the Rust host's contract (mirrored by hand
+      // in shared/messages.ts). There is no generated message schema to validate
+      // against; per-type guards would duplicate the Rust contract and drift.
       const message = value as unknown as HostMessage;
       for (const handler of handlers) notify(`push ${message.type}`, handler, message);
     }

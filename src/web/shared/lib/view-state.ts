@@ -159,68 +159,68 @@ function cleanTab(value: unknown): string | undefined {
 function cleanFeed(value: unknown): FeedViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({
-    filter: oneOf(value['filter'], ['all', 'chat', 'gift', 'like', 'social']),
+    filter: oneOf(value['filter'], ['all', 'chat', 'gift', 'like', 'social'] as const),
     searchQuery: cleanString(value['searchQuery']),
     autoScroll: cleanBoolean(value['autoScroll']),
     scrollTop: cleanScrollTop(value['scrollTop']),
   });
-  return Object.keys(cleaned).length > 0 ? (cleaned as FeedViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanBehavior(value: unknown): BehaviorViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({
     actionQuery: cleanString(value['actionQuery']),
-    actionSort: oneOf(value['actionSort'], ['name', 'name-desc', 'enabled', 'disabled']),
+    actionSort: oneOf(value['actionSort'], ['name', 'name-desc', 'enabled', 'disabled'] as const),
     eventQuery: cleanString(value['eventQuery']),
-    eventSort: oneOf(value['eventSort'], ['name', 'name-desc', 'enabled', 'disabled']),
-    tab: oneOf(value['tab'], ['events', 'actions']),
+    eventSort: oneOf(value['eventSort'], ['name', 'name-desc', 'enabled', 'disabled'] as const),
+    tab: oneOf(value['tab'], ['events', 'actions'] as const),
     selected: cleanString(value['selected']),
   });
-  return Object.keys(cleaned).length > 0 ? (cleaned as BehaviorViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanPoints(value: unknown): PointsViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({
     searchQuery: cleanString(value['searchQuery']),
-    sortBy: oneOf(value['sortBy'], ['points', 'level', 'viewer']),
-    sortDir: oneOf(value['sortDir'], ['asc', 'desc']),
+    sortBy: oneOf(value['sortBy'], ['points', 'level', 'viewer'] as const),
+    sortDir: oneOf(value['sortDir'], ['asc', 'desc'] as const),
   });
-  return Object.keys(cleaned).length > 0 ? (cleaned as PointsViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanAnalytics(value: unknown): AnalyticsViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({
-    range: oneOf(value['range'], ['today', '7d', '30d', '90d', 'custom']),
-    metric: oneOf(value['metric'], ['all', 'chats', 'gifts', 'likes', 'diamonds', 'peakViewers']),
-    tab: oneOf(value['tab'], ['overview', 'engagement', 'contributors', 'sessions']),
+    range: oneOf(value['range'], ['today', '7d', '30d', '90d', 'custom'] as const),
+    metric: oneOf(value['metric'], ['all', 'chats', 'gifts', 'likes', 'diamonds', 'peakViewers'] as const),
+    tab: oneOf(value['tab'], ['overview', 'engagement', 'contributors', 'sessions'] as const),
     contributorQuery: cleanString(value['contributorQuery']),
     customStart: cleanDate(value['customStart']),
     customEnd: cleanDate(value['customEnd']),
   });
-  return Object.keys(cleaned).length > 0 ? (cleaned as AnalyticsViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanWidgets(value: unknown): WidgetsViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({
-    selectedKind: oneOf(value['selectedKind'], ['follow', 'gift', 'chat', 'share', 'subscribe', 'likes', 'ranking']),
+    selectedKind: oneOf(value['selectedKind'], ['follow', 'gift', 'chat', 'share', 'subscribe', 'likes', 'ranking'] as const),
   });
-  return Object.keys(cleaned).length > 0 ? (cleaned as WidgetsViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanPlugins(value: unknown): PluginsViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({
-    view: oneOf(value['view'], ['plugins', 'processors', 'cloud', 'catalog']),
-    catalog: value['catalog'] === 'available' ? 'browse' : oneOf(value['catalog'], ['installed', 'browse', 'updates']),
+    view: oneOf(value['view'], ['plugins', 'processors', 'cloud', 'catalog'] as const),
+    catalog: value['catalog'] === 'available' ? 'browse' : oneOf(value['catalog'], ['installed', 'browse', 'updates'] as const),
     query: cleanString(value['query']),
     selected: cleanString(value['selected']),
-    details: oneOf(value['details'], ['general', 'settings', 'connection', 'versions']),
+    details: oneOf(value['details'], ['general', 'settings', 'connection', 'versions'] as const),
   });
-  return Object.keys(cleaned).length > 0 ? (cleaned as PluginsViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanConnections(value: unknown): ConnectionsViewState | undefined {
@@ -229,25 +229,25 @@ function cleanConnections(value: unknown): ConnectionsViewState | undefined {
     showCookie: cleanBoolean(value['showCookie']),
     openServers: cleanOpenServers(value['openServers']),
   });
-  return Object.keys(cleaned).length > 0 ? (cleaned as ConnectionsViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanAutomationRuns(value: unknown): AutomationRunsViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({ open: cleanBoolean(value['open']) });
-  return Object.keys(cleaned).length > 0 ? (cleaned as AutomationRunsViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanAside(value: unknown): AsideViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({ open: cleanBoolean(value['open']) });
-  return Object.keys(cleaned).length > 0 ? (cleaned as AsideViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanSidebar(value: unknown): SidebarViewState | undefined {
   if (!isRecord(value)) return undefined;
   const cleaned = pickDefined({ collapsed: cleanBoolean(value['collapsed']) });
-  return Object.keys(cleaned).length > 0 ? (cleaned as SidebarViewState) : undefined;
+  return Object.keys(cleaned).length > 0 ? cleaned : undefined;
 }
 
 function cleanOpenServers(value: unknown): Record<string, boolean> | undefined {

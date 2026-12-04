@@ -3,6 +3,21 @@ import { callWithMeta, createControlClient } from '@/shared/api/control-client.t
 import { createDemoTransport, demoMethod, objectParams } from '../../../../src/web/demo/runtime/transport.ts';
 import { ERROR_CODE, RPC } from '../../../shared/index.ts';
 
+interface DemoReplyError {
+  code: string;
+}
+
+interface DemoReplyResponse {
+  jsonrpc: string;
+  id: string;
+  result?: unknown;
+  error?: DemoReplyError;
+}
+
+interface DemoReply {
+  response: DemoReplyResponse;
+}
+
 describe('demo ControlTransport protocol', () => {
   it('answers the client ID in the real rpc-response envelope with typed metadata', async () => {
     const peer = createDemoTransport({
@@ -69,5 +84,29 @@ describe('demo ControlTransport protocol', () => {
     expect(values).toEqual([{ count: 1 }]);
     stop();
     client.detach();
+  });
+  it('forwards valid request metadata and rejects malformed fields', async () => {
+    const seen: unknown[] = [];
+    const peer = createDemoTransport({
+      'sample.meta': demoMethod('Read request metadata', objectParams, (_params, meta) => {
+        seen.push(meta);
+        return { result: null };
+      }),
+    });
+    const replies: DemoReply[] = [];
+    peer.transport.attach((raw) => replies.push(JSON.parse(raw)), () => {}, () => {});
+    const send = (id: string, meta: unknown) => peer.transport.send(JSON.stringify({ jsonrpc: '2.0', id, method: 'sample.meta', params: {}, meta }));
+    send('valid', { expectedRevision: 'rev-1', commandId: 'cmd-1', hostInstanceId: 'host-1' });
+    send('bad-type', { commandId: 42 });
+    send('not-object', 'nope');
+    send('unknown-field', { surprise: 'x' });
+    await Promise.resolve();
+    expect(seen).toEqual([{ expectedRevision: 'rev-1', commandId: 'cmd-1', hostInstanceId: 'host-1' }, {}]);
+    const response = (id: string) => replies.find((reply) => reply.response.id === id)?.response;
+    expect(response('valid')).toEqual({ jsonrpc: '2.0', id: 'valid', result: null });
+    expect(response('bad-type')).toMatchObject({ id: 'bad-type', error: { code: 'invalid_request' } });
+    expect(response('not-object')).toMatchObject({ id: 'not-object', error: { code: 'invalid_params' } });
+    expect(response('unknown-field')).toEqual({ jsonrpc: '2.0', id: 'unknown-field', result: null });
+    peer.transport.detach();
   });
 });
