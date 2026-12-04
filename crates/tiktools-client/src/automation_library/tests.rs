@@ -15,6 +15,7 @@ fn mutations() -> Vec<Value> {
         json!({"operation":"create-profile","id":"a","name":"Profile","description":""}),
         json!({"operation":"switch-profile","id":"a"}),
         json!({"operation":"delete-profile","id":"a"}),
+        json!({"operation":"rename-profile","id":"a","name":"Renamed"}),
         json!({"operation":"apply-template","entry":entry(),"profileId":"default"}),
         json!({"operation":"import-profile","profile":{"id":"a","name":"Profile","description":""},"entries":[entry()]}),
         json!({"operation":"save-record","kind":"action","record":record,"profileId":"a"}),

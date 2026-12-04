@@ -734,6 +734,12 @@ export default {
       delete: "プロファイルを削除…",
       deleteTitle: "プロファイルを削除しますか？",
       deleteMessage: "「{name}」と、そのイベント{events}件、アクション{actions}件を削除しますか？元に戻せません。",
+      duplicate: "プロファイルを複製",
+      rename: "プロファイル名を変更…",
+      renameTitle: "プロファイル名の変更",
+      renameConfirm: "変更",
+      copyName: "{name} のコピー",
+      duplicateSkipped: "アクションのないイベント {count} 件はコピーされませんでした",
       deleteConfirm: "削除",
     },
     templates: {

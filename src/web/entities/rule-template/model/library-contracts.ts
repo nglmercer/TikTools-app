@@ -11,6 +11,7 @@ import { sha256 } from '@/shared/lib/sha256.ts';
 export type LibraryMutation =
   | { operation: 'create-profile'; id: string; name: string; description: string }
   | { operation: 'switch-profile' | 'delete-profile'; id: string }
+  | { operation: 'rename-profile'; id: string; name: string }
   | { operation: 'apply-template'; entry: AppliedRuleTemplate; profileId: string; additionalEntries?: AppliedRuleTemplate[]; templates?: RuleTemplate[] }
   | { operation: 'import-profile'; profile: { id: string; name: string; description: string }; entries: AppliedRuleTemplate[]; templates?: RuleTemplate[] }
   | { operation: 'save-record'; kind: AutomationKind; record: AutomationRecord; profileId: string }
@@ -58,7 +59,7 @@ export interface LibraryHistoryPage {
 }
 export interface LibraryProfileReview { hostId: string; profileId: string; profileGeneration: number }
 export interface LibraryProfileReviewState extends LibraryProfileReview { reviewedHistoryId: string; updatedAt: number }
-export const libraryOperations: readonly LibraryOperation[] = ['create-profile', 'switch-profile', 'delete-profile', 'apply-template', 'import-profile', 'save-record', 'delete-record', 'assign-record', 'reset-profile', 'import-templates', 'delete-template'];
+export const libraryOperations: readonly LibraryOperation[] = ['create-profile', 'switch-profile', 'delete-profile', 'rename-profile', 'apply-template', 'import-profile', 'save-record', 'delete-record', 'assign-record', 'reset-profile', 'import-templates', 'delete-template'];
 export const stableLibraryJson = canonicalJson;
 export const libraryDigest = (value: unknown): string => sha256(canonicalJson(value));
 export const libraryCommandHash = (mutation: LibraryMutation, context: Pick<LibrarySnapshot, 'revision' | 'definitionDigest'>, provenance?: LibraryCloudProvenance | null): string => {
@@ -269,6 +270,7 @@ export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation
   const fail = (): never => { throw new ControlCallError('invalid_params', 'Invalid reviewed library change.'); };
   const required = {
     'create-profile': ['operation', 'id', 'name', 'description'], 'switch-profile': ['operation', 'id'], 'delete-profile': ['operation', 'id'],
+    'rename-profile': ['operation', 'id', 'name'],
     'apply-template': ['operation', 'entry', 'profileId'], 'import-profile': ['operation', 'profile', 'entries'],
     'save-record': ['operation', 'kind', 'record', 'profileId'],
     'delete-record': ['operation', 'kind', 'id'], 'assign-record': ['operation', 'kind', 'id', 'profileId'],
@@ -284,6 +286,8 @@ export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation
     if (cloned.recordId !== undefined && cloned.kind === undefined) fail();
     if (cloned.kind !== undefined && (!['action', 'event'].includes(cloned.kind) || (cloned.recordId !== undefined && !id(cloned.recordId)))) fail();
   }
+  if (cloned.operation === 'rename-profile' &&
+    (cloned.id === 'default' || typeof cloned.name !== 'string' || !rustTrim(cloned.name) || Array.from(cloned.name).length > 80)) fail();
   const descriptor = cloned.operation === 'create-profile' ? cloned : cloned.operation === 'import-profile' ? cloned.profile : null;
   if (descriptor && (!profileId(descriptor.id) || descriptor.id === 'default' || typeof descriptor.name !== 'string' || !rustTrim(descriptor.name) || Array.from(descriptor.name).length > 80 || typeof descriptor.description !== 'string' || Array.from(descriptor.description).length > 500)) fail();
   if (cloned.operation === 'import-profile' && (!exact(cloned.profile, ['id', 'name', 'description']) || !Array.isArray(cloned.entries))) fail();

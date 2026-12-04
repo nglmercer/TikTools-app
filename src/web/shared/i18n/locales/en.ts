@@ -734,6 +734,12 @@ export default {
       delete: 'Delete profile…',
       deleteTitle: 'Delete profile?',
       deleteMessage: 'Delete “{name}” and its {events} events and {actions} actions? This cannot be undone.',
+      duplicate: 'Duplicate profile',
+      rename: 'Rename profile…',
+      renameTitle: 'Rename profile',
+      renameConfirm: 'Rename',
+      copyName: '{name} copy',
+      duplicateSkipped: '{count} event without actions was not copied | {count} events without actions were not copied',
       deleteConfirm: 'Delete',
     },
     templates: {

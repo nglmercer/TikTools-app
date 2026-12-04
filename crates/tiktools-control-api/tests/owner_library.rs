@@ -179,6 +179,58 @@ async fn library_operations_commit_graph_catalog_and_recover_original_metadata_a
 }
 
 #[tokio::test]
+async fn rename_profile_updates_only_catalog_metadata() {
+    let f = Fixture::new();
+    original(
+        &f.submit(json!({"operation":"create-profile","id":"pack","name":"Original","description":"keep me"}))
+            .await,
+    );
+    original(
+        &f.submit(json!({"operation":"apply-template","entry":entry("rename",false),"profileId":"pack"}))
+            .await,
+    );
+    original(
+        &f.submit(json!({"operation":"rename-profile","id":"pack","name":"Renamed"}))
+            .await,
+    );
+    let snapshot = f.snapshot().await;
+    let pack = snapshot["catalog"]["packs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|pack| pack["id"] == "pack")
+        .unwrap()
+        .clone();
+    // Only the display name moves: identity, description and membership are
+    // keyed by the immutable id and survive the rename untouched.
+    assert_eq!(pack["name"], "Renamed");
+    assert_eq!(pack["description"], "keep me");
+    assert_eq!(pack["eventIds"], json!(["rename-event"]));
+    assert_eq!(pack["actionIds"], json!(["rename-action-0"]));
+    // The journal keeps the original create payload as audit history, so only
+    // the live catalog must have moved on from the previous name.
+    assert!(!snapshot["catalog"].to_string().contains("Original"));
+    for mutation in [
+        json!({"operation":"rename-profile","id":"default","name":"Valid"}),
+        json!({"operation":"rename-profile","id":"pack","name":"   "}),
+        json!({"operation":"rename-profile","id":"pack","name":"x".repeat(81)}),
+    ] {
+        let input = params(&f.snapshot().await, mutation);
+        failure(f.owner(METHODS[2], input).await, "invalid_params");
+    }
+    let snapshot = f.snapshot().await;
+    let pack = snapshot["catalog"]["packs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|pack| pack["id"] == "pack")
+        .unwrap()
+        .clone();
+    assert_eq!(pack["name"], "Renamed");
+    f.close().await;
+}
+
+#[tokio::test]
 async fn library_enqueue_admits_then_completes_the_exact_command() {
     let f = Fixture::new();
     let snapshot = f.snapshot().await;

@@ -358,6 +358,7 @@ fn operation(v: &str) -> bool {
         "create-profile"
             | "switch-profile"
             | "delete-profile"
+            | "rename-profile"
             | "apply-template"
             | "import-profile"
             | "save-record"

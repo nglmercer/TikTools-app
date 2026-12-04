@@ -322,6 +322,12 @@ export function nativeLibraryHost(business: (method: string, params?: RpcParams,
         activateGeneration(mutation.id);
         current.packs.push({ id: mutation.id, name: mutation.name, description: mutation.description, eventIds: [], actionIds: [] });
       }
+      if (mutation.operation === 'rename-profile') {
+        if (mutation.id === 'default') throw new ControlCallError('invalid_params', 'the default profile cannot be renamed');
+        const pack = current.packs.find((entry) => entry.id === mutation.id);
+        if (!pack) throw new ControlCallError('not_found', 'automation profile does not exist');
+        pack.name = mutation.name;
+      }
       if (mutation.operation === 'switch-profile') {
         const pack = current.packs.find((entry) => entry.id === mutation.id);
         const owned = { event: new Set(current.packs.flatMap((entry) => entry.eventIds)), action: new Set(current.packs.flatMap((entry) => entry.actionIds)) };

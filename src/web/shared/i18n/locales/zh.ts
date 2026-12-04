@@ -734,6 +734,12 @@ export default {
       delete: "删除配置方案…",
       deleteTitle: "删除配置方案？",
       deleteMessage: "删除“{name}”及其 {events} 个事件和 {actions} 个操作？此操作无法撤销。",
+      duplicate: "复制配置方案",
+      rename: "重命名配置方案…",
+      renameTitle: "重命名配置方案",
+      renameConfirm: "重命名",
+      copyName: "{name} 的副本",
+      duplicateSkipped: "{count} 个没有操作的事件未被复制",
       deleteConfirm: "删除",
     },
     templates: {

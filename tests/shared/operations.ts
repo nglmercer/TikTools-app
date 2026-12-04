@@ -2,6 +2,8 @@
 export const LIBRARY_OPERATION = {
   applyTemplate: 'apply-template',
   createProfile: 'create-profile',
+  renameProfile: 'rename-profile',
+  importProfile: 'import-profile',
   saveRecord: 'save-record',
   deleteRecord: 'delete-record',
   assignRecord: 'assign-record',

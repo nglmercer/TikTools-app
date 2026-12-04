@@ -153,15 +153,66 @@ test('exports and deletes the targeted profile from its context menu', async () 
   expect(wrapper.emitted('delete')).toEqual([['shows']]);
 });
 
-test('locks only delete in the context menu of the default profile', async () => {
+test('keeps the panel open when a menu item is pressed, so the click activates the action', async () => {
+  const wrapper = mount('default');
+
+  await openPanel(wrapper);
+  contextMenuOnRow('Shows');
+  await nextTick();
+
+  // A real click presses first: the menu teleports to <body> and the panel
+  // must not read that press as an outside interaction, or the menu is
+  // destroyed before the click can activate anything.
+  const item = menuItem(t('automations.profile.export'));
+  item.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  await nextTick();
+  expect(document.querySelector('.profile-panel')).not.toBeNull();
+  expect(document.querySelector('.menu-list')).not.toBeNull();
+
+  item.click();
+  await nextTick();
+  expect(wrapper.emitted('export')).toEqual([['shows']]);
+  expect(document.querySelector('.profile-panel')).toBeNull();
+});
+
+test('locks rename and delete in the context menu of the default profile', async () => {
   const wrapper = mount('default');
 
   await openPanel(wrapper);
   contextMenuOnRow(t('automations.profile.default'));
   await nextTick();
-  // Exporting the fallback profile is valid; only its deletion is locked.
+  // Exporting or duplicating the fallback profile is valid; it cannot be
+  // renamed or deleted because it is not a stored pack.
   expect(menuItem(t('automations.profile.export')).getAttribute('aria-disabled')).toBeNull();
+  expect(menuItem(t('automations.profile.duplicate')).getAttribute('aria-disabled')).toBeNull();
+  expect(menuItem(t('automations.profile.rename')).getAttribute('aria-disabled')).toBe('true');
   expect(menuItem(t('automations.profile.delete')).getAttribute('aria-disabled')).toBe('true');
+});
+
+test('renames and duplicates the targeted profile from its context menu', async () => {
+  const wrapper = mount('default');
+
+  // Duplicate fires directly with the profile id: no extra confirmation.
+  await openPanel(wrapper);
+  contextMenuOnRow('Shows');
+  await nextTick();
+  menuItem(t('automations.profile.duplicate')).click();
+  await nextTick();
+  expect(wrapper.emitted('duplicate')).toEqual([['shows']]);
+
+  // Rename asks for the new name first, prefilled with the current one.
+  await openPanel(wrapper);
+  contextMenuOnRow('Shows');
+  await nextTick();
+  menuItem(t('automations.profile.rename')).click();
+  await flushPromises();
+  expect(wrapper.find('dialog[open]').exists()).toBe(true);
+  const field = wrapper.get<HTMLInputElement>('dialog[open] input[maxlength="80"]');
+  expect(field.element.value).toBe('Shows');
+  await wrapper.get('dialog[open] input[maxlength="80"]').setValue('  Shows prime  ');
+  dialogButton(wrapper, t('automations.profile.renameConfirm')).click();
+  await nextTick();
+  expect(wrapper.emitted('rename')).toEqual([['shows', 'Shows prime']]);
 });
 
 test('previews the members a profile contains on hover', async () => {

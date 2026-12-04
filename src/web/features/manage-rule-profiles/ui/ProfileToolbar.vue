@@ -11,8 +11,10 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseContextMenu from '@/shared/ui/menu/BaseContextMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
+import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
+import IconPencil from '@/shared/ui/icon/icons/IconPencil.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
@@ -43,6 +45,8 @@ const emit = defineEmits<{
   switch: [id: string];
   create: [name: string];
   delete: [id: string];
+  rename: [id: string, name: string];
+  duplicate: [id: string];
   export: [id: string];
   import: [];
 }>();
@@ -57,6 +61,9 @@ const query = ref('');
 const createOpen = ref(false);
 const deleteOpen = ref(false);
 const deleteTarget = shallowRef<ProfilePack | null>(null);
+const renameOpen = ref(false);
+const renameTarget = shallowRef<ProfilePack | null>(null);
+const renameName = ref('');
 const name = ref('');
 
 const packName = (pack: ProfilePack): string => (pack.id === DEFAULT_PROFILE_ID ? t('automations.profile.default') : pack.name);
@@ -95,7 +102,14 @@ const filteredPacks = computed(() => {
 });
 
 const { style } = useAnchoredPosition(trigger, panel, open, { offset: 4 });
-useOutsidePointer([trigger, panel], open, () => close(false));
+// The row context menu teleports to <body>, so it is never inside the panel
+// in DOM terms — but it is logically part of it. Treating its press as an
+// outside interaction destroyed the menu before its click could activate,
+// so a press inside any open menu popup does not dismiss the panel.
+useOutsidePointer([trigger, panel], open, (event) => {
+  if (event.target instanceof Element && event.target.closest('[data-menu-root]')) return;
+  close(false);
+});
 
 function close(restoreFocus = true): void {
   if (!open.value) return;
@@ -177,6 +191,8 @@ const rowMenu = computed<MenuEntry[]>(() => {
   const locked = !menuTarget.value || menuTarget.value.id === DEFAULT_PROFILE_ID;
   return [
     { id: 'export', label: t('automations.profile.export'), icon: IconDownload, disabled: !menuTarget.value },
+    { id: 'duplicate', label: t('automations.profile.duplicate'), icon: IconCopy, disabled: !menuTarget.value },
+    { id: 'rename', label: t('automations.profile.rename'), icon: IconPencil, disabled: locked },
     { id: 'delete', label: t('automations.profile.delete'), icon: IconTrash, disabled: locked },
   ];
 });
@@ -199,10 +215,24 @@ function onMenuAction(action: MenuAction): void {
   if (!target || props.disabled) return;
   close(false);
   if (action.id === 'export') emit('export', target.id);
-  else if (action.id === 'delete') {
+  else if (action.id === 'duplicate') emit('duplicate', target.id);
+  else if (action.id === 'rename') {
+    renameTarget.value = target;
+    renameName.value = packName(target);
+    renameOpen.value = true;
+  } else if (action.id === 'delete') {
     deleteTarget.value = target;
     deleteOpen.value = true;
   }
+}
+
+function confirmRename(): void {
+  if (props.disabled) return;
+  const value = renameName.value.trim();
+  if (!value) return;
+  renameOpen.value = false;
+  if (renameTarget.value) emit('rename', renameTarget.value.id, value);
+  renameTarget.value = null;
 }
 
 // Hovering a row with a fine pointer opens a small preview card listing the
@@ -471,6 +501,38 @@ const peekMembers = computed(() => {
           {{ t('automations.profile.createConfirm') }}
         </BaseButton>
         <BaseButton @click="createOpen = false">
+          {{ t('common.cancel') }}
+        </BaseButton>
+      </template>
+    </BaseDialog>
+    <BaseDialog
+      v-model:open="renameOpen"
+      :title="t('automations.profile.renameTitle')"
+      :width="400"
+    >
+      <form @submit.prevent="confirmRename">
+        <BaseFormGrid>
+          <BaseFormRow
+            :for="`${id}-rename`"
+            :label="t('automations.profile.createName')"
+          >
+            <BaseTextField
+              :id="`${id}-rename`"
+              v-model="renameName"
+              maxlength="80"
+            />
+          </BaseFormRow>
+        </BaseFormGrid>
+      </form>
+      <template #footer>
+        <BaseButton
+          variant="primary"
+          :disabled="disabled || !renameName.trim()"
+          @click="confirmRename"
+        >
+          {{ t('automations.profile.renameConfirm') }}
+        </BaseButton>
+        <BaseButton @click="renameOpen = false">
           {{ t('common.cancel') }}
         </BaseButton>
       </template>

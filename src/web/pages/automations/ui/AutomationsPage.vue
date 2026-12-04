@@ -178,6 +178,8 @@ function applyTemplate(actions: LiveAction[], event: LiveEvent, done: (success: 
 }
 function createProfile(name: string): void { void automation.createProfile(name).catch(() => {}); }
 function deleteProfile(id: string): void { void automation.deleteProfile(id).catch(() => {}); }
+function renameProfile(id: string, name: string): void { void automation.renameProfile(id, name).catch(() => {}); }
+function duplicateProfile(id: string): void { void automation.duplicateProfile(id).catch(() => {}); }
 function importTemplates(templates: RuleTemplate[], done: (added: number) => void): void {
   void automation.importTemplates(templates).then(done, () => done(0));
 }
@@ -237,6 +239,8 @@ onBeforeUnmount(() => {
         @switch="switchProfile"
         @create="createProfile"
         @delete="deleteProfile"
+        @rename="renameProfile"
+        @duplicate="duplicateProfile"
         @export="automation.exportProfile"
         @import="profileImportOpen = true"
       />

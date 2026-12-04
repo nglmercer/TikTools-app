@@ -736,6 +736,12 @@ export default {
       delete: 'Eliminar perfil…',
       deleteTitle: '¿Eliminar el perfil?',
       deleteMessage: '¿Eliminar «{name}» con sus {events} eventos y {actions} acciones? No se puede deshacer.',
+      duplicate: 'Duplicar perfil',
+      rename: 'Renombrar perfil…',
+      renameTitle: 'Renombrar perfil',
+      renameConfirm: 'Renombrar',
+      copyName: 'Copia de {name}',
+      duplicateSkipped: '{count} evento sin acciones no se copió | {count} eventos sin acciones no se copiaron',
       deleteConfirm: 'Eliminar',
     },
     templates: {

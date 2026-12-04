@@ -147,6 +147,19 @@ export function useRuleProfiles(control: ControlClient, persistence: () => boole
     return pack;
   };
 
+  const renamePack = async (id: string, name: string): Promise<void> => {
+    if (id === DEFAULT_PROFILE_ID) throw new Error('the default profile cannot be renamed');
+    if (!packs.value.some((pack) => pack.id === id)) throw new Error(`unknown profile ${id}`);
+    error.value = null;
+    const next = packs.value.map((pack) => (pack.id === id ? { ...pack, name } : pack));
+    try {
+      await persist(next, activeId.value);
+    } catch (failure) {
+      error.value = errorMessage(failure);
+      throw failure;
+    }
+  };
+
   const deletePack = async (id: string): Promise<void> => {
     if (id === DEFAULT_PROFILE_ID) throw new Error('the default profile cannot be deleted');
     const target = packs.value.find((pack) => pack.id === id);
@@ -216,6 +229,7 @@ export function useRuleProfiles(control: ControlClient, persistence: () => boole
     registerPack,
     switchProfile,
     createPack,
+    renamePack,
     deletePack,
     adoptRule,
     setError,

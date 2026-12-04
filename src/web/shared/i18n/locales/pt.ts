@@ -736,6 +736,12 @@ export default {
       delete: 'Excluir perfil…',
       deleteTitle: 'Excluir perfil?',
       deleteMessage: 'Excluir “{name}” e seus {events} eventos e {actions} ações? Isso não pode ser desfeito.',
+      duplicate: 'Duplicar perfil',
+      rename: 'Renomear perfil…',
+      renameTitle: 'Renomear perfil',
+      renameConfirm: 'Renomear',
+      copyName: 'Cópia de {name}',
+      duplicateSkipped: '{count} evento sem ações não foi copiado | {count} eventos sem ações não foram copiados',
       deleteConfirm: 'Excluir',
     },
     templates: {

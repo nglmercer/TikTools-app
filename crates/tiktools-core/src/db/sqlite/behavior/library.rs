@@ -508,6 +508,12 @@ fn apply(
         OwnerLibraryMutation::DeleteProfile { id } => {
             delete_profile(tx, catalog, snapshot, id, &mut affected)?
         }
+        OwnerLibraryMutation::RenameProfile { id, name } => {
+            // Metadata-only: membership, record revisions and the active
+            // selection are all keyed by the immutable profile id.
+            let index = named_profile(catalog, id)?.ok_or_else(invalid)?;
+            catalog.packs[index].name = name.clone();
+        }
         OwnerLibraryMutation::ApplyTemplate {
             entry,
             profile_id,

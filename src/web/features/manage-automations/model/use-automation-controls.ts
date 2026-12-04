@@ -74,6 +74,8 @@ export function useAutomationControls() {
     switchProfile: profiles.switchProfile,
     createProfile: profiles.createProfile,
     deleteProfile: profiles.deleteProfile,
+    renameProfile: profiles.renameProfile,
+    duplicateProfile: profiles.duplicateProfile,
     exportProfile: profiles.exportProfile,
     loadProfiles: profiles.loadProfiles,
   };

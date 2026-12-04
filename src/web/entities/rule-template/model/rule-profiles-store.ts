@@ -8,7 +8,7 @@ import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import type { AppliedRuleTemplate } from '../lib/rule-templates.ts';
 import { useRuleProfiles } from './rule-profiles-state.ts';
-import { resolvedPacks, slugProfileId, type RuleProfile } from '../lib/rule-profiles.ts';
+import { DEFAULT_PROFILE_ID, instantiateProfile, parseRuleProfileImport, resolvedPacks, slugProfileId, type RuleProfile } from '../lib/rule-profiles.ts';
 import { buildProfileDoc } from '../lib/profile-document.ts';
 import { libraryJournal } from './library-journal.ts';
 
@@ -72,6 +72,57 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
       else await profiles.deletePack(id);
       await automation.refresh();
     });
+
+  const renameProfile = (id: string, name: string): Promise<void> =>
+    guarded(async () => {
+      const trimmed = name.trim().slice(0, 80);
+      if (!trimmed) throw new Error('profile names need a letter or digit');
+      if (memory.value) await profiles.renamePack(id, trimmed);
+      else await library.request({ operation: 'rename-profile', id, name: trimmed }, context());
+    });
+
+  // Duplication is the host-local form of export+import: the same document
+  // pipeline rebuilds the records under fresh ids, so an empty-action event
+  // is skipped exactly as it would be when importing the exported file.
+  async function duplicateProfile(id: string): Promise<void> {
+    const ids = universe();
+    const pack = resolvedPacks(packs.value, ids.eventIds, ids.actionIds).find((entry) => entry.id === id);
+    if (!pack) {
+      profiles.setError(`unknown profile ${id}`);
+      return;
+    }
+    const exported = buildProfileDoc(pack, automation.behavior.events, automation.behavior.actions);
+    const sourceName = pack.id === DEFAULT_PROFILE_ID || pack.name === ''
+      ? i18n.global.t('automations.profile.default')
+      : pack.name;
+    const copyName = i18n.global.t('automations.profile.copyName', { name: sourceName }).slice(0, 80);
+    const base = Array.from(`${pack.id}-copy`).slice(0, 64).join('');
+    let copyId = base;
+    let counter = 2;
+    while (packs.value.some((entry) => entry.id === copyId)) {
+      const suffix = `-${counter++}`;
+      copyId = `${Array.from(base).slice(0, 64 - suffix.length).join('')}${suffix}`;
+    }
+    if (exported.entries === 0) {
+      await createProfile(copyName);
+      if (exported.skipped > 0) {
+        profiles.setNotice(i18n.global.t('automations.profile.duplicateSkipped', { count: exported.skipped }, exported.skipped));
+      }
+      return;
+    }
+    exported.doc.id = copyId;
+    exported.doc.name = copyName;
+    const parsed = parseRuleProfileImport(JSON.stringify(exported.doc));
+    if (!parsed.profile) {
+      profiles.setError(`duplicate failed: ${parsed.errors.join('; ')}`);
+      return;
+    }
+    const applied = instantiateProfile(parsed.profile);
+    await applyProfile(parsed.profile, applied);
+    if (exported.skipped > 0) {
+      profiles.setNotice(i18n.global.t('automations.profile.duplicateSkipped', { count: exported.skipped }, exported.skipped));
+    }
+  }
 
   async function exportProfile(id: string): Promise<void> {
     profiles.setNotice(null);
@@ -175,6 +226,8 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
     switchProfile,
     createProfile,
     deleteProfile,
+    renameProfile,
+    duplicateProfile,
     exportProfile,
     saveAction,
     saveEvent,

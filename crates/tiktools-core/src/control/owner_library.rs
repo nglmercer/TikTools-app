@@ -70,6 +70,7 @@ pub enum OwnerLibraryOperation {
     CreateProfile,
     SwitchProfile,
     DeleteProfile,
+    RenameProfile,
     ApplyTemplate,
     ImportProfile,
     SaveRecord,
@@ -98,6 +99,10 @@ pub enum OwnerLibraryMutation {
     },
     DeleteProfile {
         id: String,
+    },
+    RenameProfile {
+        id: String,
+        name: String,
     },
     ApplyTemplate {
         entry: OwnerLibraryEntry,
@@ -148,6 +153,7 @@ impl OwnerLibraryMutation {
             Self::CreateProfile { .. } => OwnerLibraryOperation::CreateProfile,
             Self::SwitchProfile { .. } => OwnerLibraryOperation::SwitchProfile,
             Self::DeleteProfile { .. } => OwnerLibraryOperation::DeleteProfile,
+            Self::RenameProfile { .. } => OwnerLibraryOperation::RenameProfile,
             Self::ApplyTemplate { .. } => OwnerLibraryOperation::ApplyTemplate,
             Self::ImportProfile { .. } => OwnerLibraryOperation::ImportProfile,
             Self::SaveRecord { .. } => OwnerLibraryOperation::SaveRecord,
@@ -163,6 +169,7 @@ impl OwnerLibraryMutation {
             Self::CreateProfile { id, .. }
             | Self::SwitchProfile { id }
             | Self::DeleteProfile { id }
+            | Self::RenameProfile { id, .. }
             | Self::DeleteRecord { id, .. }
             | Self::AssignRecord { id, .. }
             | Self::DeleteTemplate { id } => id,
@@ -695,6 +702,15 @@ pub fn validate_owner_library_submit(input: &OwnerLibrarySubmit) -> Result<(), O
         OwnerLibraryMutation::DeleteProfile { id } => {
             if !library_profile_id(id) || id == "default" {
                 return Err(OperationError::invalid("invalid profile ID"));
+            }
+        }
+        OwnerLibraryMutation::RenameProfile { id, name } => {
+            if !library_profile_id(id)
+                || id == "default"
+                || name.trim().is_empty()
+                || name.chars().count() > 80
+            {
+                return Err(OperationError::invalid("invalid profile rename"));
             }
         }
         OwnerLibraryMutation::ApplyTemplate {

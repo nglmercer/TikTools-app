@@ -5216,6 +5216,27 @@ Durably admit one Owner graph/catalog transaction and complete it asynchronously
         {
           "additionalProperties": false,
           "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "rename-profile",
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "id",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "additionalEntries": {
               "items": {
                 "$ref": "#/$defs/OwnerLibraryEntry"
@@ -5668,6 +5689,7 @@ Durably admit one Owner graph/catalog transaction and complete it asynchronously
         "create-profile",
         "switch-profile",
         "delete-profile",
+        "rename-profile",
         "apply-template",
         "import-profile",
         "save-record",
@@ -5966,6 +5988,7 @@ Owner-only pending library intent and recent metadata outcomes
         "create-profile",
         "switch-profile",
         "delete-profile",
+        "rename-profile",
         "apply-template",
         "import-profile",
         "save-record",
@@ -6280,6 +6303,7 @@ Owner-only scoped automation profile history with exact generation and bounded p
         "create-profile",
         "switch-profile",
         "delete-profile",
+        "rename-profile",
         "apply-template",
         "import-profile",
         "save-record",
@@ -6462,6 +6486,7 @@ Read the original library outcome without source or another dispatch
         "create-profile",
         "switch-profile",
         "delete-profile",
+        "rename-profile",
         "apply-template",
         "import-profile",
         "save-record",
@@ -6793,6 +6818,7 @@ Archive explicitly reviewed uncertainty for the original Owner library command
         "create-profile",
         "switch-profile",
         "delete-profile",
+        "rename-profile",
         "apply-template",
         "import-profile",
         "save-record",
@@ -7226,6 +7252,27 @@ One durable Owner graph/catalog transaction bound to its reviewed library snapsh
         {
           "additionalProperties": false,
           "properties": {
+            "id": {
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "operation": {
+              "const": "rename-profile",
+              "type": "string"
+            }
+          },
+          "required": [
+            "operation",
+            "id",
+            "name"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
             "additionalEntries": {
               "items": {
                 "$ref": "#/$defs/OwnerLibraryEntry"
@@ -7678,6 +7725,7 @@ One durable Owner graph/catalog transaction bound to its reviewed library snapsh
         "create-profile",
         "switch-profile",
         "delete-profile",
+        "rename-profile",
         "apply-template",
         "import-profile",
         "save-record",

@@ -5,7 +5,7 @@ import { useAutomationStore } from '@/entities/automation/model/automation-store
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { useRuleProfilesStore } from '../../../../../../src/web/entities/rule-template/model/rule-profiles-store.ts';
 import { libraryJournal } from '../../../../../../src/web/entities/rule-template/model/library-journal.ts';
-import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, LIBRARY_OPERATION, RPC } from '../../../../../shared/index.ts';
+import { ACTION_TYPE, ERROR_CODE, EVENT_KIND, LIBRARY_OPERATION, RPC, defined } from '../../../../../shared/index.ts';
 import { liveEvent } from '../../../../support/automation.ts';
 import { createAutomationHost } from '../../../../support/automation-host.ts';
 
@@ -226,5 +226,87 @@ test.each([false, true])('64-character profile name collisions terminate with di
   expect(ids).toContain(`${'a'.repeat(62)}-3`);
   // Assert: only a host without persistence writes profile state through app-state keys
   expect(fake.calls.some((call) => call.method === RPC.appStateSet)).toBe(!persistence);
+  automation.dispose();
+});
+
+test.each([false, true])('renaming a profile keeps its id and membership (persistence=%s)', async (persistence) => {
+  // Arrange: profile A owns one action; the rename must not touch records.
+  const owned = action('rename-owned', 'Rename owned');
+  const host = createAutomationHost({
+    source: { actions: [owned] },
+    appState: {
+      [RPC.behaviorProfilesPacks]: JSON.stringify([
+        { id: 'a', name: 'Before', description: '', eventIds: [], actionIds: ['rename-owned'] },
+      ]),
+      [RPC.behaviorProfilesActive]: 'a',
+    },
+    persistence,
+  });
+  const fake = createFakeControlClient(nativeDefinitionHost(host.handle).handle);
+  const harness = createStoreHarness(fake.client);
+  const automation = harness.use(() => useAutomationStore());
+  const profiles = harness.use(() => useRuleProfilesStore());
+  await automation.refresh();
+  await profiles.loadProfiles();
+
+  const renaming = profiles.renameProfile('a', '  After  ');
+  if (persistence) await libraryJournal(fake.client).confirm();
+  await renaming;
+
+  expect(profiles.packs.find((pack) => pack.id === 'a')?.name).toBe('After');
+  expect(profiles.packs.find((pack) => pack.id === 'a')?.actionIds).toEqual(['rename-owned']);
+  if (persistence) {
+    expect(fake.calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation).toMatchObject({
+      operation: LIBRARY_OPERATION.renameProfile,
+      id: 'a',
+      name: 'After',
+    });
+  }
+  automation.dispose();
+});
+
+test('duplicating a profile copies its records under fresh ids into a new copy profile', async () => {
+  // Arrange: A owns one event with one owned action.
+  const owned = action('dup-action', 'Dup action');
+  const event = liveEvent({
+    id: 'dup-event',
+    name: 'Dup event',
+    trigger: EVENT_KIND.tiktokChat,
+    actionIds: ['dup-action'],
+  });
+  const host = createAutomationHost({
+    source: { actions: [owned], events: [event] },
+    appState: {
+      [RPC.behaviorProfilesPacks]: JSON.stringify([
+        { id: 'a', name: 'Original', description: '', eventIds: ['dup-event'], actionIds: ['dup-action'] },
+      ]),
+      [RPC.behaviorProfilesActive]: 'a',
+    },
+  });
+  const fake = createFakeControlClient(nativeDefinitionHost(host.handle).handle);
+  const harness = createStoreHarness(fake.client);
+  const automation = harness.use(() => useAutomationStore());
+  const profiles = harness.use(() => useRuleProfilesStore());
+  await automation.refresh();
+  await profiles.loadProfiles();
+
+  const duplicating = profiles.duplicateProfile('a');
+  await libraryJournal(fake.client).confirm();
+  await duplicating;
+
+  const mutation = defined(
+    fake.calls.find((call) => call.method === RPC.automationLibraryEnqueue)?.params?.mutation,
+    'import mutation',
+  );
+  expect(mutation).toMatchObject({
+    operation: LIBRARY_OPERATION.importProfile,
+    profile: { id: 'a-copy' },
+    entries: [{ event: { name: 'Dup event' } }],
+  });
+  // The copy must reference none of the original record ids: export+import
+  // rebuilds every record under a fresh id.
+  const text = JSON.stringify(mutation);
+  expect(text).not.toContain('dup-event');
+  expect(text).not.toContain('dup-action');
   automation.dispose();
 });

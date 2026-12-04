@@ -736,6 +736,12 @@ export default {
       delete: 'Supprimer le profil…',
       deleteTitle: 'Supprimer le profil ?',
       deleteMessage: 'Supprimer « {name} » ainsi que ses {events} événements et ses {actions} actions ? Cette action est irréversible.',
+      duplicate: 'Dupliquer le profil',
+      rename: 'Renommer le profil…',
+      renameTitle: 'Renommer le profil',
+      renameConfirm: 'Renommer',
+      copyName: 'Copie de {name}',
+      duplicateSkipped: '{count} événement sans action n’a pas été copié | {count} événements sans actions n’ont pas été copiés',
       deleteConfirm: 'Supprimer',
     },
     templates: {
