@@ -49,6 +49,71 @@ initial value only until the native broker learns host state propagation.
 `BROKER_API_VERSION` is `1`. Envelopes with another version are ignored, so a
 UI built against a newer broker fails closed on an older host.
 
+## Declarative webview UI kit
+
+`@tiktools/plugin-ui/kit` renders a complete plugin settings UI from serializable
+node data inside the isolated webview. It is the iframe-side counterpart of the
+host-rendered declarative manifest contract: use the host manifest mode when a
+page can be represented by the canonical v1 nodes, and use this kit when the
+plugin needs tabs, native modals or richer webview-only composition while
+remaining sandboxed.
+
+```ts
+import { renderPluginUi } from '@tiktools/plugin-ui/kit';
+import '@tiktools/plugin-ui/kit.css';
+
+const view = renderPluginUi(app, {
+  nodes: [
+    {
+      type: 'tabs',
+      key: 'tab',
+      hash: true,
+      tabs: [
+        {
+          id: 'general',
+          label: 'General',
+          children: [
+            { type: 'input', key: 'server-url', bind: 'settings.serverUrl', label: 'Server URL' },
+            { type: 'select', key: 'voice', bind: 'settings.voice', label: 'Voice', options: [
+              { value: 'standard', label: 'Standard' },
+              { value: 'quality', label: 'Quality' },
+            ] },
+            { type: 'button', key: 'save', title: 'Save', action: { type: 'save-settings' } },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'modal',
+      key: 'guide-modal',
+      title: 'Advanced',
+      children: [
+        { type: 'input', key: 'modal-token', bind: 'settings.token', label: 'Token' },
+        { type: 'button', key: 'close-modal', title: 'Close', action: { type: 'close-modal', target: 'guide-modal' } },
+      ],
+    },
+  ],
+}, {
+  settings,
+  saveSettings: (values) => broker.setSettings(values),
+  executeAction: (action, config) => broker.executeAction(action, config),
+});
+```
+
+The kit owns tabs/hash routing, modal dialogs, stable key-based ids, settings
+bindings and action dispatch. Supported nodes include headings, text/status,
+cards/stacks, input/textarea/select/checkbox/range, buttons, tabs and modals.
+Supported button actions are `save-settings`, `execute-action`, `open-modal`,
+`close-modal`, `start-tour` and `emit`. The handle exposes `showTab`,
+`openModal`, `closeModal`, `setText`, `updateSettings` and `destroy`, which is
+also the contract tour `prepare` hooks should use.
+
+`@tiktools/plugin-ui/guides` completes the replacement for iframe-owned plugin
+guides: `registerPluginGuide` announces catalog metadata through the broker,
+re-announces on host locale changes, starts the local sandboxed tour when the
+host catalog requests its id, and owns cleanup. Guide execution still uses
+`@tiktools/plugin-ui/tour` inside the plugin document.
+
 ## Sandboxed tours and utility CSS
 
 `@tiktools/plugin-ui/tour` is the dependency-free, driver.js-style guide engine

@@ -110,7 +110,10 @@ async function buildHarness(): Promise<void> {
     logLevel: 'warn',
     resolve: {
       alias: [
+        { find: '@tiktools/plugin-ui/guides', replacement: join(root, 'packages/plugin-ui/src/guides.ts') },
         { find: '@tiktools/plugin-ui/tour', replacement: join(root, 'packages/plugin-ui/src/tour.ts') },
+        { find: '@tiktools/plugin-ui/kit.css', replacement: join(root, 'packages/plugin-ui/src/kit.css') },
+        { find: '@tiktools/plugin-ui/kit', replacement: join(root, 'packages/plugin-ui/src/kit.ts') },
         { find: '@tiktools/plugin-ui', replacement: join(root, 'packages/plugin-ui/src/broker.ts') },
       ],
     },
@@ -124,11 +127,12 @@ async function buildHarness(): Promise<void> {
   await writeFile(join(distDir, 'reporter.js'), reporterSource());
 }
 
-function staticResponse(path: string): Response {
+async function staticResponse(path: string): Promise<Response> {
   const requested = path === '/' || path === '/host.html' ? 'host.html' : path.slice(1).split('?')[0] ?? '';
   const filePath = normalize(join(distDir, requested));
   if (!filePath.startsWith(normalize(distDir))) return new Response('not found', { status: 404 });
   const file = Bun.file(filePath);
+  if (!(await file.exists()) && requested === 'favicon.ico') return new Response(null, { status: 204 });
   return new Response(file, {
     headers: {
       'access-control-allow-origin': '*',

@@ -146,10 +146,18 @@ fn every_template_renders_a_publishable_manifest() {
     let napi = render_template("napi-vm-ts", "acme.demo", "acme", None, "{}");
     let manifest = PluginManifest::from_json_str(&napi["plugin.json"]).unwrap();
     assert_eq!(manifest.name, "acme-demo");
+    let declarative = render_template("declarative", "acme.demo", "acme", None, "{}");
+    let manifest = PluginManifest::from_json_str(&declarative["plugin.json"]).unwrap();
+    let ui = manifest.ui.unwrap();
+    assert_eq!(ui.mode, tiktools_plugin_api::ui::PluginUiMode::Declarative);
+    assert!(declarative["plugin.json"].contains("\"type\": \"save-settings\""));
     let webview = render_template("webview-ui", "acme.demo", "acme", None, "{}");
     let manifest = PluginManifest::from_json_str(&webview["plugin.json"]).unwrap();
     assert!(manifest.ui.is_some());
     assert!(webview["ui/src/main.ts"].contains("@tiktools/plugin-ui/tour"));
+    assert!(webview["ui/src/main.ts"].contains("@tiktools/plugin-ui/kit"));
+    assert!(webview["ui/src/main.ts"].contains("renderPluginUi(app, definition"));
+    assert!(webview["ui/src/main.ts"].contains("registerPluginGuide"));
     assert!(webview["ui/src/main.ts"].contains("#modal-token"));
     assert!(webview["ui/src/main.ts"].contains("completion: { type: 'select', value: 'quality' }"));
     assert!(webview["ui/src/main.ts"].contains("navigate: '#advanced'"));
