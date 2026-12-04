@@ -297,7 +297,7 @@ test('clamps small-viewport placement without covering an interactive target', a
   vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(260);
   vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(320);
   document.body.innerHTML = '<button id="close" type="button">Close modal</button>';
-  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rectangle() {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rectangle(this: HTMLElement) {
     if (this.id === 'close') return new DOMRect(180, 210, 60, 30);
     if (this.getAttribute('role') === 'dialog') return new DOMRect(0, 0, 244, 184);
     return new DOMRect(0, 0, 0, 0);
