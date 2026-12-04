@@ -63,7 +63,7 @@ const presets = computed<SettingsPreset[]>(() => {
   for (const entry of raw) {
     if (typeof entry !== 'object' || entry === null) continue;
     const candidate = entry as { id?: unknown; values?: unknown; label?: unknown; hint?: unknown };
-    if (typeof candidate.id !== 'string' || typeof candidate.values !== 'object' || candidate.values === null) continue;
+    if (typeof candidate.id !== 'string' || typeof candidate.values !== 'object' || candidate.values === null || Array.isArray(candidate.values)) continue;
     parsed.push({
       id: candidate.id,
       label: localizedText(candidate.label) || candidate.id,
@@ -76,6 +76,13 @@ const presets = computed<SettingsPreset[]>(() => {
 
 function applyPreset(preset: SettingsPreset): void {
   draft.value = { ...values.value, ...preset.values };
+}
+
+// The active preset is the one whose values all match the current form state:
+// it doubles as a posture readout, so the user can see their stance at a
+// glance instead of comparing every field by hand.
+function presetActive(preset: SettingsPreset): boolean {
+  return Object.entries(preset.values).every(([key, value]) => String(values.value[key] ?? '') === String(value ?? ''));
 }
 
 function requestOptions(): void {
@@ -118,19 +125,23 @@ onMounted(() => {
       {{ t('plugins.settings.loading') }}
     </p>
     <template v-else>
-      <div
+      <fieldset
         v-if="presets.length > 0"
         class="plugin-settings__presets"
       >
+        <legend class="plugin-settings__presets-label">
+          {{ t('plugins.settings.presets') }}
+        </legend>
         <BaseButton
           v-for="preset in presets"
           :key="preset.id"
+          :variant="presetActive(preset) ? 'primary' : undefined"
           :title="preset.hint"
           @click="applyPreset(preset)"
         >
           {{ preset.label }}
         </BaseButton>
-      </div>
+      </fieldset>
       <BaseSchemaForm
         v-model="values"
         :schema="settings.schema"
@@ -223,6 +234,9 @@ onMounted(() => {
   color: var(--color-danger);
 }
 .plugin-settings__presets {
+  border: none;
+  padding: 0;
+  margin-inline: 0;
   display: flex;
   gap: 8px;
   margin-block-end: 12px;

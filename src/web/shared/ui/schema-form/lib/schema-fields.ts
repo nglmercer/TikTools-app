@@ -174,18 +174,83 @@ export function describeField(
   return descriptor;
 }
 
+export interface SchemaSection {
+  /** Null for the ungrouped remainder that renders first without a header. */
+  id: string | null;
+  label: string;
+  hint: string;
+  fields: SchemaFieldDescriptor[];
+}
+
+interface GroupHint {
+  id: string;
+  label: string;
+  hint: string;
+  advanced: boolean;
+  fields: string[];
+}
+
+function groupHints(uiHints: JsonObject | undefined, localize: Localize): GroupHint[] {
+  const raw = uiHints?.groups;
+  if (!Array.isArray(raw)) return [];
+  const groups: GroupHint[] = [];
+  for (const entry of raw) {
+    if (!isObject(entry) || typeof entry.id !== 'string' || !Array.isArray(entry.fields)) continue;
+    groups.push({
+      id: entry.id,
+      label: localize(entry.label),
+      hint: localize(entry.hint),
+      advanced: entry.advanced === true,
+      fields: entry.fields.filter((key): key is string => typeof key === 'string'),
+    });
+  }
+  return groups;
+}
+
 export function describeForm(
   schema: JsonObject,
   uiHints: JsonObject | undefined,
   values: JsonObject,
   fieldOptions: Readonly<Record<string, readonly SchemaOption[]>>,
   localize: Localize,
-): { basic: SchemaFieldDescriptor[]; advanced: SchemaFieldDescriptor[] } {
+): { basic: SchemaFieldDescriptor[]; advanced: SchemaFieldDescriptor[]; basicSections: SchemaSection[]; advancedSections: SchemaSection[] } {
   const hints = fieldHints(uiHints);
   const fields = Object.entries(objectProperties(schema.properties))
     .filter(([key]) => applies(hints[key]?.showIf, values))
     .map(([key, field]) => describeField(key, field, hints[key], fieldOptions[key], localize));
-  return { basic: fields.filter((field) => !field.advanced), advanced: fields.filter((field) => field.advanced) };
+
+  // Groups come from uiHints as ordered field lists: the plugin author owns
+  // both grouping and order, because the host round-trip sorts schema keys
+  // alphabetically and a long flat list is unreadable past a handful of
+  // fields. A group lands in advanced when it says so; ungrouped fields keep
+  // schema order in a headerless first section, split by their own flag.
+  const byKey = new Map(fields.map((field) => [field.key, field]));
+  const claimed = new Set<string>();
+  const groups = groupHints(uiHints, localize);
+  const declared: { section: SchemaSection; advanced: boolean }[] = [];
+  for (const group of groups) {
+    const members: SchemaFieldDescriptor[] = [];
+    for (const key of group.fields) {
+      const field = byKey.get(key);
+      if (!field || claimed.has(key)) continue;
+      claimed.add(key);
+      members.push(field);
+    }
+    if (members.length === 0) continue;
+    declared.push({ section: { id: group.id, label: group.label, hint: group.hint, fields: members }, advanced: group.advanced });
+  }
+  const ungrouped = fields.filter((field) => !claimed.has(field.key));
+  const remainderBasic = ungrouped.filter((field) => !field.advanced);
+  const remainderAdvanced = ungrouped.filter((field) => field.advanced);
+  const basicSections: SchemaSection[] = [];
+  const advancedSections: SchemaSection[] = [];
+  if (remainderBasic.length > 0) basicSections.push({ id: null, label: '', hint: '', fields: remainderBasic });
+  if (remainderAdvanced.length > 0) advancedSections.push({ id: null, label: '', hint: '', fields: remainderAdvanced });
+  for (const { section, advanced } of declared) {
+    (advanced ? advancedSections : basicSections).push(section);
+  }
+  const flat = (sections: SchemaSection[]): SchemaFieldDescriptor[] => sections.flatMap((section) => section.fields);
+  return { basic: flat(basicSections), advanced: flat(advancedSections), basicSections, advancedSections };
 }
 
 export function acceptsValue(field: SchemaFieldDescriptor, value: unknown): value is JsonValue {

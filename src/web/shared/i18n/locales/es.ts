@@ -1651,6 +1651,7 @@ export default {
       test: 'Probar conexión',
       testing: 'Probando…',
       saveFirst: 'Guarda los cambios para probar la conexión',
+      presets: 'Preajustes',
     },
     connection: {
       openGuided: 'Abre {name} en este equipo y comprueba la dirección del servidor. Después vuelve a conectar.',

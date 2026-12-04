@@ -47,28 +47,23 @@ function update(field: SchemaFieldDescriptor, value: JsonValue): void {
     :class="{ 'base-schema-form--compact': compact }"
     data-schema-form
   >
-    <SchemaFieldRows
-      v-if="groups.basic.length"
-      :fields="groups.basic"
-      :values="model"
-      :form-id="formId"
-      :field-errors="fieldErrors"
-      :suggestions-for="suggestionsFor"
-      :open-media-picker="openMediaPicker"
-      :disabled="disabled"
-      :switches="switches"
-      :compact="compact"
-      :field-icons="fieldIcons"
-      @update="update"
-    />
-    <BaseDisclosure
-      v-if="groups.advanced.length"
-      v-model:open="advancedOpen"
-      :title="t('schemaForm.advanced')"
-      :count="groups.advanced.length"
+    <section
+      v-for="section in groups.basicSections"
+      :key="section.id ?? 'ungrouped'"
+      class="base-schema-form__section"
     >
+      <header
+        v-if="section.label"
+        class="base-schema-form__header"
+      >
+        <span class="base-schema-form__section-label">{{ section.label }}</span>
+        <span
+          v-if="section.hint"
+          class="base-schema-form__section-hint"
+        >{{ section.hint }}</span>
+      </header>
       <SchemaFieldRows
-        :fields="groups.advanced"
+        :fields="section.fields"
         :values="model"
         :form-id="formId"
         :field-errors="fieldErrors"
@@ -80,6 +75,42 @@ function update(field: SchemaFieldDescriptor, value: JsonValue): void {
         :field-icons="fieldIcons"
         @update="update"
       />
+    </section>
+    <BaseDisclosure
+      v-if="groups.advanced.length"
+      v-model:open="advancedOpen"
+      :title="t('schemaForm.advanced')"
+      :count="groups.advanced.length"
+    >
+      <section
+        v-for="section in groups.advancedSections"
+        :key="section.id ?? 'ungrouped'"
+        class="base-schema-form__section"
+      >
+        <header
+          v-if="section.label"
+          class="base-schema-form__header"
+        >
+          <span class="base-schema-form__section-label">{{ section.label }}</span>
+          <span
+            v-if="section.hint"
+            class="base-schema-form__section-hint"
+          >{{ section.hint }}</span>
+        </header>
+        <SchemaFieldRows
+          :fields="section.fields"
+          :values="model"
+          :form-id="formId"
+          :field-errors="fieldErrors"
+          :suggestions-for="suggestionsFor"
+          :open-media-picker="openMediaPicker"
+          :disabled="disabled"
+          :switches="switches"
+          :compact="compact"
+          :field-icons="fieldIcons"
+          @update="update"
+        />
+      </section>
     </BaseDisclosure>
   </div>
 </template>
@@ -93,5 +124,31 @@ function update(field: SchemaFieldDescriptor, value: JsonValue): void {
 
 .base-schema-form--compact {
   gap: var(--space-3);
+}
+.base-schema-form__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.base-schema-form__header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block-start: 4px;
+}
+
+.base-schema-form__section-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted, inherit);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.base-schema-form__section-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted, inherit);
+  opacity: 0.8;
 }
 </style>

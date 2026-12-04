@@ -1651,6 +1651,7 @@ export default {
       test: 'Tester la connexion',
       testing: 'Test…',
       saveFirst: 'Enregistrez les modifications pour tester la connexion',
+      presets: 'Préréglages',
     },
     connection: {
       openGuided: 'Ouvrez {name} sur cet ordinateur, vérifiez l’adresse du serveur, puis reconnectez-vous.',

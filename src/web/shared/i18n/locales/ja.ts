@@ -1649,6 +1649,7 @@ export default {
       test: "接続をテスト",
       testing: "テスト中…",
       saveFirst: "接続をテストするには変更を保存してください",
+      presets: 'プリセット',
     },
     connection: {
       openGuided: "このコンピューターで{name}を開き、サーバーのアドレスを確認してから再接続してください。",

@@ -1649,6 +1649,7 @@ export default {
       test: 'Test connection',
       testing: 'Testing…',
       saveFirst: 'Save changes to test the connection',
+      presets: 'Presets',
     },
     connection: {
       openGuided: 'Open {name} on this computer and check the server address, then connect again.',

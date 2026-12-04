@@ -1649,6 +1649,7 @@ export default {
       test: "测试连接",
       testing: "正在测试…",
       saveFirst: "保存更改以测试连接",
+      presets: '预设',
     },
     connection: {
       openGuided: "在此计算机上打开 {name} 并检查服务器地址，然后重新连接。",

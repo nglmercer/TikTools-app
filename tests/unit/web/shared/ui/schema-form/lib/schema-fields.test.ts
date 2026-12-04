@@ -132,4 +132,49 @@ describe('schema fields', () => {
     const complete = { host: 'a', port: 2 };
     expect(withSchemaDefaults(complete, schema)).toBe(complete);
   });
+
+  it('groups fields by uiHints order and headers, keeping the ungrouped remainder first', () => {
+    const schema = {
+      properties: {
+        enabled: { type: 'boolean' },
+        high: { type: 'string' },
+        medium: { type: 'string' },
+        confidence: { type: 'number' },
+        charset: { type: 'string' },
+      },
+    };
+    const hints = {
+      groups: [
+        { id: 'decisions', label: 'Decisions', fields: ['high', 'medium'] },
+        { id: 'tuning', label: 'Tuning', advanced: true, fields: ['confidence'] },
+      ],
+    };
+    const form = describeForm(schema, hints, {}, {}, localize);
+    // Ungrouped fields keep schema order in a headerless first section.
+    expect(form.basicSections[0]).toMatchObject({ id: null });
+    expect(form.basicSections[0]?.fields.map((field) => field.key)).toEqual(['enabled', 'charset']);
+    // Declared groups follow uiHints order, not schema order.
+    expect(form.basicSections[1]).toMatchObject({ id: 'decisions', label: 'Decisions' });
+    expect(form.basicSections[1]?.fields.map((field) => field.key)).toEqual(['high', 'medium']);
+    // Advanced groups land in the advanced sections, group flag wins.
+    expect(form.advancedSections).toHaveLength(1);
+    expect(form.advancedSections[0]).toMatchObject({ id: 'tuning' });
+    expect(form.advanced.map((field) => field.key)).toEqual(['confidence']);
+    // The flat arrays stay in sync with the sections.
+    expect(form.basic.map((field) => field.key)).toEqual(['enabled', 'charset', 'high', 'medium']);
+  });
+
+  it('drops groups whose fields are all hidden or unknown, and never double-assigns a field', () => {
+    const schema = { properties: { a: { type: 'string' }, b: { type: 'string' } } };
+    const hints = {
+      groups: [
+        { id: 'ghost', label: 'Ghost', fields: ['missing'] },
+        { id: 'first', label: 'First', fields: ['a', 'b'] },
+        { id: 'second', label: 'Second', fields: ['b'] },
+      ],
+    };
+    const form = describeForm(schema, hints, {}, {}, localize);
+    expect(form.basicSections.map((section) => section.id)).toEqual(['first']);
+    expect(form.basicSections[0]?.fields.map((field) => field.key)).toEqual(['a', 'b']);
+  });
 });
