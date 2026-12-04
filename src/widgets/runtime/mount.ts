@@ -16,7 +16,6 @@ import { compileCloudV1Document } from './compile-cloud-v1.ts';
 import { decodeOverlayFragment } from '../../shared/cloud-overlay-fragment.ts';
 import { overlayKinds, type OverlayKind } from './document.ts';
 import { designFromHash } from '../sdk/design.ts';
-import '../sdk/utility.generated.css';
 import '../sdk/standalone.css';
 
 /** Preview when the fragment carries any non-empty `demo` key. The legacy

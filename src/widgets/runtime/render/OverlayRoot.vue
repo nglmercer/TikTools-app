@@ -24,6 +24,7 @@ import OverlayCanvas from './OverlayCanvas.vue';
 import RankingChart from './RankingChart.vue';
 import RevealWheel from './RevealWheel.vue';
 import WidgetLayerStack from '../../sdk/WidgetLayerStack.vue';
+import '../../sdk/utility.generated.css';
 import { elementsToLayers, itemToTextEvent, stackVariant } from './element-adapter.ts';
 
 const props = defineProps<{
