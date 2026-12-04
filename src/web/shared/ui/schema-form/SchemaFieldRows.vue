@@ -177,6 +177,7 @@ function controlId(formId: string, field: SchemaFieldDescriptor): string {
 
 .schema-field-rows__boolean-label {
   color: var(--color-text);
+  font-weight: var(--font-weight-semibold, 600);
   cursor: pointer;
 }
 

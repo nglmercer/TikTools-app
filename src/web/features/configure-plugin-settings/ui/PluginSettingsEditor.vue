@@ -135,28 +135,31 @@ onMounted(() => {
         <legend class="plugin-settings__presets-label">
           {{ t('plugins.settings.presets') }}
         </legend>
-        <BaseButton
+        <button
           v-for="preset in presets"
           :key="preset.id"
-          :variant="presetActive(preset) ? 'primary' : undefined"
-          :title="preset.hint"
+          type="button"
+          role="radio"
+          :aria-checked="presetActive(preset)"
+          class="plugin-settings__preset-card"
+          :class="{ 'plugin-settings__preset-card--active': presetActive(preset) }"
           @click="applyPreset(preset)"
         >
-          <span
-            v-if="preset.tone"
-            class="plugin-settings__preset-dot"
-            :data-tone="preset.tone"
-            aria-hidden="true"
-          />
           <component
             :is="pluginIcon(preset.icon)"
-            v-if="preset.icon && pluginIcon(preset.icon)"
+            v-if="preset.icon"
             class="plugin-settings__preset-icon"
             :data-tone="preset.tone"
             aria-hidden="true"
           />
-          {{ preset.label }}
-        </BaseButton>
+          <span class="plugin-settings__preset-text">
+            <span class="plugin-settings__preset-label">{{ preset.label }}</span>
+            <span
+              v-if="preset.hint"
+              class="plugin-settings__preset-hint"
+            >{{ preset.hint }}</span>
+          </span>
+        </button>
       </fieldset>
       <BaseSchemaForm
         v-model="values"
@@ -272,10 +275,4 @@ onMounted(() => {
   margin-block-end: 2px;
 }
 
-@media (width < 700px) {
-  .plugin-settings__presets button {
-    flex: 1 1 auto;
-    min-width: 84px;
-  }
-}
 </style>
