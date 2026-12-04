@@ -57,18 +57,63 @@ driver.js instance cannot cross the sandboxed iframe boundary. `startTour`
 injects a small generated utility stylesheet once per document; no network or
 host access is required, so the strict plugin CSP remains unchanged.
 
+The engine supports the guide patterns a plugin settings UI normally needs:
+
+- async tabs and conditionally rendered panels through `prepare`, `waitFor` and
+  per-step `timeoutMs`;
+- hash redirection through `navigate` (full-page redirects reload the document,
+  so the application must resume the tour itself after them);
+- forward/backward navigation; `prepare` receives `direction` and must be
+  idempotent so Back can restore the previous tab/editor/modal state;
+- native modal dialogs: the overlay is hosted inside the open `<dialog>` so
+  guide controls remain clickable instead of becoming inert outside the modal;
+- click/input/select/checkbox completion requirements through `completion`;
+- automatic form demonstrations through `perform`, dispatching real `input` and
+  `change` events so framework listeners update;
+- keyboard control with ArrowLeft/ArrowRight on non-interactive steps and
+  Escape to close;
+- placement control, progress display, missing-target policy, lifecycle hooks
+  and a `finished` promise through `TourOptions`/`TourHandle`.
+
+```ts
+import { startTour } from '@tiktools/plugin-ui/tour';
+
+startTour(
+  [
+    {
+      selector: '#server-url',
+      title: 'Server URL',
+      body: 'The guide fills this once as a demonstration.',
+      navigate: '#general',
+      prepare: () => showTab('general'),
+      perform: { type: 'input', value: 'http://127.0.0.1:8080' },
+    },
+    {
+      selector: '#voice',
+      title: 'Voice',
+      body: 'Choose Quality to continue.',
+      completion: { type: 'select', value: 'quality' },
+    },
+    {
+      selector: '#modal-token',
+      title: 'Token',
+      body: 'Type demo-token inside the modal.',
+      prepare: () => openModal(),
+      completion: { type: 'input', value: 'demo-token' },
+    },
+  ],
+  { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip' },
+);
+```
+
+The devkit `webview-ui` template includes a complete local testbed covering
+hash redirection, tabs, a native modal, input/select/checkbox completion,
+automatic input/select demonstrations, keyboard controls and backward state
+restoration.
+
 The stylesheet is compiled in Rust from static class candidates. In TypeScript
 modules, declare utility strings in constants whose names end in `_CLASSES`;
 in Vue/HTML templates, static `class` attributes and static string literals in
 `:class`/`v-bind:class` bindings are scanned. Run
 `bun scripts/task.ts utility-css` after changing those classes and
 `bun scripts/task.ts utility-css:check` to verify the generated artifacts.
-
-```ts
-import { startTour } from '@tiktools/plugin-ui/tour';
-
-startTour(
-  [{ selector: '#server-status', title: 'Status', body: 'Broker state appears here.' }],
-  { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip' },
-);
-```

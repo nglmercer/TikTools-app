@@ -150,6 +150,9 @@ fn every_template_renders_a_publishable_manifest() {
     let manifest = PluginManifest::from_json_str(&webview["plugin.json"]).unwrap();
     assert!(manifest.ui.is_some());
     assert!(webview["ui/src/main.ts"].contains("@tiktools/plugin-ui/tour"));
+    assert!(webview["ui/src/main.ts"].contains("#modal-token"));
+    assert!(webview["ui/src/main.ts"].contains("completion: { type: 'select', value: 'quality' }"));
+    assert!(webview["ui/src/main.ts"].contains("navigate: '#advanced'"));
 }
 
 #[test]

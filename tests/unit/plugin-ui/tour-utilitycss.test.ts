@@ -28,6 +28,7 @@ test('injects the generated utility stylesheet once for sandboxed tours', () => 
   expect(PLUGIN_UI_UTILITY_CSS).toContain('.box-border{box-sizing:border-box;}');
   expect(PLUGIN_UI_UTILITY_CSS).toContain('.hover\\:bg-\\[\\#3b82f6\\]:hover');
   expect(PLUGIN_UI_UTILITY_CSS).toContain('.disabled\\:opacity-50:disabled');
+  expect(PLUGIN_UI_UTILITY_CSS).toContain('.text-\\[length\\:11px\\]{font-size:11px;}');
 
   const overlays = document.body.querySelectorAll('.fixed.inset-0');
   expect(overlays).toHaveLength(2);

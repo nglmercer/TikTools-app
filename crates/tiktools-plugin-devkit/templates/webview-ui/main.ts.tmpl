@@ -1,39 +1,236 @@
 import { createBrokerClient } from '@tiktools/plugin-ui';
-import { startTour } from '@tiktools/plugin-ui/tour';
+import { startTour, type TourHandle, type TourStep } from '@tiktools/plugin-ui/tour';
 
 const broker = createBrokerClient();
 const app = document.getElementById('app');
+if (!app) throw new Error('missing #app root');
 
-function tourButton(): HTMLButtonElement {
-  const button = document.createElement('button');
-  button.id = 'start-tour';
-  button.type = 'button';
-  button.textContent = 'Start guide';
-  button.addEventListener('click', () => {
-    startTour([
-      {
-        selector: '#server-status',
-        title: 'Connection status',
-        body: 'This value comes from the host through the restricted plugin broker.',
-      },
-      {
-        selector: '#start-tour',
-        title: 'Sandboxed guide',
-        body: 'This driver.js-style overlay is rendered inside the plugin iframe and styled by utility CSS compiled in Rust.',
-      },
-    ], { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip' });
-  });
-  return button;
+app.innerHTML = `
+  <h1>Plugin settings</h1>
+  <p id="server-status" class="hint">Server: loading</p>
+  <div class="tabs" role="tablist" aria-label="Settings sections">
+    <button id="tab-general" type="button" role="tab" aria-selected="true">General</button>
+    <button id="tab-advanced" type="button" role="tab" aria-selected="false">Advanced</button>
+  </div>
+  <section id="panel-general" class="panel" role="tabpanel" aria-labelledby="tab-general">
+    <label>Server URL
+      <input id="server-url" type="url" placeholder="http://127.0.0.1:8080" autocomplete="off" />
+    </label>
+    <label>Voice quality
+      <select id="voice">
+        <option value="standard">Standard</option>
+        <option value="quality">Quality</option>
+      </select>
+    </label>
+    <label>
+      <span><input id="enabled" type="checkbox" /> Enable automation</span>
+    </label>
+  </section>
+  <section id="panel-advanced" class="panel" role="tabpanel" aria-labelledby="tab-advanced" hidden>
+    <p id="advanced-copy" class="hint">Advanced settings can be hidden until this hash route is active.</p>
+    <button id="open-modal" type="button">Open modal settings</button>
+  </section>
+  <dialog id="guide-modal" aria-labelledby="modal-title">
+    <h2 id="modal-title">Modal settings</h2>
+    <label>Access token
+      <input id="modal-token" type="text" placeholder="demo-token" autocomplete="off" />
+    </label>
+    <label>Overlay theme
+      <select id="modal-theme">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </label>
+    <div class="actions">
+      <button id="close-modal" type="button">Close modal</button>
+    </div>
+  </dialog>
+  <div class="actions">
+    <button id="start-tour" type="button">Start full guide</button>
+    <span id="guide-note" class="hint">Covers tabs, redirection, modal, input, select and checkbox steps.</span>
+  </div>
+`;
+
+function byId<T extends Element>(id: string, kind: abstract new (...args: never[]) => T): T {
+  const found = document.getElementById(id);
+  if (!(found instanceof kind)) throw new Error(`missing #${id}`);
+  return found;
 }
+
+type Tab = 'general' | 'advanced';
+
+const status = byId('server-status', HTMLElement);
+const tabGeneral = byId('tab-general', HTMLButtonElement);
+const tabAdvanced = byId('tab-advanced', HTMLButtonElement);
+const panelGeneral = byId('panel-general', HTMLElement);
+const panelAdvanced = byId('panel-advanced', HTMLElement);
+const serverUrlInput = byId('server-url', HTMLInputElement);
+const dialog = byId('guide-modal', HTMLDialogElement);
+const openModalButton = byId('open-modal', HTMLButtonElement);
+const closeModalButton = byId('close-modal', HTMLButtonElement);
+const guideNote = byId('guide-note', HTMLElement);
+
+let configuredServerUrl = 'not configured';
+
+function tabFromHash(): Tab {
+  return window.location.hash === '#advanced' ? 'advanced' : 'general';
+}
+
+function showTab(tab: Tab): void {
+  panelGeneral.hidden = tab !== 'general';
+  panelAdvanced.hidden = tab !== 'advanced';
+  tabGeneral.setAttribute('aria-selected', String(tab === 'general'));
+  tabAdvanced.setAttribute('aria-selected', String(tab === 'advanced'));
+}
+
+function openModal(): void {
+  if (!dialog.open) dialog.showModal();
+}
+
+function closeModal(): void {
+  if (dialog.open) dialog.close();
+}
+
+function prepareGeneral(): void {
+  closeModal();
+  showTab('general');
+}
+
+function prepareOpenModalTarget(): void {
+  closeModal();
+  showTab('advanced');
+}
+
+function updateStatus(): void {
+  status.textContent = `Server: ${serverUrlInput.value || configuredServerUrl}`;
+}
+
+function guideSteps(): TourStep[] {
+  return [
+    {
+      selector: '#server-status',
+      title: 'Host-backed status',
+      body: 'This value arrives through the restricted broker. The guide starts on the General hash route.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+    },
+    {
+      selector: '#server-url',
+      title: 'Automatic input demonstration',
+      body: 'The guide fills this input and dispatches the same input event a user edit would produce.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+      perform: { type: 'input', value: 'http://127.0.0.1:8080' },
+      performDelayMs: 350,
+    },
+    {
+      selector: '#voice',
+      title: 'Required select interaction',
+      body: 'Choose Quality. The Next button is hidden until the select emits the required value.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+      completion: { type: 'select', value: 'quality' },
+    },
+    {
+      selector: '#enabled',
+      title: 'Required checkbox interaction',
+      body: 'Enable the automation to continue. Checkbox completion uses the checked state.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+      completion: { type: 'check', checked: true },
+    },
+    {
+      selector: '#tab-advanced',
+      title: 'Hash redirection',
+      body: 'This step redirected the guide to #advanced and waited for the tab target. Back repeats preparation in reverse.',
+      navigate: '#advanced',
+      prepare: () => showTab('advanced'),
+      placement: 'bottom',
+    },
+    {
+      selector: '#open-modal',
+      title: 'Open a modal',
+      body: 'Click the button. The tour observes the click, lets the application open the modal, then waits inside it.',
+      navigate: '#advanced',
+      prepare: prepareOpenModalTarget,
+      completion: { type: 'click' },
+    },
+    {
+      selector: '#modal-token',
+      title: 'Input inside a modal',
+      body: 'Type demo-token exactly. The overlay is hosted inside the active dialog so its controls remain clickable.',
+      navigate: '#advanced',
+      prepare: openModal,
+      completion: { type: 'input', value: 'demo-token' },
+      placement: 'right',
+    },
+    {
+      selector: '#modal-theme',
+      title: 'Select inside a modal',
+      body: 'This step automatically chooses Dark as a demonstration; press Next when the value changes.',
+      navigate: '#advanced',
+      prepare: openModal,
+      perform: { type: 'select', value: 'dark' },
+      performDelayMs: 300,
+    },
+    {
+      selector: '#close-modal',
+      title: 'Leave the modal',
+      body: 'Click Close modal. Back from the final step reopens this dialog because every prepare hook is idempotent.',
+      navigate: '#advanced',
+      prepare: openModal,
+      completion: { type: 'click' },
+    },
+    {
+      selector: '#start-tour',
+      title: 'Complete guide',
+      body: 'The tour returned to #general. Arrow keys move forward/back on non-interactive steps and Escape closes the guide.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+      placement: 'top',
+    },
+  ];
+}
+
+let activeTour: TourHandle | null = null;
+
+function startGuide(): void {
+  activeTour?.stop();
+  const tour = startTour(guideSteps(), { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip' }, {
+    onFinish: (completed) => {
+      guideNote.textContent = completed
+        ? 'Guide completed: tabs, route changes, modal layering and form controls were exercised.'
+        : 'Guide skipped. Start it again to retry any step.';
+    },
+  });
+  activeTour = tour;
+  void tour.finished.then(() => {
+    if (activeTour === tour) activeTour = null;
+  });
+}
+
+tabGeneral.addEventListener('click', () => {
+  window.location.hash = 'general';
+});
+tabAdvanced.addEventListener('click', () => {
+  window.location.hash = 'advanced';
+});
+window.addEventListener('hashchange', () => showTab(tabFromHash()));
+serverUrlInput.addEventListener('input', updateStatus);
+openModalButton.addEventListener('click', openModal);
+closeModalButton.addEventListener('click', closeModal);
+byId('start-tour', HTMLButtonElement).addEventListener('click', startGuide);
 
 async function render(): Promise<void> {
-  if (!app) return;
-  const settings = await broker.getSettings();
-  const status = document.createElement('p');
-  status.id = 'server-status';
-  status.textContent = `Server: ${String(settings.serverUrl ?? 'not configured')}`;
-  app.replaceChildren(status, tourButton());
+  try {
+    const settings = await broker.getSettings();
+    configuredServerUrl = String(settings.serverUrl ?? 'not configured');
+  } catch {
+    configuredServerUrl = 'broker unavailable; guide demo still runs locally';
+  }
+  updateStatus();
 }
 
+showTab(tabFromHash());
 broker.subscribe('plugin.settings-changed', () => void render());
 void render();
