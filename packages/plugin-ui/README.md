@@ -109,7 +109,10 @@ startTour(
 The devkit `webview-ui` template includes a complete local testbed covering
 hash redirection, tabs, a native modal, input/select/checkbox completion,
 automatic input/select demonstrations, keyboard controls and backward state
-restoration.
+restoration. Run `bun scripts/task.ts plugin-tour-testbed` and open the printed
+local URL to exercise it in a sandboxed iframe with a minimal broker host;
+`--build` writes the static harness without starting the server and `--port=N`
+selects the port.
 
 The stylesheet is compiled in Rust from static class candidates. In TypeScript
 modules, declare utility strings in constants whose names end in `_CLASSES`;
