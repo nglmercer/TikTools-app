@@ -7,6 +7,7 @@ export const LIBRARY_OPERATION = {
   saveRecord: 'save-record',
   deleteRecord: 'delete-record',
   assignRecord: 'assign-record',
+  switchProfile: 'switch-profile',
   resetProfile: 'reset-profile',
   importTemplates: 'import-templates',
 } as const;

@@ -86,11 +86,20 @@ const items = computed<ChangeReviewItem[]>(() => {
     // the change is the membership, so the card is pinned as modified and
     // the full record stays visible as context instead of collapsing away.
     const membership = draft.value?.mutation.operation === 'assign-record' || draft.value?.mutation.operation === 'save-record';
+    // A switch row always carries both bodies (the record is never created
+    // or deleted), so the derived status is always "modified" and the review
+    // reads as uniform orange noise. The owner thinks in profile terms —
+    // "what does the target have that the active one does not" — so rows
+    // entering the target read as added and rows leaving it as deleted,
+    // which is exactly the enablement direction the switch applies.
+    const direction = isSwitchProfile.value
+      ? ((after as { enabled?: boolean } | undefined)?.enabled === true ? 'added' as const : 'deleted' as const)
+      : undefined;
     return {
       id: `planned-${index}`,
       title: row.name,
       subtitle: row.kind ? t(`jsonView.reviewTable.${row.kind}`) : '',
-      status: membership ? 'modified' as const : undefined,
+      status: membership ? 'modified' as const : direction,
       before: row.before ?? undefined,
       after: after ?? undefined,
       leaving: isLeaving(row.before, after),

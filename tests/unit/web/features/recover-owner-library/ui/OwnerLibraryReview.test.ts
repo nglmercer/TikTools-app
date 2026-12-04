@@ -134,3 +134,51 @@ test('membership review names the exact saved action and requested profile', asy
   f.journal.dismiss();
   await outcome;
 });
+
+test('a profile switch reads entering rows as added and leaving rows as deleted', async () => {
+  const f = fixture();
+  await flushPromises();
+  // Arrange: the leaving record is enabled because it belongs to the active
+  // profile; the entering one is disabled because membership outside the
+  // active profile never runs.
+  const leaving: LiveAction = {
+    schemaVersion: 2, id: 'act-leaving', name: 'Only in current profile', enabled: true,
+    typeId: ACTION_TYPE.coreLog, config: {},
+  };
+  const entering: LiveAction = {
+    schemaVersion: 2, id: 'act-entering', name: 'Only in target profile', enabled: false,
+    typeId: ACTION_TYPE.coreLog, config: {},
+  };
+  await f.native.handle(RPC.automationCreate, { kind: 'action', record: leaving });
+  await f.native.handle(RPC.automationCreate, { kind: 'action', record: entering });
+  f.native.library.setCatalog({
+    packs: [
+      { id: 'source-profile', name: 'Current', description: '', eventIds: [], actionIds: [leaving.id] },
+      { id: 'target-profile', name: 'Target', description: '', eventIds: [], actionIds: [entering.id] },
+    ],
+    activeId: 'source-profile',
+    templates: [],
+  });
+  await f.journal.refreshSnapshot();
+  // Act: the owner asks to switch into the target profile
+  const outcome = f.journal
+    .request({ operation: LIBRARY_OPERATION.switchProfile, id: 'target-profile' })
+    .catch((failure: unknown) => failure);
+  await flushPromises();
+  // Leaving rows start behind the "only new profile items" filter; turn it
+  // off so both directions of the difference are visible.
+  await f.review.get('[aria-label="Only new profile items"]').trigger('click');
+  await flushPromises();
+  // Assert: the difference between the profiles reads as one addition and
+  // one removal instead of uniform orange modifications.
+  const records = f.review.get('[data-test="library-review-records"]');
+  const added = records.findAll('.change-review__card--added');
+  const deleted = records.findAll('.change-review__card--deleted');
+  const modified = records.findAll('.change-review__card--modified');
+  expect(added.map((card) => card.text())).toEqual([expect.stringContaining('Only in target profile')]);
+  expect(deleted.map((card) => card.text())).toEqual([expect.stringContaining('Only in current profile')]);
+  expect(modified).toHaveLength(0);
+  expect(f.review.text()).toContain('+1');
+  f.journal.dismiss();
+  await outcome;
+});
