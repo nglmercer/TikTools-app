@@ -238,6 +238,9 @@ let tourHadServerUrl = false;
 let tourOriginalServerUrl: unknown;
 
 function restoreTourServerUrl(): void {
+  // The demonstration owns the field only while it still contains the exact
+  // demo value. A later user edit wins, even when the guide is skipped.
+  if (view.state.serverUrl !== 'http://127.0.0.1:8080') return;
   const values = { ...view.state };
   if (tourHadServerUrl) values.serverUrl = tourOriginalServerUrl;
   else delete values.serverUrl;
