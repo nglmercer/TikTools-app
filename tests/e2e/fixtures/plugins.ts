@@ -144,7 +144,7 @@ export function textPage() {
   };
 }
 
-export function sonicboomSettings() {
+export function sonicboomSettings(overrides: Record<string, unknown> = {}) {
   return {
     schema: {
       type: 'object',
@@ -155,6 +155,7 @@ export function sonicboomSettings() {
     },
     uiHints: {},
     values: { serverUrl: 'http://127.0.0.1:17842', apiToken: '' },
+    ...overrides,
   };
 }
 
