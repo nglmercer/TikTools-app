@@ -113,6 +113,7 @@ const TAB_ACTIVE_CLASSES =
   'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-accent)] bg-[var(--tk-accent)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
 const MODAL_BODY_CLASSES = 'mt-3 flex min-w-0 flex-col gap-3';
 const TAB_PANEL_CLASSES = 'flex min-w-0 flex-col gap-3 rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-surface)] p-3';
+const TAB_PANEL_HIDDEN_CLASSES = 'hidden';
 const MODAL_CLASSES = 'max-w-[min(92vw,420px)] rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-bg)] p-4 text-[var(--tk-text)] backdrop:bg-black/55';
 
 const KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
@@ -247,7 +248,10 @@ export function renderPluginUi(
       button.setAttribute('aria-selected', String(id === tabId));
       button.className = id === tabId ? TAB_ACTIVE_CLASSES : TAB_CLASSES;
     }
-    for (const [id, panel] of entry.panels) panel.hidden = id !== tabId;
+    for (const [id, panel] of entry.panels) {
+      panel.hidden = id !== tabId;
+      panel.classList.toggle(TAB_PANEL_HIDDEN_CLASSES, id !== tabId);
+    }
     if (entry.hash && updateHash && window.location.hash !== `#${tabId}`) window.location.hash = tabId;
   }
 
@@ -418,6 +422,8 @@ export function renderPluginUi(
           panel.id = tabPanelId(node.key, tab.id);
           panel.setAttribute('role', 'tabpanel');
           panel.setAttribute('aria-labelledby', button.id);
+          panel.hidden = tab.id !== initial;
+          panel.classList.toggle(TAB_PANEL_HIDDEN_CLASSES, panel.hidden);
           renderChildren(tab.children, panel);
           entry.panels.set(tab.id, panel);
           panels.append(panel);

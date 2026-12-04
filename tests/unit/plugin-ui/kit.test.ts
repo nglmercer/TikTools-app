@@ -136,6 +136,8 @@ test('controls tabs through hash routes and modal actions through stable keys', 
   // Assert: hash state, tab visibility and native modal state stay synchronized.
   expect(window.location.hash).toBe('#advanced');
   expect(expectElement(document.body, '#tab-advanced', HTMLButtonElement).getAttribute('aria-selected')).toBe('true');
+  expect(expectElement(document.body, '#tab-panel-advanced', HTMLElement).classList.contains('hidden')).toBe(false);
+  expect(expectElement(document.body, '#tab-panel-general', HTMLElement).classList.contains('hidden')).toBe(true);
   expect(expectElement(document.body, '#guide-modal', HTMLDialogElement).open).toBe(true);
   window.location.hash = '';
   window.dispatchEvent(new HashChangeEvent('hashchange'));
