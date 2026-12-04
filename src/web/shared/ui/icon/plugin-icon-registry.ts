@@ -14,6 +14,7 @@ import IconLock from './icons/IconLock.vue';
 import IconPuzzle from './icons/IconPuzzle.vue';
 import IconRecord from './icons/IconRecord.vue';
 import IconServer from './icons/IconServer.vue';
+import IconCheck from './icons/IconCheck.vue';
 import IconShield from './icons/IconShield.vue';
 import IconUser from './icons/IconUser.vue';
 import IconVideo from './icons/IconVideo.vue';
@@ -54,6 +55,7 @@ const exactIcons: Readonly<Record<string, Component>> = {
   remote: IconServer,
   server: IconServer,
   settings: IconGear,
+  check: IconCheck,
   shield: IconShield,
   stream: IconVideo,
   tts: IconVolume,
@@ -87,6 +89,7 @@ const heuristics: ReadonlyArray<readonly [string, Component]> = [
   ['coin', IconCoins],
   ['setting', IconGear],
   ['key', IconKey],
+  ['check', IconCheck],
   ['shield', IconShield],
   ['user', IconUser],
   ['warn', IconWarning],

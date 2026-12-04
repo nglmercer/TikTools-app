@@ -7,6 +7,7 @@ import { toSettingValues } from '../../../../shared/settings-values.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import { stableSettingsJson } from '@/entities/plugin/lib/connection-settings.ts';
 import { fieldOptionsFor, optionSources } from '@/entities/plugin/lib/plugin-options.ts';
+import { pluginIcon } from '@/shared/ui/icon/plugin-icon-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
 import { withSchemaDefaults } from '@/shared/ui/schema-form/lib/schema-fields.ts';
@@ -49,7 +50,7 @@ const dirty = computed(
 );
 const fieldOptions = computed(() => fieldOptionsFor(props.settings?.uiHints, props.actionOptions));
 
-type SettingsPreset = { id: string; label: string; hint: string; tone: string; values: JsonObject };
+type SettingsPreset = { id: string; label: string; hint: string; tone: string; icon: string; values: JsonObject };
 
 // Plugin manifests may ship settings presets in uiHints: one click applies a
 // coherent set of values (the moderation strictness levels are the driving
@@ -62,13 +63,14 @@ const presets = computed<SettingsPreset[]>(() => {
   const parsed: SettingsPreset[] = [];
   for (const entry of raw) {
     if (typeof entry !== 'object' || entry === null) continue;
-    const candidate = entry as { id?: unknown; values?: unknown; label?: unknown; hint?: unknown; tone?: unknown };
+    const candidate = entry as { id?: unknown; values?: unknown; label?: unknown; hint?: unknown; tone?: unknown; icon?: unknown };
     if (typeof candidate.id !== 'string' || typeof candidate.values !== 'object' || candidate.values === null || Array.isArray(candidate.values)) continue;
     parsed.push({
       id: candidate.id,
       label: localizedText(candidate.label) || candidate.id,
       hint: localizedText(candidate.hint),
       tone: typeof candidate.tone === 'string' ? candidate.tone : '',
+      icon: typeof candidate.icon === 'string' ? candidate.icon : '',
       values: candidate.values as JsonObject,
     });
   }
@@ -143,6 +145,13 @@ onMounted(() => {
           <span
             v-if="preset.tone"
             class="plugin-settings__preset-dot"
+            :data-tone="preset.tone"
+            aria-hidden="true"
+          />
+          <component
+            :is="pluginIcon(preset.icon)"
+            v-if="preset.icon && pluginIcon(preset.icon)"
+            class="plugin-settings__preset-icon"
             :data-tone="preset.tone"
             aria-hidden="true"
           />

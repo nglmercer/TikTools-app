@@ -95,6 +95,21 @@ function controlId(formId: string, field: SchemaFieldDescriptor): string {
   gap: var(--space-3);
 }
 
+@media (width < 640px) {
+  .schema-field-rows:not(.schema-field-rows--compact) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-1) var(--space-3);
+  }
+
+  .schema-field-rows:not(.schema-field-rows--compact) > span:empty {
+    display: none;
+  }
+
+  .schema-field-rows:not(.schema-field-rows--compact) .schema-field-rows__control {
+    margin-block-end: var(--space-3);
+  }
+}
+
 .schema-field-rows--compact .schema-field-rows__control {
   gap: var(--space-1);
 }
