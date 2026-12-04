@@ -128,6 +128,14 @@ onMounted(() => {
       {{ t('plugins.settings.loading') }}
     </p>
     <template v-else>
+      <BaseSchemaForm
+        v-model="values"
+        :schema="settings.schema"
+        :ui-hints="settings.uiHints"
+        :field-options="fieldOptions"
+        :open-media-picker="openMediaPicker"
+        switches
+      />
       <fieldset
         v-if="presets.length > 0"
         class="plugin-settings__presets"
@@ -161,14 +169,6 @@ onMounted(() => {
           </span>
         </button>
       </fieldset>
-      <BaseSchemaForm
-        v-model="values"
-        :schema="settings.schema"
-        :ui-hints="settings.uiHints"
-        :field-options="fieldOptions"
-        :open-media-picker="openMediaPicker"
-        switches
-      />
       <div class="plugin-settings__actions">
         <BaseButton
           v-if="testActionId"
@@ -261,13 +261,19 @@ onMounted(() => {
   color: var(--color-danger);
 }
 .plugin-settings__presets {
-  border: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
+  gap: var(--space-3);
   padding: 0;
+  border: none;
   margin-inline: 0;
-  display: flex;
-  gap: 8px;
   margin-block-end: 12px;
-  flex-wrap: wrap;
+}
+
+@media (width < 640px) {
+  .plugin-settings__presets {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .plugin-settings__presets legend {
@@ -275,4 +281,68 @@ onMounted(() => {
   margin-block-end: 2px;
 }
 
+
+.plugin-settings__preset-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-md, 6px);
+  background: transparent;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: var(--font-size-md);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--duration-fast, 120ms) ease-out, background var(--duration-fast, 120ms) ease-out;
+}
+
+.plugin-settings__preset-card:hover {
+  border-color: var(--color-text-muted);
+}
+
+.plugin-settings__preset-card--active {
+  border-color: var(--color-accent, #0a84ff);
+  background: color-mix(in srgb, var(--color-accent, #0a84ff) 10%, transparent);
+}
+
+.plugin-settings__preset-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-block-start: 2px;
+  color: var(--color-text-muted);
+}
+
+.plugin-settings__preset-icon[data-tone='success'] {
+  color: var(--color-success, #34c759);
+}
+
+.plugin-settings__preset-icon[data-tone='accent'] {
+  color: var(--color-accent, #0a84ff);
+}
+
+.plugin-settings__preset-icon[data-tone='danger'] {
+  color: var(--color-danger, #ff453a);
+}
+
+.plugin-settings__preset-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.plugin-settings__preset-label {
+  font-weight: var(--font-weight-semibold);
+}
+
+.plugin-settings__preset-hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-normal);
+}
 </style>

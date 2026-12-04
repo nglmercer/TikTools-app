@@ -133,3 +133,9 @@
     display: none;
   }
 }
+
+@media (width < 700px) {
+  .plugin-details .base-panel__body {
+    overflow: visible;
+  }
+}
