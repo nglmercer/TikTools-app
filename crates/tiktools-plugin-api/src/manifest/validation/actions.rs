@@ -225,11 +225,28 @@ fn validate_option_source(source: &Value) -> Result<(), ManifestError> {
     let object = source
         .as_object()
         .ok_or(ManifestError::InvalidField("actionTypes"))?;
-    let path = object
-        .get("path")
-        .and_then(Value::as_str)
-        .ok_or(ManifestError::InvalidField("actionTypes"))?;
-    validate_relative_path(path).map_err(|_| ManifestError::InvalidField("actionTypes"))?;
+    // Exactly one transport: `path` (declarative HTTP endpoint) or
+    // `invokeAction` (an action of the same plugin invoked over plugin IPC,
+    // for process plugins that serve no HTTP). Both present is ambiguous;
+    // neither present can never resolve.
+    let path = object.get("path").and_then(Value::as_str);
+    let invoke_action = object.get("invokeAction").and_then(Value::as_str);
+    match (path, invoke_action) {
+        (Some(path), None) => {
+            validate_relative_path(path).map_err(|_| ManifestError::InvalidField("actionTypes"))?;
+        }
+        (None, Some(action)) => {
+            if action.trim().is_empty()
+                || action.len() > 128
+                || !action
+                    .bytes()
+                    .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'.' | b'-' | b'_'))
+            {
+                return Err(ManifestError::InvalidField("actionTypes"));
+            }
+        }
+        _ => return Err(ManifestError::InvalidField("actionTypes")),
+    }
     for key in ["itemsPath", "valuePath", "labelPath"] {
         if let Some(value) = object.get(key) {
             let value = value
@@ -301,6 +318,45 @@ fn validate_timeout_by_field(spec: &Value) -> Result<(), &'static str> {
         validate_http_timeout(default, MAX_HTTP_ACTION_TIMEOUT_MS)?;
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod option_source_validation_tests {
+    use crate::manifest::PluginManifest;
+    use serde_json::json;
+
+    fn document_with_sources(sources: serde_json::Value) -> String {
+        json!({"schemaVersion":3,"id":"test.sources","name":"Sources","version":"1.0.0","runtime":"process","entry":"x","actionTypes":[{"id":"test.sources.speak","optionSources":sources}]})
+            .to_string()
+    }
+
+    #[test]
+    fn invoke_action_sources_are_accepted_alongside_http_ones() {
+        let invoke = json!({"voice":{"invokeAction":"test.sources.voice-list","itemsPath":"voices","timeoutMs":8000}});
+        assert!(PluginManifest::from_json_str(&document_with_sources(invoke)).is_ok());
+        let http = json!({"voice":{"path":"/v1/voices"}});
+        assert!(PluginManifest::from_json_str(&document_with_sources(http)).is_ok());
+    }
+
+    #[test]
+    fn exactly_one_transport_is_required() {
+        // Both present is ambiguous; neither present can never resolve.
+        let both = json!({"voice":{"invokeAction":"test.sources.voice-list","path":"/voices"}});
+        assert!(PluginManifest::from_json_str(&document_with_sources(both)).is_err());
+        let neither = json!({"voice":{"itemsPath":"voices"}});
+        assert!(PluginManifest::from_json_str(&document_with_sources(neither)).is_err());
+    }
+
+    #[test]
+    fn invoke_action_ids_follow_the_action_type_charset() {
+        for target in ["bad action!", "with/slash", "", "semi;colon"] {
+            let sources = json!({"voice":{"invokeAction":target}});
+            assert!(
+                PluginManifest::from_json_str(&document_with_sources(sources)).is_err(),
+                "invokeAction target must be rejected: {target}"
+            );
+        }
+    }
 }
 
 #[cfg(test)]

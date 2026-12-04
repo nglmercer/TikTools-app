@@ -493,63 +493,104 @@ impl crate::AppCore {
                 "Action type `{action_type}` declares no options for `{field}`."
             ));
         };
-        let path = option
-            .get("path")
+        // Two transports, one mapping contract. `path` fetches the plugin's
+        // declarative HTTP endpoint (remote servers such as sonicboom);
+        // `invokeAction` calls one of the plugin's own actions over the
+        // plugin IPC channel and maps its structured `result` payload —
+        // the only channel a self-contained process plugin (local engines,
+        // no HTTP server) can serve live options through. The invoked
+        // action runs inside the owning plugin, so a manifest can never
+        // reach across plugin boundaries here.
+        let invoke_action = option
+            .get("invokeAction")
             .and_then(Value::as_str)
             .unwrap_or_default();
-        if path.trim().is_empty() {
-            return fail(format!(
-                "Action type `{action_type}` declares no options endpoint for `{field}`."
-            ));
-        }
-        let settings = match self.capabilities.load_plugin_settings_raw(&plugin.manifest) {
-            Ok(settings) => settings,
-            Err(error) => return fail(error.to_string()),
-        };
-        let config = sanitize_option_context(context);
-        let scope = json!({"settings": settings, "config": config});
-        let has_params = option
-            .get("params")
-            .and_then(Value::as_object)
-            .is_some_and(|params| !params.is_empty());
-        let query = render_option_params(option.get("params"), &scope);
-        // Contextual sources cache per rendered query: provider=A and
-        // provider=B must never share a list. The `\u{1f}` separator keeps
-        // contextual keys distinct from the bare source id, so the early
-        // `cached(source)` probe above can only ever hit non-contextual
-        // entries.
-        let cache_key = if has_params {
-            format!("{source}\u{1f}{query}")
-        } else {
-            source.to_owned()
-        };
-        if has_params && !force_refresh {
-            if let Some((options, selected)) = self.option_sources.cached(&cache_key) {
-                return (options, selected, None);
+        let mut cache_key = source.to_owned();
+        let body = if !invoke_action.trim().is_empty() {
+            let timeout = std::time::Duration::from_millis(
+                option.get("timeoutMs").and_then(Value::as_u64).unwrap_or(5000),
+            );
+            let request = match serde_json::to_value(tiktools_plugin_sdk::PluginCall::action(
+                json!({"typeId": invoke_action, "config": {}}),
+                json!({"id": "option-source", "type": "control.execute", "data": {}}),
+            )) {
+                Ok(request) => request,
+                Err(error) => return fail(format!("could not encode options call: {error}")),
+            };
+            let invoker =
+                crate::plugin_invoker::PluginInvoker::new(std::sync::Arc::clone(&self.plugins));
+            match invoker.call(&plugin.manifest.id, &request, timeout).await {
+                // The loader unwraps the process envelope, so the response
+                // is the call result itself and its `result` key is the
+                // action's structured payload.
+                Ok(response) => response
+                    .get("result")
+                    .cloned()
+                    .filter(|payload| !payload.is_null())
+                    .unwrap_or(response),
+                Err(error) => {
+                    return fail(format!("options call `{invoke_action}` failed: {error}"))
+                }
             }
-        }
-        let path = if query.is_empty() {
-            path.to_owned()
         } else {
-            format!(
-                "{}{}{}",
-                path,
-                if path.contains('?') { "&" } else { "?" },
-                query
-            )
-        };
-        let body = match self
-            .fetch_declarative_json(
-                &plugin.manifest,
-                "GET",
-                &path,
-                option.get("timeoutMs").and_then(Value::as_u64),
-                &scope,
-            )
-            .await
-        {
-            Ok(body) => body,
-            Err(error) => return fail(error),
+            let path = option
+                .get("path")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if path.trim().is_empty() {
+                return fail(format!(
+                    "Action type `{action_type}` declares no options endpoint for `{field}`."
+                ));
+            }
+            let settings = match self.capabilities.load_plugin_settings_raw(&plugin.manifest) {
+                Ok(settings) => settings,
+                Err(error) => return fail(error.to_string()),
+            };
+            let config = sanitize_option_context(context);
+            let scope = json!({"settings": settings, "config": config});
+            let has_params = option
+                .get("params")
+                .and_then(Value::as_object)
+                .is_some_and(|params| !params.is_empty());
+            let query = render_option_params(option.get("params"), &scope);
+            // Contextual sources cache per rendered query: provider=A and
+            // provider=B must never share a list. The `\u{1f}` separator keeps
+            // contextual keys distinct from the bare source id, so the early
+            // `cached(source)` probe above can only ever hit non-contextual
+            // entries.
+            cache_key = if has_params {
+                format!("{source}\u{1f}{query}")
+            } else {
+                source.to_owned()
+            };
+            if has_params && !force_refresh {
+                if let Some((options, selected)) = self.option_sources.cached(&cache_key) {
+                    return (options, selected, None);
+                }
+            }
+            let path = if query.is_empty() {
+                path.to_owned()
+            } else {
+                format!(
+                    "{}{}{}",
+                    path,
+                    if path.contains('?') { "&" } else { "?" },
+                    query
+                )
+            };
+            match self
+                .fetch_declarative_json(
+                    &plugin.manifest,
+                    "GET",
+                    &path,
+                    option.get("timeoutMs").and_then(Value::as_u64),
+                    &scope,
+                )
+                .await
+            {
+                Ok(body) => body,
+                Err(error) => return fail(error),
+            }
         };
         let items_path = option.get("itemsPath").and_then(Value::as_str);
         let value_path = option.get("valuePath").and_then(Value::as_str);
