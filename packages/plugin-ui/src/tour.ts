@@ -496,8 +496,35 @@ export function startTour(
     return { left: rect.left + rect.width / 2 - width / 2, top: rect.bottom + 10 };
   }
 
-  function fits(left: number, top: number, width: number, height: number): boolean {
-    return left >= 8 && top >= 8 && left + width <= window.innerWidth - 8 && top + height <= window.innerHeight - 8;
+  function clampPopoverPosition(
+    left: number,
+    top: number,
+    width: number,
+    height: number,
+  ): { left: number; top: number } {
+    const maxLeft = Math.max(8, window.innerWidth - width - 8);
+    const maxTop = Math.max(8, window.innerHeight - height - 8);
+    return {
+      left: Math.min(Math.max(8, left), maxLeft),
+      top: Math.min(Math.max(8, top), maxTop),
+    };
+  }
+
+  function targetOverlapArea(
+    position: { left: number; top: number },
+    rect: DOMRect,
+    width: number,
+    height: number,
+  ): number {
+    const horizontal = Math.max(
+      0,
+      Math.min(position.left + width, rect.right) - Math.max(position.left, rect.left),
+    );
+    const vertical = Math.max(
+      0,
+      Math.min(position.top + height, rect.bottom) - Math.max(position.top, rect.top),
+    );
+    return horizontal * vertical;
   }
 
   function layout(): void {
@@ -517,25 +544,20 @@ export function startTour(
     const placements: Array<Exclude<TourPlacement, 'auto'>> = preferred === 'auto'
       ? ['bottom', 'top', 'right', 'left']
       : [preferred];
-    let left = 0;
-    let top = rect.bottom + 10;
-    let chosen = false;
+    let best: { left: number; top: number; overlap: number } | null = null;
     for (const placement of placements) {
-      const coordinates = popoverCoordinates(placement, rect, width, height);
-      if (fits(coordinates.left, coordinates.top, width, height)) {
-        left = coordinates.left;
-        top = coordinates.top;
-        chosen = true;
+      const raw = popoverCoordinates(placement, rect, width, height);
+      const coordinates = clampPopoverPosition(raw.left, raw.top, width, height);
+      const overlap = targetOverlapArea(coordinates, rect, width, height);
+      if (overlap === 0) {
+        best = { ...coordinates, overlap };
         break;
       }
+      if (!best || overlap < best.overlap) best = { ...coordinates, overlap };
     }
-    if (!chosen) {
-      const coordinates = popoverCoordinates(preferred === 'auto' ? 'bottom' : preferred, rect, width, height);
-      left = coordinates.left;
-      top = coordinates.top;
-    }
-    pop.style.left = `${Math.max(8, Math.min(left, window.innerWidth - width - 8))}px`;
-    pop.style.top = `${Math.max(8, Math.min(top, window.innerHeight - height - 8))}px`;
+    const coordinates = best ?? clampPopoverPosition(0, rect.bottom + 10, width, height);
+    pop.style.left = `${coordinates.left}px`;
+    pop.style.top = `${coordinates.top}px`;
   }
 
   function go(delta: number): void {

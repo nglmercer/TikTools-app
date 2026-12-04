@@ -291,3 +291,34 @@ test('keyboard arrows move non-interactive steps without stealing input editing 
   window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
   expect(tour.active()).toBe(false);
 });
+
+test('clamps small-viewport placement without covering an interactive target', async () => {
+  // Arrange: bottom fits nowhere, while top fits only after horizontal clamping.
+  vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(260);
+  vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(320);
+  document.body.innerHTML = '<button id="close" type="button">Close modal</button>';
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function rectangle() {
+    if (this.id === 'close') return new DOMRect(180, 210, 60, 30);
+    if (this.getAttribute('role') === 'dialog') return new DOMRect(0, 0, 244, 184);
+    return new DOMRect(0, 0, 0, 0);
+  });
+
+  // Act: render a click-completion step in the constrained webview.
+  const tour = startTour([
+    {
+      selector: '#close',
+      title: 'Close',
+      body: 'The popover must not cover this button.',
+      completion: { type: 'click' },
+    },
+  ], labels);
+  await vi.waitFor(() => expect(popover().textContent).toContain('Close'));
+
+  // Assert: the clamped top position remains inside the viewport and above the target.
+  const left = Number.parseFloat(popover().style.left);
+  const top = Number.parseFloat(popover().style.top);
+  expect(left).toBe(8);
+  expect(top).toBe(16);
+  expect(top + 184).toBeLessThanOrEqual(210);
+  tour.stop();
+});
