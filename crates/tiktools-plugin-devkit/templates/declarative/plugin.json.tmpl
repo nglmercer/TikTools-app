@@ -20,7 +20,7 @@
         "serverUrl": { "type": "string", "title": "Server URL", "default": "http://127.0.0.1:8080" },
         "voice": { "type": "string", "title": "Voice quality", "default": "standard", "enum": ["standard", "quality"] },
         "enabled": { "type": "boolean", "title": "Enable automation", "default": false },
-        "token": { "type": "string", "title": "Access token", "default": "" },
+        "token": { "type": "string", "title": "Access token", "default": "", "format": "password" },
         "theme": { "type": "string", "title": "Overlay theme", "default": "light", "enum": ["light", "dark"] }
       }
     }
