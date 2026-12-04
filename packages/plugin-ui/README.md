@@ -60,7 +60,6 @@ remaining sandboxed.
 
 ```ts
 import { renderPluginUi } from '@tiktools/plugin-ui/kit';
-import '@tiktools/plugin-ui/kit.css';
 
 const view = renderPluginUi(app, {
   nodes: [
@@ -101,7 +100,10 @@ const view = renderPluginUi(app, {
 ```
 
 The kit owns tabs/hash routing, modal dialogs, stable key-based ids, settings
-bindings and action dispatch. Supported nodes include headings, text/status,
+bindings and action dispatch. Rendering injects the Rust-generated utility
+stylesheet once into the plugin document; callers no longer import component
+CSS. `kit.css` remains only as an empty compatibility entrypoint for older
+plugin templates. Supported nodes include headings, text/status,
 cards/stacks, input/textarea/select/checkbox/range, buttons, tabs and modals.
 Supported button actions are `save-settings`, `execute-action`, `open-modal`,
 `close-modal`, `start-tour` and `emit`. The handle exposes `showTab`,
@@ -119,8 +121,9 @@ host catalog requests its id, and owns cleanup. Guide execution still uses
 `@tiktools/plugin-ui/tour` is the dependency-free, driver.js-style guide engine
 for webview plugins. It runs inside the plugin document because the host's
 driver.js instance cannot cross the sandboxed iframe boundary. `startTour`
-injects a small generated utility stylesheet once per document; no network or
-host access is required, so the strict plugin CSP remains unchanged.
+shares the same generated utility stylesheet as the kit and injects it once per
+document when needed; no network or host access is required, so the strict
+plugin CSP remains unchanged.
 
 The engine supports the guide patterns a plugin settings UI normally needs:
 

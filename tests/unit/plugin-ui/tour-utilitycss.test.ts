@@ -23,7 +23,7 @@ test('injects the generated utility stylesheet once for sandboxed tours', () => 
   const styles = document.head.querySelectorAll('#tiktools-plugin-ui-utilitycss');
   expect(styles).toHaveLength(1);
   const style = expectElement(document.head, '#tiktools-plugin-ui-utilitycss', HTMLStyleElement);
-  expect(style.textContent).toBe(PLUGIN_UI_UTILITY_CSS);
+  expect(style.textContent).toContain(PLUGIN_UI_UTILITY_CSS);
   expect(PLUGIN_UI_UTILITY_CSS).toContain('.fixed{position:fixed;}');
   expect(PLUGIN_UI_UTILITY_CSS).toContain('.box-border{box-sizing:border-box;}');
   expect(PLUGIN_UI_UTILITY_CSS).toContain('.hover\\:bg-\\[\\#3b82f6\\]:hover');

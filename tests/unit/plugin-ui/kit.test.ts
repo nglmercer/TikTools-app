@@ -108,7 +108,11 @@ test('renders controls with stable ids and saves declarative settings bindings',
   expectElement(document.body, '#save', HTMLButtonElement).click();
   await Promise.resolve();
 
-  // Assert: the schema produced the same control contract and a JSON settings object.
+  // Assert: rendering uses injected Rust-generated utilities rather than tk-* component CSS.
+  expect(document.getElementById('tiktools-plugin-ui-utilitycss')).not.toBeNull();
+  const rootClasses = Array.from(view.root.firstElementChild?.classList ?? []);
+  expect(rootClasses.some((name) => name.startsWith('tk-'))).toBe(false);
+  expect(rootClasses).toContain('text-[var(--tk-text)]');
   expect(saveSettings).toHaveBeenCalledWith({
     serverUrl: 'http://localhost:9000',
     voice: 'quality',

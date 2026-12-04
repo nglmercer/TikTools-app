@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { ensurePluginUiUtilityStyles } from '../styles.ts';
 
 /** Dual-thumb slider for audio trimming: start (min) and end (max) bounds over
  * a timeline. Custom pointer handling avoids the overlapping-native-input hit
@@ -14,6 +15,8 @@ const emit = defineEmits<{
   'update:start': [value: number];
   'update:duration': [value: number];
 }>();
+
+ensurePluginUiUtilityStyles();
 
 const MIN_SELECTION_SECONDS = 2;
 const MAX_SELECTION_SECONDS = 30;
@@ -135,15 +138,16 @@ function onThumbKeydown(thumb: 'start' | 'end', event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="tk-trim">
-    <div ref="track" class="tk-trim__track" @pointerdown="onTrackPointerDown">
+  <div class="tk-trim flex min-w-[180px] flex-1 flex-col gap-0.5">
+    <div ref="track" class="tk-trim__track relative h-6 cursor-pointer touch-none" @pointerdown="onTrackPointerDown">
+      <div class="pointer-events-none absolute inset-x-0 top-[10px] h-1 rounded-full border border-solid border-[var(--tk-border)] bg-[var(--tk-field)]" />
       <div
-        class="tk-trim__selection"
+        class="tk-trim__selection pointer-events-none absolute top-[10px] h-1 rounded-full bg-[var(--tk-accent)]"
         :style="{ left: `${startPercent}%`, width: `${selectionPercent}%` }"
       />
       <button
         type="button"
-        class="tk-trim__thumb tk-trim__thumb--start"
+        class="tk-trim__thumb tk-trim__thumb--start absolute top-[12px] z-[2] h-4 w-4 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-solid border-[var(--tk-accent)] bg-[var(--tk-text)] p-0 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)"
         :style="{ left: `${startPercent}%` }"
         role="slider"
         aria-label="trim start"
@@ -156,7 +160,7 @@ function onThumbKeydown(thumb: 'start' | 'end', event: KeyboardEvent): void {
       />
       <button
         type="button"
-        class="tk-trim__thumb tk-trim__thumb--end"
+        class="tk-trim__thumb tk-trim__thumb--end absolute top-[12px] z-[3] h-4 w-4 -translate-x-1/2 -translate-y-1/2 cursor-grab rounded-full border-2 border-solid border-[var(--tk-accent)] bg-[var(--tk-text)] p-0 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)"
         :style="{ left: `${endPercent}%` }"
         role="slider"
         aria-label="trim end"
@@ -168,7 +172,7 @@ function onThumbKeydown(thumb: 'start' | 'end', event: KeyboardEvent): void {
         @keydown="onThumbKeydown('end', $event)"
       />
     </div>
-    <div class="tk-trim__labels">
+    <div class="tk-trim__labels flex justify-between text-[length:11px] text-[var(--tk-muted)]">
       <span>{{ start.toFixed(1) }}s</span>
       <span>{{ selectionDuration.toFixed(1) }}s</span>
       <span>{{ end.toFixed(1) }}s</span>

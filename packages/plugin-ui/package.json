@@ -21,6 +21,7 @@
     "src/kit.css",
     "src/kit.ts",
     "src/guides.ts",
+    "src/styles.ts",
     "src/tour.ts",
     "src/utility.generated.ts",
     "src/icons.ts",

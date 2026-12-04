@@ -1,3 +1,5 @@
+import { ensurePluginUiUtilityStyles } from './styles.ts';
+
 /** Declarative DOM kit for isolated plugin webviews. Unlike the host-rendered
  * manifest contract, this runs inside the sandboxed plugin document, so the
  * schema may be richer while remaining plain serializable data: plugins compose
@@ -76,6 +78,42 @@ export interface PluginUiKitHandle {
   setText(key: string, text: string): void;
   destroy(): void;
 }
+
+const ROOT_CLASSES = 'text-[var(--tk-text)] text-[length:13px]';
+const STACK_CLASSES = 'flex min-w-0 flex-col gap-3';
+const CARD_CLASSES = 'flex min-w-0 flex-col gap-2 rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-surface)] p-3';
+const HEADING_CLASSES = 'm-0 text-[length:15px] leading-[1.3]';
+const TEXT_WRAP_CLASSES = 'flex flex-col gap-1';
+const MUTED_TEXT_CLASSES = 'm-0 leading-[1.45] text-[var(--tk-muted)]';
+const STATUS_CLASSES = 'm-0 leading-[1.45] text-[var(--tk-muted)]';
+const STATUS_OK_CLASSES = 'm-0 leading-[1.45] text-[#4ade80]';
+const STATUS_ERROR_CLASSES = 'm-0 leading-[1.45] text-[var(--tk-danger)]';
+const SEPARATOR_CLASSES = 'my-1 w-full border-0 border-solid border-t border-[var(--tk-border)]';
+const FIELD_CLASSES = 'grid grid-cols-[minmax(0,1fr)] gap-1 text-[var(--tk-text)]';
+const CHECKBOX_FIELD_CLASSES = 'flex items-center gap-2 text-[var(--tk-text)]';
+const FIELD_LABEL_CLASSES = 'text-[var(--tk-muted)]';
+const INPUT_CLASSES =
+  'box-border min-h-8 w-full rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] px-2 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
+const TEXTAREA_CLASSES =
+  'box-border min-h-8 min-h-[72px] w-full resize-y rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] px-2 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
+const SELECT_CLASSES =
+  'box-border min-h-8 w-full rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] py-1 pl-2 pr-7 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
+const CHECKBOX_CLASSES = 'h-4 w-4 accent-[var(--tk-accent)]';
+const BUTTON_CLASSES =
+  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] hover:border-[var(--tk-accent)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
+const BUTTON_PRIMARY_CLASSES =
+  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-accent)] bg-[var(--tk-accent)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] hover:border-[#818cf8] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
+const BUTTON_DANGER_CLASSES =
+  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-danger)] bg-[var(--tk-danger)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] hover:border-[#f87171] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-danger)';
+const TABS_CLASSES = 'flex min-w-0 flex-col gap-3';
+const TAB_LIST_CLASSES = 'flex flex-wrap gap-1.5';
+const TAB_CLASSES =
+  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-border)] bg-transparent px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
+const TAB_ACTIVE_CLASSES =
+  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-accent)] bg-[var(--tk-accent)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
+const MODAL_BODY_CLASSES = 'mt-3 flex min-w-0 flex-col gap-3';
+const TAB_PANEL_CLASSES = 'flex min-w-0 flex-col gap-3 rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-surface)] p-3';
+const MODAL_CLASSES = 'max-w-[min(92vw,420px)] rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-bg)] p-4 text-[var(--tk-text)] backdrop:bg-black/55';
 
 const KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const INPUT_TYPES = new Set(['text', 'url', 'password', 'number']);
@@ -177,6 +215,7 @@ export function renderPluginUi(
   context: PluginUiKitContext,
 ): PluginUiKitHandle {
   validateNodes(definition.nodes);
+  ensurePluginUiUtilityStyles();
   const state: PluginKitSettings = structuredClone(context.settings);
   const cleanups: Array<() => void> = [];
   const texts = new Map<string, HTMLElement>();
@@ -204,7 +243,10 @@ export function renderPluginUi(
     const entry = tabs.get(tabsKey);
     if (!entry || !entry.panels.has(tabId)) return;
     entry.active = tabId;
-    for (const [id, button] of entry.buttons) button.setAttribute('aria-selected', String(id === tabId));
+    for (const [id, button] of entry.buttons) {
+      button.setAttribute('aria-selected', String(id === tabId));
+      button.className = id === tabId ? TAB_ACTIVE_CLASSES : TAB_CLASSES;
+    }
     for (const [id, panel] of entry.panels) panel.hidden = id !== tabId;
     if (entry.hash && updateHash && window.location.hash !== `#${tabId}`) window.location.hash = tabId;
   }
@@ -238,12 +280,14 @@ export function renderPluginUi(
     node: NodeBase & { key: string; bind: string; label?: string },
     control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement,
   ): HTMLElement {
-    const wrapper = element('label', 'tk-field');
+    const checkbox = control instanceof HTMLInputElement && control.type === 'checkbox';
+    const wrapper = element('label', checkbox ? CHECKBOX_FIELD_CLASSES : FIELD_CLASSES);
     wrapper.htmlFor = controlId(node.key);
-    const caption = element('span', 'tk-field__label', node.label ?? node.title ?? node.key);
+    const caption = element('span', FIELD_LABEL_CLASSES, node.label ?? node.title ?? node.key);
     control.id = controlId(node.key);
     control.dataset.pluginUiBind = node.bind;
-    wrapper.append(caption, control);
+    if (checkbox) wrapper.append(control, caption);
+    else wrapper.append(caption, control);
     return wrapper;
   }
 
@@ -255,21 +299,21 @@ export function renderPluginUi(
     if (node.key) assertKey(node.key);
     switch (node.type) {
       case 'stack': {
-        const container = element('section', 'tk-ui-stack');
+        const container = element('section', STACK_CLASSES);
         renderChildren(node.children, container);
         return container;
       }
       case 'card': {
-        const container = element('section', 'tk-card');
-        if (node.title) container.append(element('h2', 'tk-card__title', node.title));
-        const body = element('div', 'tk-ui-stack');
+        const container = element('section', CARD_CLASSES);
+        if (node.title) container.append(element('h2', HEADING_CLASSES, node.title));
+        const body = element('div', STACK_CLASSES);
         renderChildren(node.children, body);
         container.append(body);
         return container;
       }
       case 'heading': {
         const level = node.level ?? 2;
-        const heading = element(`h${level}` as 'h1' | 'h2' | 'h3', 'tk-heading', node.text);
+        const heading = element(`h${level}` as 'h1' | 'h2' | 'h3', HEADING_CLASSES, node.text);
         if (node.key) {
           heading.id = node.key;
           texts.set(node.key, heading);
@@ -277,9 +321,9 @@ export function renderPluginUi(
         return heading;
       }
       case 'text': {
-        const container = element('section', 'tk-text');
-        if (node.title) container.append(element('h3', 'tk-text__title', node.title));
-        const text = element('p', 'tk-text__body', node.text);
+        const container = element('section', TEXT_WRAP_CLASSES);
+        if (node.title) container.append(element('h3', HEADING_CLASSES, node.title));
+        const text = element('p', MUTED_TEXT_CLASSES, node.text);
         if (node.key) {
           text.id = node.key;
           texts.set(node.key, text);
@@ -288,7 +332,7 @@ export function renderPluginUi(
         return container;
       }
       case 'status': {
-        const status = element('p', `tk-status tk-status--${node.tone ?? 'info'}`, node.text);
+        const status = element('p', node.tone === 'ok' ? STATUS_OK_CLASSES : node.tone === 'error' ? STATUS_ERROR_CLASSES : STATUS_CLASSES, node.text);
         status.setAttribute('role', 'status');
         if (node.key) {
           status.id = node.key;
@@ -297,9 +341,9 @@ export function renderPluginUi(
         return status;
       }
       case 'separator':
-        return element('hr', 'tk-separator');
+        return element('hr', SEPARATOR_CLASSES);
       case 'input': {
-        const input = element('input', 'tk-input');
+        const input = element('input', INPUT_CLASSES);
         input.type = node.inputType ?? 'text';
         input.autocomplete = 'off';
         if (node.placeholder) input.placeholder = node.placeholder;
@@ -310,7 +354,7 @@ export function renderPluginUi(
         return labeledControl(node, input);
       }
       case 'textarea': {
-        const textarea = element('textarea', 'tk-input tk-textarea');
+        const textarea = element('textarea', TEXTAREA_CLASSES);
         textarea.rows = node.rows ?? 3;
         if (node.placeholder) textarea.placeholder = node.placeholder;
         textarea.addEventListener('input', () => writePath(state, node.bind, textarea.value));
@@ -318,7 +362,7 @@ export function renderPluginUi(
         return labeledControl(node, textarea);
       }
       case 'select': {
-        const select = element('select', 'tk-select');
+        const select = element('select', SELECT_CLASSES);
         for (const option of node.options) {
           const item = element('option', '', option.label);
           item.value = option.value;
@@ -330,14 +374,14 @@ export function renderPluginUi(
         return labeledControl(node, select);
       }
       case 'checkbox': {
-        const input = element('input', 'tk-checkbox');
+        const input = element('input', CHECKBOX_CLASSES);
         input.type = 'checkbox';
         input.addEventListener('change', () => writePath(state, node.bind, input.checked));
         queueMicrotask(() => syncControl(input, node.bind));
         return labeledControl(node, input);
       }
       case 'range': {
-        const input = element('input', 'tk-range');
+        const input = element('input', INPUT_CLASSES);
         input.type = 'range';
         input.min = String(node.min ?? 0);
         input.max = String(node.max ?? 1);
@@ -347,22 +391,22 @@ export function renderPluginUi(
         return labeledControl(node, input);
       }
       case 'button': {
-        const button = element('button', `tk-button tk-button--${node.variant ?? 'default'}`, node.title ?? node.label ?? node.key);
+        const button = element('button', node.variant === 'primary' ? BUTTON_PRIMARY_CLASSES : node.variant === 'danger' ? BUTTON_DANGER_CLASSES : BUTTON_CLASSES, node.title ?? node.label ?? node.key);
         button.type = 'button';
         button.id = node.key;
         button.addEventListener('click', () => void runAction(node, button));
         return button;
       }
       case 'tabs': {
-        const container = element('section', 'tk-tabs');
-        const list = element('div', 'tk-tabs__list');
+        const container = element('section', TABS_CLASSES);
+        const list = element('div', TAB_LIST_CLASSES);
         list.setAttribute('role', 'tablist');
         const initial = node.active ?? node.tabs[0]?.id ?? '';
         const entry = { active: initial, initial, buttons: new Map<string, HTMLButtonElement>(), panels: new Map<string, HTMLElement>(), hash: node.hash === true };
         tabs.set(node.key, entry);
-        const panels = element('div', 'tk-tabs__panels');
+        const panels = element('div', TABS_CLASSES);
         for (const tab of node.tabs) {
-          const button = element('button', 'tk-tabs__tab', tab.label);
+          const button = element('button', TAB_CLASSES, tab.label);
           button.type = 'button';
           button.id = tabButtonId(node.key, tab.id);
           button.setAttribute('role', 'tab');
@@ -370,7 +414,7 @@ export function renderPluginUi(
           button.addEventListener('click', () => showTab(node.key, tab.id));
           entry.buttons.set(tab.id, button);
           list.append(button);
-          const panel = element('section', 'tk-tabs__panel');
+          const panel = element('section', TAB_PANEL_CLASSES);
           panel.id = tabPanelId(node.key, tab.id);
           panel.setAttribute('role', 'tabpanel');
           panel.setAttribute('aria-labelledby', button.id);
@@ -386,12 +430,12 @@ export function renderPluginUi(
         return container;
       }
       case 'modal': {
-        const dialog = element('dialog', 'tk-modal');
+        const dialog = element('dialog', MODAL_CLASSES);
         dialog.id = modalId(node.key);
         dialog.setAttribute('aria-labelledby', `${node.key}-title`);
-        dialog.append(element('h2', 'tk-modal__title', node.title));
+        dialog.append(element('h2', HEADING_CLASSES, node.title));
         dialog.firstElementChild?.setAttribute('id', `${node.key}-title`);
-        const body = element('div', 'tk-ui-stack');
+        const body = element('div', MODAL_BODY_CLASSES);
         renderChildren(node.children, body);
         dialog.append(body);
         modals.set(node.key, dialog);
@@ -401,7 +445,7 @@ export function renderPluginUi(
   }
 
   root.textContent = '';
-  const container = element('div', 'tk-plugin-ui');
+  const container = element('div', ROOT_CLASSES);
   renderChildren(definition.nodes, container);
   root.append(container);
   queueMicrotask(syncAllControls);
