@@ -26,7 +26,7 @@ describe('moderation condition templates', () => {
       'moderation-high',
     ]);
     expect(conditionTemplatesFor(EVENT_KIND.tiktokGift)).toEqual([]);
-    expect(found.map((template) => template.params?.[0]?.default)).toEqual(['0.9', '0.7', '0.5']);
+    expect(found.map((template) => template.params?.[0]?.default)).toEqual([undefined, undefined, '0.7']);
     for (const template of found) {
       // Every row references a declared param or a literal: the config
       // modal can always resolve what it shows.
@@ -37,36 +37,41 @@ describe('moderation condition templates', () => {
     }
   });
 
-  test('high bundles a configurable spam score threshold', () => {
+  test('high bundles a configurable confidence threshold', () => {
     const high = moderationConditionTemplates().find((template) => template.id === 'moderation-high');
     expect(high?.rows).toHaveLength(2);
     expect(high?.rows[1]).toEqual({
-      path: 'event.intel.comment.spam.score',
+      path: 'event.intel.providers.moderation.comment.moderation.confidence',
       operator: 'gte',
-      value: { param: 'spamThreshold' },
+      value: { param: 'confidence' },
     });
   });
 
   test('applied templates match through the real filter engine', () => {
-    const event = automationEvent({
-      type: EVENT_KIND.tiktokChat,
-      data: {},
-      intel: commentIntel({ composition: { repetitionScore: 0.8 }, spam: { score: 0.7 } }),
+    const intelFor = (severity: string, confidence: number) => ({
+      ...commentIntel(),
+      providers: { moderation: { comment: { moderation: { severity, confidence } } } },
     });
+    const withSeverity = (severity: string, confidence: number) =>
+      automationEvent({ type: EVENT_KIND.tiktokChat, data: {}, intel: intelFor(severity, confidence) });
     const mustFind = (id: string): ConditionTemplate => {
       const found = moderationConditionTemplates().find((template) => template.id === id);
       if (!found) throw new Error(`missing template ${id}`);
       return found;
     };
-    const matches = (id: string, answers: Record<string, string>): boolean =>
-      applyConditionTemplate(mustFind(id), answers).every((filter) => matchesFilter(filter, event));
-    // 0.8 clears medium (0.7) but not low (0.9); high fails its default spam line (0.8).
-    expect(matches('moderation-low', {})).toBe(false);
-    expect(matches('moderation-medium', {})).toBe(true);
-    expect(matches('moderation-high', {})).toBe(false);
-    expect(matches('moderation-high', { spamThreshold: '0.7' })).toBe(true);
-    // A custom answer moves the line: 0.75 still clears medium's row.
-    expect(matches('moderation-medium', { threshold: '0.75' })).toBe(true);
-    expect(matches('moderation-medium', { threshold: '0.85' })).toBe(false);
+    const matches = (id: string, answers: Record<string, string>, severity: string, confidence: number): boolean =>
+      applyConditionTemplate(mustFind(id), answers).every((filter) => matchesFilter(filter, withSeverity(severity, confidence)));
+    // Lenient passes everything except high-severity verdicts.
+    expect(matches('moderation-low', {}, 'low', 0.5)).toBe(true);
+    expect(matches('moderation-low', {}, 'medium', 0.5)).toBe(true);
+    expect(matches('moderation-low', {}, 'high', 0.99)).toBe(false);
+    // Balanced passes only clean verdicts.
+    expect(matches('moderation-medium', {}, 'low', 0.1)).toBe(true);
+    expect(matches('moderation-medium', {}, 'medium', 0.9)).toBe(false);
+    // Strict additionally demands a confident classifier, tunable per answer.
+    expect(matches('moderation-high', {}, 'low', 0.7)).toBe(true);
+    expect(matches('moderation-high', {}, 'low', 0.4)).toBe(false);
+    expect(matches('moderation-high', { confidence: '0.3' }, 'low', 0.4)).toBe(true);
+    expect(matches('moderation-high', {}, 'medium', 0.99)).toBe(false);
   });
 });

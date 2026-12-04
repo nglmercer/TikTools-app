@@ -204,9 +204,25 @@ export async function prepareDevelopmentPlugins(): Promise<string> {
     );
     return developmentPluginRoot;
   }
+  // Heavy plugins (local neural models) can be forced out of dev staging so
+  // the host falls back to their installed release builds: debug glue cannot
+  // meet inference timeouts on memory-tight machines.
+  const devSkip = new Set(
+    (process.env.TIKTOOLS_DEV_PLUGINS_SKIP ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean),
+  );
   let prepared = 0;
   for (const directory of await externalPluginDirectories(pluginsRepository)) {
     try {
+      if (devSkip.size > 0) {
+        const manifest = JSON.parse(await readFile(join(directory, 'plugin.json'), 'utf8')) as { id?: string };
+        if (manifest.id && devSkip.has(manifest.id)) {
+          console.log(`Skipping ${manifest.id}: listed in TIKTOOLS_DEV_PLUGINS_SKIP, using the installed package instead.`);
+          continue;
+        }
+      }
       if (await stagePlugin(pluginsRepository, directory)) prepared += 1;
     } catch (error) {
       console.warn(`Skipping ${basename(directory)}: ${error instanceof Error ? error.message : String(error)}`);

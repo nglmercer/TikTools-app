@@ -5,19 +5,20 @@ import {
 
 /**
  * Moderation condition templates for chat: three strictness levels over the
- * TextIntel enrichment. Each level exposes its repetition threshold as a
- * config param (the modal default), so the shipped numbers are starting
- * points, not magic constants; High additionally requires a high spam score.
+ * neural moderation evidence (`intel.providers.moderation`), not repetition
+ * heuristics — the d1-omni decision middleware already reads the message
+ * semantically, so gating on its severity verdict is what moderation means.
  *
- * Higher level means stricter: the threshold drops, so more messages pass
- * the filter and reach the action.
+ * Higher level means stricter: fewer messages pass the filter and reach the
+ * action. These presets matter when the global decision suppression is
+ * lenient or disabled and single events need their own gate.
  */
 export function moderationConditionTemplates(): ConditionTemplate[] {
-  const thresholdParam = (fallback: string): NonNullable<ConditionTemplate['params']> => [
+  const confidenceParam = (fallback: string): NonNullable<ConditionTemplate['params']> => [
     {
-      key: 'threshold',
-      label: { default: 'Repetition threshold', i18key: 'automations.moderation.threshold' },
-      hint: { default: 'Scores at or above this value pass.', i18key: 'automations.moderation.thresholdHint' },
+      key: 'confidence',
+      label: { default: 'Confidence threshold', i18key: 'automations.moderation.threshold' },
+      hint: { default: 'Verdicts at or above this confidence pass.', i18key: 'automations.moderation.thresholdHint' },
       kind: 'number',
       default: fallback,
       min: 0,
@@ -25,45 +26,32 @@ export function moderationConditionTemplates(): ConditionTemplate[] {
       step: 0.05,
     },
   ];
-  const repetitionRow = { path: 'event.intel.comment.composition.repetitionScore', operator: 'gte' as const, value: { param: 'threshold' } };
+  const severityPath = 'event.intel.providers.moderation.comment.moderation.severity';
+  const confidencePath = 'event.intel.providers.moderation.comment.moderation.confidence';
   return [
     {
       id: 'moderation-low',
       title: { default: 'Moderation: Low', i18key: 'automations.moderation.low' },
-      description: { default: 'Only blatant repetition trips this level.', i18key: 'automations.moderation.lowDesc' },
+      description: { default: 'Lenient: everything passes except high-severity verdicts.', i18key: 'automations.moderation.lowDesc' },
       triggers: ['tiktok.chat'],
-      params: thresholdParam('0.9'),
-      rows: [{ ...repetitionRow }],
+      rows: [{ path: severityPath, operator: 'neq', value: 'high' }],
     },
     {
       id: 'moderation-medium',
       title: { default: 'Moderation: Medium', i18key: 'automations.moderation.medium' },
-      description: { default: 'Balanced: catches likely spam.', i18key: 'automations.moderation.mediumDesc' },
+      description: { default: 'Balanced: only clean verdicts pass.', i18key: 'automations.moderation.mediumDesc' },
       triggers: ['tiktok.chat'],
-      params: thresholdParam('0.7'),
-      rows: [{ ...repetitionRow }],
+      rows: [{ path: severityPath, operator: 'eq', value: 'low' }],
     },
     {
       id: 'moderation-high',
       title: { default: 'Moderation: High', i18key: 'automations.moderation.high' },
-      description: { default: 'Strict: low repetition threshold plus a high spam score.', i18key: 'automations.moderation.highDesc' },
+      description: { default: 'Strict: only clean verdicts with a confident classifier pass.', i18key: 'automations.moderation.highDesc' },
       triggers: ['tiktok.chat'],
-      params: [
-        ...thresholdParam('0.5'),
-        {
-          key: 'spamThreshold',
-          label: { default: 'Spam threshold', i18key: 'automations.moderation.spamThreshold' },
-          hint: { default: 'Spam scores at or above this value pass.', i18key: 'automations.moderation.spamThresholdHint' },
-          kind: 'number',
-          default: '0.8',
-          min: 0,
-          max: 1,
-          step: 0.05,
-        },
-      ],
+      params: confidenceParam('0.7'),
       rows: [
-        { ...repetitionRow },
-        { path: 'event.intel.comment.spam.score', operator: 'gte', value: { param: 'spamThreshold' } },
+        { path: severityPath, operator: 'eq', value: 'low' },
+        { path: confidencePath, operator: 'gte', value: { param: 'confidence' } },
       ],
     },
   ];
