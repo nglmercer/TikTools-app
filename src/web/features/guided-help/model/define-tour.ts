@@ -6,7 +6,7 @@
  */
 import { guideTargetSelector } from './guide-dom.ts';
 import { guideAction } from './guide-vocabulary.ts';
-import { guideTargetMetadata } from './guide-targets.ts';
+import { guideTargetMetadata, type GuideLayoutZone } from './guide-targets.ts';
 import type { TourAvailability, TourDefinition, TourRequirements, TourStepDefinition } from './types.ts';
 import { automationActionExampleGuideAction } from './tour-requirements.ts';
 
@@ -182,10 +182,27 @@ export function registryEntry(module: TourModule): TourDefinition {
 }
 
 type CatalogStepText = { title: string; description: string };
-export type MergedCatalog = Readonly<Record<string, Readonly<Record<string, CatalogStepText>>>> & { card: Readonly<Record<string, CatalogStepText>> };
+/** Driver.js chrome copy shape, shared by every locale catalog. */
+export type ControlText = {
+  next: string; previous: string; done: string; close: string; progress: string;
+  /** Section-change notices: `{{section}}` is the zone name; `{{count}}` is how many steps were skipped. */
+  moved: string; back: string; skipped: string;
+  zones: Readonly<Record<GuideLayoutZone, string>>;
+};
+
+/** Catalog shape derived from the literal tour modules: per-module step sections, card copy and chrome. */
+export type MergedCatalogFor<Modules extends readonly TourModule[]> = {
+  [M in Modules[number] as M['id']]: { [S in keyof M['steps']]: CatalogStepText };
+} & {
+  card: { [M in Modules[number] as M['id']]: CatalogStepText };
+  controls: ControlText;
+};
 
 /** Build the per-locale catalog section for a set of modules. */
-export function mergeCatalog(modules: readonly TourModule[], locale: TourCopyLocale): MergedCatalog {
+export function mergeCatalog<Modules extends readonly TourModule[]>(
+  modules: Modules,
+  locale: TourCopyLocale,
+): MergedCatalogFor<Modules> {
   const out: Record<string, Record<string, CatalogStepText>> = {};
   const card: Record<string, CatalogStepText> = {};
   for (const module of modules) {
@@ -202,5 +219,5 @@ export function mergeCatalog(modules: readonly TourModule[], locale: TourCopyLoc
     if (!cardText) throw new Error(`tour ${module.id}: missing ${locale} card copy`);
     card[module.id] = { title: cardText[0], description: cardText[1] };
   }
-  return Object.assign(out, { card, controls: controlCopy[locale] }) as MergedCatalog;
+  return Object.assign(out, { card, controls: controlCopy[locale] }) as MergedCatalogFor<Modules>;
 }

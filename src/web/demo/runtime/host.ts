@@ -6,7 +6,7 @@ import type { AnalyticsTotals, UiEvent } from '../../../shared/messages.ts';
 import type { RequestMetadata, ResourceVersion } from '@/shared/api/control-contracts.ts';
 import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import { isRuntimeVariable, variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
-import { emptyOverlay, validateOverlay, type OverlayDocument } from '../../../shared/cloud-overlay-schema.ts';
+import { emptyOverlay, readOverlayDocument, type OverlayDocument } from '../../../shared/cloud-overlay-schema.ts';
 import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
 import { demoActivity } from '../fixtures/audience.ts';
@@ -23,6 +23,23 @@ const clone = <T>(value: T): T => structuredClone(value);
 const bounded = (value: unknown, name: string, max = 512) => stringParam(value, name, max);
 const fail = (message: string): never => { throw new DemoRpcError('demo_unsupported', message); };
 const safeNumber = (value: unknown, fallback = 0) => typeof value === 'number' && Number.isFinite(value) ? Math.max(-10000, Math.min(10000, value)) : fallback;
+const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isLiveAction = (value: unknown): value is LiveAction =>
+  isObject(value) && (value.schemaVersion === 1 || value.schemaVersion === 2) && typeof value.id === 'string' &&
+  typeof value.name === 'string' && typeof value.typeId === 'string' && typeof value.enabled === 'boolean' && isObject(value.config);
+const isLiveEvent = (value: unknown): value is LiveEvent =>
+  isObject(value) && value.schemaVersion === 1 && typeof value.id === 'string' && typeof value.name === 'string' &&
+  typeof value.enabled === 'boolean' && typeof value.trigger === 'string' && Array.isArray(value.filters) &&
+  typeof value.cooldownMs === 'number' && (value.cooldownScope === 'global' || value.cooldownScope === 'user') &&
+  Array.isArray(value.actionIds) && value.actionIds.every((id) => typeof id === 'string') && (value.runMode === 'all' || value.runMode === 'random');
+const asLiveRecord = (record: unknown, kind: 'action' | 'event'): LiveAction | LiveEvent => {
+  if (isObject(record)) {
+    if (kind === 'action') {
+      if (isLiveAction(record)) return record;
+    } else if (isLiveEvent(record)) return record;
+  }
+  throw new DemoRpcError('invalid_params', 'Invalid automation record.');
+};
 
 /** Deliberately explicit host: supported methods mutate bounded memory, never execute external effects. */
 export interface DemoHostOptions { liveRelay?: boolean }
@@ -95,7 +112,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   });
   for (const operation of ['create', 'update', 'delete', 'enable', 'disable'] as const) methods[`automation.${operation}`] = demoMethod(`Simulate automation ${operation}`, objectParams, (p, meta) => {
     const kind = bounded(p.kind ?? 'event', 'kind'); const record = operation === 'create' || operation === 'update' ? objectParams(p.record) : undefined;
-    const id = bounded(p.id ?? record?.id, 'id'); const list = rows(kind); const index = list.findIndex((r) => r.id === id); const before = resource(kind, id);
+    const id = bounded(p.id ?? record?.id, 'id'); const list = rows(kind); const recordKind: 'action' | 'event' = kind === 'action' ? 'action' : 'event'; const index = list.findIndex((r) => r.id === id); const before = resource(kind, id);
     if (record && record.id !== id) throw new DemoRpcError('invalid_params', 'The record identity must match the requested identity.');
     if (record && new TextEncoder().encode(JSON.stringify(record)).length > 8192) throw new DemoRpcError('too_large', 'Demo record exceeds its byte limit.');
     if (!versions.has(`${kind}:${id}`) && versions.size >= 512) fail('Demo revision limit reached; reset the scenario.');
@@ -104,8 +121,8 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (list.length >= 100 && operation === 'create') fail('Demo record limit reached.');
     if (record && (typeof record.name !== 'string' || record.name.length > 200 || (kind === 'action' ? typeof record.typeId !== 'string' || !record.config : typeof record.trigger !== 'string' || !Array.isArray(record.actionIds) || !Array.isArray(record.filters)))) throw new DemoRpcError('invalid_params', 'Invalid automation record.');
     if (operation === 'delete') { list.splice(index, 1); if (kind === 'action') for (const event of snapshot.events) event.actionIds = event.actionIds.filter((v) => v !== id); }
-    else if (operation === 'create') list.push(clone(record as unknown as LiveAction | LiveEvent));
-    else if (operation === 'update') list[index] = clone(record as unknown as LiveAction | LiveEvent);
+    else if (operation === 'create') list.push(clone(asLiveRecord(record, recordKind)));
+    else if (operation === 'update') list[index] = clone(asLiveRecord(record, recordKind));
     else list[index]!.enabled = operation === 'enable';
     versions.set(`${kind}:${id}`, String(BigInt(before.revision) + 1n));
     committed.add(`automation.${operation}`);
@@ -125,16 +142,27 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       return value ? value.type === 'secret' ? '••••••••' : variableText(value) : '';
     }) : logError && action.typeId === 'core.log' ? 'Demo: simulated action failure. Disable the failure simulation to retry.' : 'Demo: external effects and scripts are unavailable.';
     const run: BehaviorRun = { id: `demo-run-${++runSequence}`, at: DEMO_AT + ticks * demoTiming.tickMs, status: ok ? 'ok' : 'error', actionId: action.id, actionName: action.name, eventId, summary, durationMs: 1, test, logs: [summary], ...(ok ? {} : { error: summary }), eventSource: test ? 'sample' : 'live' };
-    state.automationRuns.push(run as unknown as Record<string, unknown>); if (state.automationRuns.length > 60) state.automationRuns.shift(); return run;
+    state.automationRuns.push({ ...run }); if (state.automationRuns.length > 60) state.automationRuns.shift(); return run;
   }
   add('automation.test', (p) => {
     const record = objectParams(p.record);
-    if (p.kind === 'action') return runAction(record as unknown as LiveAction);
-    const event = record as unknown as LiveEvent; const action = snapshot.actions.find((r) => event.actionIds?.includes(r.id));
+    if (p.kind === 'action') {
+      if (!isLiveAction(record)) throw new DemoRpcError('invalid_params', 'Invalid action record.');
+      return runAction(record);
+    }
+    if (!isLiveEvent(record)) throw new DemoRpcError('invalid_params', 'Invalid event record.');
+    const action = snapshot.actions.find((r) => record.actionIds.includes(r.id));
     if (!action) throw new DemoRpcError('invalid_params', 'Choose a configured log action first.');
-    return runAction(action, event.id);
+    return runAction(action, record.id);
   });
-  add('automation.fire', (p) => { const event = objectParams(p.record) as unknown as LiveEvent; const action = snapshot.actions.find((r) => event.actionIds?.includes(r.id)); if (!action) fail('Choose an action.'); const run = runAction(action!, event.id); return { trigger: event.trigger, eventSource: 'sample', pinned: true, matched: 1, draftMatched: 1, status: run.status, summary: run.summary, durationMs: 1 }; });
+  add('automation.fire', (p) => {
+    const event = objectParams(p.record);
+    if (!isLiveEvent(event)) return fail('Invalid event record.');
+    const action = snapshot.actions.find((r) => event.actionIds.includes(r.id));
+    if (!action) return fail('Choose an action.');
+    const run = runAction(action, event.id);
+    return { trigger: event.trigger, eventSource: 'sample', pinned: true, matched: 1, draftMatched: 1, status: run.status, summary: run.summary, durationMs: 1 };
+  });
   add('automation.script.analyze', () => fail('Visitor code is never analyzed or executed in this demo.'));
   let relaySession: LiveRelaySession | null = null;
   let relayGeneration = 0;
@@ -379,7 +407,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   add('bundles.assets.list', () => ({ items: [], nextCursor: null }));
   add('bundles.overlays.list', () => ({ items: [...overlays.values()].map((o) => ({ id: o.id, kind: o.document.kind, name: o.document.title, revision: o.revision, status: o.status, createdAt: new Date(DEMO_AT).toISOString(), updatedAt: new Date(DEMO_AT).toISOString(), elementCount: o.document.elements.length })), nextCursor: null }));
   add('bundles.overlays.read', (p) => { const row = overlays.get(String(p.id)); if (!row) throw new DemoRpcError('not_found', 'Overlay not found.'); return row; });
-  for (const operation of ['create', 'revise']) add(`bundles.overlays.${operation}`, (p) => { const document = clone(objectParams(p.document)) as unknown as OverlayDocument; try { if (validateOverlay(document).length) throw new Error(); } catch { throw new DemoRpcError('invalid_params', 'Invalid overlay document.'); } const id = operation === 'create' ? `00000000-0000-4000-8000-${String(++overlaySequence).padStart(12, '0')}` : bounded(p.id, 'id'); const before = overlays.get(id); if (operation === 'revise' && (!before || before.revision !== p.expectedRevision)) throw new DemoRpcError('revision_conflict', 'Overlay changed.'); if (overlays.size >= 20) fail('Demo overlay limit reached.'); const row = { id, document, revision: (before?.revision ?? 0) + 1, status: 'draft' }; overlays.set(id, row); return { id, revision: row.revision, status: row.status }; });
+  for (const operation of ['create', 'revise']) add(`bundles.overlays.${operation}`, (p) => { const document = readOverlayDocument(clone(objectParams(p.document))); if (!document) throw new DemoRpcError('invalid_params', 'Invalid overlay document.'); const id = operation === 'create' ? `00000000-0000-4000-8000-${String(++overlaySequence).padStart(12, '0')}` : bounded(p.id, 'id'); const before = overlays.get(id); if (operation === 'revise' && (!before || before.revision !== p.expectedRevision)) throw new DemoRpcError('revision_conflict', 'Overlay changed.'); if (overlays.size >= 20) fail('Demo overlay limit reached.'); const row = { id, document, revision: (before?.revision ?? 0) + 1, status: 'draft' }; overlays.set(id, row); return { id, revision: row.revision, status: row.status }; });
   add('bundles.overlays.delete', (p) => { overlays.delete(String(p.id)); return { id: p.id, deleted: true }; });
   add('teams.accessible.list', () => ({ items: [] })); add('teams.hosts.list', () => ({ items: [] })); add('teams.devices.list', () => ({ items: [] }));
   add('teams.host.status', () => ({ state: 'stopped', hostId: null, lastError: null }));
@@ -416,7 +444,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (type === 'tiktok.join') totals.joins += 1;
     if (type === 'tiktok.follow') totals.follows += 1;
     if (type === 'tiktok.share') { totals.shares += 1; viewer.totalShares = Number(viewer.totalShares) + 1; }
-    (state.feedJournal ??= []).push({ cursor: ticks, event: event as unknown as Record<string, unknown> }); if (state.feedJournal.length > 60) state.feedJournal.shift();
+    (state.feedJournal ??= []).push({ cursor: ticks, event: { ...event } }); if (state.feedJournal.length > 60) state.feedJournal.shift();
     wire.emitTopic('live.ui-event', { event, cursor: ticks, sequence: ticks });
     wire.emitTopic('points.changed', { uniqueId: event.author, delta, totalPoints: event.points, level: event.level });
     wire.emitTopic('ui.points.snapshot', { viewers: board() });

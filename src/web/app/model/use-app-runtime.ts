@@ -19,7 +19,7 @@ import { adoptionJournal } from '@/features/review-automation-proposal/model/ado
 import { approvalJournal } from '@/features/review-automation-approval/model/approval-journal.ts';
 import { useAppUpdaterStore } from '@/features/app-updater/model/updater-store.ts';
 import { useGlobalsStore } from '@/entities/runtime-global/model/globals-store.ts';
-import { errorMessage } from '@/shared/api/control-client.ts';
+import { errorMessage, type ControlClient } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { recoverOwnerJournalsOnReconnect } from '@/shared/api/owner-journal-reconnect.ts';
 import { useNavigationStore } from '@/shared/model/navigation-store.ts';
@@ -28,6 +28,50 @@ import type { AppTab } from '@/types.ts';
 const FRAME_SAMPLES = 240;
 // One desktop host per app session; per-host contexts arrive with remote control.
 const LOCAL_HOST_CONTEXT = 'local-host';
+
+type ControlDiagnostics = NonNullable<ReturnType<NonNullable<ControlClient['diagnostics']>>>;
+type LiveDiagnostics = ReturnType<ReturnType<typeof useLiveFeedStore>['diagnostics']>;
+type PluginHostDiagnostics = ReturnType<typeof pluginHostDiagnostics>;
+type MonitorStatus = ReturnType<typeof useConnectionStore>['monitorStatus'];
+
+/** Payload published on `window.__tiktools_frontend_diagnostics__` in dev/diagnostics builds. */
+export interface AppDiagnostics {
+  matchingFeedEvents: number;
+  emoteImageFailures: number;
+  liveMonitor: MonitorStatus;
+  renderedFeedRows: number;
+  frameCallbacks: number;
+  frameIntervalSamples: number;
+  frameIntervalP95Ms: number | null;
+  frameIntervalP99Ms: number | null;
+  pageVisibility: DocumentVisibilityState;
+  domNodes: number;
+  imageCount: number;
+  loadedImages: number;
+  imagePixelBytesEstimate: number;
+  control: ControlDiagnostics;
+  live: LiveDiagnostics;
+  ownedTimers: number;
+  pluginHosts: PluginHostDiagnostics;
+  iframeCount: number;
+  jsHeapBytes: number | null;
+}
+
+/** Benchmark hooks published next to the diagnostics payload; e2e drives tabs and image loading through them. */
+export interface AppBenchmarkControls {
+  setTab(tab: AppTab): void;
+  setImagesEnabled(enabled: boolean): void;
+  setRenderLimit(limit: number): void;
+}
+
+declare global {
+  interface Window {
+    /** Published by the app runtime while a root is mounted (dev/diagnostics builds). */
+    __tiktools_frontend_diagnostics__(): AppDiagnostics;
+    /** Installed together with the diagnostics payload. */
+    __tiktools_benchmark_controls__: AppBenchmarkControls;
+  }
+}
 
 export function useAppRuntime() {
   const control = useControlClient();
@@ -166,7 +210,7 @@ export function useAppRuntime() {
     { immediate: true },
   );
 
-  function diagnostics(): Record<string, unknown> {
+  function diagnostics(): AppDiagnostics {
     const memory = (performance as Performance & { memory?: { usedJSHeapSize?: number } }).memory;
     const images = Array.from(document.images);
     const intervals = [...frameIntervals].sort((left, right) => left - right);
@@ -186,7 +230,7 @@ export function useAppRuntime() {
       imageCount: images.length,
       loadedImages: images.filter((image) => image.complete && image.naturalWidth > 0).length,
       imagePixelBytesEstimate: images.reduce((sum, image) => sum + image.naturalWidth * image.naturalHeight * 4, 0),
-      control: control.diagnostics?.(),
+      control: control.diagnostics?.() ?? { pending: 0, capacity: 0, overloaded: 0 },
       live: live.diagnostics(),
       ownedTimers: plugins.diagnostics().timers + automation.diagnostics().timers + live.diagnostics().timers,
       pluginHosts: pluginHostDiagnostics(),
@@ -195,7 +239,7 @@ export function useAppRuntime() {
     };
   }
 
-  const benchmarkControls = {
+  const benchmarkControls: AppBenchmarkControls = {
     setTab: (tab: AppTab) => navigation.open(tab),
     setImagesEnabled: (enabled: boolean) => {
       live.imagesEnabled = enabled;
@@ -204,10 +248,9 @@ export function useAppRuntime() {
       live.renderLimit = Math.max(50, Math.min(300, Math.floor(limit)));
     },
   };
-  const scope = window as unknown as Record<string, unknown>;
   if (diagnosticsEnabled) {
-    scope['__tiktools_frontend_diagnostics__'] = diagnostics;
-    scope['__tiktools_benchmark_controls__'] = benchmarkControls;
+    window.__tiktools_frontend_diagnostics__ = diagnostics;
+    window.__tiktools_benchmark_controls__ = benchmarkControls;
   }
 
   onMounted(() => {
@@ -238,8 +281,8 @@ export function useAppRuntime() {
     void control.setPresentation?.({ visible: false, feed: false, points: false, behavior: false }).catch(() => {});
     if (diagnosticFrame !== 0) cancelAnimationFrame(diagnosticFrame);
     frameIntervals.length = 0;
-    if (scope['__tiktools_frontend_diagnostics__'] === diagnostics) delete scope['__tiktools_frontend_diagnostics__'];
-    if (scope['__tiktools_benchmark_controls__'] === benchmarkControls) delete scope['__tiktools_benchmark_controls__'];
+    if (window.__tiktools_frontend_diagnostics__ === diagnostics) Reflect.deleteProperty(window, '__tiktools_frontend_diagnostics__');
+    if (window.__tiktools_benchmark_controls__ === benchmarkControls) Reflect.deleteProperty(window, '__tiktools_benchmark_controls__');
     plugins.dispose();
     automation.dispose();
     connection.dispose();

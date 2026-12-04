@@ -35,6 +35,8 @@ const digest = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{
 const timestamp = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const kinds = ['action', 'event'];
 const operations = ['create', 'update', 'delete', 'enable', 'disable'];
+const isKind = (v: unknown): v is AutomationKind => typeof v === 'string' && kinds.includes(v);
+const isOperation = (v: unknown): v is DefinitionOperation => typeof v === 'string' && operations.includes(v);
 const rejected = ['revision_conflict', 'not_found', 'invalid_params', 'forbidden', 'capability_unavailable', 'host_restarted', 'too_large'];
 const invalid = (): never => { throw new ControlCallError('protocol', 'Invalid native Owner definition response.'); };
 const saving = (operation: DefinitionOperation): boolean => operation === 'create' || operation === 'update';
@@ -49,23 +51,36 @@ const utf8Compare = (a: string, b: string): number => {
 function parseIntent(v: unknown): DefinitionIntent {
   if (!exact(v, ['commandId', 'operation', 'kind', 'id', 'expectedRevision', 'hostInstanceId', 'recordDigest', 'createdAt']) ||
       typeof v.commandId !== 'string' || !/^owner-definition-[0-9a-f]{32}$/.test(v.commandId) ||
-      typeof v.operation !== 'string' || !operations.includes(v.operation) || typeof v.kind !== 'string' || !kinds.includes(v.kind) ||
+      !isOperation(v.operation) || !isKind(v.kind) ||
       !id(v.id) || !validRevision(v.expectedRevision) ||
-      !text(v.hostInstanceId) || !timestamp(v.createdAt) ||
-      (saving(v.operation as DefinitionOperation) ? !digest(v.recordDigest) : v.recordDigest !== null)) return invalid();
-  return v as unknown as DefinitionIntent;
+      !text(v.hostInstanceId) || !timestamp(v.createdAt)) return invalid();
+  const recordDigest = v.recordDigest;
+  if (saving(v.operation)) {
+    if (!digest(recordDigest)) return invalid();
+  } else if (recordDigest !== null) return invalid();
+  return { commandId: v.commandId, operation: v.operation, kind: v.kind, id: v.id,
+    expectedRevision: v.expectedRevision, hostInstanceId: v.hostInstanceId,
+    recordDigest, createdAt: v.createdAt };
 }
 function parseReceipt(v: unknown, intent: DefinitionIntent): DefinitionReceipt {
   if (!exact(v, ['revision', 'recordDigest', 'enabled', 'deleted', 'affectedResources']) || !validRevision(v.revision) ||
       typeof v.affectedResources !== 'number' || !Number.isSafeInteger(v.affectedResources) || v.affectedResources < 1 || v.affectedResources > 4_294_967_295 ||
       !(v.enabled === null || typeof v.enabled === 'boolean')) return invalid();
   const deleting = intent.operation === 'delete';
-  if (deleting ? typeof v.deleted !== 'boolean' || v.recordDigest !== null || v.enabled !== null :
-    v.deleted !== null || !digest(v.recordDigest) || saving(intent.operation) && v.recordDigest !== intent.recordDigest ||
-    intent.operation === 'enable' && v.enabled !== true || intent.operation === 'disable' && v.enabled !== false) return invalid();
-  if (BigInt(v.revision) !== BigInt(intent.expectedRevision) + (deleting && v.deleted === false ? 0n : 1n) ||
-      (intent.operation !== 'delete' || intent.kind !== 'action' || v.deleted === false) && v.affectedResources !== 1) return invalid();
-  return v as unknown as DefinitionReceipt;
+  const recordDigest = v.recordDigest;
+  const enabled = v.enabled;
+  const deleted = v.deleted;
+  if (deleting) {
+    if (typeof deleted !== 'boolean' || recordDigest !== null || enabled !== null) return invalid();
+  } else {
+    if (deleted !== null || !digest(recordDigest)) return invalid();
+    if (saving(intent.operation) && recordDigest !== intent.recordDigest) return invalid();
+    if (intent.operation === 'enable' && enabled !== true) return invalid();
+    if (intent.operation === 'disable' && enabled !== false) return invalid();
+  }
+  if (BigInt(v.revision) !== BigInt(intent.expectedRevision) + (deleting && deleted === false ? 0n : 1n) ||
+      (intent.operation !== 'delete' || intent.kind !== 'action' || deleted === false) && v.affectedResources !== 1) return invalid();
+  return { revision: v.revision, recordDigest, enabled, deleted, affectedResources: v.affectedResources };
 }
 export function parseDefinitionState(v: unknown): DefinitionState {
   if (!exact(v, ['hostId', 'hostInstanceId', 'pending', 'recent']) || !text(v.hostId) || !text(v.hostInstanceId) || !Array.isArray(v.recent) || v.recent.length > 16) return invalid();
@@ -105,21 +120,27 @@ export function parseDefinitionSubmission(v: unknown, input: DefinitionWrite, ho
       a.resourceVersions.length !== result.receipt.affectedResources) return invalid();
   let previous = '';
   const ids = new Set<string>();
+  const resourceVersions: ResourceVersion[] = [];
   for (const [position, version] of a.resourceVersions.entries()) {
     if (!exact(version, ['kind', 'scope', 'id', 'revision']) || version.kind !== 'automation' || !id(version.id) || !validRevision(version.revision) ||
         version.revision === '0' && !(position === 0 && input.operation === 'delete' && result.receipt.deleted === false)) return invalid();
+    const scope = position === 0 ? input.kind : 'event';
     if (position === 0) {
-      if (version.scope !== input.kind || version.id !== input.id || version.revision !== result.receipt.revision) return invalid();
-    } else if (input.operation !== 'delete' || input.kind !== 'action' || version.scope !== 'event' || previous && utf8Compare(version.id, previous) <= 0) return invalid();
-    const key = `${version.scope}:${version.id}`;
+      if (version.scope !== scope || version.id !== input.id || version.revision !== result.receipt.revision) return invalid();
+    } else if (input.operation !== 'delete' || input.kind !== 'action' || version.scope !== scope || previous && utf8Compare(version.id, previous) <= 0) return invalid();
+    const key = `${scope}:${version.id}`;
     if (ids.has(key)) return invalid();
     ids.add(key); previous = position ? version.id : '';
+    resourceVersions.push({ kind: 'automation', scope, id: version.id, revision: version.revision });
   }
+  let value: DefinitionAcknowledgement['value'];
   if (input.operation === 'delete') {
-    if (!exact(a.value, ['id', 'deleted']) || a.value.id !== input.id || a.value.deleted !== result.receipt.deleted) return invalid();
+    if (!exact(a.value, ['id', 'deleted']) || a.value.id !== input.id || typeof a.value.deleted !== 'boolean' || a.value.deleted !== result.receipt.deleted) return invalid();
+    value = { id: input.id, deleted: a.value.deleted };
   } else {
     if (saving(input.operation) && !sourceNumbersSafe(a.value)) throw new ControlCallError('source_precision', 'The saved source contains integers this browser cannot display exactly.');
-    assertRecord(a.value as AutomationRecord, input.kind, input.id);
+    assertRecord(a.value, input.kind, input.id);
+    const record = a.value as AutomationRecord;
     if ('record' in input) {
       // This is the same normalized value the host hashed before persisting
       // its intent. Comparing values needs no browser cryptography and never
@@ -130,9 +151,15 @@ export function parseDefinitionSubmission(v: unknown, input: DefinitionWrite, ho
       }
       if (stableJson(a.value) !== stableJson(expected)) return invalid();
     }
-    if ((input.operation === 'enable' || input.operation === 'disable') && (a.value as AutomationRecord).enabled !== result.receipt.enabled) return invalid();
+    if ((input.operation === 'enable' || input.operation === 'disable') && record.enabled !== result.receipt.enabled) return invalid();
+    value = record;
   }
-  return { state, acknowledgement: a as unknown as DefinitionAcknowledgement };
+  return { state, acknowledgement: {
+    value,
+    resourceVersions,
+    command: { commandId: result.intent.commandId, state: 'succeeded', resource: { kind: 'automation', scope: input.kind, id: input.id }, committedAt: a.command.committedAt },
+    hostInstanceId: host.hostInstanceId,
+  } };
 }
 
 /** Only the shared pending/host boundary is needed before a definition write;

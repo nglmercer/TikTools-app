@@ -158,7 +158,7 @@ export interface LocalizedTutorialEntry extends TutorialEntry {
   webviewTour?: { pluginId: string; tourId: string };
 }
 
-function catalogText(catalog: Record<string, unknown>, key: string): string {
+function catalogText(catalog: unknown, key: string): string {
   let value: unknown = catalog;
   for (const part of key.split('.')) {
     value = value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined;
@@ -169,7 +169,7 @@ function catalogText(catalog: Record<string, unknown>, key: string): string {
 /** Steps are read from the same catalogs the driver.js coordinator uses. */
 export function tutorialSteps(locale: TourLocale, id: string): readonly TutorialStepText[] {
   if (!isTourId(id)) return [];
-  const catalog = tourCatalogs[locale] as unknown as Record<string, unknown>;
+  const catalog = tourCatalogs[locale];
   return tourRegistry[id].steps.map((step) => ({
     id: step.id,
     title: catalogText(catalog, step.titleKey),
@@ -180,6 +180,7 @@ export function tutorialSteps(locale: TourLocale, id: string): readonly Tutorial
 /** Card title/description colocated in the tour module, exposed through the merged catalog. */
 export function tutorialCard(locale: TourLocale, id: string): { title: string; description: string } {
   if (!isTourId(id)) return { title: '', description: '' };
-  const catalog = tourCatalogs[locale] as unknown as { card?: Record<string, { title: string; description: string }> };
-  return catalog.card?.[id] ?? { title: '', description: '' };
+  const catalog = tourCatalogs[locale];
+  const entry: { title: string; description: string } | undefined = catalog.card[id];
+  return entry ?? { title: '', description: '' };
 }

@@ -39,8 +39,8 @@ export function recordRevision(meta: unknown, kind: AutomationKind, id: string, 
   throw new ControlCallError('protocol', 'The host did not confirm the automation revision. Read and review the current record.');
 }
 
-export function assertRecord(record: AutomationRecord, kind: AutomationKind, id: string): void {
-  if (!record || typeof record !== 'object' || record.id !== id ||
+export function assertRecord(record: unknown, kind: AutomationKind, id: string): void {
+  if (!record || typeof record !== 'object' || !('id' in record) || record.id !== id ||
       (kind === 'event' ? !('trigger' in record) : !('typeId' in record))) {
     throw new ControlCallError('protocol', 'The host returned a different automation record.');
   }

@@ -64,10 +64,11 @@ export interface RegistryEventEntry {
 interface RegistryFile {
   version: number;
   generatedBy: string;
-  generatedFrom: string[];
+  generatedFrom: readonly string[];
   events: Record<string, RegistryEventEntry>;
 }
 
+// Generated boundary: the Rust emitter owns this literal; the wrapper only reads it.
 const REGISTRY = GENERATED_EVENT_REGISTRY as unknown as RegistryFile;
 
 export const EVENT_REGISTRY_VERSION = GENERATED_EVENT_REGISTRY_VERSION;

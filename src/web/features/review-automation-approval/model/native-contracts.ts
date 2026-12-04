@@ -1,5 +1,5 @@
 import { ControlCallError, type ResourceVersion } from '@/shared/api/control-client.ts';
-import { validRevision } from '@/entities/automation/model/record-versions.ts';
+import { validRevision, type AutomationKind } from '@/entities/automation/model/record-versions.ts';
 import type { ProposalTarget } from '@/features/review-automation-proposal/model/contracts.ts';
 
 export type ApprovalOperation = 'activate' | 'revoke';
@@ -31,19 +31,26 @@ export const digest = (v: unknown): v is string => typeof v === 'string' && /^[0
 export const invalid = (): never => { throw new ControlCallError('protocol', 'Invalid delegated approval review or native journal response.'); };
 const timestamp = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const commandId = (v: unknown): v is string => typeof v === 'string' && /^owner-approval-[0-9a-f]{32}$/.test(v);
+const isOperation = (v: unknown): v is ApprovalOperation => v === 'activate' || v === 'revoke';
+const isKind = (v: unknown): v is AutomationKind => v === 'action' || v === 'event';
 const rejectedCodes = ['revision_conflict', 'not_found', 'invalid_params', 'forbidden', 'capability_unavailable', 'host_restarted', 'too_large'];
 
 function parseIntent(v: unknown): ApprovalIntent {
   if (!exact(v, ['commandId', 'operation', 'kind', 'id', 'expectedRevision', 'hostInstanceId', 'createdAt']) ||
-    !commandId(v.commandId) || typeof v.operation !== 'string' || !['activate', 'revoke'].includes(v.operation) || typeof v.kind !== 'string' || !['action', 'event'].includes(v.kind) ||
+    !commandId(v.commandId) || !isOperation(v.operation) || !isKind(v.kind) ||
     !resourceId(v.id) || !positive(v.expectedRevision) || !text(v.hostInstanceId) || !timestamp(v.createdAt)) return invalid();
-  return v as unknown as ApprovalIntent;
+  return { commandId: v.commandId, operation: v.operation, kind: v.kind, id: v.id,
+    expectedRevision: v.expectedRevision, hostInstanceId: v.hostInstanceId, createdAt: v.createdAt };
 }
 function parseReceipt(v: unknown, intent: ApprovalIntent): ApprovalReceipt {
   if (!exact(v, ['revision', 'approvalGeneration', 'policyVersion', 'manifestDigest']) || !positive(v.revision) ||
-      BigInt(v.revision) !== BigInt(intent.expectedRevision) + 1n || !positive(v.approvalGeneration) ||
-      (intent.operation === 'activate' ? v.policyVersion !== 1 || !digest(v.manifestDigest) : v.policyVersion !== null || v.manifestDigest !== null)) return invalid();
-  return v as unknown as ApprovalReceipt;
+      BigInt(v.revision) !== BigInt(intent.expectedRevision) + 1n || !positive(v.approvalGeneration)) return invalid();
+  const policyVersion = v.policyVersion;
+  const manifestDigest = v.manifestDigest;
+  if (intent.operation === 'activate') {
+    if (policyVersion !== 1 || !digest(manifestDigest)) return invalid();
+  } else if (policyVersion !== null || manifestDigest !== null) return invalid();
+  return { revision: v.revision, approvalGeneration: v.approvalGeneration, policyVersion, manifestDigest };
 }
 
 /** Native-owned metadata only. Source and an editable enable plan never live in

@@ -17,7 +17,8 @@ interface Counter { bytes: number; nodes: number }
 interface Context { aggregate: { bytes: number }; record?: Counter }
 const tooLarge = (): never => { throw new ControlCallError('too_large', 'Expanded rules exceed the supported size or structure. Reduce repeated parameter values and try again.'); };
 const invalid = (): never => { throw new ControlCallError('invalid_params', 'Template parameters must contain bounded JSON data.'); };
-const marked = (value: unknown, key: symbol): value is Record<symbol, unknown> => !!value && typeof value === 'object' && Object.hasOwn(value, key);
+const isSubstitution = (value: unknown): value is Substitution => !!value && typeof value === 'object' && Object.hasOwn(value, substitute);
+const isRecordPlan = (value: unknown): value is RecordPlan => !!value && typeof value === 'object' && Object.hasOwn(value, record);
 const expanding = (value: unknown, params: JsonObject): Substitution => ({ [substitute]: true, value, params });
 const recorded = (value: unknown): RecordPlan => ({ [record]: true, value });
 
@@ -86,8 +87,8 @@ function inlineText(context: Context, value: unknown): void {
   else serializedText(context, value);
 }
 function measure(value: unknown, context: Context, depth = 0, params?: JsonObject): void {
-  if (marked(value, record)) { measure((value as unknown as RecordPlan).value, { aggregate: context.aggregate, record: { bytes: 0, nodes: 0 } }); return; }
-  if (marked(value, substitute)) { const plan = value as unknown as Substitution; measure(plan.value, context, depth, plan.params); return; }
+  if (isRecordPlan(value)) { measure(value.value, { aggregate: context.aggregate, record: { bytes: 0, nodes: 0 } }); return; }
+  if (isSubstitution(value)) { measure(value.value, context, depth, value.params); return; }
   if (typeof value === 'string' && params) {
     const sole = solePattern.exec(value);
     if (sole?.[1]) { const raw = lookup(params, sole[1]); measure(raw === undefined ? '' : raw, context, depth); return; }
@@ -142,8 +143,8 @@ function scalarText(value: unknown): string {
   return plainText(value);
 }
 function materialize(value: unknown, params?: JsonObject): unknown {
-  if (marked(value, record)) return materialize((value as unknown as RecordPlan).value);
-  if (marked(value, substitute)) { const plan = value as unknown as Substitution; return materialize(plan.value, plan.params); }
+  if (isRecordPlan(value)) return materialize(value.value);
+  if (isSubstitution(value)) return materialize(value.value, value.params);
   if (typeof value === 'string' && params) {
     const sole = solePattern.exec(value);
     if (sole?.[1]) { const raw = lookup(params, sole[1]); return raw === undefined ? '' : materialize(raw); }

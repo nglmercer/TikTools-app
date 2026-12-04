@@ -1,19 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
-type WidgetTestHook = {
-  emitTestFollow: (overrides?: Record<string, unknown>) => void;
-  emitTestGift: (overrides?: Record<string, unknown>) => void;
-  emitTestGiftCombo: (count: number, overrides?: Record<string, unknown>) => void;
-  emitTestChat: (overrides?: Record<string, unknown>) => void;
-  emitTestShare: (overrides?: Record<string, unknown>) => void;
-  emitTestSubscribe: (overrides?: Record<string, unknown>) => void;
-};
-
 async function waitForTestHook(page: Page): Promise<void> {
   await expect
     .poll(() =>
       page.evaluate(
-        () => (window as unknown as Record<string, unknown>)['__tiktoolsWidgetTest'] !== undefined,
+        () => window.__tiktoolsWidgetTest !== undefined,
       ),
     )
     .toBe(true);
@@ -37,7 +28,9 @@ test('follow alert appears with the viewer name, then disappears', async ({ page
   await page.goto('/follow/?duration=800');
   await waitForTestHook(page);
   await page.evaluate(() => {
-    (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestFollow();
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
+    hook.emitTestFollow();
   });
   const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
@@ -50,7 +43,8 @@ test('duplicate and historical follows never render', async ({ page }) => {
   await waitForTestHook(page);
   // Same event id twice: the second delivery is dropped.
   await page.evaluate(() => {
-    const hook = (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest;
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
     hook.emitTestFollow({ id: 'dup-1' });
     hook.emitTestFollow({ id: 'dup-1' });
   });
@@ -61,7 +55,9 @@ test('duplicate and historical follows never render', async ({ page }) => {
   await expect(card).toHaveCount(0);
   // Historical events are ignored outright.
   await page.evaluate(() => {
-    (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestFollow({
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
+    hook.emitTestFollow({
       id: 'hist-1',
       isHistory: true,
     });
@@ -74,7 +70,9 @@ test('gift combo updates one alert in place, then completes', async ({ page }) =
   await page.goto('/gift/?duration=800');
   await waitForTestHook(page);
   await page.evaluate(() => {
-    (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestGiftCombo(5, {
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
+    hook.emitTestGiftCombo(5, {
       giftName: 'Rose',
       diamondCount: 1,
     });
@@ -95,13 +93,15 @@ test('gift alerts replace one card at a time during transitions', async ({ page 
   const card = page.locator('.overlay-item-card');
 
   await page.evaluate(() => {
-    const hook = (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest;
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
     hook.emitTestGift({ id: 'first-gift', giftName: 'Rose', diamondCount: 1 });
   });
   await expect(card.getByText('Rose')).toBeVisible();
 
   await page.evaluate(() => {
-    const hook = (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest;
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
     hook.emitTestGift({ id: 'second-gift', giftName: 'Galaxy', diamondCount: 1 });
   });
 
@@ -123,7 +123,9 @@ test('share alert appears with the viewer name, then disappears', async ({ page 
   await page.goto('/share/?duration=800');
   await waitForTestHook(page);
   await page.evaluate(() => {
-    (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestShare();
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
+    hook.emitTestShare();
   });
   const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
@@ -136,7 +138,9 @@ test('subscribe alert appears with the viewer name, then disappears', async ({ p
   await page.goto('/subscribe/?duration=800');
   await waitForTestHook(page);
   await page.evaluate(() => {
-    (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestSubscribe();
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
+    hook.emitTestSubscribe();
   });
   const card = page.locator('.overlay-item-card');
   await expect(card).toBeVisible();
@@ -149,7 +153,9 @@ test('subscribe widget ignores plain joins', async ({ page }) => {
   await page.goto('/subscribe/?duration=800');
   await waitForTestHook(page);
   await page.evaluate(() => {
-    (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestSubscribe({
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
+    hook.emitTestSubscribe({
       id: 'join-plain',
       action: 1,
     });
@@ -162,7 +168,8 @@ test('chat overlay lists messages in order and honors the limit', async ({ page 
   await page.goto('/chat/?limit=2');
   await waitForTestHook(page);
   await page.evaluate(() => {
-    const hook = (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest;
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
     hook.emitTestChat({ comment: 'first message' });
     hook.emitTestChat({ comment: 'second message' });
     hook.emitTestChat({ comment: 'third message' });
@@ -178,7 +185,9 @@ test('gift widget falls back when the artwork fails to load', async ({ page }) =
   await page.goto('/gift/?duration=800');
   await waitForTestHook(page);
   await page.evaluate(() => {
-    (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestGift({
+    const hook = window.__tiktoolsWidgetTest;
+    if (!hook) throw new Error('widget test hook is not installed');
+    hook.emitTestGift({
       giftName: 'Galaxy',
       giftIconUrl: 'http://127.0.0.1:9/missing.png',
     });

@@ -41,8 +41,8 @@ export function useSchemaFieldInput(props: Readonly<SchemaFieldControlProps>, up
       },
       (selection: MediaSelection | null, error?: string) => {
         if (error) pickerError.value = error;
-        else if (selection?.type === 'file') update(selection.file as unknown as JsonValue);
-        else if (selection?.type === 'directory') update(selection.directory as unknown as JsonValue);
+        else if (selection?.type === 'file') update(selection.file);
+        else if (selection?.type === 'directory') update(selection.directory);
       },
     );
   }

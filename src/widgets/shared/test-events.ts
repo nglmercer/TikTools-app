@@ -588,14 +588,21 @@ export interface WidgetTestApi {
   connectionStatus: () => string;
 }
 
+declare global {
+  interface Window {
+    /** Installed by {@link mountWidgetTestHook} in dev/test bundles only. */
+    __tiktoolsWidgetTest?: WidgetTestApi;
+  }
+}
+
 export function mountWidgetTestHook(api: WidgetTestApi): void {
   if (typeof window === 'undefined') return;
-  (window as unknown as Record<string, unknown>)[WIDGET_TEST_HOOK] = api;
+  window.__tiktoolsWidgetTest = api;
 }
 
 export function readWidgetTestHook(): WidgetTestApi | null {
   if (typeof window === 'undefined') return null;
-  const api = (window as unknown as Record<string, unknown>)[WIDGET_TEST_HOOK];
+  const api = window.__tiktoolsWidgetTest;
   if (!api || typeof api !== 'object') return null;
-  return api as WidgetTestApi;
+  return api;
 }

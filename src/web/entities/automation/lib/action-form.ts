@@ -1,5 +1,5 @@
 import type { ActionTypeDefinition } from '../../../../automation/behavior/types.ts';
-import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
+import type { JsonObject } from '../../../../automation/types.ts';
 import { variableScopeFor, type VariableScope } from './template-variables.ts';
 
 export interface ActionForm {
@@ -18,7 +18,7 @@ function schemaFromFields(type: ActionTypeDefinition): JsonObject {
       minimum: field.min,
       maximum: field.max,
       multipleOf: field.step,
-    } as unknown as JsonValue;
+    };
   }
   return { type: 'object', properties };
 }
@@ -36,7 +36,7 @@ function hintsFromFields(type: ActionTypeDefinition): JsonObject {
       options: field.options,
       optionsFrom: field.optionsFrom,
       picker: field.picker,
-    } as unknown as JsonValue;
+    };
   }
   return { fields };
 }

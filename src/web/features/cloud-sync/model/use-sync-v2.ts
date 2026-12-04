@@ -5,6 +5,16 @@ import type { SyncRecoveryContext } from './recovery-context.ts';
 import type { V2State, V2Preview, V2Migration, V2Result } from './recovery-contracts.ts';
 import { useSyncV2Conflicts } from './use-sync-v2-conflicts.ts';
 
+const countField = (value: Record<string, unknown>, key: string, message: string): number => {
+  const field = value[key];
+  if (typeof field !== 'number' || !Number.isSafeInteger(field) || field < 0) throw new Error(message);
+  return field;
+};
+const stringList = (value: unknown): string[] => {
+  if (!Array.isArray(value) || !value.every((item: unknown) => typeof item === 'string')) throw new Error('Invalid sync response');
+  return value as string[];
+};
+
 export function useSyncV2(client: ControlClient, sync: { working: boolean; refresh(): Promise<void> }, context: SyncRecoveryContext & { refreshUncertain(): Promise<void> }) {
   const v2State = ref<V2State | null>(null);
   const v2Busy = ref(false);
@@ -72,9 +82,10 @@ export function useSyncV2(client: ControlClient, sync: { working: boolean; refre
       if (generation !== context.generation()) return;
       if (!response || typeof response !== 'object' || Array.isArray(response)) throw new Error('Invalid sync response');
       const value = response as Record<string, unknown>;
-      if (!['pushed', 'pulled', 'workspacePending', 'availableRecords'].every((key) => Number.isSafeInteger(value[key]) && (value[key] as number) >= 0) ||
-        !Array.isArray(value['conflicts']) || !value['conflicts'].every((item: unknown) => typeof item === 'string') || typeof value['moreQueued'] !== 'boolean') throw new Error('Invalid sync response');
-      v2Result.value = value as unknown as V2Result;
+      if (typeof value['moreQueued'] !== 'boolean') throw new Error('Invalid sync response');
+      v2Result.value = { pushed: countField(value, 'pushed', 'Invalid sync response'), pulled: countField(value, 'pulled', 'Invalid sync response'),
+        workspacePending: countField(value, 'workspacePending', 'Invalid sync response'), availableRecords: countField(value, 'availableRecords', 'Invalid sync response'),
+        conflicts: stringList(value['conflicts']), moreQueued: value['moreQueued'] };
       if (generation === context.generation()) void refreshV2Conflicts();
     } catch (failure) {
       if (generation === context.generation()) { v2Error.value = true; v2ErrorMessage.value = errorMessage(failure); }
@@ -108,8 +119,10 @@ export function useSyncV2(client: ControlClient, sync: { working: boolean; refre
       if (generation !== context.generation() || previewTicket !== previewGeneration) return;
       if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid preview');
       const value = result as Record<string, unknown>;
-      if (typeof value['migrationAvailable'] !== 'boolean' || !['selections', 'pending', 'conflicts', 'retainedV1Only'].every((key) => Number.isSafeInteger(value[key]) && (value[key] as number) >= 0)) throw new Error('Invalid preview');
-      migrationPreview.value = value as unknown as V2Preview;
+      if (typeof value['migrationAvailable'] !== 'boolean') throw new Error('Invalid preview');
+      migrationPreview.value = { migrationAvailable: value['migrationAvailable'],
+        selections: countField(value, 'selections', 'Invalid preview'), pending: countField(value, 'pending', 'Invalid preview'),
+        conflicts: countField(value, 'conflicts', 'Invalid preview'), retainedV1Only: countField(value, 'retainedV1Only', 'Invalid preview') };
     } catch (failure) {
       if (generation === context.generation() && previewTicket === previewGeneration) { v2Error.value = true; v2ErrorMessage.value = errorMessage(failure); }
     } finally {
@@ -126,8 +139,10 @@ export function useSyncV2(client: ControlClient, sync: { working: boolean; refre
       if (generation !== context.generation()) return;
       if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error('Invalid migration response');
       const value = result as Record<string, unknown>;
-      if (value['completed'] !== true || typeof value['policyActivated'] !== 'boolean' || !['selections', 'pending', 'conflicts', 'retainedV1Only'].every((key) => Number.isSafeInteger(value[key]) && (value[key] as number) >= 0)) throw new Error('Invalid migration response');
-      migrationResult.value = value as unknown as V2Migration;
+      if (value['completed'] !== true || typeof value['policyActivated'] !== 'boolean') throw new Error('Invalid migration response');
+      migrationResult.value = { completed: true, policyActivated: value['policyActivated'],
+        selections: countField(value, 'selections', 'Invalid migration response'), pending: countField(value, 'pending', 'Invalid migration response'),
+        conflicts: countField(value, 'conflicts', 'Invalid migration response'), retainedV1Only: countField(value, 'retainedV1Only', 'Invalid migration response') };
       v2Selected.value = true; protocolReady.value = true;
       await sync.refresh();
     } catch (failure) {

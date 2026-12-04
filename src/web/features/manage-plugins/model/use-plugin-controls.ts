@@ -1,6 +1,5 @@
 import { storeToRefs } from 'pinia';
-import type { Ref } from 'vue';
-import type { BehaviorSnapshot } from '../../../../automation/behavior/types.ts';
+import { computed } from 'vue';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
 import { pluginPickerOptions } from '@/entities/plugin/lib/plugin-install.ts';
 import { usePluginsStore } from '@/entities/plugin/model/plugins-store.ts';
@@ -14,7 +13,7 @@ export function usePluginControls() {
   const packages = usePackagesStore();
   const control = useControlClient();
   const refs = storeToRefs(store);
-  const { behavior, behaviorError } = storeToRefs(automation);
+  const { behaviorError } = storeToRefs(automation);
 
   function installPackage(): void {
     store.openMediaPicker(pluginPickerOptions(i18n.global.t('plugins.messages.pickerTitle')), (selection, pickerError) => {
@@ -27,7 +26,7 @@ export function usePluginControls() {
   }
 
   return {
-    behavior: behavior as unknown as Readonly<Ref<BehaviorSnapshot>>,
+    behavior: computed(() => automation.behavior),
     behaviorError,
     settings: refs.pluginSettings,
     connections: refs.pluginConnections,

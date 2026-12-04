@@ -35,7 +35,7 @@ export type ActionFieldKind =
  * a body has nothing to say on a GET. Hidden fields keep their stored value,
  * so switching back does not lose what was typed.
  */
-export interface FieldCondition {
+export type FieldCondition = {
   key: string;
   equals?: string[];
   notEquals?: string[];

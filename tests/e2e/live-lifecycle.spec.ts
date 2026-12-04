@@ -9,28 +9,6 @@ import { PAUSE_MS, TEST_BUDGET_MS } from './support/timeouts.ts';
 
 const t = translator();
 
-type FrontendDiagnostics = {
-  ownedTimers: number;
-  iframeCount: number;
-  domNodes: number;
-  live: {
-    presentationActive: boolean;
-    frames: number;
-  };
-  control: {
-    topicSubscriptions: number;
-    pushSubscriptions: number;
-    pending: number;
-  };
-};
-
-declare global {
-  interface Window {
-    /** Published by the app runtime while a root is mounted. */
-    __tiktools_frontend_diagnostics__(): FrontendDiagnostics;
-  }
-}
-
 test('100 actual Vue root remounts return listeners, timers and DOM to baseline', async ({ page }, testInfo) => {
   test.setTimeout(TEST_BUDGET_MS.lifecycle);
   const capture = await installFakeHost(page, emptyState());

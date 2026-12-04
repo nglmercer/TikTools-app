@@ -11,10 +11,6 @@ import { gatewayAvailable, readStagedSettings, startGateway, type RunningGateway
 
 test.skip(!gatewayAvailable, 'needs the plugins-example-tiktools checkout (set TIKTOOLS_PLUGINS_REPO)');
 
-type WidgetTestHook = {
-  connectionStatus: () => string;
-};
-
 let gateway: RunningGateway;
 
 test.beforeAll(async () => {
@@ -29,7 +25,7 @@ async function waitForHook(page: Page): Promise<void> {
   await expect
     .poll(() =>
       page.evaluate(
-        () => (window as unknown as Record<string, unknown>)['__tiktoolsWidgetTest'] !== undefined,
+        () => window.__tiktoolsWidgetTest !== undefined,
       ),
     )
     .toBe(true);
@@ -39,14 +35,11 @@ async function waitForStatus(page: Page, status: string): Promise<void> {
   await waitForHook(page);
   await expect
     .poll(() =>
-      page.evaluate(
-        () =>
-          (
-            window as unknown as {
-              __tiktoolsWidgetTest: WidgetTestHook;
-            }
-          ).__tiktoolsWidgetTest.connectionStatus(),
-      ),
+      page.evaluate(() => {
+        const hook = window.__tiktoolsWidgetTest;
+        if (!hook) throw new Error('widget test hook is not installed');
+        return hook.connectionStatus();
+      }),
     )
     .toBe(status);
 }

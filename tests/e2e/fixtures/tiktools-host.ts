@@ -23,11 +23,6 @@ declare global {
   interface Window {
     /** The fake host's mutable state, installed by `installFakeHost` before the page loads. */
     __TIKTOOLS_E2E_STATE__: E2EHostState;
-    /** Installed by the app runtime (benchmark/e2e builds); drives tab changes and image loading. */
-    __tiktools_benchmark_controls__: {
-      setTab(tab: string): void;
-      setImagesEnabled(enabled: boolean): void;
-    };
   }
 }
 

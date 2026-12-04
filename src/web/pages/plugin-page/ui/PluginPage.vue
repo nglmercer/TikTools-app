@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import type { PluginPageDescriptor, PluginStatus } from '../../../../automation/behavior/types.ts';
+import type { PluginStatus } from '../../../../automation/behavior/types.ts';
 import type { JsonObject } from '../../../../automation/types.ts';
-import { adaptLegacyPage, collectOptionSources, type PluginUiDescriptor, type PluginUiPage } from '../../../../plugin-ui/index.ts';
+import { adaptLegacyPage, collectOptionSources, type PluginUiPage } from '../../../../plugin-ui/index.ts';
 import { optionFields } from '../../../../automation/plugins/declarative.ts';
 import { storeToRefs } from 'pinia';
 import { useAutomationStore } from '@/entities/automation/model/automation-store.ts';
@@ -38,7 +38,9 @@ const control = useControlClient();
 const plugins = usePluginControls();
 const pluginsStore = usePluginsStore();
 const { actionOptions, actionOptionErrors, actionOptionSelected } = storeToRefs(pluginsStore);
-const { pluginPages, pluginUis } = storeToRefs(useAutomationStore());
+const automationStore = useAutomationStore();
+const pages = computed(() => automationStore.pluginPages);
+const uis = computed(() => automationStore.pluginUis);
 const localeStore = useLocaleStore();
 
 const local = ref<Record<string, string | number | boolean>>({});
@@ -50,9 +52,6 @@ const windowOpen = ref(false);
 const frameReload = ref(0);
 
 
-
-const pages = pluginPages as unknown as Readonly<Ref<PluginPageDescriptor[]>>;
-const uis = pluginUis as unknown as Readonly<Ref<PluginUiDescriptor[]>>;
 
 const routePluginId = computed(() =>
   typeof route.params.pluginId === 'string' ? route.params.pluginId : '',

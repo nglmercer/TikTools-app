@@ -30,7 +30,7 @@ afterEach(() => resetResolutionPreference('automatic'));
 
 const text = (value: string) => ({ default: value, i18key: '' });
 
-const actionTypes = [
+const actionTypes: ActionTypeDefinition[] = [
   {
     id: 'core.log',
     title: text('Write to log'),
@@ -46,10 +46,10 @@ const actionTypes = [
     title: text(id),
     description: text(id),
     tag: id,
-    source: { kind: 'builtin' },
+    source: { kind: 'builtin' as const },
     requiredCapabilities: [],
   })),
-] as unknown as ActionTypeDefinition[];
+];
 
 const logAction: LiveAction = { schemaVersion: 2, id: 'a1', name: 'Log gift', typeId: 'core.log', enabled: true, config: { message: 'gift!' } };
 const giftEvent: LiveEvent = {

@@ -90,7 +90,7 @@ export function scenarioState(id: ScenarioId) {
     eventTypes: [], pluginTemplates: [], pluginPages: [], translations: demoActionTranslations, hostTemplates,
   };
   const state = baseHostState({
-    automationSnapshot: snapshot as unknown as Record<string, unknown>,
+    automationSnapshot: { ...snapshot },
     liveStatus: { connected: live, uniqueId: live ? 'demo_creator' : null, roomId: 'demo-room', connectionId: 'demo-connection', native: false },
     creator: { uniqueId: 'demo_creator', roomId: 'demo-room', nickname: 'Demo Creator', avatarUrl: null, title: 'Fictional LIVE', lastConnected: DEMO_AT, connectCount: 1 },
     recentCreators: [{ uniqueId: 'demo_creator', nickname: 'Demo Creator', avatarUrl: null, roomId: 'demo-room', lastConnected: DEMO_AT, connectCount: 1 }],

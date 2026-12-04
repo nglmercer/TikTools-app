@@ -15,6 +15,10 @@
  *    exempt: page-side scripts cannot import, so their literals stay.
  * 4. Tests stay readable for review: lines of at most 160 characters and one statement per line
  *    (a `for (;;)` header is fine). There is no formatter for tests, so this keeps the diffs reviewable.
+ * 5. `as unknown as` is a ratchet: the per-file counts below are the documented trust boundaries
+ *    that remain after the typed-contract migration (host transport unions, generated literals,
+ *    payloads validated downstream). Counts may shrink but never grow; a new boundary needs the
+ *    same justification — validate the value or construct it instead of asserting it.
  *
  * If oxlint gains selector/plugin support for these (or vize grows native
  * template-element rules), this script should retire in their favor; track
@@ -131,6 +135,30 @@ for (const file of walk(join(root, 'tests'))) {
     const code = withoutLiterals(line);
     if (/;\s+[^\s}/)]/.test(code) && !/\bfor\s*\(/.test(code)) problems.push(`${where} put each statement on its own line`);
   });
+}
+
+// `as unknown as` bypasses checking on both sides; it survives only where the
+// value crosses a trust boundary the type system cannot express (a generated
+// literal, a transport union, a payload re-validated downstream). Baseline is a
+// ratchet: shrink it when a boundary disappears, never raise it.
+const UNKNOWN_ASSERTION_BASELINE: Record<string, number> = {
+  'src/automation/event-registry.ts': 1,
+  'src/web/entities/overlay/api/cloud-overlays-api.ts': 1,
+  'src/web/entities/plugin-package/lib/install-error.ts': 1,
+  'src/web/entities/rule-template/model/library-contracts.ts': 2,
+  'src/web/shared/api/control-client.ts': 1,
+};
+const UNKNOWN_ASSERTION = /as\s+unknown\s+as\b/g;
+for (const scope of ['src', 'packages']) {
+  for (const file of walk(join(root, scope))) {
+    if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
+    const relative = file.slice(root.length + 1);
+    const count = [...readFileSync(file, 'utf8').matchAll(UNKNOWN_ASSERTION)].length;
+    const allowed = UNKNOWN_ASSERTION_BASELINE[relative] ?? 0;
+    if (count > allowed) {
+      problems.push(`${relative} has ${count} 'as unknown as' casts (baseline ${allowed}); validate the value or construct it instead`);
+    }
+  }
 }
 
 if (problems.length) {

@@ -40,7 +40,7 @@ export function uiHintsForActionType(type: ActionTypeDefinition): JsonObject {
       hint: field.hint,
       showIf: field.showIf,
       options: field.options,
-    } as unknown as JsonValue;
+    };
   }
   return { fields };
 }

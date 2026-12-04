@@ -33,7 +33,7 @@ export function resolveWidgetTestHookEnabled(env: WidgetTestHookEnv = {}): boole
  */
 export function isWidgetTestHookEnabled(): boolean {
   try {
-    const env = (import.meta as unknown as { env?: Record<string, unknown> }).env;
+    const env = import.meta.env as Record<string, unknown> | undefined;
     if (!env || typeof env !== 'object') return false;
     return resolveWidgetTestHookEnabled({
       dev: env['DEV'],

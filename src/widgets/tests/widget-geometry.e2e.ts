@@ -1,17 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 
-type WidgetTestHook = {
-  emitTestFollow: (overrides?: Record<string, unknown>) => void;
-  emitTestGift: (overrides?: Record<string, unknown>) => void;
-  emitTestShare: (overrides?: Record<string, unknown>) => void;
-  emitTestSubscribe: (overrides?: Record<string, unknown>) => void;
-};
+import type {
+  TestFollowOverrides,
+  TestShareOverrides,
+  TestSubscribeOverrides,
+} from '../shared/test-events.ts';
 
 async function waitForTestHook(page: Page): Promise<void> {
   await expect
     .poll(() =>
       page.evaluate(
-        () => (window as unknown as Record<string, unknown>)['__tiktoolsWidgetTest'] !== undefined,
+        () => window.__tiktoolsWidgetTest !== undefined,
       ),
     )
     .toBe(true);
@@ -30,9 +29,11 @@ async function settledBox(page: Page, selector: string): Promise<{ width: number
 test('follow card keeps stable geometry across show/hide and name lengths', async ({ page }) => {
   await page.goto('/follow/?duration=900');
   await waitForTestHook(page);
-  const emit = (overrides: Record<string, unknown>): Promise<void> =>
+  const emit = (overrides: TestFollowOverrides): Promise<void> =>
     page.evaluate((o) => {
-      (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestFollow(o);
+      const hook = window.__tiktoolsWidgetTest;
+      if (!hook) throw new Error('widget test hook is not installed');
+      hook.emitTestFollow(o);
     }, overrides);
   const card = page.locator('.overlay-item-card');
 
@@ -57,10 +58,12 @@ for (const kind of ['share', 'subscribe'] as const) {
     await page.goto(`/${kind}/?duration=900`);
     await waitForTestHook(page);
     const emit = kind === 'share' ? 'emitTestShare' : 'emitTestSubscribe';
-    const send = (overrides: Record<string, unknown>): Promise<void> =>
+    const send = (overrides: TestShareOverrides & TestSubscribeOverrides): Promise<void> =>
       page.evaluate(
         ([method, o]) => {
-          (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest[method](o);
+          const hook = window.__tiktoolsWidgetTest;
+          if (!hook) throw new Error('widget test hook is not installed');
+          hook[method](o);
         },
         [emit, overrides] as const,
       );
@@ -84,7 +87,9 @@ test('gift card keeps stable geometry while the streak count ticks', async ({ pa
   const boxes: Array<{ width: number; height: number }> = [];
   for (let step = 1; step <= 6; step += 1) {
     await page.evaluate((count) => {
-      (window as unknown as { __tiktoolsWidgetTest: WidgetTestHook }).__tiktoolsWidgetTest.emitTestGift({
+      const hook = window.__tiktoolsWidgetTest;
+      if (!hook) throw new Error('widget test hook is not installed');
+      hook.emitTestGift({
         groupId: 'geo-stable',
         giftName: 'Rose',
         diamondCount: 1,

@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { errorMessage, type ControlClient } from '@/shared/api/control-client.ts';
+import { isRecord } from '@/shared/api/control-wire.ts';
 import { validV2Review, type V2ConflictTarget, type V2ConflictReview } from './recovery-contracts.ts';
 import type { SyncRecoveryContext } from './recovery-context.ts';
 import { useRecoveryLabels } from './use-recovery-labels.ts';
@@ -20,8 +21,13 @@ export function useSyncV2Conflicts(client: ControlClient, context: SyncRecoveryC
     try {
       const result = await client.call<unknown>('sync.v2.conflict.list', {});
       if (generation !== context.generation()) return;
-      if (!Array.isArray(result) || !result.every((item) => item != null && typeof item === 'object' && !Array.isArray(item) && typeof (item as Record<string, unknown>).collection === 'string' && typeof (item as Record<string, unknown>).key === 'string')) throw new Error(t('sync.recoveryError'));
-      v2Conflicts.value = result as unknown as V2ConflictTarget[];
+      if (!Array.isArray(result)) throw new Error(t('sync.recoveryError'));
+      const conflicts: V2ConflictTarget[] = [];
+      for (const item of result) {
+        if (!isRecord(item) || typeof item.collection !== 'string' || typeof item.key !== 'string') throw new Error(t('sync.recoveryError'));
+        conflicts.push({ collection: item.collection, key: item.key });
+      }
+      v2Conflicts.value = conflicts;
     } catch (failure) {
       if (generation === context.generation()) v2ConflictError.value = errorMessage(failure);
     }

@@ -2,6 +2,7 @@ import { testMessage } from '../../src/web/shared/i18n/test-message.ts';
 
 const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
 import { expect, test } from '@playwright/test';
+import type { AppTab } from '../../src/web/types.ts';
 import { assertNoUnhandledCalls, emitPush, emitTopic, installFakeHost, openApp } from './fixtures/tiktools-host.ts';
 import { emptyState } from './fixtures/states.ts';
 import { SEL } from './support/selectors.ts';
@@ -75,7 +76,7 @@ test('events keep arriving while another tab is open and are waiting on return',
   await openApp(page);
   await emitTopic(page, TOPIC.liveUiEvent, { event: { kind: 'chat', author: 'alice', text: 'before', msgId: 'before' } });
   await expect(page.locator(SEL.eventCard)).toHaveCount(1);
-  const setTab = (tab: string) => page.evaluate((target) => {
+  const setTab = (tab: AppTab) => page.evaluate((target) => {
     window.__tiktools_benchmark_controls__.setTab(target);
   }, tab);
   await setTab('settings');

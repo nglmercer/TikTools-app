@@ -43,11 +43,21 @@ function plugin(id: string, overrides: Partial<PluginStatus> = {}, descriptor: P
   };
 }
 
-const actionTypes = [
-  { id: 'deck.run', title: 'Switch scene', tag: 'scenes', source: { kind: 'plugin', pluginId: 'deck' } },
-] as unknown as ActionTypeDefinition[];
+const actionTypes: ActionTypeDefinition[] = [
+  {
+    id: 'deck.run',
+    title: text('Switch scene'),
+    description: text('Switches the scene in OBS.'),
+    tag: 'scenes',
+    source: { kind: 'plugin', pluginId: 'deck' },
+    requiredCapabilities: [],
+  },
+];
 
-const actions = [{ id: 'a1', typeId: 'deck.run' }, { id: 'a2', typeId: 'deck.run' }] as unknown as LiveAction[];
+const actions: LiveAction[] = [
+  { schemaVersion: 2, id: 'a1', name: 'Switch A', typeId: 'deck.run', enabled: true, config: {} },
+  { schemaVersion: 2, id: 'a2', name: 'Switch B', typeId: 'deck.run', enabled: true, config: {} },
+];
 
 const processor: ProcessorStatusEntry = {
   pluginId: 'deck',
@@ -157,7 +167,7 @@ async function mountPage(
     return {};
   });
   const stores = createStoreHarness(client);
-  const automation = stores.use(() => useAutomationStore()) as unknown as { behavior: BehaviorSnapshot };
+  const automation = stores.use(() => useAutomationStore());
   automation.behavior = { plugins, actions, actionTypes, events: [], translations: {} };
   const pluginsStore = stores.use(() => usePluginsStore());
   if (announce.length > 0) await stores.use(() => useCapabilityStore()).refresh('test-host');

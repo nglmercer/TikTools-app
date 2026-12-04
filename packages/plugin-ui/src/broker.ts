@@ -114,8 +114,15 @@ export interface NativeTikTools {
   };
 }
 
+declare global {
+  interface Window {
+    /** Injected by the TikTools host into plugin pages; absent in iframes. */
+    tiktools?: NativeTikTools;
+  }
+}
+
 function nativeApi(): NativeTikTools | undefined {
-  const candidate = (window as unknown as { tiktools?: NativeTikTools }).tiktools;
+  const candidate = window.tiktools;
   if (!candidate || typeof candidate !== 'object') return undefined;
   if (
     !candidate.settings ||
@@ -316,7 +323,7 @@ export class PluginBroker {
   /// easy). Fire-and-forget: failures mean an older host without the catalog
   /// integration, which is fine.
   announceGuides(guides: PluginGuideInfo[]): void {
-    void this.post('guides.announce', { guides: guides as unknown as Record<string, unknown>[] }).catch(() => undefined);
+    void this.post('guides.announce', { guides }).catch(() => undefined);
   }
 
   /// Subscribes to host tour-start requests. The listener receives the tour

@@ -52,13 +52,17 @@ const timestamp = (v: unknown): v is number => typeof v === 'number' && Number.i
 const kind = (v: unknown): v is AutomationKind => v === 'action' || v === 'event';
 const positive = (v: unknown): v is string => validRevision(v) && v !== '0';
 const invalid = (): never => { throw new ControlCallError('protocol', 'Invalid automation review or adoption journal response.'); };
+const outcome = (v: unknown): v is AdoptionRecord['outcome'] => v === 'succeeded' || v === 'rejected' || v === 'reviewed-unknown';
 
 function provenance(v: unknown): Provenance | null {
   if (v === null) return null;
   if (!object(v) || !positive(v.generation) || !object(v.authority)) return invalid();
   const a = v.authority;
-  if (a.kind === 'owner' && Object.keys(a).length === 1) return v as unknown as Provenance;
-  if (a.kind === 'delegated' && text(a.principalId) && text(a.sessionId) && Object.keys(a).length === 3) return v as unknown as Provenance;
+  const generation = v.generation;
+  if (a.kind === 'owner' && Object.keys(a).length === 1) return { generation, authority: { kind: 'owner' } };
+  if (a.kind === 'delegated' && text(a.principalId) && text(a.sessionId) && Object.keys(a).length === 3) {
+    return { generation, authority: { kind: 'delegated', principalId: a.principalId, sessionId: a.sessionId } };
+  }
   return invalid();
 }
 function definition(v: unknown, expectedId: string): ReviewedDefinition {
@@ -102,15 +106,20 @@ export function parseReview(result: unknown, meta: unknown, target: ProposalTarg
 
 function intent(v: unknown): AdoptionIntent {
   if (!object(v) || !text(v.commandId) || !kind(v.kind) || !id(v.id) || !validRevision(v.expectedRevision) || !text(v.hostInstanceId) || !timestamp(v.createdAt)) return invalid();
-  return v as unknown as AdoptionIntent;
+  return { commandId: v.commandId, kind: v.kind, id: v.id, expectedRevision: v.expectedRevision,
+    hostInstanceId: v.hostInstanceId, createdAt: v.createdAt };
 }
 export function parseAdoptionState(v: unknown): AdoptionState {
   if (!object(v) || !text(v.hostId) || !text(v.hostInstanceId) || !Array.isArray(v.recent) || v.recent.length > 16) return invalid();
   const pending = v.pending === null ? null : intent(v.pending);
   const recent = v.recent.map((raw): AdoptionRecord => {
-    if (!object(raw) || !['succeeded', 'rejected', 'reviewed-unknown'].includes(String(raw.outcome)) ||
-        !(raw.revision === null || positive(raw.revision)) || !(raw.errorCode === null || text(raw.errorCode)) || !timestamp(raw.recordedAt)) return invalid();
-    return { ...raw, intent: intent(raw.intent) } as unknown as AdoptionRecord;
+    if (!object(raw)) return invalid();
+    const recordOutcome = raw.outcome;
+    const revision = raw.revision;
+    const errorCode = raw.errorCode;
+    const recordedAt = raw.recordedAt;
+    if (!outcome(recordOutcome) || !(revision === null || positive(revision)) || !(errorCode === null || text(errorCode)) || !timestamp(recordedAt)) return invalid();
+    return { intent: intent(raw.intent), outcome: recordOutcome, revision, errorCode, recordedAt };
   });
   if (new Set(recent.map((r) => r.intent.commandId)).size !== recent.length || recent.some((r) => r.intent.commandId === pending?.commandId)) return invalid();
   return { hostId: v.hostId, hostInstanceId: v.hostInstanceId, pending, recent };
