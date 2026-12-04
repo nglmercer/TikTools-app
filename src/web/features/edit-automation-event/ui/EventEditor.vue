@@ -111,6 +111,37 @@ function confirmDelete(): void {
 function discard(): void {
   draft.value = normalizeEventDraft(cloneRecord(props.baseline ?? props.event));
 }
+
+function openRunMenu(event: MouseEvent): void {
+  runMenuAnchor.value = markRaw(event.currentTarget as HTMLElement);
+  runMenuOpen.value = true;
+}
+
+function pickRun(action: MenuAction): void {
+  if (action.id === 'test') emit('test', cloneRecord(draft.value));
+  else if (action.id === 'fire') emit('fire', cloneRecord(draft.value));
+  else if (action.id === 'custom') {
+    // Start from the contract shape without the sample-only sentinels.
+    customText.value = JSON.stringify(blankEventForType(draft.value.trigger), null, 2);
+    customValue.value = undefined;
+    customError.value = '';
+    customOpen.value = true;
+  }
+}
+
+function useLastTestData(): void {
+  const lastData = [...props.testRuns].reverse().find((run) => run.eventData !== undefined)?.eventData;
+  if (lastData === undefined) return;
+  // Run snapshots are the `data` object; the RPC expects a full envelope.
+  customText.value = JSON.stringify({ type: draft.value.trigger, data: lastData }, null, 2);
+}
+
+function runCustom(kind: 'test' | 'fire'): void {
+  if (!customValue.value || customError.value) return;
+  customOpen.value = false;
+  if (kind === 'test') emit('test', cloneRecord(draft.value), customValue.value);
+  else emit('fire', cloneRecord(draft.value), customValue.value);
+}
 </script>
 
 <template>
