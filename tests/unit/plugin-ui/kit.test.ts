@@ -133,6 +133,12 @@ test('controls tabs through hash routes and modal actions through stable keys', 
   expect(window.location.hash).toBe('#advanced');
   expect(expectElement(document.body, '#tab-advanced', HTMLButtonElement).getAttribute('aria-selected')).toBe('true');
   expect(expectElement(document.body, '#guide-modal', HTMLDialogElement).open).toBe(true);
+  window.location.hash = '';
+  window.dispatchEvent(new HashChangeEvent('hashchange'));
+  await vi.waitFor(() => {
+    expect(expectElement(document.body, '#tab-general', HTMLButtonElement).getAttribute('aria-selected')).toBe('true');
+  });
+  expectElement(document.body, '#tab-advanced', HTMLButtonElement).click();
   view.closeModal('guide-modal');
   view.showTab('tab', 'general');
   expect(expectElement(document.body, '#guide-modal', HTMLDialogElement).open).toBe(false);

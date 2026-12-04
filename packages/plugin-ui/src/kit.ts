@@ -180,7 +180,7 @@ export function renderPluginUi(
   const state: PluginKitSettings = structuredClone(context.settings);
   const cleanups: Array<() => void> = [];
   const texts = new Map<string, HTMLElement>();
-  const tabs = new Map<string, { active: string; buttons: Map<string, HTMLButtonElement>; panels: Map<string, HTMLElement>; hash: boolean }>();
+  const tabs = new Map<string, { active: string; initial: string; buttons: Map<string, HTMLButtonElement>; panels: Map<string, HTMLElement>; hash: boolean }>();
   const modals = new Map<string, HTMLDialogElement>();
 
   function syncControl(control: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, bind: string): void {
@@ -357,7 +357,8 @@ export function renderPluginUi(
         const container = element('section', 'tk-tabs');
         const list = element('div', 'tk-tabs__list');
         list.setAttribute('role', 'tablist');
-        const entry = { active: node.active ?? node.tabs[0]?.id ?? '', buttons: new Map<string, HTMLButtonElement>(), panels: new Map<string, HTMLElement>(), hash: node.hash === true };
+        const initial = node.active ?? node.tabs[0]?.id ?? '';
+        const entry = { active: initial, initial, buttons: new Map<string, HTMLButtonElement>(), panels: new Map<string, HTMLElement>(), hash: node.hash === true };
         tabs.set(node.key, entry);
         const panels = element('div', 'tk-tabs__panels');
         for (const tab of node.tabs) {
@@ -408,7 +409,8 @@ export function renderPluginUi(
   const onHashChange = (): void => {
     const id = window.location.hash.slice(1);
     for (const [key, entry] of tabs) {
-      if (entry.hash && entry.panels.has(id)) showTab(key, id, false);
+      const target = id || entry.initial;
+      if (entry.hash && entry.panels.has(target)) showTab(key, target, false);
     }
   };
   window.addEventListener('hashchange', onHashChange);
