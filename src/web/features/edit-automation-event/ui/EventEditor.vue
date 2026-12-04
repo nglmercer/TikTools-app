@@ -2,7 +2,7 @@
 import { computed, markRaw, ref, shallowRef, useId, watch } from 'vue';
 import type { BehaviorRun, LiveAction, LiveEvent, PluginEventType } from '../../../../automation/behavior/types.ts';
 import type { HotkeyStatusData } from '../../../../shared/messages.ts';
-import { cloneRecord } from '@/entities/automation/lib/automation-records.ts';
+import { cloneRecord, normalizeEventDraft } from '@/entities/automation/lib/automation-records.ts';
 import { useAutomationText } from '@/entities/automation/model/use-automation-text.ts';
 import TestRunList from '@/entities/automation/ui/TestRunList.vue';
 import { blankEventForType } from '../../../../automation/event-registry.ts';
@@ -58,7 +58,7 @@ const dirty = defineModel<boolean>('dirty', { default: false });
 
 const { t, triggers } = useAutomationText();
 const id = useId();
-const draft = ref<LiveEvent>(cloneRecord(props.event));
+const draft = ref<LiveEvent>(normalizeEventDraft(cloneRecord(props.event)));
 const deleteOpen = ref(false);
 
 // One grouped menu for the three ways to exercise a record: dry-run, fire
@@ -93,7 +93,7 @@ const triggerOptions = computed(() =>
 watch(
   () => props.event,
   (event) => {
-    if (JSON.stringify(event) !== JSON.stringify(draft.value)) draft.value = cloneRecord(event);
+    if (JSON.stringify(event) !== JSON.stringify(draft.value)) draft.value = normalizeEventDraft(cloneRecord(event));
   },
 );
 watch(draft, (event) => emit('change', cloneRecord(event)), { deep: true, flush: 'sync' });
@@ -109,38 +109,7 @@ function confirmDelete(): void {
 }
 
 function discard(): void {
-  draft.value = cloneRecord(props.baseline ?? props.event);
-}
-
-function openRunMenu(event: MouseEvent): void {
-  runMenuAnchor.value = markRaw(event.currentTarget as HTMLElement);
-  runMenuOpen.value = true;
-}
-
-function pickRun(action: MenuAction): void {
-  if (action.id === 'test') emit('test', cloneRecord(draft.value));
-  else if (action.id === 'fire') emit('fire', cloneRecord(draft.value));
-  else if (action.id === 'custom') {
-    // Start from the contract shape without the sample-only sentinels.
-    customText.value = JSON.stringify(blankEventForType(draft.value.trigger), null, 2);
-    customValue.value = undefined;
-    customError.value = '';
-    customOpen.value = true;
-  }
-}
-
-function useLastTestData(): void {
-  const lastData = [...props.testRuns].reverse().find((run) => run.eventData !== undefined)?.eventData;
-  if (lastData === undefined) return;
-  // Run snapshots are the `data` object; the RPC expects a full envelope.
-  customText.value = JSON.stringify({ type: draft.value.trigger, data: lastData }, null, 2);
-}
-
-function runCustom(kind: 'test' | 'fire'): void {
-  if (!customValue.value || customError.value) return;
-  customOpen.value = false;
-  if (kind === 'test') emit('test', cloneRecord(draft.value), customValue.value);
-  else emit('fire', cloneRecord(draft.value), customValue.value);
+  draft.value = normalizeEventDraft(cloneRecord(props.baseline ?? props.event));
 }
 </script>
 

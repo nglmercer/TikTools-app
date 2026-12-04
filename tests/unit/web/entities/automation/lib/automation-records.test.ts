@@ -11,6 +11,7 @@ import {
   lastRunByAction,
   matchesQuery,
   moveId,
+  normalizeEventDraft,
   sortRecords,
   toggleId,
   triggerLabel,
@@ -47,6 +48,17 @@ describe('automation records', () => {
     expect(sortRecords(rows, 'name-desc').map((row) => row.name)).toEqual(['gamma', 'beta', 'alpha']);
     expect(sortRecords(rows, 'enabled').map((row) => row.name)).toEqual(['alpha', 'gamma', 'beta']);
     expect(sortRecords(rows, 'disabled').map((row) => row.name)).toEqual(['beta', 'alpha', 'gamma']);
+  });
+
+  it('normalizes legacy cooldown drafts to finite clamped values', () => {
+    // Records written by older builds can surface NaN (stored as null),
+    // a missing key, or out-of-range numbers in the editor.
+    expect(normalizeEventDraft({ cooldownMs: Number.NaN }).cooldownMs).toBe(0);
+    expect(normalizeEventDraft({ cooldownMs: null }).cooldownMs).toBe(0);
+    expect(normalizeEventDraft<{ cooldownMs?: number | null }>({}).cooldownMs).toBe(0);
+    expect(normalizeEventDraft({ cooldownMs: -50 }).cooldownMs).toBe(0);
+    expect(normalizeEventDraft({ cooldownMs: 5000 }).cooldownMs).toBe(5000);
+    expect(normalizeEventDraft({ cooldownMs: 999_999_999 }).cooldownMs).toBe(86_400_000);
   });
 
   it('matches every query word', () => {

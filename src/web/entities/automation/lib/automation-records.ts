@@ -178,3 +178,14 @@ export function moveId(ids: readonly string[], id: string, direction: -1 | 1): s
 export function cloneRecord<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
+
+/// Draft-side guard for records persisted by older builds: a cooldown
+/// written as NaN survives storage as null (or is simply absent), and a
+/// raw number input renders either as the literal text "NaN". The schema
+/// already clamps on save; this keeps the editor's display and re-save
+/// coherent for legacy data without waiting for that round trip.
+export function normalizeEventDraft<T extends { cooldownMs?: number | null }>(event: T): T {
+  const raw = event.cooldownMs;
+  const finite = typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+  return { ...event, cooldownMs: Math.max(0, Math.min(24 * 60 * 60 * 1000, finite)) };
+}
