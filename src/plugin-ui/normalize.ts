@@ -31,7 +31,7 @@ export const MAX_UI_CHILDREN = 32;
 /** Maximum static options on a select node. */
 export const MAX_UI_OPTIONS = 256;
 
-function isRecord(value: JsonValue | undefined): value is JsonObject {
+function isRecord(value: unknown): value is JsonObject {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
@@ -315,7 +315,7 @@ function isValidUiEntry(entry: string): boolean {
  * Normalizes one stamped `ui` descriptor (re-validation at render time).
  * Unknown modes, unsafe entries, and mode/body mismatches fail closed.
  */
-export function normalizeUiDescriptor(value: JsonValue): PluginUiDescriptor | undefined {
+export function normalizeUiDescriptor(value: unknown): PluginUiDescriptor | undefined {
   if (!isRecord(value)) return undefined;
   if (typeof value.pluginId !== 'string' || !value.pluginId || value.pluginId.length > 128) {
     return undefined;

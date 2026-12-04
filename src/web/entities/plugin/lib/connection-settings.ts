@@ -33,9 +33,9 @@ function schemaProperties(schema: JsonObject | undefined): Array<[string, JsonOb
   const properties = schema?.properties;
   if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return [];
   const entries: Array<[string, JsonObject]> = [];
-  for (const [key, field] of Object.entries(properties as JsonObject)) {
+  for (const [key, field] of Object.entries(properties)) {
     if (field && typeof field === 'object' && !Array.isArray(field)) {
-      entries.push([key, field as JsonObject]);
+      entries.push([key, field]);
     }
   }
   return entries;
@@ -44,8 +44,8 @@ function schemaProperties(schema: JsonObject | undefined): Array<[string, JsonOb
 function fieldHint(uiHints: JsonObject | undefined, key: string): JsonObject | undefined {
   const fields = uiHints?.fields;
   if (!fields || typeof fields !== 'object' || Array.isArray(fields)) return undefined;
-  const hint = (fields as JsonObject)[key];
-  return hint && typeof hint === 'object' && !Array.isArray(hint) ? (hint as JsonObject) : undefined;
+  const hint = fields[key];
+  return hint && typeof hint === 'object' && !Array.isArray(hint) ? hint : undefined;
 }
 
 export function findServerUrlKey(schema: JsonObject | undefined): string | undefined {

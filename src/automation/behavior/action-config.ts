@@ -120,7 +120,8 @@ export function normalizeActionConfig(type: ActionTypeDefinition, value: unknown
 /** Resolve host-owned templates immediately before a registered action runs. */
 export function resolveActionConfig(type: ActionTypeDefinition, config: JsonObject, event: AutomationEvent): JsonObject {
   const properties = objectPropertySchemas(schemaForActionType(type));
-  const hints = objectPropertySchemas((uiHintsForActionType(type).fields ?? {}) as JsonObject);
+  const hintFields = uiHintsForActionType(type).fields;
+  const hints = objectPropertySchemas(hintFields && typeof hintFields === 'object' && !Array.isArray(hintFields) ? hintFields : {});
   const resolved: JsonObject = { ...config };
   for (const [key, fieldSchema] of Object.entries(properties)) {
     const value = resolved[key];

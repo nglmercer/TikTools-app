@@ -14,7 +14,7 @@ import type {
   UpdatePolicy,
   UpdateReport,
 } from '../api/package-types.ts';
-import { installFailure, reviewFromError } from '../lib/install-error.ts';
+import { installFailure, isPackagePreview, reviewFromError } from '../lib/install-error.ts';
 import { isActiveJob } from '../lib/package-format.ts';
 import { createPackageRegistryState } from './package-registry-state.ts';
 import { createPackageUpdateReport } from './package-update-report.ts';
@@ -148,7 +148,8 @@ export const usePackagesStore = defineStore('plugin-packages', () => {
     const request = ++reviewRequest;
     review.value = { ...closedReview(), open: true, loading: true, spec };
     try {
-      const preview = await client.call<PackagePreview>('plugins.packages.inspect', { spec });
+      const preview = await client.call<unknown>('plugins.packages.inspect', { spec });
+      if (!isPackagePreview(preview)) throw new Error('Invalid package preview response.');
       if (request !== reviewRequest) return;
       review.value = { ...review.value, loading: false, preview };
     } catch (failure) {

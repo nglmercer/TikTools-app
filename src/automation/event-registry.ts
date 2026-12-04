@@ -106,7 +106,7 @@ function overlayEntryFor(type: PluginEventType): RegistryEventEntry {
       };
     });
   const data = type.sample && typeof type.sample === 'object' && !Array.isArray(type.sample)
-    ? (type.sample as JsonObject)
+    ? type.sample
     : {};
   return {
     dataInterface: 'JsonObject',
@@ -190,7 +190,7 @@ export function sampleEventForType(eventType: string): AutomationEvent {
       user: { uniqueId: 'usuario_demo' }, data: {},
     } as AutomationEvent;
   }
-  const clone = structuredClone(entry.sampleEvent) as AutomationEvent;
+  const clone = structuredClone(entry.sampleEvent);
   clone.timestamp = Date.now();
   return clone;
 }
@@ -202,8 +202,8 @@ export function sampleEventForType(eventType: string): AutomationEvent {
  */
 export function blankEventForType(eventType: string): AutomationEvent {
   const sample = sampleEventForType(eventType);
-  const data = sample.data as Record<string, unknown>;
-  const clean: Record<string, unknown> = {};
+  const data = sample.data && typeof sample.data === 'object' && !Array.isArray(sample.data) ? sample.data : {};
+  const clean: JsonObject = {};
   for (const [key, value] of Object.entries(data)) {
     if (['method', 'msgId', 'emotes', 'isHistory'].includes(key)) continue;
     if (typeof value === 'string') clean[key] = '';

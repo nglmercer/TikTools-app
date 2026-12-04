@@ -226,10 +226,10 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
       });
       observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'hidden', 'disabled', 'aria-hidden', 'aria-disabled', 'aria-modal', 'inert', 'style', 'class'] });
     }
-    async function ensureEngine(): Promise<boolean> {
-      if (engine) return true;
+    async function ensureEngine(): Promise<Driver | undefined> {
+      if (engine) return engine;
       const module = await within((dependencies.loadDriver ?? loadDriver)(), abort.signal, waitMs);
-      if (!module || finished) { finish('unavailable'); return false; }
+      if (!module || finished) { finish('unavailable'); return undefined; }
       engine = module.driver({
         animate: !(typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches),
         smoothScroll: false, allowClose: true, allowKeyboardControl: true, popoverClass: 'tiktools-guide',
@@ -255,7 +255,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
         onElementMissing: () => { handleMissing(); return false; },
       });
       installObserver();
-      return true;
+      return engine;
     }
     /** Legacy button props retain immediate filtering and their single-step close-only UI. */
     function showInline(): void {
@@ -329,14 +329,15 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
             continue;
           }
           if (modalOpen()) { interrupt('dialog'); return; }
-          if (!await ensureEngine() || finished || ticket !== moveGeneration) return;
+          const driver = await ensureEngine();
+          if (!driver || finished || ticket !== moveGeneration) return;
           // Inactive missing steps use detached sentinels, never a global selector or another workspace.
           const planned = steps.filter((item) => item.id === step.id || (!skippedSteps.has(item.id) && item.available?.() !== false));
           const position = (item: RunStep) => options.labels.progress
             .replace('{{current}}', String(planned.indexOf(item) + 1)).replace('{{total}}', String(planned.length));
           const notice = sectionNotice(steps[activeIndex], step, prepared, direction);
           const skippedNotice = skippedSinceShown > 0 ? (options.labels.skipped ?? '').replace('{{count}}', String(skippedSinceShown)) : '';
-          engine!.setSteps(steps.map((item) => ({
+          driver.setSteps(steps.map((item) => ({
             element: target(item) ?? document.createElement('span'),
             data: { id: item.id, version: item.version },
             popover: {
@@ -347,13 +348,13 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
               ...(item.popoverAlign ? { align: item.popoverAlign } : {}),
             },
           })));
-          engine!.setConfig({ ...engine!.getConfig(), showProgress: planned.length > 1, showButtons: ['next', 'previous', 'close'] });
+          driver.setConfig({ ...driver.getConfig(), showProgress: planned.length > 1, showButtons: ['next', 'previous', 'close'] });
           skippedSinceShown = 0;
           activeIndex = index;
           lastStepId = step.id;
           active = true;
           options.onActiveChange?.(true);
-          engine!.drive(index);
+          driver.drive(index);
           resolveReady(true);
           return;
         }

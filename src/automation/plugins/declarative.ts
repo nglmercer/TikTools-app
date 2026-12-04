@@ -84,11 +84,10 @@ export function normalizeOptionsFrom(value: JsonValue | undefined): string | und
     return source;
   }
   if (value && typeof value === 'object' && !Array.isArray(value)) {
-    const record = value as JsonObject;
-    if (record.source === HOST_GIFTS_SOURCE) return HOST_GIFTS_SOURCE;
-    if (record.source !== 'plugin-action-options') return undefined;
-    const actionType = record.actionType;
-    const field = record.field;
+    if (value.source === HOST_GIFTS_SOURCE) return HOST_GIFTS_SOURCE;
+    if (value.source !== 'plugin-action-options') return undefined;
+    const actionType = value.actionType;
+    const field = value.field;
     if (typeof actionType !== 'string' || typeof field !== 'string') return undefined;
     if (!TOKEN_PATTERN.test(actionType) || !FIELD_PATTERN.test(field)) return undefined;
     return optionSourceId(actionType, field);
@@ -108,7 +107,7 @@ export function optionFields(uiHints: JsonObject | undefined): Array<{ key: stri
   const result: Array<{ key: string; source: string }> = [];
   for (const [key, hint] of Object.entries(fields)) {
     if (hint && typeof hint === 'object' && !Array.isArray(hint)) {
-      const source = normalizeOptionsFrom((hint as JsonObject).optionsFrom as JsonValue);
+      const source = normalizeOptionsFrom(hint.optionsFrom);
       if (source) result.push({ key, source });
     }
   }
@@ -119,7 +118,7 @@ export function optionFields(uiHints: JsonObject | undefined): Array<{ key: stri
 export function isSecretField(schema: JsonValue | undefined, hint: JsonValue | undefined): boolean {
   for (const candidate of [schema, hint]) {
     if (candidate && typeof candidate === 'object' && !Array.isArray(candidate)) {
-      if ((candidate as JsonObject).secret === true) return true;
+      if (candidate.secret === true) return true;
     }
   }
   return false;
@@ -154,7 +153,7 @@ export function parsePluginNavId(tab: string): { pluginId: string; pageId: strin
   return { pluginId, pageId };
 }
 
-function isRecord(value: JsonValue | undefined): value is JsonObject {
+function isRecord(value: unknown): value is JsonObject {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
@@ -223,7 +222,7 @@ function toPluginPageSection(value: JsonValue): PluginPageSection | undefined {
 }
 
 /** Converts a host-stamped page entry to a typed descriptor (see template note). */
-export function toPluginPageDescriptor(value: JsonValue): PluginPageDescriptor | undefined {
+export function toPluginPageDescriptor(value: unknown): PluginPageDescriptor | undefined {
   if (!isRecord(value)) return undefined;
   if (typeof value.id !== 'string' || !value.id) return undefined;
   if (typeof value.pluginId !== 'string' || !value.pluginId) return undefined;
@@ -238,9 +237,7 @@ export function toPluginPageDescriptor(value: JsonValue): PluginPageDescriptor |
     if (!section) return undefined;
     sections.push(section);
   }
-  const source = isRecord(value.source) && value.source.kind === 'plugin' && value.source.pluginId === value.pluginId
-    ? (value.source as ActionSource)
-    : { kind: 'plugin', pluginId: value.pluginId } as ActionSource;
+  const source: ActionSource = { kind: 'plugin', pluginId: value.pluginId };
   const descriptor: PluginPageDescriptor = {
     id: value.id,
     pluginId: value.pluginId,
@@ -258,7 +255,7 @@ export function mergePluginPages(stamped: readonly unknown[] | undefined): Plugi
   const seen = new Set<string>();
   const merged: PluginPageDescriptor[] = [];
   for (const entry of stamped) {
-    const descriptor = toPluginPageDescriptor(entry as JsonValue);
+    const descriptor = toPluginPageDescriptor(entry);
     if (!descriptor) continue;
     const key = pluginNavId(descriptor.pluginId, descriptor.id);
     if (seen.has(key)) continue;
@@ -353,7 +350,7 @@ export function mergePluginUis(stamped: readonly unknown[] | undefined): PluginU
   const seen = new Set<string>();
   const merged: PluginUiDescriptor[] = [];
   for (const entry of stamped) {
-    const descriptor = normalizeUiDescriptor(entry as JsonValue);
+    const descriptor = normalizeUiDescriptor(entry);
     if (!descriptor) continue;
     if (seen.has(descriptor.pluginId)) continue;
     seen.add(descriptor.pluginId);
@@ -408,7 +405,7 @@ function readAutocompleteFields(value: JsonValue | undefined): PluginAutocomplet
  * against malformed snapshots by rejecting them instead of gating on
  * garbage paths.
  */
-export function toPluginAutocompleteContribution(value: JsonValue): PluginAutocompleteContribution | undefined {
+export function toPluginAutocompleteContribution(value: unknown): PluginAutocompleteContribution | undefined {
   if (!isRecord(value)) return undefined;
   if (typeof value.id !== 'string' || !value.id.trim() || value.id.length > MAX_AUTOCOMPLETE_TEXT) {
     return undefined;
@@ -425,9 +422,7 @@ export function toPluginAutocompleteContribution(value: JsonValue): PluginAutoco
   if (fields === undefined && value.fields !== undefined) return undefined;
   if (triggers === undefined && value.triggers !== undefined) return undefined;
   if ((prefixes?.length ?? 0) + (paths?.length ?? 0) + (fields?.length ?? 0) === 0) return undefined;
-  const source = isRecord(value.source) && value.source.kind === 'plugin' && value.source.pluginId === value.pluginId
-    ? (value.source as ActionSource)
-    : { kind: 'plugin', pluginId: value.pluginId } as ActionSource;
+  const source: ActionSource = { kind: 'plugin', pluginId: value.pluginId };
   const descriptor: PluginAutocompleteContribution = {
     id: value.id,
     pluginId: value.pluginId,
@@ -451,7 +446,7 @@ export function mergePluginAutocomplete(
   const seen = new Set<string>();
   const merged: PluginAutocompleteContribution[] = [];
   for (const entry of stamped) {
-    const descriptor = toPluginAutocompleteContribution(entry as JsonValue);
+    const descriptor = toPluginAutocompleteContribution(entry);
     if (!descriptor || seen.has(descriptor.id)) continue;
     seen.add(descriptor.id);
     merged.push(descriptor);

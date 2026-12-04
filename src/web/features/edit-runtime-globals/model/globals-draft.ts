@@ -37,8 +37,13 @@ export function variableFromRow(row: GlobalRow): RuntimeVariable {
     case 'list': {
       let value: unknown;
       try { value = JSON.parse(row.value); } catch { throw new Error('invalidList'); }
-      if (!Array.isArray(value) || value.length > 100 || !value.every((item) => typeof item === 'string' && [...item].length <= 256)) throw new Error('invalidList');
-      return { type: 'list', value: value as string[] };
+      if (!Array.isArray(value) || value.length > 100) throw new Error('invalidList');
+      const items: string[] = [];
+      for (const item of value) {
+        if (typeof item !== 'string' || [...item].length > 256) throw new Error('invalidList');
+        items.push(item);
+      }
+      return { type: 'list', value: items };
     }
   }
 }

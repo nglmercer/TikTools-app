@@ -36,7 +36,7 @@ const paramUiHints = computed<JsonObject>(() => {
   const fields: JsonObject = {};
   for (const [key, property] of Object.entries(properties)) {
     if (!property || typeof property !== 'object' || Array.isArray(property)) continue;
-    const source = normalizeOptionsFrom((property as JsonObject).optionsFrom);
+    const source = normalizeOptionsFrom(property.optionsFrom);
     if (source) fields[key] = { optionsFrom: source };
   }
   return { fields };

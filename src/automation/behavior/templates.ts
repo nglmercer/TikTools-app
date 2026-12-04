@@ -98,13 +98,13 @@ export function renderJsonTemplate(template: string, event: AutomationEvent): Js
 }
 
 export function readEventPath(event: AutomationEvent, path: string): JsonValue | undefined {
-  const root: JsonObject = { event: event as JsonValue, data: event.data, user: event.user ?? null };
+  const root: JsonObject = { event, data: event.data, user: event.user ?? null };
   let current: JsonValue | undefined = root;
   for (const part of path.split('.').map((entry) => entry.trim()).filter(Boolean)) {
     if (current === null || current === undefined || typeof current !== 'object') return undefined;
     // Own keys only: `constructor`/`__proto__` must not resolve to prototype members.
     if (!Object.hasOwn(current, part)) return undefined;
-    current = Array.isArray(current) ? current[Number(part)] : (current as JsonObject)[part];
+    current = Array.isArray(current) ? current[Number(part)] : current[part];
   }
   return current;
 }

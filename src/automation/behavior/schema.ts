@@ -1,4 +1,4 @@
-import type { AutomationEventType, JsonObject, JsonValue } from '../types.ts';
+import type { JsonObject, JsonValue } from '../types.ts';
 import { BUILTIN_EVENT_TYPES } from '../contracts/events.ts';
 import type {
   ActionTypeDefinition,
@@ -50,7 +50,7 @@ export function normalizeUnresolvedAction(value: unknown): LiveAction {
 export function normalizeEvent(value: unknown, extraTriggers: string[] = []): LiveEvent {
   const raw = record(value, 'event');
   const trigger = raw.trigger;
-  if (typeof trigger !== 'string' || (!BEHAVIOR_TRIGGERS.includes(trigger as AutomationEventType) && !extraTriggers.includes(trigger))) {
+  if (typeof trigger !== 'string' || (!(BEHAVIOR_TRIGGERS as readonly string[]).includes(trigger) && !extraTriggers.includes(trigger))) {
     throw new Error(`Unknown event trigger: ${String(trigger)}`);
   }
 
@@ -84,7 +84,7 @@ export function normalizeEvent(value: unknown, extraTriggers: string[] = []): Li
     id: identifier(raw.id, 'event.id'),
     name: text(raw.name, 'event.name').slice(0, 120),
     enabled: raw.enabled === true,
-    trigger: trigger as AutomationEventType,
+    trigger,
     filters,
     ...(raw.matchMode === 'or' ? { matchMode: 'or' as const } : {}),
     ...(anyOf.length > 0 ? { anyOf } : {}),

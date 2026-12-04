@@ -9,7 +9,7 @@
  * placeholder wholesale, including nested content beneath it.
  */
 
-import type { JsonObject } from './json.ts';
+import type { JsonObject, JsonValue } from './json.ts';
 import type { PluginSettingValues } from './messages.ts';
 
 /** Converts form state to a settings payload, preserving nested JSON. */
@@ -23,10 +23,10 @@ export function toSettingValues(value: JsonObject): PluginSettingValues {
 
 /** Reads a dotted settings path (`settings.audio.volume` segments). */
 export function readSettingsPath(values: JsonObject | undefined, segments: string[]): unknown {
-  let current: unknown = values;
+  let current: JsonValue | undefined = values;
   for (const segment of segments) {
     if (!current || typeof current !== 'object' || Array.isArray(current)) return undefined;
-    current = (current as JsonObject)[segment];
+    current = current[segment];
   }
   return current;
 }
@@ -35,17 +35,17 @@ export function readSettingsPath(values: JsonObject | undefined, segments: strin
 export function writeSettingsPath(
   values: JsonObject,
   segments: string[],
-  value: unknown,
+  value: JsonValue,
 ): JsonObject {
   if (segments.length === 0) return values;
   const [head, ...rest] = segments as [string, ...string[]];
   const existing = values[head];
   const child: JsonObject =
     existing && typeof existing === 'object' && !Array.isArray(existing)
-      ? (existing as JsonObject)
+      ? existing
       : {};
   const next: JsonObject = { ...values };
   next[head] =
-    rest.length === 0 ? (value as JsonObject[string]) : writeSettingsPath(child, rest, value);
+    rest.length === 0 ? value : writeSettingsPath(child, rest, value);
   return next;
 }

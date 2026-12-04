@@ -1,5 +1,5 @@
 import { sampleEventForType } from './event-registry.ts';
-import type { AutomationEvent, JsonObject } from './types.ts';
+import type { AutomationEvent } from './types.ts';
 
 /**
  * Shared emulation policy for every "run once with an event" surface:
@@ -39,7 +39,7 @@ export function emulateEventForType(
 ): EmulatedEvent {
   const matched = matchingLastEvent(eventType, lastEvent);
   if (matched) {
-    const event = structuredClone(matched) as AutomationEvent;
+    const event = structuredClone(matched);
     event.timestamp = Date.now();
     return { event, source: 'live' };
   }
@@ -84,7 +84,7 @@ export function makeGiftComboEvents(
   const events: AutomationEvent[] = [];
   for (let step = 1; step <= steps; step += 1) {
     const event = sampleEventForType('tiktok.gift');
-    const data = event.data as JsonObject;
+    const data = event.data && typeof event.data === 'object' && !Array.isArray(event.data) ? event.data : {};
     data['groupId'] = groupId;
     data['repeatCount'] = step;
     data['comboCount'] = step;

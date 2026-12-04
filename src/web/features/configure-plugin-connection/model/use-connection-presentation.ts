@@ -28,7 +28,8 @@ export function useConnectionPresentation(
   const visibleSchema = computed(() => {
     const schema = props.settings?.schema;
     if (!schema || !guided.value || advanced.value) return schema ?? {};
-    const properties = schema.properties as JsonObject | undefined;
+    const rawProperties = schema.properties;
+    const properties = rawProperties && typeof rawProperties === 'object' && !Array.isArray(rawProperties) ? rawProperties : undefined;
     return { ...schema, properties: Object.fromEntries(Object.entries(properties ?? {}).filter(([key]) => key !== 'apiToken')) };
   });
   const fieldOptions = computed(() => fieldOptionsFor(props.settings?.uiHints, props.actionOptions));
@@ -68,7 +69,7 @@ export function useConnectionPresentation(
   function schemaSubset(schema: JsonObject, keep: (key: string) => boolean): JsonObject {
     const properties = schema.properties;
     if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return schema;
-    return { ...schema, properties: Object.fromEntries(Object.entries(properties as JsonObject).filter(([key]) => keep(key))) };
+    return { ...schema, properties: Object.fromEntries(Object.entries(properties).filter(([key]) => keep(key))) };
   }
   const connectionSchema = computed(() => schemaSubset(visibleSchema.value, (key) => connectionKeys.value.has(key)));
   const defaultsSchema = computed(() => schemaSubset(visibleSchema.value, (key) => !connectionKeys.value.has(key)));

@@ -8,6 +8,8 @@
  * action may already have happened.
  */
 
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
+
 export type EntryStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped' | 'interrupted';
 
 export interface JournalEntry {
@@ -109,29 +111,27 @@ export function parseJournal(text: string): ApplyJournal | null {
   } catch {
     return null;
   }
-  if (value === null || typeof value !== 'object') return null;
-  const record = value as Record<string, unknown>;
-  if (typeof record.packageId !== 'string' || typeof record.startedAt !== 'number' || !Array.isArray(record.entries)) {
+  if (!isPlainRecord(value)) return null;
+  if (typeof value.packageId !== 'string' || typeof value.startedAt !== 'number' || !Array.isArray(value.entries)) {
     return null;
   }
-  if (record.entries.length > MAX_ENTRIES) return null;
+  if (value.entries.length > MAX_ENTRIES) return null;
   const entries: JournalEntry[] = [];
-  for (const raw of record.entries) {
-    if (raw === null || typeof raw !== 'object') return null;
-    const entry = raw as Record<string, unknown>;
-    if (typeof entry.kind !== 'string' || !KINDS.has(entry.kind)) return null;
-    if (typeof entry.id !== 'string') return null;
-    if (typeof entry.status !== 'string' || !STATUSES.has(entry.status as EntryStatus)) return null;
+  for (const raw of value.entries) {
+    if (!isPlainRecord(raw)) return null;
+    if (typeof raw.kind !== 'string' || !KINDS.has(raw.kind)) return null;
+    if (typeof raw.id !== 'string') return null;
+    if (typeof raw.status !== 'string' || !STATUSES.has(raw.status as EntryStatus)) return null;
     entries.push({
-      kind: entry.kind,
-      id: entry.id,
-      version: typeof entry.version === 'string' ? entry.version : null,
-      revision: typeof entry.revision === 'number' ? entry.revision : null,
-      status: entry.status as EntryStatus,
-      message: typeof entry.message === 'string' ? entry.message.slice(0, MAX_MESSAGE) : null,
+      kind: raw.kind,
+      id: raw.id,
+      version: typeof raw.version === 'string' ? raw.version : null,
+      revision: typeof raw.revision === 'number' ? raw.revision : null,
+      status: raw.status as EntryStatus,
+      message: typeof raw.message === 'string' ? raw.message.slice(0, MAX_MESSAGE) : null,
     });
   }
-  return { packageId: record.packageId, startedAt: record.startedAt, entries };
+  return { packageId: value.packageId, startedAt: value.startedAt, entries };
 }
 
 export function serializeJournal(journal: ApplyJournal): string {

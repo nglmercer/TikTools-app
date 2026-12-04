@@ -88,7 +88,9 @@ export interface MemoryHostState {
   frontendReady: boolean;
 }
 
-export function baseHostState(overrides: Partial<MemoryHostState> = {}): MemoryHostState {
+type ProvidedFields<T extends object, S> = Required<Pick<S, Extract<keyof T, keyof S>>>;
+
+export function baseHostState<T extends Partial<MemoryHostState>>(overrides?: T): MemoryHostState & ProvidedFields<T, MemoryHostState> {
   return {
     automationSnapshot: {
       actions: [],
@@ -127,5 +129,5 @@ export function baseHostState(overrides: Partial<MemoryHostState> = {}): MemoryH
     legacyMessages: [],
     frontendReady: false,
     ...overrides,
-  };
+  } as MemoryHostState & ProvidedFields<T, MemoryHostState>;
 }

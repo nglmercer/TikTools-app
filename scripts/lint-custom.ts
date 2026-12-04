@@ -144,7 +144,6 @@ for (const file of walk(join(root, 'tests'))) {
 const UNKNOWN_ASSERTION_BASELINE: Record<string, number> = {
   'src/automation/event-registry.ts': 1,
   'src/web/entities/overlay/api/cloud-overlays-api.ts': 1,
-  'src/web/entities/plugin-package/lib/install-error.ts': 1,
   'src/web/entities/rule-template/model/library-contracts.ts': 2,
   'src/web/shared/api/control-client.ts': 1,
 };
@@ -157,6 +156,93 @@ for (const scope of ['src', 'packages']) {
     const allowed = UNKNOWN_ASSERTION_BASELINE[relative] ?? 0;
     if (count > allowed) {
       problems.push(`${relative} has ${count} 'as unknown as' casts (baseline ${allowed}); validate the value or construct it instead`);
+    }
+  }
+}
+
+// Non-null assertions bypass `noUncheckedIndexedAccess` and optional checks.
+// Most survivors are index reads inside algorithms whose bounds the loop
+// invariant already proves; the ratchet keeps the count from growing while
+// those are migrated to guards or local helpers. Strings and comments are
+// stripped first, and only <script> blocks count in .vue files.
+const NON_NULL_BASELINE: Record<string, number> = {
+  'src/automation/behavior/filter-simulation.ts': 9,
+  'src/pairing/pairing.ts': 1,
+  'src/web/app/main.ts': 1,
+  'src/web/demo/catalog/ComponentCatalog.vue': 2,
+  'src/web/demo/fixtures/audience.ts': 3,
+  'src/web/demo/mount-demo.ts': 1,
+  'src/web/demo/runtime/host.ts': 6,
+  'src/web/demo/showcase/director.ts': 1,
+  'src/web/entities/analytics/lib/analytics-metrics.ts': 3,
+  'src/web/entities/automation/lib/automation-records.ts': 2,
+  'src/web/entities/automation/lib/conditions.ts': 2,
+  'src/web/entities/automation/model/automation-record-gateway.ts': 1,
+  'src/web/entities/automation/model/definition-contracts.ts': 2,
+  'src/web/entities/automation/model/use-automation-text.ts': 1,
+  'src/web/entities/live-event/lib/event-filter.ts': 1,
+  'src/web/entities/live-event/lib/feed-motion.ts': 1,
+  'src/web/entities/live-event/model/live-feed-state.ts': 6,
+  'src/web/entities/live-room/model/discovery-state.ts': 1,
+  'src/web/entities/ranking/model/feed-rankings.ts': 1,
+  'src/web/entities/rule-template/lib/bounded-expansion.ts': 3,
+  'src/web/entities/rule-template/lib/rule-templates.ts': 1,
+  'src/web/entities/rule-template/model/library-contracts.ts': 1,
+  'src/web/entities/rule-template/model/library-preview.ts': 1,
+  'src/web/entities/viewer/lib/avatar-color.ts': 1,
+  'src/web/features/cloud-account/ui/CloudPlanUsage.vue': 2,
+  'src/web/features/cloud-library/ui/CloudLibrary.vue': 1,
+  'src/web/features/edit-automation-event/model/use-condition-rows.ts': 1,
+  'src/web/features/edit-automation-event/ui/ConditionsEditor.vue': 7,
+  'src/web/features/edit-overlay-design/model/use-design-editor.ts': 4,
+  'src/web/features/guided-help/model/coordinator.ts': 5,
+  'src/web/features/guided-help/ui/GuideButton.vue': 3,
+  'src/web/features/recover-owner-library/ui/OwnerLibraryReview.vue': 5,
+  'src/web/features/review-automation-proposal/model/contracts.ts': 2,
+  'src/web/features/sync-changes/model/use-sync-panel.ts': 15,
+  'src/web/pages/analytics/ui/AnalyticsPage.vue': 2,
+  'src/web/pages/automations/model/use-automation-record-session.ts': 3,
+  'src/web/pages/automations/ui/automations-page-fixture.ts': 6,
+  'src/web/pages/plugins/ui/plugins-page-fixture.ts': 4,
+  'src/web/pages/rankings/ui/CompetitionDetail.vue': 2,
+  'src/web/pages/rankings/ui/RankingsPage.vue': 1,
+  'src/web/pages/ui-kit/ui/UiKitSync.vue': 1,
+  'src/web/pages/ui-kit/ui/UiKitWorkspace.vue': 2,
+  'src/web/shared/api/control-requests.ts': 1,
+  'src/web/shared/api/session-recovery.ts': 1,
+  'src/web/shared/i18n/i18n.ts': 1,
+  'src/web/shared/i18n/test-message.ts': 2,
+  'src/web/shared/lib/canonical-json.ts': 4,
+  'src/web/shared/lib/sha256.ts': 8,
+  'src/web/shared/ui/combo-box/BaseComboBox.vue': 1,
+  'src/web/shared/ui/file-upload/BaseFileUpload.vue': 1,
+  'src/web/shared/ui/json/json-diff-view.ts': 2,
+  'src/web/shared/ui/json/json-diff.ts': 35,
+  'src/web/shared/ui/json/json-tokens.ts': 2,
+  'src/web/shared/ui/json/json-tree.ts': 1,
+  'src/web/shared/ui/menu/MenuList.vue': 1,
+  'src/web/shared/ui/segmented/BaseSegmented.vue': 1,
+  'src/web/shared/ui/table/BaseTable.vue': 1,
+  'src/widgets/runtime/compile-legacy.ts': 1,
+  'src/widgets/runtime/render/RevealWheel.vue': 1,
+  'src/widgets/sdk/text.ts': 1,
+  'src/widgets/shared/ranking-controller.ts': 1,
+};
+const NON_NULL_ASSERTION = /(?<=[\w)\]"'`])!(?![=:])/g;
+const stripLiterals = (line: string) => line
+  .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, "''")
+  .replace(/\/\/.*$/, '');
+const SCRIPT_BLOCK = /<script[^>]*>([\s\S]*?)<\/script>/g;
+for (const scope of ['src', 'packages']) {
+  for (const file of walk(join(root, scope))) {
+    if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
+    const relative = file.slice(root.length + 1);
+    let source = readFileSync(file, 'utf8');
+    if (file.endsWith('.vue')) source = [...source.matchAll(SCRIPT_BLOCK)].map((m) => m[1]).join('\n');
+    const count = source.split('\n').reduce((total, line) => total + [...stripLiterals(line).matchAll(NON_NULL_ASSERTION)].length, 0);
+    const allowed = NON_NULL_BASELINE[relative] ?? 0;
+    if (count > allowed) {
+      problems.push(`${relative} has ${count} non-null assertions (baseline ${allowed}); guard the value or restructure the index access`);
     }
   }
 }

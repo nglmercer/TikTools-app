@@ -426,7 +426,7 @@ export interface TestPluginEmitOverrides {
   id?: string;
   emitType?: string;
   depth?: number;
-  payload?: unknown;
+  payload?: JsonValue;
 }
 
 export function makeTestPluginEmitEvent(
@@ -439,7 +439,7 @@ export function makeTestPluginEmitEvent(
     data: {
       emitType: overrides.emitType ?? 'plugin.sample',
       depth: overrides.depth ?? 0,
-      payload: (overrides.payload ?? {}) as JsonValue,
+      payload: overrides.payload ?? {},
     },
   };
 }

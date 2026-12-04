@@ -1,6 +1,6 @@
 import type { ControlTransport } from '@/shared/api/control-transport.ts';
 import type { RequestMetadata, ResponseMetadata } from '@/shared/api/control-contracts.ts';
-import { isResponseMetadata } from '@/shared/api/control-wire.ts';
+import { isPlainRecord, isResponseMetadata } from '@/shared/api/control-wire.ts';
 import { maxPayloadSize } from '../storage.ts';
 
 export class DemoRpcError extends Error {
@@ -25,8 +25,21 @@ export function demoMethod<P, R>(
 }
 
 export function objectParams(value: unknown): Record<string, unknown> {
-  if (value === null || typeof value !== 'object' || Array.isArray(value)) throw new DemoRpcError('invalid_params', 'Expected an object.');
-  return value as Record<string, unknown>;
+  if (!isPlainRecord(value)) throw new DemoRpcError('invalid_params', 'Expected an object.');
+  return value;
+}
+
+const METADATA_KEYS = ['expectedRevision', 'commandId', 'hostInstanceId'] as const;
+
+function requestMetadata(value: unknown): RequestMetadata {
+  const record = objectParams(value);
+  const meta: RequestMetadata = {};
+  for (const key of METADATA_KEYS) {
+    const field = record[key];
+    if (field !== undefined && typeof field !== 'string') throw new DemoRpcError('invalid_request', `Invalid ${key} metadata.`);
+    if (typeof field === 'string') meta[key] = field;
+  }
+  return meta;
 }
 
 export function stringParam(value: unknown, name: string, max = 512): string {
@@ -128,11 +141,11 @@ export function createDemoTransport(definitions: Readonly<Record<string, DemoMet
         if (encoder.encode(raw).length > 1024 * 1024) throw new DemoRpcError('too_large', 'Demo request exceeds its byte limit.');
         const request = objectParams(JSON.parse(raw));
         if ((typeof request.id !== 'string' || request.id.length > 256) && (typeof request.id !== 'number' || !Number.isSafeInteger(request.id))) throw new DemoRpcError('invalid_request', 'A request ID is required.');
-        id = request.id as string | number;
+        id = request.id;
         if (request.jsonrpc !== '2.0' || typeof request.method !== 'string') throw new DemoRpcError('invalid_request', 'Expected a JSON-RPC 2.0 method.');
         const method = methods.get(request.method);
         if (!method) throw new DemoRpcError('method_not_found', `This demo does not support ${request.method}.`);
-        const metadata = request.meta === undefined ? undefined : objectParams(request.meta) as RequestMetadata;
+        const metadata = request.meta === undefined ? undefined : requestMetadata(request.meta);
         const reply = method.invoke(request.params ?? {}, metadata);
         if (isPromiseLike(reply)) {
           const mine = generation;

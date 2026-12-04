@@ -93,7 +93,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     }, destructive);
   }
   const status = () => ({ origin: null, state: signedIn ? 'signed-in' : 'signed-out', accountId: signedIn ? 'demo-account' : null, displayName: 'Demo', persistence: 'memory-only', error: null });
-  const syncStatus = () => ({ enabled: state.sync!.enabled, signedIn, syncing: false, pending: state.variableComparisons!.length, conflicts: [], lastSyncedAt: state.sync!.lastSyncedAt ?? null, lastError: null });
+  const syncStatus = () => ({ enabled: state.sync.enabled, signedIn, syncing: false, pending: state.variableComparisons.length, conflicts: [], lastSyncedAt: state.sync.lastSyncedAt ?? null, lastError: null });
   add('system.info', () => ({ name: 'tiktools-demo', version: '4.2.2', features: { persistence: false }, demo: true }));
   add('system.health', () => ({ liveIngress: { received: ticks, decoded: ticks, accepted: ticks, processed: ticks, effects: { queued: 0, dropped: 0 } }, liveDedup: { duplicates: 0 }, liveTotals: { unknownMethods: {} } }));
   add('app.state.get', (p) => ({ state: Object.fromEntries(Object.entries(state.appState).filter(([key]) => !Array.isArray(p.keys) || p.keys.includes(key))) }));
@@ -138,7 +138,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     const summary = ok ? bounded(action.config.message ?? 'Demo log', 'message', 2000).replace(/\{\{\s*([^}]+?)\s*\}\}/g, (placeholder, rawPath: string) => {
       const path = rawPath.trim();
       if (!path.startsWith('globals.')) return renderTemplate(placeholder, event);
-      const name = path.slice(8); const value = Object.hasOwn(state.typedGlobals ?? {}, name) ? state.typedGlobals![name] : undefined;
+      const name = path.slice(8); const value = Object.hasOwn(state.typedGlobals, name) ? state.typedGlobals[name] : undefined;
       return value ? value.type === 'secret' ? '••••••••' : variableText(value) : '';
     }) : logError && action.typeId === 'core.log' ? 'Demo: simulated action failure. Disable the failure simulation to retry.' : 'Demo: external effects and scripts are unavailable.';
     const run: BehaviorRun = { id: `demo-run-${++runSequence}`, at: DEMO_AT + ticks * demoTiming.tickMs, status: ok ? 'ok' : 'error', actionId: action.id, actionName: action.name, eventId, summary, durationMs: 1, test, logs: [summary], ...(ok ? {} : { error: summary }), eventSource: test ? 'sample' : 'live' };
@@ -382,14 +382,14 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   });
   add('cloud.backup.restoreStored', demoBackupSummary);
   add('cloud.login.reserve', () => ({ operationId: 'demo-login' })); add('cloud.login.begin', () => ({ browserUrl: '#demo-account' })); add('cloud.login.open', () => null); add('cloud.login.complete', () => { signedIn = true; return status(); }); add('cloud.login.cancel', status);
-  add('sync.status', syncStatus); add('sync.configure', (p) => { state.sync!.enabled = p.enabled === true; return syncStatus(); });
+  add('sync.status', syncStatus); add('sync.configure', (p) => { state.sync.enabled = p.enabled === true; return syncStatus(); });
   add('sync.v2.selected', () => true);
   add('sync.v2.section', (p) => { if (p.section !== 'plugins') fail('This Cloud section is unavailable in the demo.'); return { pushed: 0, pulled: 0, workspacePending: 0, availableRecords: 0, conflicts: [], moreQueued: false }; });
   add('sync.v2.changes.list', () => []); add('sync.v2.variables.review', () => ({ changes: state.variableComparisons })); add('sync.v2.variables.fetch', () => ({ conflicts: [] }));
   for (const operation of ['send', 'apply', 'withdraw']) add(`sync.v2.variables.${operation}`, (p) => {
-    const row = state.variableComparisons!.find((r) => r.review === p.review); if (!row) throw new DemoRpcError('conflict', 'The displayed comparison is no longer current.');
-    if (operation === 'apply') { if (row.cloud) state.typedGlobals![row.name] = clone(row.cloud); else delete state.typedGlobals![row.name]; state.typedGlobalsRevision = (BigInt(`0x${variables().revision}`) + 1n).toString(16).padStart(64, '0'); }
-    state.globals = Object.fromEntries(Object.entries(state.typedGlobals ?? {}).map(([key, value]) => [key, variableText(value)])); state.variableComparisons = state.variableComparisons!.filter((r) => r !== row); return operation === 'apply' ? null : { conflicts: [] };
+    const row = state.variableComparisons.find((r) => r.review === p.review); if (!row) throw new DemoRpcError('conflict', 'The displayed comparison is no longer current.');
+    if (operation === 'apply') { if (row.cloud) state.typedGlobals[row.name] = clone(row.cloud); else delete state.typedGlobals[row.name]; state.typedGlobalsRevision = (BigInt(`0x${variables().revision}`) + 1n).toString(16).padStart(64, '0'); }
+    state.globals = Object.fromEntries(Object.entries(state.typedGlobals).map(([key, value]) => [key, variableText(value)])); state.variableComparisons = state.variableComparisons.filter((r) => r !== row); return operation === 'apply' ? null : { conflicts: [] };
   });
   add('catalog.items', () => ({ items: [], nextCursor: null, dataState: 'ready' })); add('catalog.mine', () => ({ items: [], nextCursor: null, dataState: 'ready' })); add('cloudLibrary.list', () => ({ items: [], nextCursor: null }));
   add('registry.list', () => ({ registries: [] })); add('registry.defaults.get', () => ({ channel: 'stable', autoUpdate: 'notify', checkIntervalHours: 12, allowSideload: false }));

@@ -92,9 +92,9 @@ export function ruleParamDefaults(params: JsonObject | undefined): JsonObject {
   const properties = params.properties;
   if (!properties || typeof properties !== 'object' || Array.isArray(properties)) return {};
   const defaults: JsonObject = {};
-  for (const [key, field] of Object.entries(properties as JsonObject)) {
+  for (const [key, field] of Object.entries(properties)) {
     if (field && typeof field === 'object' && !Array.isArray(field) && 'default' in field) {
-      Object.defineProperty(defaults, key, { value: (field as JsonObject).default as JsonValue, enumerable: true, configurable: true, writable: true });
+      Object.defineProperty(defaults, key, { value: field.default, enumerable: true, configurable: true, writable: true });
     }
   }
   return defaults;

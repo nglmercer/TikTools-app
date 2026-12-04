@@ -125,7 +125,7 @@ function envelope(record: JsonValue, scope: AdapterScope, libraryRevision: strin
     profileGeneration: scope.profileGeneration,
     libraryRevision,
     capturedAt: Date.now(),
-  } as JsonValue;
+  };
 }
 
 function envelopeRecord(value: JsonValue | undefined): JsonValue | undefined {

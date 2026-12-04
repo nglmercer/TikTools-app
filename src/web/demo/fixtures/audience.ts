@@ -1,5 +1,5 @@
 import type { GiftCatalogEntry, UiEvent, ViewerRecord } from '../../../shared/messages.ts';
-import type { AutomationEvent, JsonObject } from '../../../automation/types.ts';
+import type { AutomationEventType, JsonObject } from '../../../automation/types.ts';
 import type { DemoLocale } from '../scenarios.ts';
 import roseUrl from '../assets/rose-128.png';
 
@@ -57,7 +57,7 @@ const comments: Record<DemoLocale, readonly string[]> = {
   ja: ['Hello TikTools!', '!hello', 'リマからこんにちは 👋', 'ポイントはどう設定しますか？', 'オーバーレイが素敵です ✨', '目標を達成しましょう！', 'ご参加ありがとうございます 🌹'],
 };
 
-export function demoActivity(tick: number, locale: DemoLocale) {
+export function demoActivity(tick: number, locale: DemoLocale): { event: UiEvent; data: JsonObject; type: AutomationEventType } {
   const entry = activity[(tick - 1) % activity.length]!;
   const viewer = audience.find((user) => user.uniqueId === entry.viewer)!;
   const msgId = `demo-message-${tick}`;
@@ -81,5 +81,5 @@ export function demoActivity(tick: number, locale: DemoLocale) {
     event.kind = 'social'; event.text = entry.type === 'follow' ? 'Followed the creator' : 'Shared the LIVE'; event.i18nKey = entry.type === 'follow' ? 'followedCreator' : 'sharedLive';
     data = { ...common, action: entry.type === 'follow' ? 1 : 3, followCount: entry.type === 'follow' ? 1 : 0, shareCount: entry.type === 'share' ? 1 : 0 };
   }
-  return { event, data, type: `tiktok.${entry.type}` as AutomationEvent['type'] };
+  return { event, data, type: `tiktok.${entry.type}` };
 }
