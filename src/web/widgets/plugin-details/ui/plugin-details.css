@@ -127,3 +127,9 @@
 .plugin-details__none {
   color: var(--color-text-subtle);
 }
+
+@media (width < 600px) {
+  .plugin-details__divider {
+    display: none;
+  }
+}

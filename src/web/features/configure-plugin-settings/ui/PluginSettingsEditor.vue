@@ -218,11 +218,18 @@ onMounted(() => {
 }
 
 .plugin-settings__actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-3);
-  padding-top: var(--space-4);
+  margin: 0 calc(-1 * var(--space-4));
+  margin-block-end: calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4);
   border-top: var(--border-width) solid var(--color-border-subtle);
+  background: var(--color-bg-panel);
 }
 
 .plugin-settings__spacer {

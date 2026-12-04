@@ -137,7 +137,12 @@ const titleId = useId();
 .base-panel--stacked .base-panel__actions { flex-basis: 100%; margin-left: 0; }
 .base-panel__actions { min-width: 0; flex-wrap: wrap; }
 @media (width < 600px) {
-  .base-panel--auto .base-panel__actions { flex-basis: 100%; margin-left: 0; }
+  .base-panel--auto .base-panel__actions {
+    flex-basis: 100%;
+    margin-left: 0;
+    gap: var(--space-3);
+    padding-block: var(--space-1);
+  }
   .base-panel--auto .base-panel__subtitle { white-space: normal; }
 }
 </style>
