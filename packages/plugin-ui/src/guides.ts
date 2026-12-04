@@ -9,6 +9,8 @@ export interface PluginGuideDefinition {
   description: string;
   labels: { next: string; back: string; done: string; skip: string };
   steps: () => TourStep[];
+  /** Runs immediately before each start, including host-catalog starts. */
+  beforeStart?: () => void;
   options?: TourOptions;
 }
 
@@ -40,6 +42,7 @@ export function registerPluginGuide(broker: GuideBroker, guide: PluginGuideDefin
 
   function start(): void {
     tour?.stop();
+    guide.beforeStart?.();
     const nextTour = startTour(guide.steps(), guide.labels, guide.options ?? {});
     tour = nextTour;
     void nextTour.finished.then(() => {

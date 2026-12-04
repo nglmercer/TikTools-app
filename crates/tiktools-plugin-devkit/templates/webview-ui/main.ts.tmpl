@@ -233,14 +233,30 @@ function guideSteps(): TourStep[] {
   ];
 }
 
+let tourHadServerUrl = false;
+let tourOriginalServerUrl: unknown;
+
+function restoreTourServerUrl(): void {
+  const values = { ...view.state };
+  if (tourHadServerUrl) values.serverUrl = tourOriginalServerUrl;
+  else delete values.serverUrl;
+  view.updateSettings(values);
+  updateStatus();
+}
+
 const pluginGuide = registerPluginGuide(broker, {
   id: 'full-guide',
   title: 'Plugin settings tour',
   description: 'Tabs, hash redirection, modal layering and form controls inside the isolated plugin UI.',
   labels: { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip' },
   steps: guideSteps,
+  beforeStart: () => {
+    tourHadServerUrl = Object.hasOwn(view.state, 'serverUrl');
+    tourOriginalServerUrl = view.state.serverUrl;
+  },
   options: {
     onFinish: (completed) => {
+      restoreTourServerUrl();
       view.setText('guide-note', completed
         ? 'Guide completed: tabs, route changes, modal layering and form controls were exercised.'
         : 'Guide skipped. Start it again to retry any step.');
