@@ -56,7 +56,7 @@ impl Fixture {
         let id = record.get("id").and_then(Value::as_str).unwrap().to_owned();
         self.db.behavior_transaction(|tx| {
             let permit = authorize_authoring(tx, table, &id, auth, false, false)?;
-            let result = save_record(tx, table, &record, Some(expected), mode)?;
+            let result = save_record(tx, table, &record, Some(expected), mode, true)?;
             mark_delegated_new(tx, table, &id, &permit)?;
             Ok(result)
         })
@@ -1189,15 +1189,13 @@ fn owner_review_bodies_versions_authority_and_dependencies_share_the_same_read_s
             "behavior_actions",
             &json!({"id":"same","name":"after","enabled":false}),
             Some("1"),
-            BehaviorSave::Update,
-        )?;
+            BehaviorSave::Update, true)?;
         save_record(
             writer,
             "behavior_events",
             &json!({"id":"same","name":"after","enabled":false,"actionIds":["same"]}),
             Some("1"),
-            BehaviorSave::Update,
-        )?;
+            BehaviorSave::Update, true)?;
         Ok(())
     })
     .unwrap();
@@ -1923,7 +1921,7 @@ fn retained_pre_validation_remote_receipts_replay_without_revalidating_or_rewrit
             .unwrap();
     let original=f.db.behavior_transaction(|tx| {
         let permit=authorize_authoring(tx,"behavior_events","historical",&author,false,false)?;
-        let saved=save_record(tx,"behavior_events",&body,Some("0"),BehaviorSave::Create)?;
+        let saved=save_record(tx,"behavior_events",&body,Some("0"),BehaviorSave::Create, true)?;
         mark_delegated_new(tx,"behavior_events","historical",&permit)?;
         super::super::super::commands::finish(tx,&command,&hash,operation.method(),"0",saved.map(|_|json!({"kind":"event","id":"historical","enabled":false,"pendingReview":true})))
     }).unwrap();

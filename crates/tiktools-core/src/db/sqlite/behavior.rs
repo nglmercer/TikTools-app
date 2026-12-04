@@ -153,7 +153,7 @@ impl DatabaseManager {
         expected: Option<&str>,
         mode: BehaviorSave,
     ) -> Result<Versioned<Value>, DatabaseError> {
-        self.behavior_transaction(|tx| save_record(tx, table, value, expected, mode))
+        self.behavior_transaction(|tx| save_record(tx, table, value, expected, mode, true))
     }
     pub(crate) fn delete_behavior_versioned(
         &self,
@@ -161,7 +161,7 @@ impl DatabaseManager {
         id: &str,
         expected: Option<&str>,
     ) -> Result<Versioned<bool>, DatabaseError> {
-        self.behavior_transaction(|tx| delete_record(tx, table, id, expected))
+        self.behavior_transaction(|tx| delete_record(tx, table, id, expected, true))
     }
     pub(crate) fn set_behavior_enabled_versioned(
         &self,
@@ -506,12 +506,69 @@ fn toggle(
     Ok(Some(value))
 }
 
+const DEFAULT_PROFILE_ID: &str = "default";
+
+/// Membership lives in the canonical automation-library catalog, never in
+/// app-state: writing it inside the record transaction keeps a create or
+/// delete atomic with its profile membership, and the catalog revision
+/// advancing in the same commit is what propagates the change to sync.
+/// A missing or not yet initialized library means no profiles exist, so
+/// there is nothing to join — the record write still stands on its own.
+fn join_active_profile_pack(
+    tx: &Transaction<'_>,
+    table: &str,
+    id: &str,
+) -> Result<(), DatabaseError> {
+    let (mut catalog, revision) = match super::automation_library::catalog_on(tx) {
+        Ok(found) => found,
+        Err(_) => return Ok(()),
+    };
+    let active = catalog.active_id.clone();
+    if active.trim().is_empty() || active == DEFAULT_PROFILE_ID {
+        return Ok(());
+    }
+    let Some(pack) = catalog.packs.iter_mut().find(|pack| pack.id == active) else {
+        return Ok(());
+    };
+    let list = if table == "behavior_events" {
+        &mut pack.event_ids
+    } else {
+        &mut pack.action_ids
+    };
+    if list.iter().any(|item| item == id) {
+        return Ok(());
+    }
+    list.push(id.to_owned());
+    super::automation_library::write_catalog_on(tx, &catalog, revision)?;
+    Ok(())
+}
+
+fn leave_all_profile_packs(tx: &Transaction<'_>, id: &str) -> Result<(), DatabaseError> {
+    let (mut catalog, revision) = match super::automation_library::catalog_on(tx) {
+        Ok(found) => found,
+        Err(_) => return Ok(()),
+    };
+    let mut changed = false;
+    for pack in catalog.packs.iter_mut() {
+        for list in [&mut pack.event_ids, &mut pack.action_ids] {
+            let before = list.len();
+            list.retain(|item| item != id);
+            changed |= list.len() != before;
+        }
+    }
+    if changed {
+        super::automation_library::write_catalog_on(tx, &catalog, revision)?;
+    }
+    Ok(())
+}
+
 fn save_record(
     tx: &Transaction<'_>,
     table: &str,
     value: &Value,
     expected: Option<&str>,
     mode: BehaviorSave,
+    maintain_membership: bool,
 ) -> Result<Versioned<Value>, DatabaseError> {
     versions::scope(table)?;
     let object = value
@@ -557,6 +614,14 @@ fn save_record(
         ],
     )?;
     let version = versions::advance(tx, table, &id, previous, false, "saved", at)?;
+    // A brand-new record joins the active profile in the same commit: every
+    // client (web, CLI, agents) gets the organizational membership the web
+    // editor used to maintain by hand, and the write never lands split.
+    if created.is_none() && maintain_membership {
+        if let Err(error) = join_active_profile_pack(tx, table, &id) {
+            tracing::warn!(%error, "could not record profile membership for new behavior record");
+        }
+    }
     Ok(Versioned::new(value.clone(), vec![version]))
 }
 
@@ -565,6 +630,7 @@ fn delete_record(
     table: &str,
     id: &str,
     expected: Option<&str>,
+    maintain_membership: bool,
 ) -> Result<Versioned<bool>, DatabaseError> {
     versions::scope(table)?;
     let previous = versions::check(tx, table, id, expected)?;
@@ -579,6 +645,11 @@ fn delete_record(
     } else {
         versions::version(table, id, previous)?
     };
+    if removed && maintain_membership {
+        if let Err(error) = leave_all_profile_packs(tx, id) {
+            tracing::warn!(%error, "could not drop profile membership for deleted behavior record");
+        }
+    }
     let mut metadata = vec![version];
     metadata.extend(cascaded);
     Ok(Versioned::new(removed, metadata))

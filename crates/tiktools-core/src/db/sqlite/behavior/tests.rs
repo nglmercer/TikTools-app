@@ -703,3 +703,79 @@ fn process_death_command_result_before_commit_boundary() {
 fn process_death_command_result_after_commit_boundary() {
     process_death_keeps_behavior_command_result_cascade_and_audit_outbox_atomic_case("after");
 }
+
+fn write_catalog(db: &DatabaseManager, mutate: impl FnOnce(&mut crate::control::owner_library::OwnerLibraryCatalog)) {
+    db.ensure_automation_library().unwrap();
+    let c = db.open(&db.automation_path()).unwrap();
+    let (mut catalog, revision) = super::super::automation_library::catalog_on(&c).unwrap();
+    mutate(&mut catalog);
+    super::super::automation_library::write_catalog_on(&c, &catalog, revision).unwrap();
+}
+
+fn read_catalog(db: &DatabaseManager) -> crate::control::owner_library::OwnerLibraryCatalog {
+    let c = db.open(&db.automation_path()).unwrap();
+    super::super::automation_library::catalog_on(&c).unwrap().0
+}
+
+fn pack(id: &str) -> crate::control::owner_library::OwnerLibraryPack {
+    crate::control::owner_library::OwnerLibraryPack {
+        id: id.into(),
+        name: id.into(),
+        description: String::new(),
+        event_ids: Vec::new(),
+        action_ids: Vec::new(),
+    }
+}
+
+#[test]
+fn create_joins_active_profile_pack_and_delete_leaves_every_pack() {
+    let f = Fixture::new();
+    write_catalog(&f.db, |catalog| {
+        catalog.active_id = "tts".into();
+        let mut tts = pack("tts");
+        tts.action_ids.push("kept".into());
+        catalog.packs.push(tts);
+        catalog.packs.push(pack("other"));
+    });
+    f.db.save_behavior_versioned("behavior_actions", &action("new-action"), Some("0"), BehaviorSave::Create)
+        .unwrap();
+    f.db.save_behavior_versioned("behavior_events", &event("new-event"), Some("0"), BehaviorSave::Create)
+        .unwrap();
+    // Each creation joins exactly its own membership list in the active pack.
+    let catalog = read_catalog(&f.db);
+    assert_eq!(catalog.packs[0].action_ids, vec!["kept", "new-action"]);
+    assert_eq!(catalog.packs[0].event_ids, vec!["new-event"]);
+    assert!(catalog.packs[1].action_ids.is_empty());
+    // An update of an existing record never duplicates membership.
+    let mut updated = action("new-action");
+    updated["config"]["message"] = json!("two");
+    f.db.save_behavior_versioned("behavior_actions", &updated, None, BehaviorSave::Update)
+        .unwrap();
+    assert_eq!(read_catalog(&f.db).packs[0].action_ids, vec!["kept", "new-action"]);
+    // Deletion drops the id from the pack membership in the same commit.
+    // Membership is exclusive by design — a valid catalog never lists one
+    // record in two packs, so the owning pack is the only place to check.
+    f.db.delete_behavior_versioned("behavior_actions", "new-action", None)
+        .unwrap();
+    f.db.delete_behavior_versioned("behavior_events", "new-event", None)
+        .unwrap();
+    let catalog = read_catalog(&f.db);
+    assert_eq!(catalog.packs[0].action_ids, vec!["kept"]);
+    assert!(catalog.packs[0].event_ids.is_empty());
+}
+
+#[test]
+fn create_with_default_profile_or_missing_catalog_stays_unscoped() {
+    let f = Fixture::new();
+    // Library never initialized: the record still saves and nothing panics.
+    f.db.save_behavior_versioned("behavior_actions", &action("bare"), Some("0"), BehaviorSave::Create)
+        .unwrap();
+    // The reserved default profile means unscoped: nothing is registered.
+    write_catalog(&f.db, |catalog| {
+        catalog.active_id = "default".into();
+        catalog.packs.push(pack("tts"));
+    });
+    f.db.save_behavior_versioned("behavior_actions", &action("default-scoped"), Some("0"), BehaviorSave::Create)
+        .unwrap();
+    assert!(read_catalog(&f.db).packs[0].action_ids.is_empty());
+}

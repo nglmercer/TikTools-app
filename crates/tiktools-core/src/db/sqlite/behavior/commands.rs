@@ -84,6 +84,10 @@ impl DatabaseManager {
                 }
                 _ => None,
             };
+            // Membership in the active profile is a local-owner concern:
+            // synchronized writes receive their catalog through the library
+            // sync, so only direct owner writes join it here.
+            let maintain_membership = command.authorization.is_none();
             let result = match operation {
                 AutomationMutation::Adopt {
                     reviewed_versions, ..
@@ -116,6 +120,7 @@ impl DatabaseManager {
                     normalized.as_ref().unwrap_or(record),
                     expected,
                     BehaviorSave::Create,
+                    maintain_membership,
                 )?,
                 AutomationMutation::Update { record, .. } => save_record(
                     tx,
@@ -123,9 +128,12 @@ impl DatabaseManager {
                     normalized.as_ref().unwrap_or(record),
                     expected,
                     BehaviorSave::Update,
+                    maintain_membership,
                 )?,
-                AutomationMutation::Delete { .. } => delete_record(tx, kind.table(), id, expected)?
-                    .map(|deleted| json!({"id":id,"deleted":deleted})),
+                AutomationMutation::Delete { .. } => {
+                    delete_record(tx, kind.table(), id, expected, maintain_membership)?
+                        .map(|deleted| json!({"id":id,"deleted":deleted}))
+                }
                 AutomationMutation::SetEnabled { enabled, .. } => {
                     let result = set_enabled(tx, kind.table(), id, *enabled, expected)?;
                     if command.authorization.is_some() {
@@ -257,6 +265,7 @@ impl DatabaseManager {
                     &normalized,
                     Some(&command.request.expected_revision),
                     mode,
+                    false,
                 )?;
                 provenance::mark_delegated_new(&tx, kind.table(), id, &author)?;
                 if operation.is_reusable_write() {

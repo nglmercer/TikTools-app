@@ -228,8 +228,7 @@ fn create_entries(
                 "behavior_actions",
                 action,
                 Some("0"),
-                BehaviorSave::Create,
-            )?;
+                BehaviorSave::Create, false)?;
             actions.push(action["id"].as_str().ok_or_else(invalid)?.to_owned());
             insert_versions(affected, result.resource_versions);
         }
@@ -238,8 +237,7 @@ fn create_entries(
             "behavior_events",
             &entry.event,
             Some("0"),
-            BehaviorSave::Create,
-        )?;
+            BehaviorSave::Create, false)?;
         events.push(entry.event["id"].as_str().ok_or_else(invalid)?.to_owned());
         insert_versions(affected, result.resource_versions);
     }
@@ -418,7 +416,7 @@ fn delete_profile(
         let Some(before) = row_version(snapshot, AutomationKind::Event, id) else {
             continue;
         };
-        let result = delete_record(tx, "behavior_events", id, Some(&before.revision))?;
+        let result = delete_record(tx, "behavior_events", id, Some(&before.revision), false)?;
         insert_versions(affected, result.resource_versions);
     }
     // Collapse all action references in each surviving event at once.
@@ -569,14 +567,13 @@ fn apply(
                     BehaviorSave::Update
                 } else {
                     BehaviorSave::Create
-                },
-            )?;
+                }, false)?;
             insert_versions(&mut affected, result.resource_versions);
             transfer_membership(catalog, *kind, id, profile_id)?;
         }
         OwnerLibraryMutation::DeleteRecord { kind, id } => {
             let before = row_version(snapshot, *kind, id).ok_or(DatabaseError::NotFound)?;
-            let result = delete_record(tx, kind.table(), id, Some(&before.revision))?;
+            let result = delete_record(tx, kind.table(), id, Some(&before.revision), false)?;
             insert_versions(&mut affected, result.resource_versions);
             for pack in &mut catalog.packs {
                 if *kind == AutomationKind::Action {
@@ -686,8 +683,7 @@ fn apply(
                                 BehaviorSave::Update
                             } else {
                                 BehaviorSave::Create
-                            },
-                        )?;
+                            }, false)?;
                         insert_versions(&mut affected, result.resource_versions);
                         let baseline_owner = target
                             .before_owner
@@ -700,7 +696,7 @@ fn apply(
                     None => {
                         if live.is_some() {
                             let result =
-                                delete_record(tx, table, &target.id, Some(&current_revision))?;
+                                delete_record(tx, table, &target.id, Some(&current_revision), false)?;
                             insert_versions(&mut affected, result.resource_versions);
                         }
                         for pack in &mut catalog.packs {
@@ -778,11 +774,11 @@ impl DatabaseManager {
                     .filter(|change| change.kind == kind && change.record.is_none() == removal)
                 {
                     if removal {
-                        let result = delete_record(tx, kind.table(), &change.id, None)?;
+                        let result = delete_record(tx, kind.table(), &change.id, None, false)?;
                         changed |= result.value;
                     } else {
                         let record = change.record.as_ref().ok_or_else(invalid)?;
-                        save_record(tx, kind.table(), record, None, BehaviorSave::Upsert)?;
+                        save_record(tx, kind.table(), record, None, BehaviorSave::Upsert, false)?;
                         changed = true;
                     }
                 }

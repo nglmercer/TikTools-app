@@ -114,7 +114,7 @@ impl Fixture {
         self.db
             .behavior_transaction(|tx| {
                 let permit = provenance::authorize_authoring(tx, table, id, auth, false, false)?;
-                save_record(tx, table, &record, Some("0"), BehaviorSave::Create)?;
+                save_record(tx, table, &record, Some("0"), BehaviorSave::Create, true)?;
                 provenance::mark_delegated_new(tx, table, id, &permit)
             })
             .unwrap();
