@@ -38,6 +38,9 @@ export function libraryPreview(context: LibrarySnapshot, mutation: LibraryMutati
 
 export function libraryCanSkipReview(context: LibrarySnapshot, mutation: LibraryMutation): boolean {
   if (mutation.operation === 'create-profile') return true;
+  // Renaming touches only the display name: no record, membership or
+  // enablement can move, so there is nothing meaningful to review.
+  if (mutation.operation === 'rename-profile') return true;
   if (mutation.operation !== 'switch-profile') return false;
   return libraryPreview(context, mutation).every((row) => row.before?.enabled === row.after?.enabled);
 }

@@ -15,6 +15,6 @@ export default {
   useCurrent: 'Usar esta biblioteca revisada', dismiss: 'Manter o resultado original e fechar', noPending: 'Nenhuma alteração da biblioteca não confirmada.',
   unavailable: 'O diário nativo da biblioteca está indisponível. Alterações persistentes continuam bloqueadas.', otherPending: 'Uma alteração da biblioteca precisa de recuperação. Abra Alterações da biblioteca primeiro.',
   source: 'Origem da revisão', add: 'Criar', remove: 'Excluir', change: 'Atualizar',
-  'create-profile': 'Criar perfil', 'switch-profile': 'Trocar de perfil', 'delete-profile': 'Excluir perfil', 'apply-template': 'Aplicar modelo',
+  'create-profile': 'Criar perfil',  'rename-profile': 'Renomear perfil','switch-profile': 'Trocar de perfil', 'delete-profile': 'Excluir perfil', 'apply-template': 'Aplicar modelo',
   'import-profile': 'Importar perfil', 'save-record': 'Salvar registro no perfil', 'delete-record': 'Excluir registro do perfil', 'assign-record': 'Atribuir membro ao perfil', 'reset-profile': 'Redefinir o escopo do perfil', 'import-templates': 'Importar modelos', 'delete-template': 'Excluir modelo',
 };

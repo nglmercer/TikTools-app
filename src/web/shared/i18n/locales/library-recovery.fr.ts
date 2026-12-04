@@ -15,6 +15,6 @@ export default {
   useCurrent: 'Utiliser cette bibliothèque examinée', dismiss: 'Garder le résultat d’origine et fermer', noPending: 'Aucune modification de bibliothèque non confirmée.',
   unavailable: 'Le journal natif de la bibliothèque est indisponible. Les modifications persistantes restent bloquées.', otherPending: 'Une modification de la bibliothèque doit être récupérée. Ouvrez d’abord Modifications de la bibliothèque.',
   source: 'Source de la révision', add: 'Créer', remove: 'Supprimer', change: 'Mettre à jour',
-  'create-profile': 'Créer un profil', 'switch-profile': 'Changer de profil', 'delete-profile': 'Supprimer le profil', 'apply-template': 'Appliquer le modèle',
+  'create-profile': 'Créer un profil',  'rename-profile': 'Renommer le profil','switch-profile': 'Changer de profil', 'delete-profile': 'Supprimer le profil', 'apply-template': 'Appliquer le modèle',
   'import-profile': 'Importer le profil', 'save-record': 'Enregistrer l’enregistrement dans le profil', 'delete-record': 'Supprimer l’enregistrement du profil', 'assign-record': 'Affecter l’appartenance au profil', 'reset-profile': 'Réinitialiser l’étendue du profil', 'import-templates': 'Importer des modèles', 'delete-template': 'Supprimer le modèle',
 };
