@@ -13,3 +13,17 @@
 # - Executable caching stays off until benchmarks show it is useful.
 # - Kache is build tooling only; it is never a runtime or Cargo
 #   dependency of TikTools.
+#
+# Local build policy. The daemon reads its own config from
+# ~/.config/kache/config.toml, so the same keys are mirrored there:
+# - target_liveness: record Cargo build/check receipts for unit cleanup on
+#   this noatime volume.
+# - local_max_share: keep more of the store resident instead of constantly
+#   evicting entries held by target directories.
+# - explain_miss: record why repeat misses happen, for `kache explain`.
+# - auto_clean_superseded_executables: bound old test binaries in target/.
+[cache]
+target_liveness = true
+local_max_share = 10
+explain_miss = true
+auto_clean_superseded_executables = 2
