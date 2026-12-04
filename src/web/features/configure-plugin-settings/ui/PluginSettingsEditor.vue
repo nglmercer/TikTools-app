@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import type { JsonObject } from '../../../../automation/types.ts';
 import type { ActionOptionItem, OpenMediaPicker, PluginSettingValues } from '../../../../shared/messages.ts';
 import { toSettingValues } from '../../../../shared/settings-values.ts';
+import { localizedText } from '@/shared/i18n/i18n.ts';
 import { stableSettingsJson } from '@/entities/plugin/lib/connection-settings.ts';
 import { fieldOptionsFor, optionSources } from '@/entities/plugin/lib/plugin-options.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -48,6 +49,35 @@ const dirty = computed(
 );
 const fieldOptions = computed(() => fieldOptionsFor(props.settings?.uiHints, props.actionOptions));
 
+type SettingsPreset = { id: string; label: string; hint: string; values: JsonObject };
+
+// Plugin manifests may ship settings presets in uiHints: one click applies a
+// coherent set of values (the moderation strictness levels are the driving
+// case). The host passes uiHints through as opaque data, so no contract
+// change is needed — unknown shapes simply render no presets.
+const presets = computed<SettingsPreset[]>(() => {
+  const hints = props.settings?.uiHints as { presets?: unknown } | undefined;
+  const raw = hints?.presets;
+  if (!Array.isArray(raw)) return [];
+  const parsed: SettingsPreset[] = [];
+  for (const entry of raw) {
+    if (typeof entry !== 'object' || entry === null) continue;
+    const candidate = entry as { id?: unknown; values?: unknown; label?: unknown; hint?: unknown };
+    if (typeof candidate.id !== 'string' || typeof candidate.values !== 'object' || candidate.values === null) continue;
+    parsed.push({
+      id: candidate.id,
+      label: localizedText(candidate.label) || candidate.id,
+      hint: localizedText(candidate.hint),
+      values: candidate.values as JsonObject,
+    });
+  }
+  return parsed;
+});
+
+function applyPreset(preset: SettingsPreset): void {
+  draft.value = { ...values.value, ...preset.values };
+}
+
 function requestOptions(): void {
   for (const source of optionSources(props.settings?.uiHints)) emit('loadOptions', source);
 }
@@ -88,6 +118,19 @@ onMounted(() => {
       {{ t('plugins.settings.loading') }}
     </p>
     <template v-else>
+      <div
+        v-if="presets.length > 0"
+        class="plugin-settings__presets"
+      >
+        <BaseButton
+          v-for="preset in presets"
+          :key="preset.id"
+          :title="preset.hint"
+          @click="applyPreset(preset)"
+        >
+          {{ preset.label }}
+        </BaseButton>
+      </div>
       <BaseSchemaForm
         v-model="values"
         :schema="settings.schema"
@@ -178,5 +221,11 @@ onMounted(() => {
 
 .plugin-settings__test-result--error {
   color: var(--color-danger);
+}
+.plugin-settings__presets {
+  display: flex;
+  gap: 8px;
+  margin-block-end: 12px;
+  flex-wrap: wrap;
 }
 </style>
