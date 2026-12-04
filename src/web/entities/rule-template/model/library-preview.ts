@@ -10,7 +10,7 @@ export function libraryPreview(context: LibrarySnapshot, mutation: LibraryMutati
     const entries = mutation.operation === 'apply-template' ? [mutation.entry, ...(mutation.additionalEntries ?? [])] : mutation.entries;
     return entries.flatMap<LibraryPreviewRow>((entry) => [...entry.actions.map((record) => ({ kind: 'action' as const, name: record.name, before: null, after: record })), { kind: 'event', name: entry.event.name, before: null, after: entry.event }]);
   }
-  if (mutation.operation === 'switch-profile') return switchProfileRows(context, mutation, records);
+  if (mutation.operation === 'switch-profile') return switchProfileRows(context, mutation.id, records);
   if (mutation.operation === 'delete-profile') {
     const target = packs.find((pack) => pack.id === mutation.id);
     const actions = new Set(target?.actionIds ?? []); const events = new Set(target?.eventIds ?? []);
@@ -44,12 +44,12 @@ type LibraryRecordEntry = { kind: 'action' | 'event'; record: AutomationRecord }
  * mechanical enablement noise. */
 function switchProfileRows(
   context: LibrarySnapshot,
-  mutation: LibraryMutation & { operation: 'switch-profile' },
+  targetId: string,
   records: LibraryRecordEntry[],
 ): LibraryPreviewRow[] {
   const packs = resolvedPacks(context.catalog.packs, context.definitions.events.map((r) => r.id), context.definitions.actions.map((r) => r.id));
   const source = packs.find((pack) => pack.id === context.catalog.activeId);
-  const target = packs.find((pack) => pack.id === mutation.id);
+  const target = packs.find((pack) => pack.id === targetId);
   const rows: LibraryPreviewRow[] = [];
   for (const { kind, record } of records) {
     const key = kind === 'action' ? 'actionIds' : 'eventIds';
@@ -80,7 +80,7 @@ export function libraryCurrentPreview(original: LibrarySnapshot, current: Librar
   // host that moved since the draft shows the diff it would actually apply.
   if (mutation.operation === 'switch-profile') {
     const entries: LibraryRecordEntry[] = [...current.definitions.actions.map((record) => ({ kind: 'action' as const, record })), ...current.definitions.events.map((record) => ({ kind: 'event' as const, record }))];
-    return switchProfileRows(current, mutation, entries);
+    return switchProfileRows(current, mutation.id, entries);
   }
   const plan = libraryPreview(original, mutation);
   const records = new Map<string, AutomationRecord>([...current.definitions.actions.map((record) => [`action:${record.id}`, record] as const), ...current.definitions.events.map((record) => [`event:${record.id}`, record] as const)]);
