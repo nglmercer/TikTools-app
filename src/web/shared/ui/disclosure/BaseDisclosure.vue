@@ -66,13 +66,16 @@ const toggleId = `${id}-toggle`;
       >{{ count }}</span>
     </button>
     <div
-      v-show="expanded"
       :id="id"
       class="base-disclosure__body"
+      :class="{ 'base-disclosure__body--closed': !expanded }"
       role="region"
       :aria-labelledby="toggleId"
+      :aria-hidden="!expanded"
     >
-      <slot />
+      <div class="base-disclosure__inner">
+        <slot />
+      </div>
     </div>
   </component>
 </template>
@@ -124,6 +127,20 @@ const toggleId = `${id}-toggle`;
 }
 
 .base-disclosure__body {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--duration-normal, 200ms) var(--ease-out, ease-out),
+    visibility var(--duration-normal, 200ms);
+}
+
+.base-disclosure__body--closed {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+}
+
+.base-disclosure__inner {
+  min-height: 0;
+  overflow: hidden;
   padding: var(--space-3) 0 var(--space-2);
 }
 
@@ -138,7 +155,7 @@ const toggleId = `${id}-toggle`;
   font-weight: var(--font-weight-regular);
 }
 
-.base-disclosure--dense .base-disclosure__body {
+.base-disclosure--dense .base-disclosure__inner {
   padding: var(--space-2) 0;
 }
 
@@ -163,7 +180,15 @@ const toggleId = `${id}-toggle`;
 
 .base-disclosure--inline .base-disclosure__body {
   display: block;
+}
+
+.base-disclosure--inline .base-disclosure__inner {
   padding: var(--space-2) 0;
+  overflow: visible;
+}
+
+.base-disclosure--inline .base-disclosure__body--closed {
+  display: none;
 }
 
 .base-disclosure--inline .base-disclosure__toggle svg {

@@ -49,7 +49,7 @@ const dirty = computed(
 );
 const fieldOptions = computed(() => fieldOptionsFor(props.settings?.uiHints, props.actionOptions));
 
-type SettingsPreset = { id: string; label: string; hint: string; values: JsonObject };
+type SettingsPreset = { id: string; label: string; hint: string; tone: string; values: JsonObject };
 
 // Plugin manifests may ship settings presets in uiHints: one click applies a
 // coherent set of values (the moderation strictness levels are the driving
@@ -62,12 +62,13 @@ const presets = computed<SettingsPreset[]>(() => {
   const parsed: SettingsPreset[] = [];
   for (const entry of raw) {
     if (typeof entry !== 'object' || entry === null) continue;
-    const candidate = entry as { id?: unknown; values?: unknown; label?: unknown; hint?: unknown };
+    const candidate = entry as { id?: unknown; values?: unknown; label?: unknown; hint?: unknown; tone?: unknown };
     if (typeof candidate.id !== 'string' || typeof candidate.values !== 'object' || candidate.values === null || Array.isArray(candidate.values)) continue;
     parsed.push({
       id: candidate.id,
       label: localizedText(candidate.label) || candidate.id,
       hint: localizedText(candidate.hint),
+      tone: typeof candidate.tone === 'string' ? candidate.tone : '',
       values: candidate.values as JsonObject,
     });
   }
@@ -139,6 +140,12 @@ onMounted(() => {
           :title="preset.hint"
           @click="applyPreset(preset)"
         >
+          <span
+            v-if="preset.tone"
+            class="plugin-settings__preset-dot"
+            :data-tone="preset.tone"
+            aria-hidden="true"
+          />
           {{ preset.label }}
         </BaseButton>
       </fieldset>
@@ -148,6 +155,7 @@ onMounted(() => {
         :ui-hints="settings.uiHints"
         :field-options="fieldOptions"
         :open-media-picker="openMediaPicker"
+        switches
       />
       <div class="plugin-settings__actions">
         <BaseButton
@@ -241,5 +249,17 @@ onMounted(() => {
   gap: 8px;
   margin-block-end: 12px;
   flex-wrap: wrap;
+}
+
+.plugin-settings__presets legend {
+  flex-basis: 100%;
+  margin-block-end: 2px;
+}
+
+@media (width < 700px) {
+  .plugin-settings__presets button {
+    flex: 1 1 auto;
+    min-width: 84px;
+  }
 }
 </style>
