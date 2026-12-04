@@ -3,7 +3,66 @@ import type { AutomationEvent, JsonObject, JsonValue } from '../types.ts';
 const PLACEHOLDER = /\{\{\s*([^}]+?)\s*\}\}/g;
 
 export function renderTemplate(template: string, event: AutomationEvent): string {
-  return template.replace(PLACEHOLDER, (_match, rawPath: string) => readString(readEventPath(event, rawPath.trim())));
+  return template.replace(PLACEHOLDER, (_match, rawExpression: string) => resolveExpression(event, rawExpression.trim()));
+}
+
+/** Resolves one template expression with `||` fallback chaining:
+ * `{{ intel.comment.language.top || 'es' }}` tries each segment in order and
+ * the first value that is present and not an empty string wins; a quoted
+ * segment is a literal default. Detection data is optional — no processor may
+ * be installed — so automations always need that tail instead of hoping one
+ * provider ran. When nothing resolves the span renders empty, exactly as an
+ * unknown path did before. */
+export function resolveExpression(event: AutomationEvent, expression: string): string {
+  for (const segment of splitFallbacks(expression)) {
+    const trimmed = segment.trim();
+    if (!trimmed) continue;
+    const literal = unquoteLiteral(trimmed);
+    if (literal !== undefined) {
+      if (literal !== '') return literal;
+      continue;
+    }
+    const value = readEventPath(event, trimmed);
+    if (value === undefined || value === null) continue;
+    if (typeof value === 'string') {
+      if (value !== '') return value;
+      continue;
+    }
+    return readString(value);
+  }
+  return '';
+}
+
+/** Splits an expression on top-level `||` separators. Pipes inside quoted
+ * literals stay literal text. */
+function splitFallbacks(expression: string): string[] {
+  const segments: string[] = [];
+  let quote = '';
+  let start = 0;
+  for (let index = 0; index < expression.length; index += 1) {
+    const char = expression[index];
+    if (quote) {
+      if (char === quote) quote = '';
+    } else if (char === "'" || char === '"') {
+      quote = char;
+    } else if (char === '|' && expression[index + 1] === '|') {
+      segments.push(expression.slice(start, index));
+      index += 1;
+      start = index + 1;
+    }
+  }
+  segments.push(expression.slice(start));
+  return segments;
+}
+
+function unquoteLiteral(segment: string): string | undefined {
+  if (segment.length >= 2) {
+    const first = segment[0] ?? '';
+    if ((first === "'" || first === '"') && segment[segment.length - 1] === first) {
+      return segment.slice(1, -1);
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -23,7 +82,7 @@ export function renderJsonTemplate(template: string, event: AutomationEvent): Js
       else if (inString && char === '\\') escaped = true;
       else if (char === '"') inString = !inString;
     }
-    const value = readString(readEventPath(event, (match[1] ?? '').trim()));
+    const value = resolveExpression(event, (match[1] ?? '').trim());
     rendered += literal + (inString ? JSON.stringify(value).slice(1, -1) : value);
     escaped = false;
     last = match.index + match[0].length;

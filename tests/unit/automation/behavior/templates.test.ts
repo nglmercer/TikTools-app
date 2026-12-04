@@ -44,3 +44,36 @@ describe('renderJsonTemplate', () => {
     expect(() => renderJsonTemplate('{"n": {{data.comment}}}', chat('oops'))).toThrow('Template did not produce valid JSON.');
   });
 });
+
+test('fallback chain uses the first resolved path', () => {
+  const event = automationEvent({
+    type: EVENT_KIND.tiktokChat,
+    data: { comment: 'hola', language: { top: 'pt' } },
+  });
+  expect(renderTemplate("{{ data.language.top || 'es' }}", event)).toBe('pt');
+});
+
+test('fallback chain covers absent detection data with the literal default', () => {
+  // No processor installed: the detection namespace is missing entirely and
+  // the literal keeps the action speaking in a known language.
+  const event = automationEvent({ type: EVENT_KIND.tiktokChat, data: { comment: 'hola' } });
+  expect(renderTemplate("{{ event.intel.comment.language.top || 'es' }}", event)).toBe('es');
+});
+
+test('fallback chain skips empty strings and nulls', () => {
+  const event = automationEvent({
+    type: EVENT_KIND.tiktokChat,
+    data: { nick: null, language: { top: '' } },
+  });
+  expect(renderTemplate("{{ data.nick || data.language.top || 'en' }}", event)).toBe('en');
+});
+
+test('fallback keeps pipes inside quoted literals', () => {
+  const event = automationEvent({ type: EVENT_KIND.tiktokChat, data: {} });
+  expect(renderTemplate("{{ data.missing || 'a||b' }}", event)).toBe('a||b');
+});
+
+test('unmatched expressions render empty as before', () => {
+  const event = automationEvent({ type: EVENT_KIND.tiktokChat, data: {} });
+  expect(renderTemplate('{{ data.missing }}', event)).toBe('');
+});

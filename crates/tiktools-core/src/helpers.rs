@@ -261,14 +261,88 @@ pub(crate) fn render_template(
     event: &Value,
     globals: &std::collections::BTreeMap<String, String>,
 ) -> String {
-    substitute_spans(source, |path| match read_global_path(globals, path) {
-        Some(text) => SpanAction::Render(text),
-        None if is_globals_path(path) => SpanAction::Drop,
-        None => match read_event_path(event, path) {
-            Some(value) => SpanAction::Render(value_to_string(value)),
+    substitute_spans(source, |expression| {
+        match resolve_fallback_chain(expression, &mut |path| {
+            if is_globals_path(path) {
+                read_global_path(globals, path)
+            } else {
+                read_event_path(event, path).map(|value| value_to_string(value))
+            }
+        }) {
+            Some(text) => SpanAction::Render(text),
             None => SpanAction::Drop,
-        },
+        }
     })
+}
+
+/// Resolves one template expression with `||` fallback chaining:
+/// `{{ intel.comment.language.top || 'es' }}` tries each segment in order
+/// and the first value that is present and not an empty string wins. A
+/// quoted segment is a literal default — detection data is optional (no
+/// processor may be installed), so automations always need that tail
+/// instead of hoping one provider ran. When nothing resolves the span
+/// renders empty, exactly as an unknown path did before.
+fn resolve_fallback_chain(
+    expression: &str,
+    lookup: &mut impl FnMut(&str) -> Option<String>,
+) -> Option<String> {
+    for segment in split_fallbacks(expression) {
+        let segment = segment.trim();
+        if segment.is_empty() {
+            continue;
+        }
+        if let Some(literal) = unquote_literal(segment) {
+            if !literal.is_empty() {
+                return Some(literal.to_owned());
+            }
+            continue;
+        }
+        if let Some(text) = lookup(segment) {
+            if !text.is_empty() {
+                return Some(text);
+            }
+        }
+    }
+    None
+}
+
+/// Splits an expression on top-level `||` separators. Pipes inside quoted
+/// literals stay literal text.
+fn split_fallbacks(expression: &str) -> Vec<&str> {
+    let mut segments = Vec::new();
+    let mut quote: Option<u8> = None;
+    let mut start = 0;
+    let bytes = expression.as_bytes();
+    let mut index = 0;
+    while index < bytes.len() {
+        let byte = bytes[index];
+        if let Some(active) = quote {
+            if byte == active {
+                quote = None;
+            }
+        } else if byte == b'\'' || byte == b'"' {
+            quote = Some(byte);
+        } else if byte == b'|' && bytes.get(index + 1) == Some(&b'|') {
+            segments.push(&expression[start..index]);
+            index += 2;
+            start = index;
+            continue;
+        }
+        index += 1;
+    }
+    segments.push(&expression[start..]);
+    segments
+}
+
+fn unquote_literal(segment: &str) -> Option<&str> {
+    let bytes = segment.as_bytes();
+    if bytes.len() >= 2 {
+        let first = bytes[0];
+        if (first == b'\'' || first == b'"') && bytes[bytes.len() - 1] == first {
+            return Some(&segment[1..segment.len() - 1]);
+        }
+    }
+    None
 }
 
 /// Phase-one render for URLs: only `{{ globals.* }}` resolves
@@ -278,10 +352,26 @@ pub(crate) fn render_globals_only(
     source: &str,
     globals: &std::collections::BTreeMap<String, String>,
 ) -> String {
-    substitute_spans(source, |path| match read_global_path(globals, path) {
-        Some(text) => SpanAction::Render(text),
-        None if is_globals_path(path) => SpanAction::Drop,
-        None => SpanAction::Keep,
+    substitute_spans(source, |expression| {
+        // Phase one resolves only operator-trusted segments. Reaching an
+        // event path means the chain cannot be decided yet: that segment
+        // may win in phase two, so the whole span stays literal.
+        let mut undecided = false;
+        let resolved = resolve_fallback_chain(expression, &mut |path| {
+            if is_globals_path(path) {
+                read_global_path(globals, path)
+            } else {
+                undecided = true;
+                None
+            }
+        });
+        if undecided {
+            return SpanAction::Keep;
+        }
+        match resolved {
+            Some(text) => SpanAction::Render(text),
+            None => SpanAction::Drop,
+        }
     })
 }
 
@@ -600,6 +690,73 @@ pub(crate) fn parse_polled_events(
 
 #[cfg(test)]
 mod tests {
+
+    fn chain_event() -> serde_json::Value {
+        serde_json::json!({
+            "intel": { "comment": { "language": { "top": "pt" } } },
+            "data": { "comment": "hola", "nick": null, "empty": "" }
+        })
+    }
+
+    #[test]
+    fn fallback_chain_uses_the_first_resolved_path() {
+        let event = chain_event();
+        let globals = std::collections::BTreeMap::new();
+        assert_eq!(
+            render_template("{{ intel.comment.language.top || 'es' }}", &event, &globals),
+            "pt"
+        );
+    }
+
+    #[test]
+    fn fallback_chain_covers_absent_detection_with_literal() {
+        // No processor installed: the intel namespace is missing entirely
+        // and the literal default keeps the action in a known language.
+        let event = serde_json::json!({ "data": { "comment": "hola" } });
+        let globals = std::collections::BTreeMap::new();
+        assert_eq!(
+            render_template("{{ intel.comment.language.top || 'es' }}", &event, &globals),
+            "es"
+        );
+    }
+
+    #[test]
+    fn fallback_chain_skips_nulls_and_empty_strings() {
+        let event = chain_event();
+        let globals = std::collections::BTreeMap::new();
+        assert_eq!(
+            render_template("{{ data.nick || data.empty || 'en' }}", &event, &globals),
+            "en"
+        );
+    }
+
+    #[test]
+    fn fallback_keeps_pipes_inside_literals_and_drops_unmatched() {
+        let event = chain_event();
+        let globals = std::collections::BTreeMap::new();
+        assert_eq!(
+            render_template("{{ data.missing || 'a||b' }}", &event, &globals),
+            "a||b"
+        );
+        assert_eq!(render_template("{{ data.missing }}", &event, &globals), "");
+    }
+
+    #[test]
+    fn fallback_globals_only_defers_event_segments_to_phase_two() {
+        let event = chain_event();
+        let mut globals = std::collections::BTreeMap::new();
+        globals.insert("lang".to_owned(), "de".to_owned());
+        // Pure globals+literal chains resolve in phase one already.
+        assert_eq!(
+            render_globals_only("{{ globals.lang || 'es' }}", &globals),
+            "de"
+        );
+        // A chain holding an event path stays literal in phase one and
+        // resolves completely in phase two.
+        let once = render_globals_only("{{ intel.comment.language.top || 'es' }}", &globals);
+        assert_eq!(once, "{{ intel.comment.language.top || 'es' }}");
+        assert_eq!(render_template(&once, &event, &globals), "pt");
+    }
     use super::*;
 
     #[test]
