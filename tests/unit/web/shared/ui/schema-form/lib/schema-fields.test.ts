@@ -81,6 +81,16 @@ describe('schema fields', () => {
     expect(applies({ key: 'mode', notEquals: ['a'] }, { mode: 'a' })).toBe(false);
   });
 
+  it('evaluates showIf prefix clauses against composite values', () => {
+    // Provider-prefixed voices: the discriminator lives inside the string,
+    // so exact equality cannot express "only for reverb voices".
+    expect(applies({ key: 'voice', hasPrefix: ['reverb:'] }, { voice: 'reverb:clone' })).toBe(true);
+    expect(applies({ key: 'voice', hasPrefix: ['reverb:'] }, { voice: 'supertonic:F1' })).toBe(false);
+    expect(applies({ key: 'voice', lacksPrefix: ['supertonic:', 'reverb:'] }, { voice: 'F1' })).toBe(true);
+    expect(applies({ key: 'voice', lacksPrefix: ['supertonic:', 'reverb:'] }, { voice: 'reverb:x' })).toBe(false);
+    expect(applies({ key: 'voice', lacksPrefix: ['supertonic:'] }, {})).toBe(true);
+  });
+
   it('splits visible fields into basic and advanced groups', () => {
     const schema = { properties: { mode: { type: 'string' }, url: { type: 'string' }, retries: { type: 'number' } } };
     const hints = { fields: { url: { showIf: { key: 'mode', equals: ['remote'] } }, retries: { advanced: true } } };

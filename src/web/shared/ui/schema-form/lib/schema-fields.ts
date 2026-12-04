@@ -69,7 +69,14 @@ export function applies(condition: JsonValue | undefined, values: JsonObject): b
   const equals = Array.isArray(condition.equals) ? condition.equals : [];
   const notEquals = Array.isArray(condition.notEquals) ? condition.notEquals : [];
   if (equals.length > 0 && !equals.some((entry) => String(entry) === current)) return false;
-  return !notEquals.some((entry) => String(entry) === current);
+  if (notEquals.some((entry) => String(entry) === current)) return false;
+  // Prefix clauses cover composite values that carry a discriminator inside
+  // the string itself — `supertonic:F1` versus `reverb:clone` — where exact
+  // equality could never enumerate the shape.
+  const hasPrefix = Array.isArray(condition.hasPrefix) ? condition.hasPrefix : [];
+  if (hasPrefix.length > 0 && !hasPrefix.some((entry) => current.startsWith(String(entry)))) return false;
+  const lacksPrefix = Array.isArray(condition.lacksPrefix) ? condition.lacksPrefix : [];
+  return !lacksPrefix.some((entry) => current.startsWith(String(entry)));
 }
 
 function numberOf(...candidates: JsonValue[]): number | undefined {
