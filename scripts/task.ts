@@ -20,7 +20,7 @@ const USAGE =
   '`test web [filter] [--watch|--changed]`, `test bun <area> [filter]`,\n' +
   '`test plugin <name> [filter]`, `test e2e [filter]`, `test --changed`.\n' +
   'Internal steps used by CI and guides: frontend-lint, frontend-typecheck:vize, frontend-test, frontend-build,\n' +
-  'rust-lint, rust <cargo args>, rust-test-sharded, widgets, plugins <args>, tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
+  'rust-lint, rust <cargo args>, rust-test-sharded, widgets, utility-css, utility-css:check, plugins <args>, tasks, plugin:<id>:<command>, e2e [args], package, cli [args],\n' +
   'version [check|bump <v>], release [cut <v>|watch [run-id]], contracts [args], serve [args], packaged, prepare-plugins, sync-web [target-web-directory].\n' +
   'Site tasks: docs dev|check|build|test|preview, demo dev|build, site dev|build|preview.';
 
@@ -61,7 +61,12 @@ async function assertFile(relative: string, hint: string): Promise<void> {
   if (!exists) throw new Error(`expected artifact missing: ${relative} — ${hint}`);
 }
 
+async function utilityCss(check = false): Promise<void> {
+  await script('generate-utility-css.ts', ...(check ? ['--check'] : []));
+}
+
 async function widgets(): Promise<void> {
+  await utilityCss();
   // One schema-driven runtime bundle serves every widget path: the unified
   // overlay bundle builds once and fans out into each `/widgets/<kind>/`
   // directory, where the runtime derives the kind and behavior from the URL.
@@ -180,6 +185,7 @@ async function ci(): Promise<void> {
   // Rebuild the embedded pairing page and fail if the committed output drifted.
   await pairingPage();
   await run('git', 'diff', '--exit-code', '--', 'crates/tiktools-cli/src/web/generated');
+  await utilityCss(true);
   await script('generate-contracts.ts', '--check');
   await script('check-tiktok-signer-revision.ts');
   await frontendLint();
@@ -241,6 +247,14 @@ try {
       break;
     case 'test':
       await runTargetedTests(args, { root, runner });
+      break;
+    case 'utility-css':
+      needNoArgs('utility-css', args);
+      await utilityCss();
+      break;
+    case 'utility-css:check':
+      needNoArgs('utility-css:check', args);
+      await utilityCss(true);
       break;
     case 'frontend-lint':
       needNoArgs('frontend-lint', args);

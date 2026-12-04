@@ -18,6 +18,7 @@
     "README.md",
     "src/kit.css",
     "src/tour.ts",
+    "src/utility.generated.ts",
     "src/icons.ts",
     "src/vue/TrimSlider.vue"
   ],

@@ -149,6 +149,7 @@ fn every_template_renders_a_publishable_manifest() {
     let webview = render_template("webview-ui", "acme.demo", "acme", None, "{}");
     let manifest = PluginManifest::from_json_str(&webview["plugin.json"]).unwrap();
     assert!(manifest.ui.is_some());
+    assert!(webview["ui/src/main.ts"].contains("@tiktools/plugin-ui/tour"));
 }
 
 #[test]

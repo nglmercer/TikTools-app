@@ -4,32 +4,18 @@ withDefaults(defineProps<{ align?: 'center' | 'bottom'; debug: boolean; status: 
 </script>
 
 <template>
-  <div class="widget-stage" :class="{ 'is-bottom': align === 'bottom' }">
+  <div
+    class="widget-stage flex h-full w-full items-center justify-center font-sans pointer-events-none select-none"
+    :class="{ 'is-bottom': align === 'bottom' }"
+  >
     <slot />
-    <div v-if="debug" class="widget-debug-status">gateway: {{ status }}</div>
+    <div
+      v-if="debug"
+      class="widget-debug-status absolute bottom-2 left-2 rounded-md bg-black/60 px-2 py-1 font-mono text-[length:11px] text-[#8b8b96]"
+    >gateway: {{ status }}</div>
   </div>
 </template>
 
 <style scoped>
-.widget-stage {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  pointer-events: none;
-  user-select: none;
-  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
-}
 .widget-stage.is-bottom { align-items: flex-end; }
-.widget-debug-status {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  padding: 4px 8px;
-  font: 11px monospace;
-  color: #8b8b96;
-  background: rgba(0, 0, 0, 0.6);
-  border-radius: 6px;
-}
 </style>

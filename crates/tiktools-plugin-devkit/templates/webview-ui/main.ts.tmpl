@@ -1,12 +1,38 @@
 import { createBrokerClient } from '@tiktools/plugin-ui';
+import { startTour } from '@tiktools/plugin-ui/tour';
 
 const broker = createBrokerClient();
 const app = document.getElementById('app');
 
+function tourButton(): HTMLButtonElement {
+  const button = document.createElement('button');
+  button.id = 'start-tour';
+  button.type = 'button';
+  button.textContent = 'Start guide';
+  button.addEventListener('click', () => {
+    startTour([
+      {
+        selector: '#server-status',
+        title: 'Connection status',
+        body: 'This value comes from the host through the restricted plugin broker.',
+      },
+      {
+        selector: '#start-tour',
+        title: 'Sandboxed guide',
+        body: 'This driver.js-style overlay is rendered inside the plugin iframe and styled by utility CSS compiled in Rust.',
+      },
+    ], { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip' });
+  });
+  return button;
+}
+
 async function render(): Promise<void> {
   if (!app) return;
   const settings = await broker.getSettings();
-  app.textContent = `Server: ${String(settings.serverUrl ?? 'not configured')}`;
+  const status = document.createElement('p');
+  status.id = 'server-status';
+  status.textContent = `Server: ${String(settings.serverUrl ?? 'not configured')}`;
+  app.replaceChildren(status, tourButton());
 }
 
 broker.subscribe('plugin.settings-changed', () => void render());

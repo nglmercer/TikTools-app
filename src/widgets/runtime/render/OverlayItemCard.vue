@@ -20,7 +20,7 @@ const avatarUrl = computed(() => props.item.avatarUrl ?? undefined);
 </script>
 
 <template>
-  <div class="overlay-item-card" role="alert">
+  <div class="overlay-item-card box-border flex min-w-0" role="alert">
     <WidgetLayerStack
       :layers="layers"
       :event="textEvent"
@@ -33,10 +33,7 @@ const avatarUrl = computed(() => props.item.avatarUrl ?? undefined);
 
 <style>
 .overlay-item-card {
-  box-sizing: border-box;
-  display: flex;
   width: min(var(--widget-width, 440px), 94%);
-  min-width: 0;
   padding: var(--widget-padding, 16px);
   border: var(--widget-borderWidth, 1px) solid var(--widget-borderColor, #2a2a33);
   border-radius: var(--widget-radius, 16px);

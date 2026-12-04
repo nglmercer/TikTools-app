@@ -48,3 +48,27 @@ initial value only until the native broker learns host state propagation.
 
 `BROKER_API_VERSION` is `1`. Envelopes with another version are ignored, so a
 UI built against a newer broker fails closed on an older host.
+
+## Sandboxed tours and utility CSS
+
+`@tiktools/plugin-ui/tour` is the dependency-free, driver.js-style guide engine
+for webview plugins. It runs inside the plugin document because the host's
+driver.js instance cannot cross the sandboxed iframe boundary. `startTour`
+injects a small generated utility stylesheet once per document; no network or
+host access is required, so the strict plugin CSP remains unchanged.
+
+The stylesheet is compiled in Rust from static class candidates. In TypeScript
+modules, declare utility strings in constants whose names end in `_CLASSES`;
+in Vue/HTML templates, static `class` attributes and static string literals in
+`:class`/`v-bind:class` bindings are scanned. Run
+`bun scripts/task.ts utility-css` after changing those classes and
+`bun scripts/task.ts utility-css:check` to verify the generated artifacts.
+
+```ts
+import { startTour } from '@tiktools/plugin-ui/tour';
+
+startTour(
+  [{ selector: '#server-status', title: 'Status', body: 'Broker state appears here.' }],
+  { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip' },
+);
+```
