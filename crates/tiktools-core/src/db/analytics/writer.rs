@@ -14,6 +14,8 @@ const BATCH_SIZE: usize = 128;
 // Tests exercise the same deadline-bounded recovery path with a shorter
 // fuse; production keeps the 10s safety window.
 const FLUSH_DEADLINE: Duration = Duration::from_secs(if cfg!(test) { 2 } else { 10 });
+const JOIN_DEADLINE: Duration = Duration::from_secs(15);
+const JOIN_POLL: Duration = Duration::from_millis(5);
 const MAX_RECOVERY_BYTES: u64 = 16 * 1024 * 1024;
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -137,20 +139,35 @@ impl AnalyticsWriter {
     pub(crate) async fn shutdown(&self) -> bool {
         self.stop.store(true, Ordering::Release);
         let worker = crate::recover_mutex(&self.worker, "analytics worker").take();
-        if let Some(worker) = worker {
-            match tokio::task::spawn_blocking(move || worker.join()).await {
-                Ok(Ok(())) => {}
-                Ok(Err(_)) => {
-                    tracing::error!("analytics owner panicked");
-                    return false;
+        let Some(worker) = worker else {
+            return true;
+        };
+        match tokio::task::spawn_blocking(move || {
+            let started = Instant::now();
+            while !worker.is_finished() {
+                if started.elapsed() >= JOIN_DEADLINE {
+                    return Err("join deadline expired");
                 }
-                Err(error) => {
-                    tracing::error!(%error, "analytics owner join failed");
-                    return false;
-                }
+                std::thread::sleep(JOIN_POLL);
+            }
+            worker.join().map_err(|_| "worker panicked")
+        })
+        .await
+        {
+            Ok(Ok(())) => true,
+            Ok(Err(cause)) => {
+                tracing::error!(
+                    cause,
+                    deadline_ms = JOIN_DEADLINE.as_millis() as u64,
+                    "analytics owner failed to stop; unflushed records may remain in memory"
+                );
+                false
+            }
+            Err(error) => {
+                tracing::error!(%error, "analytics owner join task failed");
+                false
             }
         }
-        true
     }
 }
 
@@ -299,6 +316,9 @@ fn run_writer(
             Ok(record) => record,
             Err(mpsc::error::TryRecvError::Disconnected) => break,
             Err(mpsc::error::TryRecvError::Empty) => {
+                if stop.load(Ordering::Acquire) {
+                    break;
+                }
                 std::thread::sleep(Duration::from_millis(5));
                 continue;
             }
@@ -394,6 +414,19 @@ mod tests {
         while !*ready.borrow_and_update() {
             ready.changed().await.unwrap();
         }
+    }
+
+    #[tokio::test]
+    async fn shutdown_does_not_wait_for_an_outstanding_send_permit() {
+        let db = Arc::new(super::super::tests::test_manager());
+        let writer = AnalyticsWriter::new(Arc::clone(&db));
+        wait_ready(&writer).await;
+        let permit = writer.sender.reserve().await.unwrap();
+        let completed = tokio::time::timeout(Duration::from_secs(2), writer.shutdown())
+            .await
+            .expect("shutdown must not wait for an outstanding send permit");
+        drop(permit);
+        assert!(completed);
     }
 
     #[cfg(all(feature = "native-tiktok", target_os = "linux"))]

@@ -15,7 +15,7 @@ use gtk::prelude::*;
 use std::{
     path::PathBuf,
     sync::{atomic::AtomicBool, Arc},
-    time::Instant,
+    time::{Duration, Instant},
 };
 use tiktools_control_api::ControlApi;
 use tiktools_core::{ipc::IpcRouter, AppCore};
@@ -26,6 +26,24 @@ use winit::{
     dpi::LogicalSize,
     window::{Icon as WindowIcon, Window},
 };
+
+const CORE_SHUTDOWN_POLL: Duration = Duration::from_millis(500);
+
+async fn notify_core_shutdown_once(
+    core: Arc<AppCore>,
+    poll_every: Duration,
+    mut notify: impl FnMut(),
+) {
+    let mut poll = tokio::time::interval(poll_every);
+    poll.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
+    loop {
+        poll.tick().await;
+        if core.is_shutdown() {
+            notify();
+            break;
+        }
+    }
+}
 
 impl DesktopApp {
     pub fn new(
@@ -52,6 +70,16 @@ impl DesktopApp {
         // events.subscribe auto-start path and executes host operations via
         // the capability-gated `host.call` channel installed above.
         let domain_mailbox = emitter.mailbox.clone();
+        {
+            let core = core.clone();
+            let proxy = proxy.clone();
+            runtime.spawn(async move {
+                notify_core_shutdown_once(core, CORE_SHUTDOWN_POLL, move || {
+                    let _ = proxy.send_coalesced(DesktopEvent::Command(DesktopCommand::Quit));
+                })
+                .await;
+            });
+        }
         // Persistent local IPC shares the desktop's one AppCore: the CLI
         // and agents observe the same runtime the WebView drives. The
         // server runs on Tokio without blocking Winit and exits on core
@@ -270,5 +298,76 @@ impl DesktopApp {
         tracing::error!(%reason, "TikTools frontend did not become ready");
         crate::show_startup_failure(&reason, &self.log_path);
         event_loop.exit();
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::notify_core_shutdown_once;
+    use std::{sync::Arc, time::Duration};
+    use tiktools_core::{paths::AppPaths, AppCore, HostEmitter, NoopMediaHost};
+
+    struct NullEmitter;
+
+    impl HostEmitter for NullEmitter {
+        fn emit(&self, _message: tiktools_core::ipc::messages::HostMessage) {}
+    }
+
+    fn isolated_core() -> (Arc<AppCore>, tempfile::TempDir) {
+        let directory = tempfile::tempdir().unwrap();
+        let root = directory.path().join("host");
+        let paths = AppPaths {
+            data: root.join("data"),
+            plugins: root.join("plugins"),
+            plugin_data: root.join("plugin-data"),
+            builtin_plugins: root.join("builtin-plugins"),
+            development_plugins: None,
+            logs: root.join("logs"),
+            temp: root.join("temp"),
+            root,
+        };
+        (
+            Arc::new(AppCore::with_paths(
+                Arc::new(NullEmitter),
+                Arc::new(NoopMediaHost),
+                paths,
+            )),
+            directory,
+        )
+    }
+
+    #[tokio::test]
+    async fn core_shutdown_notifies_the_desktop_close_path() {
+        let (core, _directory) = isolated_core();
+        let (send, mut receive) = tokio::sync::mpsc::unbounded_channel();
+        let watcher = tokio::spawn(notify_core_shutdown_once(
+            Arc::clone(&core),
+            Duration::from_millis(5),
+            move || {
+                let _ = send.send(());
+            },
+        ));
+        assert!(receive.try_recv().is_err());
+        tokio::task::yield_now().await;
+        for _ in 0..300 {
+            core.events
+                .publish_domain(tiktools_core::events::DomainEvent::LiveDisconnected);
+        }
+        let shutdown = tokio::spawn({
+            let core = Arc::clone(&core);
+            async move { core.shutdown().await }
+        });
+        tokio::time::timeout(Duration::from_secs(2), receive.recv())
+            .await
+            .expect("desktop close notification arrives")
+            .expect("notification channel stays open");
+        tokio::time::timeout(Duration::from_secs(10), shutdown)
+            .await
+            .expect("core shutdown completes")
+            .expect("core shutdown task");
+        tokio::time::timeout(Duration::from_secs(2), watcher)
+            .await
+            .expect("shutdown watcher exits")
+            .expect("shutdown watcher task");
     }
 }
