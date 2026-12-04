@@ -21,16 +21,16 @@ export function sha256(text: string): string {
   for (let offset = 0; offset < data.length; offset += 64) {
     for (let i = 0; i < 16; ++i) words[i] = view.getUint32(offset + i * 4);
     for (let i = 16; i < 64; ++i) {
-      const a = words[i - 15]!; const b = words[i - 2]!;
-      words[i] = words[i - 16]! + (rotate(a, 7) ^ rotate(a, 18) ^ a >>> 3) + words[i - 7]! + (rotate(b, 17) ^ rotate(b, 19) ^ b >>> 10);
+      const a = words[i - 15] ?? 0; const b = words[i - 2] ?? 0;
+      words[i] = (words[i - 16] ?? 0) + (rotate(a, 7) ^ rotate(a, 18) ^ a >>> 3) + (words[i - 7] ?? 0) + (rotate(b, 17) ^ rotate(b, 19) ^ b >>> 10);
     }
     let [a, b, c, d, e, f, g, h] = Array.from(hash) as [number, number, number, number, number, number, number, number];
     for (let i = 0; i < 64; ++i) {
-      const first = h + (rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25)) + (e & f ^ ~e & g) + constants[i]! + words[i]!;
+      const first = h + (rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25)) + (e & f ^ ~e & g) + (constants[i] ?? 0) + (words[i] ?? 0);
       const second = (rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22)) + (a & b ^ a & c ^ b & c);
       h = g; g = f; f = e; e = d + first | 0; d = c; c = b; b = a; a = first + second | 0;
     }
-    const values = [a, b, c, d, e, f, g, h]; for (let i = 0; i < 8; ++i) hash[i] = hash[i]! + values[i]!;
+    const values = [a, b, c, d, e, f, g, h]; for (let i = 0; i < 8; ++i) hash[i] = (hash[i] ?? 0) + (values[i] ?? 0);
   }
   return Array.from(hash, (word) => word.toString(16).padStart(8, '0')).join('');
 }

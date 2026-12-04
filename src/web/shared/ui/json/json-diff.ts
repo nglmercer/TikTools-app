@@ -60,12 +60,18 @@ export type EditOp = 'equal' | 'delete' | 'insert';
 
 const DEFAULT_MAX_EDITS = 2500;
 
+/** Bounds-checked index read: fails loudly where the loop invariant used to be asserted. */
+function elem<T>(list: ArrayLike<T>, index: number): T {
+  const value = list[index];
+  if (value === undefined) throw new RangeError(`index ${index} out of bounds (length ${list.length})`);
+  return value;
+}
+
 function intern(a: readonly string[], b: readonly string[]): [Int32Array, Int32Array] {
   const ids = new Map<string, number>();
   const map = (list: readonly string[]): Int32Array => {
     const out = new Int32Array(list.length);
-    for (let index = 0; index < list.length; index += 1) {
-      const item = list[index]!;
+    for (const [index, item] of list.entries()) {
       let id = ids.get(item);
       if (id === undefined) { id = ids.size; ids.set(item, id); }
       out[index] = id;
@@ -88,7 +94,9 @@ function myers(a: Int32Array, b: Int32Array, from: number, toA: number, toB: num
   let found = -1;
   for (let d = 0; d <= limit && found < 0; d += 1) {
     for (let k = -d; k <= d; k += 2) {
-      let x = k === -d || (k !== d && v[offset + k - 1]! < v[offset + k + 1]!) ? v[offset + k + 1]! : v[offset + k - 1]! + 1;
+      const downCell = v[offset + k - 1] ?? 0;
+      const rightCell = v[offset + k + 1] ?? 0;
+      let x = k === -d || (k !== d && downCell < rightCell) ? rightCell : downCell + 1;
       let y = x - k;
       while (x < n && y < m && a[from + x] === b[from + y]) { x += 1; y += 1; }
       v[offset + k] = x;
@@ -101,12 +109,13 @@ function myers(a: Int32Array, b: Int32Array, from: number, toA: number, toB: num
   let x = n;
   let y = m;
   for (let d = found; d > 0; d -= 1) {
-    const previous = trace[d - 1]!;
+    const previous = trace[d - 1];
+    if (previous === undefined) break;
     const base = d - 1;
     const k = x - y;
-    const down = k === -d || (k !== d && previous[k - 1 + base]! < previous[k + 1 + base]!);
+    const down = k === -d || (k !== d && (previous[k - 1 + base] ?? 0) < (previous[k + 1 + base] ?? 0));
     const prevK = down ? k + 1 : k - 1;
-    const prevX = previous[prevK + base]!;
+    const prevX = previous[prevK + base] ?? 0;
     const prevY = prevX - prevK;
     const midX = down ? prevX : prevX + 1;
     const midY = midX - k;
@@ -168,15 +177,15 @@ export function wordRanges(oldText: string, newText: string): { oldRanges: CharR
   let common = 0;
   for (const op of ops) {
     if (op === 'equal') {
-      const word = oldWords[oldIndex]!;
+      const word = oldWords[oldIndex] ?? '';
       if (word.trim() !== '') common += word.length;
-      oldPos += word.length; newPos += newWords[newIndex]!.length; oldIndex += 1; newIndex += 1;
+      oldPos += word.length; newPos += (newWords[newIndex] ?? '').length; oldIndex += 1; newIndex += 1;
     } else if (op === 'delete') {
-      const word = oldWords[oldIndex]!;
+      const word = oldWords[oldIndex] ?? '';
       if (word.trim() !== '') oldRanges.push([oldPos, oldPos + word.length]);
       oldPos += word.length; oldIndex += 1;
     } else {
-      const word = newWords[newIndex]!;
+      const word = newWords[newIndex] ?? '';
       if (word.trim() !== '') newRanges.push([newPos, newPos + word.length]);
       newPos += word.length; newIndex += 1;
     }
@@ -203,7 +212,11 @@ export function segmentLine(tokens: JsonLine, ranges: readonly CharRange[]): Dif
     const end = offset + token.text.length;
     let cursor = offset;
     while (cursor < end) {
-      while (rangeIndex < ranges.length && ranges[rangeIndex]![1] <= cursor) rangeIndex += 1;
+      while (rangeIndex < ranges.length) {
+        const next = ranges[rangeIndex];
+        if (next === undefined || next[1] > cursor) break;
+        rangeIndex += 1;
+      }
       const range = ranges[rangeIndex];
       const inside = range !== undefined && range[0] <= cursor;
       const stop = Math.min(end, inside ? range[1] : (range?.[0] ?? end));
@@ -230,10 +243,10 @@ export function diffLines(before: readonly JsonLine[], after: readonly JsonLine[
       kind,
       oldNumber: oi === null ? null : oi + 1,
       newNumber: nj === null ? null : nj + 1,
-      oldTokens: oi === null ? null : before[oi]!,
-      newTokens: nj === null ? null : after[nj]!,
-      oldText: oi === null ? null : oldText[oi]!,
-      newText: nj === null ? null : newText[nj]!,
+      oldTokens: oi === null ? null : before[oi] ?? null,
+      newTokens: nj === null ? null : after[nj] ?? null,
+      oldText: oi === null ? null : oldText[oi] ?? null,
+      newText: nj === null ? null : newText[nj] ?? null,
       oldRanges: ranges?.oldRanges ?? [],
       newRanges: ranges?.newRanges ?? [],
     });
@@ -248,11 +261,13 @@ export function diffLines(before: readonly JsonLine[], after: readonly JsonLine[
     }
     const pairs = Math.min(removed.length, added.length);
     for (let index = 0; index < pairs; index += 1) {
-      row('changed', removed[index]!, added[index]!, wordRanges(oldText[removed[index]!]!, newText[added[index]!]!));
+      const oldIndex = elem(removed, index);
+      const newIndex = elem(added, index);
+      row('changed', oldIndex, newIndex, wordRanges(elem(oldText, oldIndex), elem(newText, newIndex)));
       stats.changed += 1;
     }
-    for (let index = pairs; index < removed.length; index += 1) { row('removed', removed[index]!, null); stats.removed += 1; }
-    for (let index = pairs; index < added.length; index += 1) { row('added', null, added[index]!); stats.added += 1; }
+    for (let index = pairs; index < removed.length; index += 1) { row('removed', elem(removed, index), null); stats.removed += 1; }
+    for (let index = pairs; index < added.length; index += 1) { row('added', null, elem(added, index)); stats.added += 1; }
   }
   return { rows, stats };
 }
@@ -289,18 +304,19 @@ export function foldRows(rows: readonly DiffRow[], options: FoldOptions = {}): D
   const items: DiffItem[] = [];
   let index = 0;
   while (index < rows.length) {
-    if (rows[index]!.kind !== 'unchanged') { items.push({ type: 'row', index, row: rows[index]! }); index += 1; continue; }
+    const current = elem(rows, index);
+    if (current.kind !== 'unchanged') { items.push({ type: 'row', index, row: current }); index += 1; continue; }
     let end = index;
-    while (end < rows.length && rows[end]!.kind === 'unchanged') end += 1;
+    while (end < rows.length && elem(rows, end).kind === 'unchanged') end += 1;
     const leading = index === 0 ? 0 : context;
     const trailing = end === rows.length ? 0 : context;
     const hidden = end - index - leading - trailing;
     if (hidden < minHidden) {
-      for (let at = index; at < end; at += 1) items.push({ type: 'row', index: at, row: rows[at]! });
+      for (let at = index; at < end; at += 1) items.push({ type: 'row', index: at, row: elem(rows, at) });
     } else {
-      for (let at = index; at < index + leading; at += 1) items.push({ type: 'row', index: at, row: rows[at]! });
+      for (let at = index; at < index + leading; at += 1) items.push({ type: 'row', index: at, row: elem(rows, at) });
       items.push({ type: 'fold', start: index + leading, count: hidden });
-      for (let at = end - trailing; at < end; at += 1) items.push({ type: 'row', index: at, row: rows[at]! });
+      for (let at = end - trailing; at < end; at += 1) items.push({ type: 'row', index: at, row: elem(rows, at) });
     }
     index = end;
   }
@@ -321,7 +337,7 @@ function equalResolved(left: Resolved, right: Resolved, depth: number): boolean 
   const mine = jsonChildren(left);
   const theirs = jsonChildren(right);
   if (mine.length !== theirs.length) return false;
-  if (left.array) return mine.every((child, index) => equalResolved(child.value, theirs[index]!.value, depth + 1));
+  if (left.array) return mine.every((child, index) => equalResolved(child.value, elem(theirs, index).value, depth + 1));
   const lookup = new Map(theirs.map((child) => [child.key, child.value] as const));
   return mine.every((child) => {
     const other = lookup.get(child.key);
@@ -347,8 +363,8 @@ export function changedTopLevelKeys(before: unknown, after: unknown): KeyChanges
     out.rootChanged = !jsonEqual(before, after);
     return out;
   }
-  const mine = new Map(jsonChildren(left).map((child) => [child.key!, child.value] as const));
-  const theirs = new Map(jsonChildren(right).map((child) => [child.key!, child.value] as const));
+  const mine = new Map(jsonChildren(left).map((child) => [child.key ?? '', child.value] as const));
+  const theirs = new Map(jsonChildren(right).map((child) => [child.key ?? '', child.value] as const));
   for (const [key, value] of mine) {
     const other = theirs.get(key);
     if (other === undefined) out.removed.push(key);

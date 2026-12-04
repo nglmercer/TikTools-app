@@ -21,7 +21,8 @@ export function retainPerCategory(
   const counts = new Map<EventCategory, number>();
   const kept: DisplayEvent[] = [];
   for (let i = events.length - 1; i >= 0; i -= 1) {
-    const event = events[i]!;
+    const event = events[i];
+    if (event === undefined) continue;
     const category = eventCategory(event);
     const count = counts.get(category) ?? 0;
     if (count >= limit) continue;

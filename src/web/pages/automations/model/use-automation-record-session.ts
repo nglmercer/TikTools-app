@@ -60,10 +60,12 @@ export function useAutomationRecordSession(
   const observedDefinitionState = shallowRef<DefinitionState | null>(null);
   watch([editor.state, automation.sourceHost, observedDefinitionState], ([edit, host, journal]) => {
     if (!edit || edit.reviewRequired) return;
-    if (edit.host && [host, journal].some((current) => current &&
-      (current.hostId !== edit.host!.hostId || current.hostInstanceId !== edit.host!.hostInstanceId)) ||
-      typeof edit.revision === 'string' && journal?.recent.some((record) => record.intent.kind === edit.kind && record.intent.id === edit.candidate.id &&
-        record.receipt && BigInt(record.receipt.revision) > BigInt(edit.revision!))) editor.requireRecoveryReview();
+    const editHost = edit.host;
+    const editRevision = edit.revision;
+    if (editHost && [host, journal].some((current) => current &&
+      (current.hostId !== editHost.hostId || current.hostInstanceId !== editHost.hostInstanceId)) ||
+      typeof editRevision === 'string' && journal?.recent.some((record) => record.intent.kind === edit.kind && record.intent.id === edit.candidate.id &&
+        record.receipt && BigInt(record.receipt.revision) > BigInt(editRevision))) editor.requireRecoveryReview();
   }, { flush: 'sync' });
 
   const editing = computed<EditingRecord | null>(() => {

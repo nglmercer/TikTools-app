@@ -137,7 +137,11 @@ function move(direction: -1 | 1): void {
   const target = index + direction;
   if (index < 0 || target < 0 || target >= sources.value.length) return;
   const next = [...sources.value];
-  [next[index], next[target]] = [next[target]!, next[index]!];
+  const current = next[index];
+  const moved = next[target];
+  if (current === undefined || moved === undefined) return;
+  next[index] = moved;
+  next[target] = current;
   sources.value = next;
 }
 </script>

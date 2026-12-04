@@ -101,7 +101,8 @@ export function buildTree(value: unknown, options: TreeOptions): TreeModel {
     const shown = Math.min(children.length, maxChildren);
     for (let index = 0; index < shown; index += 1) {
       if (full()) break;
-      const child = children[index]!;
+      const child = children[index];
+      if (child === undefined) break;
       const childId = `${id}/${index}`;
       const label = child.key === null ? String(index) : JSON.stringify(child.key);
       const labelKind = child.key === null ? 'index' : 'key';

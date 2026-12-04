@@ -128,7 +128,8 @@ export function mountPairing(doc: Document, env: PairingEnvironment): void {
       // The fragment is cosmetic; pairing proceeds either way.
     }
     show(t('signingIn'), 'info');
-    void submitCode(join[1]!);
+    const code = join[1];
+    if (code !== undefined) void submitCode(code);
   }
 
   renew.addEventListener('click', () => {

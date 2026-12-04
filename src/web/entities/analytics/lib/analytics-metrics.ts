@@ -67,7 +67,7 @@ export function viewersToHourlySeries(viewers: readonly AnalyticsTopViewer[], da
   for (const viewer of viewers) {
     const hour = hourBucketOfTimestamp(viewer.lastSeen, day, offsetSecs);
     if (hour < 0) continue;
-    for (const metric of analyticsMetrics) series[metric][hour]! += viewerWeight(viewer, metric);
+    for (const metric of analyticsMetrics) series[metric][hour] = (series[metric][hour] ?? 0) + viewerWeight(viewer, metric);
   }
   return series;
 }
@@ -84,13 +84,13 @@ export function dayRowsToWeekdaySeries(days: readonly AnalyticsDayRow[], startDa
   const sums = Object.fromEntries(analyticsMetrics.map((metric) => [metric, new Array<number>(WEEKDAYS_PER_WEEK).fill(0)])) as MetricSeries;
   const counts = new Array<number>(WEEKDAYS_PER_WEEK).fill(0);
   const weekdayOf = (day: number): number => (((day + 4) % WEEKDAYS_PER_WEEK) + WEEKDAYS_PER_WEEK) % WEEKDAYS_PER_WEEK;
-  for (let day = startDay; day <= endDay; day += 1) counts[weekdayOf(day)]! += 1;
+  for (let day = startDay; day <= endDay; day += 1) counts[weekdayOf(day)] = (counts[weekdayOf(day)] ?? 0) + 1;
   const byDay = new Map(days.map((row) => [row.day, row]));
   for (let day = startDay; day <= endDay; day += 1) {
     const row = byDay.get(day);
     if (!row) continue;
     const weekday = weekdayOf(day);
-    for (const metric of analyticsMetrics) sums[metric][weekday]! += Math.max(0, row[metric] ?? 0);
+    for (const metric of analyticsMetrics) sums[metric][weekday] = (sums[metric][weekday] ?? 0) + Math.max(0, row[metric] ?? 0);
   }
   return Object.fromEntries(
     analyticsMetrics.map((metric) => [

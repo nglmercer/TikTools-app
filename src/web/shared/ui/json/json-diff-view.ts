@@ -27,7 +27,10 @@ export function visibleDiffRows(rows: readonly DiffRow[], context: number, unfol
   for (const item of foldRows(rows, { context })) {
     if (item.type === 'row') out.push({ type: 'row', key: item.index, row: item.row });
     else if (unfolded.has(item.start)) {
-      for (let at = item.start; at < item.start + item.count; at += 1) out.push({ type: 'row', key: at, row: rows[at]! });
+      for (let at = item.start; at < item.start + item.count; at += 1) {
+        const row = rows[at];
+        if (row !== undefined) out.push({ type: 'row', key: at, row });
+      }
     } else out.push({ type: 'fold', key: item.start, count: item.count });
   }
   return out;
@@ -39,7 +42,9 @@ export function unifiedDiffRows(items: readonly DiffViewItem[]): UnifiedItem[] {
     if (item.type === 'fold') { out.push(item); continue; }
     const { row } = item;
     if (row.kind === 'unchanged') {
-      out.push({ type: 'line', key: `u${item.key}`, line: sideNew(row)!, oldNumber: row.oldNumber, newNumber: row.newNumber });
+      const line = sideNew(row);
+      if (line === null) continue;
+      out.push({ type: 'line', key: `u${item.key}`, line, oldNumber: row.oldNumber, newNumber: row.newNumber });
       continue;
     }
     const removed = sideOld(row);

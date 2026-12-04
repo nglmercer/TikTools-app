@@ -364,7 +364,8 @@ export function checkLibraryMutation(mutation: LibraryMutation): LibraryMutation
   const source = (record: unknown): void => {
     const pending = [{ value: record, depth: 0 }]; let nodes = 0;
     while (pending.length) {
-      const next = pending.pop()!;
+      const next = pending.pop();
+      if (next === undefined) break;
       if (next.depth > 64 || ++nodes > 65_536) fail();
       if (next.value && typeof next.value === 'object') for (const value of Object.values(next.value)) pending.push({ value, depth: next.depth + 1 });
     }

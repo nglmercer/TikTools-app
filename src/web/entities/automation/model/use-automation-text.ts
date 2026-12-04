@@ -20,8 +20,8 @@ export function useAutomationText() {
 
   function joinList(items: readonly string[], conjunction = t('automations.event.and')): string {
     if (items.length === 0) return t('automations.event.nothing');
-    if (items.length === 1) return items[0]!;
-    return `${items.slice(0, -1).join(', ')} ${conjunction} ${items.at(-1)!}`;
+    if (items.length === 1) return items[0] ?? '';
+    return `${items.slice(0, -1).join(', ')} ${conjunction} ${items.at(-1) ?? ''}`;
   }
 
   function sentence(event: LiveEvent, actions: readonly LiveAction[], eventTypes: readonly PluginEventType[]): string {

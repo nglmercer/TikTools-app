@@ -176,7 +176,8 @@ export function tokenizeJson(value: unknown, options: TokenizeOptions = {}): Jso
   closers.push(false);
 
   while (stack.length > 0 && !stopped) {
-    const frame = stack[stack.length - 1]!;
+    const frame = stack.at(-1);
+    if (frame === undefined) break;
     if (frame.index >= frame.children.length) {
       stack.pop();
       ancestors.delete(frame.source);
@@ -186,7 +187,8 @@ export function tokenizeJson(value: unknown, options: TokenizeOptions = {}): Jso
       endLine();
       continue;
     }
-    const child = frame.children[frame.index]!;
+    const child = frame.children[frame.index];
+    if (child === undefined) break;
     frame.index += 1;
     const comma = frame.index < frame.children.length;
     indent(frame.depth);

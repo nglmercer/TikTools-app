@@ -6,6 +6,7 @@ import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testin
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import PluginVersionsPane from '../../../../../../src/web/widgets/plugin-details/ui/PluginVersionsPane.vue';
 import { RPC } from '../../../../../shared/index.ts';
+import { packagePreview } from '../../../../support/package-preview.ts';
 
 enableAutoUnmount(afterEach);
 afterEach(async () => { await activateLocale('en'); });
@@ -24,7 +25,9 @@ function setup(kind: 'registry' | 'file') {
       registry:'old-source',
       available:[],
     };
-    if (method === RPC.pluginsPackagesInspect) return { id:receipt.id, version:'1.0.0', consentToken:'review-token' };
+    if (method === RPC.pluginsPackagesInspect) {
+      return packagePreview({ id:receipt.id, version:'1.0.0', consentToken:'review-token' });
+    }
     if (method === RPC.pluginsPackagesInstall) return { job:{ id:'install-job', kind:'install', stage:'queued', status:'queued', createdAt:1, updatedAt:1 } };
     if (method === 'plugins.packages.rollback') return { job:{ id:'job', kind:'rollback', stage:'queued', status:'queued', createdAt:1, updatedAt:1 } };
     return {};

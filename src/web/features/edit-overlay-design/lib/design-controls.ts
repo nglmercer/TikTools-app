@@ -154,7 +154,11 @@ function nestedRange<K extends Nested>(
     label,
     resetKeys: [`${group}.${String(key)}`],
     ...bounds,
-    get: (design, defaults) => (design[group]?.[key as never] as number | undefined) ?? fallback(design, defaults),
+    get: (design, defaults) => {
+      const nested = design[group];
+      const value = nested === undefined ? undefined : Reflect.get(nested, key);
+      return typeof value === 'number' ? value : fallback(design, defaults);
+    },
     set: (design, value) => withNested(design, group, key, value),
   };
 }

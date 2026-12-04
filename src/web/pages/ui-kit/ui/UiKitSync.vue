@@ -21,7 +21,7 @@ const adapter = defineSyncAdapter({
   capabilities: { push: true, fetch: true, apply: true, resolve: true },
   list: async () => changes.value,
   push: async (ids) => { if (ids.some((id) => !changes.value.some((row) => row.id === id))) throw new Error(copy.value.error); changes.value = changes.value.filter((row) => !ids.includes(row.id)); },
-  fetch: async () => { if (!changes.value.some((row) => row.id === 'remote')) changes.value = [...changes.value, structuredClone(seed[1]!)]; },
+  fetch: async () => { const remote = seed[1]; if (remote !== undefined && !changes.value.some((row) => row.id === 'remote')) changes.value = [...changes.value, structuredClone(remote)]; },
   apply: async (id) => { if (!changes.value.some((row) => row.id === id)) throw new Error(copy.value.error); changes.value = changes.value.filter((row) => row.id !== id); },
   resolve: async (id, resolution) => { if (resolution.choice === 'merged' || !changes.value.some((row) => row.id === id)) throw new Error(copy.value.error); changes.value = changes.value.filter((row) => row.id !== id); },
 });

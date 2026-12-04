@@ -94,9 +94,12 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
     list.push(appendedEvent);
     if (needsCursorSort) {
       // Sort only journal-backed slots: system notices retain their positions.
-      const ordered = list.filter((row) => row.feedCursor !== undefined).sort((a, b) => a.feedCursor! - b.feedCursor!);
+      const ordered = list.filter((row) => row.feedCursor !== undefined).sort((a, b) => (a.feedCursor ?? 0) - (b.feedCursor ?? 0));
       let position = 0;
-      for (let i = 0; i < list.length; i += 1) if (list[i]!.feedCursor !== undefined) list[i] = ordered[position++]!;
+      for (let i = 0; i < list.length; i += 1) {
+        const row = list[i];
+        if (row !== undefined && row.feedCursor !== undefined) list[i] = ordered[position++] ?? row;
+      }
       needsCursorSort = false;
     }
     const category = eventCategory(appendedEvent);
@@ -164,7 +167,10 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
     if (cursor !== undefined) {
       if (seenCursors.has(cursor)) { duplicates += 1; return false; }
       seenCursors.add(cursor);
-      if (seenCursors.size > LIVE_IDENTITY_CAPACITY) seenCursors.delete(seenCursors.values().next().value!);
+      if (seenCursors.size > LIVE_IDENTITY_CAPACITY) {
+        const oldest = seenCursors.values().next().value;
+        if (oldest !== undefined) seenCursors.delete(oldest);
+      }
       if (lastFeedCursor !== null && cursor < lastFeedCursor) needsCursorSort = true;
       lastFeedCursor = Math.max(lastFeedCursor ?? 0, cursor);
     }
@@ -177,7 +183,10 @@ export function createLiveFeedState(control: ControlClient, callbacks: LiveFeedC
       if (seen !== undefined && now - seen < LIVE_IDENTITY_TTL_MS) { duplicates += 1; return false; }
       seenMsgIds.delete(identity);
       seenMsgIds.set(identity, now);
-      if (seenMsgIds.size > LIVE_IDENTITY_CAPACITY) seenMsgIds.delete(seenMsgIds.keys().next().value!);
+      if (seenMsgIds.size > LIVE_IDENTITY_CAPACITY) {
+        const oldest = seenMsgIds.keys().next().value;
+        if (oldest !== undefined) seenMsgIds.delete(oldest);
+      }
     }
     appendEvent({ ...event, feedCursor: cursor, id: nextEventId++ });
     return true;

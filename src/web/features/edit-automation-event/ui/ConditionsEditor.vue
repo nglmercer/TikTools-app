@@ -80,29 +80,35 @@ function replace(index: number, next: EventFilter): void {
 }
 
 function setField(index: number, path: string | undefined): void {
-  if (path === undefined) return;
-  replace(index, withField(props.trigger, conditions.value[index]!, path === CUSTOM ? null : path));
+  const filter = conditions.value[index];
+  if (path === undefined || filter === undefined) return;
+  replace(index, withField(props.trigger, filter, path === CUSTOM ? null : path));
 }
 
 function setOperator(index: number, operator: FilterOperator | undefined): void {
-  if (operator) replace(index, withOperator(conditions.value[index]!, operator));
+  const filter = conditions.value[index];
+  if (operator && filter !== undefined) replace(index, withOperator(filter, operator));
 }
 
 function setValue(index: number, value: string): void {
-  replace(index, { ...conditions.value[index]!, value });
+  const filter = conditions.value[index];
+  if (filter !== undefined) replace(index, { ...filter, value });
 }
 
 function setList(index: number, values: string[]): void {
-  replace(index, { ...conditions.value[index]!, values, value: '' });
+  const filter = conditions.value[index];
+  if (filter !== undefined) replace(index, { ...filter, values, value: '' });
 }
 
 function setAlias(index: number, alias: string): void {
-  replace(index, { ...conditions.value[index]!, as: captureAlias(alias) });
+  const filter = conditions.value[index];
+  if (filter !== undefined) replace(index, { ...filter, as: captureAlias(alias) });
 }
 
 
 function setPath(index: number, path: string): void {
-  replace(index, { ...conditions.value[index]!, path });
+  const filter = conditions.value[index];
+  if (filter !== undefined) replace(index, { ...filter, path });
 }
 
 function setMode(value: string | undefined): void {
@@ -121,7 +127,8 @@ function remove(index: number): void {
 }
 
 function duplicate(index: number): void {
-  const source = conditions.value[index]!;
+  const source = conditions.value[index];
+  if (source === undefined) return;
   const copy: EventFilter = { ...toSimple(source), ...(source.values ? { values: [...source.values] } : {}) };
   const list = conditions.value;
   write([...list.slice(0, index + 1), copy, ...list.slice(index + 1)]);

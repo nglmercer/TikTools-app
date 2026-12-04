@@ -47,7 +47,7 @@ export interface AdoptionSubmission extends ProposalTarget {
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const text = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 256;
 const id = (v: unknown): v is string => text(v) && v.trim() === v && new TextEncoder().encode(v).length <= 128 && !v.includes('*') &&
-  ![...v].some((character) => { const code = character.codePointAt(0)!; return code < 32 || (code >= 127 && code <= 159); });
+  ![...v].some((character) => { const code = character.codePointAt(0) ?? 0; return code < 32 || (code >= 127 && code <= 159); });
 const timestamp = (v: unknown): v is number => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0;
 const kind = (v: unknown): v is AutomationKind => v === 'action' || v === 'event';
 const positive = (v: unknown): v is string => validRevision(v) && v !== '0';
@@ -96,7 +96,8 @@ export function parseReview(result: unknown, meta: unknown, target: ProposalTarg
   if (rawVersions.some((v, i) => !object(v) || Object.keys(v).length !== 4 ||
       !Object.keys(v).every((key) => ['kind', 'scope', 'id', 'revision'].includes(key)) || recordKey(v.scope as AutomationKind, String(v.id)) !== orderedKeys[i])) return invalid();
   for (const [family, resourceId, node] of [[target.kind, target.id, primary], ...dependencies.map((d) => ['action', d.id, d] as const)] as const) {
-    const revision = versionMap.get(recordKey(family as AutomationKind, resourceId))!;
+    const revision = versionMap.get(recordKey(family as AutomationKind, resourceId));
+    if (revision === undefined) return invalid();
     if (node.record && revision === '0') return invalid();
   }
   const source: ProposalReview = { ...target, ...primary, dependencies };

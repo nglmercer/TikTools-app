@@ -3,9 +3,10 @@ import { describe, expect, it } from 'vitest';
 import type { RpcParams } from '@/shared/api/control-client.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
-import type { JobSnapshot, PackagePreview } from '../../../../../../src/web/entities/plugin-package/api/package-types.ts';
+import type { JobSnapshot } from '../../../../../../src/web/entities/plugin-package/api/package-types.ts';
 import { usePackagesStore } from '../../../../../../src/web/entities/plugin-package/model/packages-store.ts';
 import { PLUGIN_ID, RPC } from '../../../../../shared/index.ts';
+import { packagePreview } from '../../../../support/package-preview.ts';
 import { propertyOf } from '../../../../support/json.ts';
 
 function harness(handler: (method: string, params: RpcParams | undefined) => unknown) {
@@ -19,24 +20,7 @@ function job(overrides: Partial<JobSnapshot>): JobSnapshot {
   return { id: 'job-1', kind: 'update', pluginId: PLUGIN_ID.acmeTts, stage: 'queued', status: 'queued', createdAt: 1, updatedAt: 1, ...overrides };
 }
 
-const preview: PackagePreview = {
-  id: PLUGIN_ID.acmeTts,
-  name: 'Acme TTS',
-  version: '1.1.0',
-  runtime: 'plugin',
-  securityModel: 'trusted',
-  permissions: [],
-  capabilities: [],
-  size: 0,
-  digest: 'sha256:demo',
-  origin: { kind: 'registry', registry: 'official', url: 'https://example.test/acme.tts' },
-  signature: { status: 'verified' },
-  change: 'update',
-  permissionDiff: { addedPermissions: ['http'], removedPermissions: [], addedCapabilities: [], removedCapabilities: [] },
-  requiresSideloadConsent: true,
-  metadata: {},
-  consentToken: 'token-2',
-};
+const preview = packagePreview();
 
 describe('packages store', () => {
   it('updates only releases with a currently verified Cloud status', async () => {

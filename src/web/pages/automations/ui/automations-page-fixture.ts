@@ -91,8 +91,16 @@ async function mountPage(intercept?: (method: string, params: RpcParams | undefi
     if (method === 'system.info') return { features: { persistence: true } };
     if (method === 'automation.snapshot') {
       options?.onMetadata?.({ resourceVersions: [
-        ...snapshot.actions.map((r) => ({ kind: 'automation', scope: 'action', id: r.id, revision: versions.get(`action:${r.id}`)! })),
-        ...snapshot.events.map((r) => ({ kind: 'automation', scope: 'event', id: r.id, revision: versions.get(`event:${r.id}`)! })),
+        ...snapshot.actions.map((r) => {
+          const revision = versions.get(`action:${r.id}`);
+          if (revision === undefined) throw new Error(`fixture revision missing: action:${r.id}`);
+          return { kind: 'automation', scope: 'action', id: r.id, revision };
+        }),
+        ...snapshot.events.map((r) => {
+          const revision = versions.get(`event:${r.id}`);
+          if (revision === undefined) throw new Error(`fixture revision missing: event:${r.id}`);
+          return { kind: 'automation', scope: 'event', id: r.id, revision };
+        }),
       ] });
       return structuredClone(snapshot);
     }
@@ -119,7 +127,11 @@ async function mountPage(intercept?: (method: string, params: RpcParams | undefi
         if (index >= 0) list.splice(index, 1);
         options?.onMetadata?.(metadata()); return { id, deleted: index >= 0 };
       }
-      const next = structuredClone(record ?? { ...list[index]!, enabled: method === 'automation.enable' });
+      const existing = list[index];
+      const fallback = existing === undefined ? null : { ...existing, enabled: method === 'automation.enable' };
+      const source = record ?? fallback;
+      if (source === null) throw new Error('automation fixture has no record to update');
+      const next = structuredClone(source);
       if (index < 0) list.push(next); else list[index] = next;
       options?.onMetadata?.(metadata()); return next;
     }
@@ -149,7 +161,9 @@ async function mountPage(intercept?: (method: string, params: RpcParams | undefi
 
 // Icon-only buttons are found by their accessible label, the rest by their text.
 function buttonByText(wrapper: VueWrapper, label: string) {
-  return wrapper.findAll('button').find((button) => button.text() === label || button.attributes('aria-label') === label)!;
+  const button = wrapper.findAll('button').find((button) => button.text() === label || button.attributes('aria-label') === label);
+  if (!button) throw new Error(`button not found: ${label}`);
+  return button;
 }
 
 // Icon-only buttons are named by their accessible label.
@@ -164,11 +178,15 @@ async function goBack(wrapper: VueWrapper) {
 }
 
 function documentButton(label: string): HTMLButtonElement {
-  return Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((button) => button.textContent?.trim() === label)!;
+  const button = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((button) => button.textContent?.trim() === label);
+  if (!button) throw new Error(`document button not found: ${label}`);
+  return button;
 }
 
 async function selectRow(wrapper: VueWrapper, name: string) {
-  await wrapper.findAll('.automation-library tbody tr').find((row) => row.text().includes(name))!.trigger('pointerdown');
+  const row = wrapper.findAll('.automation-library tbody tr').find((row) => row.text().includes(name));
+  if (!row) throw new Error(`automation row not found: ${name}`);
+  await row.trigger('pointerdown');
   await nextTick();
 }
 

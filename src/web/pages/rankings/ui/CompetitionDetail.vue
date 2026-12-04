@@ -64,9 +64,15 @@ async function run(call: () => Promise<unknown>): Promise<void> {
   try { await call(); } catch (failure) { emit('notify', errorMessage(failure), true); } finally { busy.value = false; await load(); }
 }
 const operate = (method: Operation) => run(() => client.call(`competitions.${method}`, { id: id.value }));
-const selectWinner = () => run(() => client.call('competitions.selectWinner', { id: id.value, generation: state.value!.generation, winnerId: chosenWinner.value }));
+const selectWinner = () => {
+  const current = state.value;
+  if (!current) return Promise.resolve();
+  return run(() => client.call('competitions.selectWinner', { id: id.value, generation: current.generation, winnerId: chosenWinner.value }));
+};
 function recoverAction(resolution: 'uncertain' | 'completed' | 'failed'): Promise<void> {
-  const generation = action.value!.generation;
+  const current = action.value;
+  if (!current) return Promise.resolve();
+  const generation = current.generation;
   return run(() => resolution === 'uncertain'
     ? client.call('competitions.markActionUncertain', { id: id.value, generation })
     : client.call('competitions.resolveAction', { id: id.value, generation, resolution }));

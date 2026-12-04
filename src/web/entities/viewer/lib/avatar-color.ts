@@ -11,7 +11,7 @@ export function avatarColor(handle: string): string {
   for (let index = 0; index < handle.length; index += 1) {
     hash = handle.charCodeAt(index) + ((hash << 5) - hash);
   }
-  return avatarColors[Math.abs(hash) % avatarColors.length]!;
+  return avatarColors[Math.abs(hash) % avatarColors.length] ?? '';
 }
 
 export function avatarInitials(handle: string): string {

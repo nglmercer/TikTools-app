@@ -45,7 +45,7 @@ interface RunOptions extends StartTourOptions {
 
 export const MAX_GUIDE_WAIT_MS = 5_000;
 const DEFAULT_WAIT_MS = 2_000;
-const escaped = (value: string) => value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!);
+const escaped = (value: string) => value.replace(/[&<>"']/g, (character) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] ?? character);
 const guideNotes = (...notes: string[]) => notes.filter(Boolean).map((note) => `<p class="tiktools-guide__note" role="status">${escaped(note)}</p>`).join('');
 const modalOpen = () => document.querySelector('dialog[open], [role="dialog"][aria-modal="true"]');
 
@@ -123,7 +123,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
     current?.stop('replaced');
     dependencies.onPausedChange?.(undefined);
     const abort = new AbortController();
-    const waitMs = Math.min(MAX_GUIDE_WAIT_MS, Math.max(0, Number.isFinite(options.waitMs) ? options.waitMs! : DEFAULT_WAIT_MS));
+    const waitMs = Math.min(MAX_GUIDE_WAIT_MS, Math.max(0, Number.isFinite(options.waitMs) ? options.waitMs ?? DEFAULT_WAIT_MS : DEFAULT_WAIT_MS));
     const progressStorage = storage();
     let engine: Driver | undefined;
     let observer: MutationObserver | undefined;
@@ -271,7 +271,9 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
       engine.setSteps(steps.map((step) => ({ element: step.element, data: { id: step.id }, popover: { title: escaped(step.title), description: escaped(step.description) } })));
       engine.setConfig({ ...engine.getConfig(), showProgress: steps.length > 1, showButtons: steps.length > 1 ? ['next', 'previous', 'close'] : ['close'] });
       const index = Math.max(0, steps.findIndex((step) => step.id === lastStepId));
-      lastStepId = steps[index]!.id;
+      const current = steps[index];
+      if (current === undefined) { finish('unavailable'); return; }
+      lastStepId = current.id;
       engine.drive(index);
       resolveReady(active);
     }
@@ -286,7 +288,8 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
         const steps = options.steps();
         for (let index = first; index >= 0 && index < steps.length; index += direction) {
           if (finished || ticket !== moveGeneration) return;
-          const step = steps[index]!;
+          const step = steps[index];
+          if (step === undefined) continue;
           let prepared = false;
           const skip = () => { if (!skippedSteps.has(step.id)) { skippedSteps.add(step.id); skippedSinceShown++; } };
           // Availability has two failure kinds. Static failures (signed-out
@@ -296,9 +299,10 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
           // and skipping in the milliseconds before it arrives killed every
           // requirement-bearing tour before its first popover. Only the
           // pending kind gets the wait deadline targets already had.
-          if (step.available?.() === false) {
+          const checkAvailable = step.available;
+          if (checkAvailable !== undefined && checkAvailable() === false) {
             if (!step.availabilityPending?.()) { skip(); continue; }
-            const available = await waitFor(() => step.available!() ? true : undefined, pending.signal, Math.min(waitMs, 600));
+            const available = await waitFor(() => checkAvailable() ? true : undefined, pending.signal, Math.min(waitMs, 600));
             if (!available) { skip(); continue; }
           }
           let element = await waitFor(() => target(step), pending.signal, Math.min(waitMs, 600));

@@ -31,11 +31,15 @@ describe('createWidgetViteConfig', () => {
     expect(() => createWidgetViteConfig('/r/src/widgets/gift', 'follow')).toThrow(/does not match/);
   });
 
-  test('every gateway widget config delegates to it and stays inside its own output directory', async () => {
+  test('the unified overlay config delegates to it and every gateway kind stays a valid widget kind', async () => {
+    const { default: config } = await import('../../../src/widgets/overlay/vite.config.ts');
+    expect(config.root).toBe(join(repositoryRoot, 'src', 'widgets', 'overlay'));
+    expect(config.build?.outDir).toBe(join(repositoryRoot, 'dist', 'widgets', 'overlay'));
+    // `bun scripts/task.ts widgets` builds the overlay bundle once and copies it
+    // into every gateway kind directory, so each kind must remain a valid kind.
     for (const kind of GATEWAY_WIDGET_KINDS) {
-      const { default: config } = await import(`../../../src/widgets/${kind}/vite.config.ts`);
-      expect(config.build.outDir).toBe(join(repositoryRoot, 'dist', 'widgets', kind));
-      expect(config.root).toBe(join(repositoryRoot, 'src', 'widgets', kind));
+      const kindConfig = createWidgetViteConfig(join(repositoryRoot, 'src', 'widgets', kind), kind);
+      expect(kindConfig.build?.outDir).toBe(join(repositoryRoot, 'dist', 'widgets', kind));
     }
   });
 });

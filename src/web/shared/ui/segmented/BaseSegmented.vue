@@ -15,7 +15,8 @@ const props = withDefaults(
 const model = defineModel<T>({ required: true });
 const selectedIndex = computed(() => props.options.findIndex((option) => option.value === model.value));
 const { focusIndex, select, onKeydown, setElement } = useRovingSelection(toRef(props, 'options'), selectedIndex, (index) => {
-  if (!props.disabled) model.value = props.options[index]!.value;
+  const option = props.options[index];
+  if (!props.disabled && option !== undefined) model.value = option.value;
 });
 </script>
 

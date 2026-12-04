@@ -154,7 +154,11 @@ export function useDesignEditor(kind: Readonly<Ref<OverlayKind>>, source: Readon
     if (index < 0 || target < 0 || target >= visible.length) return;
     change('field:order', () => {
       const next = [...visible];
-      [next[index], next[target]] = [next[target]!, next[index]!];
+      const current = next[index];
+      const moved = next[target];
+      if (current === undefined || moved === undefined) return;
+      next[index] = moved;
+      next[target] = current;
       draft.value = { ...draft.value, textOrder: [...next, ...hiddenFields.value] };
     });
   }
@@ -172,7 +176,11 @@ export function useDesignEditor(kind: Readonly<Ref<OverlayKind>>, source: Readon
     if (index < 0 || target < 0 || target >= current.length) return;
     change('layers:move', () => {
       const next = [...current];
-      [next[index], next[target]] = [next[target]!, next[index]!];
+      const moved = next[index];
+      const displaced = next[target];
+      if (moved === undefined || displaced === undefined) return;
+      next[index] = displaced;
+      next[target] = moved;
       draft.value = { ...draft.value, layers: next };
     });
   }

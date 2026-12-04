@@ -85,7 +85,7 @@ export function libraryCurrentPreview(original: LibrarySnapshot, current: Librar
   const plan = libraryPreview(original, mutation);
   const records = new Map<string, AutomationRecord>([...current.definitions.actions.map((record) => [`action:${record.id}`, record] as const), ...current.definitions.events.map((record) => [`event:${record.id}`, record] as const)]);
   return plan.map((row) => {
-    const id = row.before?.id ?? row.after!.id; const saved = records.get(`${row.kind}:${id}`) ?? null;
+    const id = row.before?.id ?? row.after?.id ?? ''; const saved = records.get(`${row.kind}:${id}`) ?? null;
     return { ...row, name: saved?.name ?? row.name, before: saved };
   });
 }

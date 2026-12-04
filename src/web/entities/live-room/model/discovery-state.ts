@@ -59,7 +59,7 @@ export function createDiscoveryState(control: ControlClient) {
       if (disposed || requestRevision !== revision) return;
       rooms.value = dedupeRooms(append ? [...rooms.value, ...result.rooms] : result.rooms);
       const hasMore = result.rooms.length > 0 && typeof result.nextOffset === 'number' && pages + 1 < MAX_PAGES;
-      nextOffset.value = hasMore ? result.nextOffset! : null;
+      nextOffset.value = hasMore ? result.nextOffset ?? null : null;
       if (hasMore) pages += 1;
       lastFetchedAt = Date.now();
       lastQuery = query;

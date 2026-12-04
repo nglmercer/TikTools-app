@@ -95,7 +95,7 @@ function measure(value: unknown, context: Context, depth = 0, params?: JsonObjec
     node(context, depth); charge(context, 2);
     const pattern = spans(); let cursor = 0; let match: RegExpExecArray | null;
     while ((match = pattern.exec(value))) {
-      stringContent(context, value, cursor, match.index); inlineText(context, lookup(params, match[1]!)); cursor = pattern.lastIndex;
+      stringContent(context, value, cursor, match.index); inlineText(context, lookup(params, match[1] ?? '')); cursor = pattern.lastIndex;
     }
     stringContent(context, value, cursor); return;
   }
@@ -149,7 +149,7 @@ function materialize(value: unknown, params?: JsonObject): unknown {
     const sole = solePattern.exec(value);
     if (sole?.[1]) { const raw = lookup(params, sole[1]); return raw === undefined ? '' : materialize(raw); }
     const pieces: string[] = []; const pattern = spans(); let cursor = 0; let match: RegExpExecArray | null;
-    while ((match = pattern.exec(value))) { pieces.push(value.slice(cursor, match.index), scalarText(lookup(params, match[1]!))); cursor = pattern.lastIndex; }
+    while ((match = pattern.exec(value))) { pieces.push(value.slice(cursor, match.index), scalarText(lookup(params, match[1] ?? ''))); cursor = pattern.lastIndex; }
     pieces.push(value.slice(cursor)); return pieces.join('');
   }
   if (Array.isArray(value)) return Array.from(value, (entry) => materialize(entry, params));
@@ -166,8 +166,12 @@ export function instantiateBoundedTemplates(inputs: TemplateExpansionInput[]): A
   // trees exist until every record and the complete batch pass the same budget.
   const plans = inputs.map(({ template, params, overrides = {} }) => {
     const ids = template.actions.map(() => createActionId());
-    const actions = template.actions.map((action, index) => recorded({ schemaVersion: 2, id: ids[index]!,
-      name: overrides.actionNames?.[index]?.trim() || expanding(action.name, params), typeId: action.typeId, enabled: action.enabled, config: expanding(action.config, params) }));
+    const actions = template.actions.map((action, index) => {
+      const id = ids[index];
+      if (id === undefined) throw new Error('Template action id missing.');
+      return recorded({ schemaVersion: 2, id,
+        name: overrides.actionNames?.[index]?.trim() || expanding(action.name, params), typeId: action.typeId, enabled: action.enabled, config: expanding(action.config, params) });
+    });
     const event = recorded({ schemaVersion: 1, id: createEventId(), name: overrides.eventName?.trim() || expanding(template.event.name, params),
       enabled: template.event.enabled, trigger: template.event.trigger, filters: expanding(template.event.filters, params), cooldownMs: template.event.cooldownMs,
       cooldownScope: template.event.cooldownScope, actionIds: ids, runMode: template.event.runMode, matchMode: template.event.matchMode });

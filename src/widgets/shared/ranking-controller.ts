@@ -98,7 +98,10 @@ export class RankingController {
       && snapshot.instanceId === this.current.instanceId && snapshot.revision <= this.current.revision) return false;
     if (this.current?.instanceId && snapshot.instanceId && this.current.instanceId !== snapshot.instanceId) {
       this.retired.add(this.current.instanceId);
-      if (this.retired.size > 128) this.retired.delete(this.retired.values().next().value!);
+      if (this.retired.size > 128) {
+        const oldest = this.retired.values().next().value;
+        if (oldest !== undefined) this.retired.delete(oldest);
+      }
     }
     this.current = snapshot;
     this.onSnapshot(snapshot);

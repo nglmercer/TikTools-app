@@ -32,7 +32,8 @@ function choose(files: FileList | File[]): void {
   if (props.disabled || !files.length) return;
   error.value = '';
   if (files.length !== 1) { fail(t('fileUpload.single')); return; }
-  const selected = files[0]!;
+  const selected = files[0];
+  if (selected === undefined) return;
   if (!selected.size || selected.size > props.maxBytes) {
     fail(t('fileUpload.tooLarge', { size: Math.ceil(props.maxBytes / 1024) })); return;
   }

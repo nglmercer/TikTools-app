@@ -171,7 +171,11 @@ export function moveId(ids: readonly string[], id: string, direction: -1 | 1): s
   const target = index + direction;
   if (index < 0 || target < 0 || target >= ids.length) return [...ids];
   const next = [...ids];
-  [next[index], next[target]] = [next[target]!, next[index]!];
+  const current = next[index];
+  const moved = next[target];
+  if (current === undefined || moved === undefined) return [...ids];
+  next[index] = moved;
+  next[target] = current;
   return next;
 }
 

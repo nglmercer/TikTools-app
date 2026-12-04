@@ -43,7 +43,8 @@ const { summary, previous, loading, error } = storeToRefs(store);
 
 const saved = loadViewState().analytics;
 const today = systemDay(Date.now());
-const range = ref<AnalyticsRangeKey>(analyticsRangeKeys.includes(saved?.range as AnalyticsRangeKey) ? saved!.range! : '7d');
+const savedRange = saved?.range;
+const range = ref<AnalyticsRangeKey>(savedRange !== undefined && analyticsRangeKeys.includes(savedRange) ? savedRange : '7d');
 const metric = ref<AnalyticsMetricSelection>(isAnalyticsMetricSelection(saved?.metric) ? saved.metric : 'chats');
 const query = ref(saved?.contributorQuery ?? '');
 const customStart = ref(saved?.customStart ?? dayToIsoDate(today - 6));

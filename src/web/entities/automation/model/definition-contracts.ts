@@ -44,7 +44,7 @@ const stableJson = (value: unknown): string => JSON.stringify(value, (_key, node
   ? Object.fromEntries(Object.keys(node).sort().map((key) => [key, node[key]])) : node);
 const utf8Compare = (a: string, b: string): number => {
   const left = new TextEncoder().encode(a); const right = new TextEncoder().encode(b);
-  for (let i = 0; i < Math.min(left.length, right.length); ++i) if (left[i] !== right[i]) return left[i]! - right[i]!;
+  for (let i = 0; i < Math.min(left.length, right.length); ++i) if (left[i] !== right[i]) return (left[i] ?? 0) - (right[i] ?? 0);
   return left.length - right.length;
 };
 

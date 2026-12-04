@@ -20,7 +20,9 @@ const props = withDefaults(
 
 const emit = defineEmits<{ close: [] }>();
 
-const context = inject(menuContextKey)!;
+const injected = inject(menuContextKey);
+if (!injected) throw new Error('MenuList must be rendered inside a menu.');
+const context = injected;
 const list = useTemplateRef('list');
 const itemElements = ref<HTMLElement[]>([]);
 const activeIndex = ref(-1);

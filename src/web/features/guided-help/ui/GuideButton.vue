@@ -30,7 +30,7 @@ const label = computed(() => {
   if (!props.tour) return t('guides.help');
   const tour = tourRegistry[props.tour];
   const copy = tourCatalogs[guideLocale.value][props.tour] as Record<string, { title: string }>;
-  return `${t('guides.help')}: ${copy[tour.steps[0]!.id]!.title}`;
+  return `${t('guides.help')}: ${copy[tour.steps[0]?.id ?? '']?.title ?? ''}`;
 });
 const active = ref(false);
 let session: GuideSession | undefined;
@@ -41,15 +41,19 @@ function start(event: MouseEvent): void {
   const context = {
     trigger, scope: trigger.closest('[data-guide-scope]') ?? undefined,
   };
-  const next = props.tour ? startTour(props.tour, {
+  const tourId = props.tour;
+  const next = tourId ? startTour(tourId, {
     ...context, router: router ?? undefined, locale: guideLocale.value,
     capabilities: props.capabilities,
     signedIn: props.signedIn,
     automationSnapshot,
-    taskState: () => ({
-      ...(typeof props.taskState === 'function' ? props.taskState() : props.taskState),
-      ...(props.completed === true && tourRegistry[props.tour!].task ? { [tourRegistry[props.tour!].task!]: true } : {}),
-    }),
+    taskState: () => {
+      const task = tourRegistry[tourId].task;
+      return {
+        ...(typeof props.taskState === 'function' ? props.taskState() : props.taskState),
+        ...(props.completed === true && task ? { [task]: true } : {}),
+      };
+    },
   }) : startInlineGuide({
     ...context, id: props.id ?? 'inline', steps: () => props.steps ?? [], completed: () => props.completed === true,
     onActiveChange: (value) => { active.value = value; },

@@ -21,6 +21,11 @@ export type SyncConfirmation =
 /** Panel state and operations over one adapter. The component only renders it. */
 export function useSyncPanel(adapter: SyncAdapter, source: SyncChanges) {
   const caps = adapter.capabilities;
+  const {
+    fetch: fetchOp, sync: syncOp, push: pushOp, resolve: resolveOp, fork: forkOp,
+    forcePush: forcePushOp, forcePull: forcePullOp, resetAll: resetAllOp, reset: resetOp,
+    markReviewed: markReviewedOp, apply: applyOp, withdraw: withdrawOp, restore: restoreOp,
+  } = adapter;
   const view = ref<SyncView>('changes');
   const busy = shallowRef(false);
   const failure = shallowRef<string | null>(null);
@@ -74,15 +79,15 @@ export function useSyncPanel(adapter: SyncAdapter, source: SyncChanges) {
     }
   }
 
-  const fetchChanges = () => run(caps.fetch ? () => adapter.fetch!() : undefined);
-  const syncAll = () => run(caps.sync ? () => adapter.sync!() : undefined);
-  const push = () => run(caps.push && checkedIds.value.length ? () => adapter.push!(checkedIds.value) : undefined);
+  const fetchChanges = () => run(caps.fetch && fetchOp ? () => fetchOp() : undefined);
+  const syncAll = () => run(caps.sync && syncOp ? () => syncOp() : undefined);
+  const push = () => run(caps.push && pushOp && checkedIds.value.length ? () => pushOp(checkedIds.value) : undefined);
   const resolve = (id: string, resolution: SyncResolution) => {
     const change = changes.value.find((entry) => entry.id === id);
     const allowed = change && (resolution.choice === 'local' ? change.canResolveLocal !== false : resolution.choice === 'cloud' ? change.canResolveCloud !== false : caps.merge);
-    return run(caps.resolve && allowed ? () => adapter.resolve!(id, resolution) : undefined);
+    return run(caps.resolve && resolveOp && allowed ? () => resolveOp(id, resolution) : undefined);
   };
-  const fork = () => run(caps.fork ? () => adapter.fork!() : undefined);
+  const fork = () => run(caps.fork && forkOp ? () => forkOp() : undefined);
 
   /** Destructive operations never run directly: they wait here until confirmed. */
   function ask(next: SyncConfirmation): void {
@@ -110,23 +115,25 @@ export function useSyncPanel(adapter: SyncAdapter, source: SyncChanges) {
     if (!pending || busy.value) return;
     confirmation.value = null;
     switch (pending.kind) {
-      case 'forcePush': await run(() => adapter.forcePush!()); break;
-      case 'forcePull': await run(() => adapter.forcePull!()); break;
+      case 'forcePush': await run(forcePushOp ? () => forcePushOp() : undefined); break;
+      case 'forcePull': await run(forcePullOp ? () => forcePullOp() : undefined); break;
       case 'resetAll':
-        await run(adapter.resetAll
-          ? () => adapter.resetAll!()
-          : async () => { for (const change of changes.value) await adapter.reset!(change.id); });
+        await run(resetAllOp
+          ? () => resetAllOp()
+          : resetOp
+            ? async () => { for (const change of changes.value) await resetOp(change.id); }
+            : undefined);
         break;
-      case 'markReviewed': await run(() => adapter.markReviewed!()); break;
-      case 'reset': await run(() => adapter.reset!(pending.id)); break;
+      case 'markReviewed': await run(markReviewedOp ? () => markReviewedOp() : undefined); break;
+      case 'reset': await run(resetOp ? () => resetOp(pending.id) : undefined); break;
       case 'apply':
-        if (changes.value.some((change) => change.id === pending.id && change.canApply !== false)) await run(() => adapter.apply!(pending.id));
+        if (changes.value.some((change) => change.id === pending.id && change.canApply !== false)) await run(applyOp ? () => applyOp(pending.id) : undefined);
         break;
       case 'withdraw':
-        if (changes.value.some((change) => change.id === pending.id && change.canWithdraw !== false)) await run(() => adapter.withdraw!(pending.id));
+        if (changes.value.some((change) => change.id === pending.id && change.canWithdraw !== false)) await run(withdrawOp ? () => withdrawOp(pending.id) : undefined);
         break;
-      case 'restore': await run(() => adapter.restore!(pending.operationId, pending.id)); break;
-      case 'revert': await run(() => adapter.restore!(pending.operationId)); break;
+      case 'restore': await run(restoreOp ? () => restoreOp(pending.operationId, pending.id) : undefined); break;
+      case 'revert': await run(restoreOp ? () => restoreOp(pending.operationId) : undefined); break;
     }
   }
 

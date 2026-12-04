@@ -109,7 +109,8 @@ export function createControlRequests(context: {
       if (signal?.aborted) { onAbort(); return; }
       try {
         if (transport) transport.send(payload);
-        else window.ipc!.postMessage(payload);
+        else if (window.ipc) window.ipc.postMessage(payload);
+        else throw new Error('No control transport available for the request.');
       } catch (error) {
         pending.delete(id);
         clearTimeout(timer);

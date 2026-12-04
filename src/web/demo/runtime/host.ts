@@ -123,7 +123,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (operation === 'delete') { list.splice(index, 1); if (kind === 'action') for (const event of snapshot.events) event.actionIds = event.actionIds.filter((v) => v !== id); }
     else if (operation === 'create') list.push(clone(asLiveRecord(record, recordKind)));
     else if (operation === 'update') list[index] = clone(asLiveRecord(record, recordKind));
-    else list[index]!.enabled = operation === 'enable';
+    else {
+      const target = list[index];
+      if (target !== undefined) target.enabled = operation === 'enable';
+    }
     versions.set(`${kind}:${id}`, String(BigInt(before.revision) + 1n));
     committed.add(`automation.${operation}`);
     return { result: operation === 'delete' ? { id, deleted: true } : clone(list.find((r) => r.id === id)), meta: { resourceVersions: [resource(kind, id)], ...(meta?.commandId ? { command: { commandId: meta.commandId, state: 'succeeded' as const, committedAt: DEMO_AT + ticks } } : {}) } };
@@ -422,7 +425,8 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     if (ticks === 0) wire.emitTopic('live.connected', state.liveStatus);
     ticks += 1;
     const { event, data, type } = demoActivity(ticks, locale);
-    const viewer = state.leaderboard.find((user) => user.uniqueId === event.author)!;
+    const viewer = state.leaderboard.find((user) => user.uniqueId === event.author);
+    if (!viewer) return false;
     const config = state.pointsConfig;
     const rate = type === 'tiktok.chat' ? 'pointsPerChat' : type === 'tiktok.gift' ? 'pointsPerCoin' : type === 'tiktok.like' ? 'pointsPerLike' : type === 'tiktok.follow' ? 'pointsPerFollow' : type === 'tiktok.share' ? 'pointsPerShare' : 'pointsPerJoin';
     const units = event.giftDetails?.diamonds ?? event.likeCount ?? 1;
@@ -434,7 +438,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     viewer.lastSeen = DEMO_AT + ticks * demoTiming.tickMs;
     event.points = Number(viewer.points); event.pointsDelta = delta; event.level = Number(viewer.level);
     if (event.kind === 'chat') { totals.chats += 1; viewer.totalChats = Number(viewer.totalChats) + 1; }
-    if (event.kind === 'gift') { totals.giftEvents += 1; totals.gifts += event.giftDetails!.count; totals.diamonds += units; viewer.totalCoins = Number(viewer.totalCoins) + units; }
+    if (event.kind === 'gift') { totals.giftEvents += 1; totals.gifts += event.giftDetails?.count ?? 0; totals.diamonds += units; viewer.totalCoins = Number(viewer.totalCoins) + units; }
     if (event.kind === 'like') {
       totals.likeEvents += 1; totals.likes += units; viewer.totalLikes = Number(viewer.totalLikes) + units;
       const previous = sessionLikes.get(event.author) ?? 0;
@@ -449,8 +453,11 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
     wire.emitTopic('points.changed', { uniqueId: event.author, delta, totalPoints: event.points, level: event.level });
     wire.emitTopic('ui.points.snapshot', { viewers: board() });
     wire.emitTopic('room.stats', { viewers: state.leaderboard.length, totalUsers: state.leaderboard.length, topViewers: [...state.leaderboard].sort((left, right) => Number(right.totalCoins) - Number(left.totalCoins)).map((user, index) => ({ rank: index + 1, score: user.totalCoins, delta: 0, uniqueId: user.uniqueId, nickname: user.nickname, userId: user.userId })) });
-    wire.emitTopic('live.likes-ranking', { creatorId: 'demo_creator', roomId: 'demo-room', leaders: [...sessionLikes].sort((left, right) => right[1] - left[1]).map(([uniqueId, score], index) => { const user = state.leaderboard.find((user) => user.uniqueId === uniqueId)!; return { rank: index + 1, score, uniqueId, nickname: user.nickname, userId: user.userId }; }) });
-    const envelope: AutomationEvent = { id: event.msgId!, type, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname!, secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null }, points: { delta, total: event.points, level: event.level }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
+    wire.emitTopic('live.likes-ranking', { creatorId: 'demo_creator', roomId: 'demo-room', leaders: [...sessionLikes].sort((left, right) => right[1] - left[1]).flatMap(([uniqueId, score], index) => {
+      const user = state.leaderboard.find((user) => user.uniqueId === uniqueId);
+      return user ? [{ rank: index + 1, score, uniqueId, nickname: user.nickname, userId: user.userId }] : [];
+    }) });
+    const envelope: AutomationEvent = { id: event.msgId ?? '', type, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname ?? '', secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null }, points: { delta, total: event.points, level: event.level }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
     for (const trigger of snapshot.events) {
       const now = DEMO_AT + ticks * demoTiming.tickMs;
       if (!trigger.enabled || trigger.trigger !== envelope.type || !matchesAllFilters(trigger.filters, envelope) || now - (cooldowns.get(trigger.id) ?? 0) < trigger.cooldownMs) continue;

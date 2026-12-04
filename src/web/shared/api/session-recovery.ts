@@ -80,13 +80,15 @@ export function createSessionRecovery(options: {
       return;
     }
     // Keep retrying quietly before showing the dialog.
-    if (attempt >= schedule.length) {
+    const delay = schedule[attempt];
+    if (delay === undefined) {
       state.value = 'unavailable';
       cancel();
       return;
     }
     state.value = 'reconnecting';
-    later(schedule[attempt++]!);
+    attempt += 1;
+    later(delay);
   }
 
   return {

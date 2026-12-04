@@ -48,7 +48,8 @@ function onKeydown(event: KeyboardEvent): void {
   };
   if (event.key === 'Enter' && from >= 0) {
     event.preventDefault();
-    emit('activate', props.rows[from]!);
+    const row = props.rows[from];
+    if (row !== undefined) emit('activate', row);
     return;
   }
   const target = targets[event.key];

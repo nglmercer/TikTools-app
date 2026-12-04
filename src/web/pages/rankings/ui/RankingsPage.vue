@@ -49,7 +49,8 @@ async function refresh(): Promise<void> {
     rankings.value = list.rankings;
     metrics.value = descriptors.metrics;
     if (selected.value && !rankings.value.some((item) => item.id === selected.value)) selected.value = '';
-    if (!selected.value && rankings.value.length) selected.value = rankings.value[0]!.id;
+    const first = rankings.value[0];
+    if (!selected.value && first !== undefined) selected.value = first.id;
   } catch (failure) { if (!disposed) notify(errorMessage(failure), true); }
 }
 async function loadSnapshot(): Promise<void> {

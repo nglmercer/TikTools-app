@@ -304,7 +304,9 @@ export function applyRuleTemplate(
   params: JsonObject,
   overrides: { eventName?: string; actionNames?: string[] } = {},
 ): AppliedRuleTemplate {
-  return instantiateBoundedTemplates([{ template, params, overrides }])[0]!;
+  const applied = instantiateBoundedTemplates([{ template, params, overrides }])[0];
+  if (applied === undefined) throw new Error('Rule template instantiation returned no result.');
+  return applied;
 }
 
 export function exportRuleTemplate(template: RuleTemplate): string {

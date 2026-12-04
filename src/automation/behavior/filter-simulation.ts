@@ -126,10 +126,10 @@ function predicateMatches(
   const rightNumber = parseRustF64(candidate);
   const numeric = leftNumber !== undefined && rightNumber !== undefined && rustTrim(candidate) !== '';
   switch (operator) {
-    case 'gte': return numeric && leftNumber! >= rightNumber!;
-    case 'gt': return numeric && leftNumber! > rightNumber!;
-    case 'lte': return numeric && leftNumber! <= rightNumber!;
-    case 'lt': return numeric && leftNumber! < rightNumber!;
+    case 'gte': return numeric && leftNumber >= rightNumber;
+    case 'gt': return numeric && leftNumber > rightNumber;
+    case 'lte': return numeric && leftNumber <= rightNumber;
+    case 'lt': return numeric && leftNumber < rightNumber;
     case 'eq': return numeric ? leftNumber === rightNumber : left === candidate;
     case 'neq': return numeric ? leftNumber !== rightNumber : left !== candidate;
     case 'contains': return asciiLower(left).includes(asciiLower(candidate));
@@ -173,7 +173,7 @@ export function filterOutcome(filter: object, event: unknown, index = 0): Filter
   const requireAll = spec.quantifier === 'all' || operator === 'neq' || operator === 'not-starts-with';
   if (requireAll) {
     if (list.every((candidate) => predicateMatches(operator, left, leftNumber, candidate))) {
-      return matchedOutcome(spec, index, list[0]!);
+      return matchedOutcome(spec, index, list[0] ?? '');
     }
     return UNMATCHED;
   }

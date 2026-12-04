@@ -183,10 +183,11 @@ export function compileLegacyDocument(kind: OverlayKind, search: string, design:
       const rankingId = params.get('rankingId') || 'preview';
       const requested = params.get('visualization');
       if (requested === 'roulette') {
+        const competitionId = params.get('competitionId');
         document.behavior = {
           type: 'reveal',
           rankingId,
-          ...(params.get('competitionId') ? { competitionId: params.get('competitionId')! } : {}),
+          ...(competitionId ? { competitionId } : {}),
         };
       } else {
         const visualization = requested === 'bar' || requested === 'pie' || requested === 'donut' || requested === 'poll'

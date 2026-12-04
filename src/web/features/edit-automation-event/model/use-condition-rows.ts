@@ -74,7 +74,8 @@ export function useConditionRows(
   }
 
   function conditionLabel(index: number): string {
-    const filter = conditions.value[index]!;
+    const filter = conditions.value[index];
+    if (filter === undefined) return '';
     return `${index + 1}. ${filter.path} ${OPERATOR_CODE[filter.operator]} ${filterValues(filter).join(', ')}`;
   }
 

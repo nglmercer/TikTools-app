@@ -82,7 +82,10 @@ function onTypeahead(key: string): void {
   const index = typeaheadIndex(props.options, typeahead, from);
   if (index < 0) return;
   if (open.value) setActive(index);
-  else model.value = props.options[index]!.value;
+  else {
+    const option = props.options[index];
+    if (option !== undefined) model.value = option.value;
+  }
 }
 
 function onKeydown(event: KeyboardEvent): void {

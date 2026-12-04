@@ -1,28 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import type { InstallError, PackagePreview } from '../../../../../../src/web/entities/plugin-package/api/package-types.ts';
+import type { InstallError } from '../../../../../../src/web/entities/plugin-package/api/package-types.ts';
 import { isPackagePreview, reviewFromError } from '../../../../../../src/web/entities/plugin-package/lib/install-error.ts';
-import { PLUGIN_ID } from '../../../../../shared/index.ts';
+import { packagePreview } from '../../../../support/package-preview.ts';
 
-const preview: PackagePreview = {
-  id: PLUGIN_ID.acmeTts,
-  name: 'Acme TTS',
-  version: '1.1.0',
-  runtime: 'plugin',
-  securityModel: 'trusted',
-  permissions: ['http'],
-  capabilities: ['tts'],
-  size: 1024,
-  digest: 'sha256:demo',
-  origin: { kind: 'registry', registry: 'official', url: 'https://example.test/acme.tts' },
-  signature: { status: 'verified', publisher: 'Acme' },
-  change: 'update',
-  installedVersion: '1.0.0',
-  permissionDiff: { addedPermissions: ['http'], removedPermissions: [], addedCapabilities: [], removedCapabilities: [] },
-  requiresSideloadConsent: true,
-  metadata: { publisher: 'Acme', categories: ['audio'] },
-  changelog: 'Bug fixes',
-  consentToken: 'token-2',
-};
+const preview = packagePreview();
 
 describe('isPackagePreview', () => {
   it('accepts a complete preview and a minimal one', () => {

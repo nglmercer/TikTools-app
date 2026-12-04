@@ -40,7 +40,7 @@ export type WidgetTextEvent = { displayName: string; uniqueId?: string; giftName
 
 /** One pass, plain text only: event values are never evaluated as templates or HTML. */
 export function interpolateText(template: string, values: Record<string, string>): string {
-  return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (token, key: string) => Object.hasOwn(values, key) ? values[key]! : token);
+  return template.replace(/\{\{\s*(\w+)\s*\}\}/g, (token, key: string) => Object.hasOwn(values, key) ? values[key] ?? token : token);
 }
 
 export function useWidgetText(kind: keyof typeof textDefaults) {

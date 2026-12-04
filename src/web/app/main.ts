@@ -35,13 +35,13 @@ async function mountApp(): Promise<VueApp> {
     sessionState: (state) => session?.report(state),
     status: (message) => { if (banner) { banner.textContent = message; banner.hidden = message === 'Connected'; } },
   }) : undefined;
-  if (browser) {
+  if (transport) {
     session = createSessionRecovery({
       // The adapter answers any unauthenticated navigation with its pair page.
       pairUrl: '/',
       retry: async () => {
         try {
-          await transport!.connect();
+          await transport.connect();
           return 'ok';
         } catch (error) {
           return error instanceof LocalSessionError ? error.kind : 'unavailable';

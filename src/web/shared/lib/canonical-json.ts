@@ -1,8 +1,8 @@
 /** New Owner library wire canonical form. Keys use Unicode scalar order;
  * numbers use ECMAScript shortest form, also used by native ryu-js. */
 export function scalarCompare(left: string, right: string): number {
-  const a = Array.from(left, (character) => character.codePointAt(0)!); const b = Array.from(right, (character) => character.codePointAt(0)!);
-  for (let i = 0; i < Math.min(a.length, b.length); ++i) if (a[i] !== b[i]) return a[i]! - b[i]!;
+  const a = Array.from(left, (character) => character.codePointAt(0) ?? 0); const b = Array.from(right, (character) => character.codePointAt(0) ?? 0);
+  for (let i = 0; i < Math.min(a.length, b.length); ++i) if (a[i] !== b[i]) return (a[i] ?? 0) - (b[i] ?? 0);
   return a.length - b.length;
 }
 export function canonicalJson(value: unknown): string {

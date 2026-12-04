@@ -740,7 +740,7 @@ export default {
       renameTitle: "プロファイル名の変更",
       renameConfirm: "変更",
       copyName: "{name} のコピー",
-      duplicateSkipped: "アクションのないイベント {count} 件はコピーされませんでした",
+      duplicateSkipped: "アクションのないイベント {count} 件はコピーされませんでした | アクションのないイベント {count} 件はコピーされませんでした",
       deleteConfirm: "削除",
     },
     templates: {

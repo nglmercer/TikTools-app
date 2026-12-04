@@ -181,7 +181,9 @@ async function mountPage(
 type Wrapper = VueWrapper;
 
 function buttonByText(wrapper: Wrapper, text: string) {
-  return wrapper.findAll('button').find((button) => button.text() === text)!;
+  const button = wrapper.findAll('button').find((button) => button.text() === text);
+  if (!button) throw new Error(`button not found: ${text}`);
+  return button;
 }
 
 /** Icon buttons have no text: they are found by the accessible name they carry. */
@@ -194,12 +196,16 @@ function tabNames(wrapper: Wrapper, name = 'tab') {
 }
 
 async function openTab(wrapper: Wrapper, label: string) {
-  await wrapper.findAll('[role="tab"]').find((tab) => tab.text().startsWith(label))!.trigger('click');
+  const tab = wrapper.findAll('[role="tab"]').find((tab) => tab.text().startsWith(label));
+  if (!tab) throw new Error(`tab not found: ${label}`);
+  await tab.trigger('click');
   await flushPromises();
 }
 
 function row(wrapper: Wrapper, name: string) {
-  return wrapper.findAll('.plugin-catalog__row').find((item) => item.text().includes(name))!;
+  const item = wrapper.findAll('.plugin-catalog__row').find((item) => item.text().includes(name));
+  if (!item) throw new Error(`plugin row not found: ${name}`);
+  return item;
 }
 
 async function selectPlugin(wrapper: Wrapper, name: string) {
@@ -222,7 +228,9 @@ function menuItems(): HTMLElement[] {
 }
 
 function menuItem(label: string): HTMLElement {
-  return menuItems().find((item) => item.textContent?.trim() === label)!;
+  const item = menuItems().find((item) => item.textContent?.trim() === label);
+  if (!item) throw new Error(`menu item not found: ${label}`);
+  return item;
 }
 
 

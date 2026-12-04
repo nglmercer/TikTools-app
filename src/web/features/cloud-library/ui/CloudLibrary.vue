@@ -83,7 +83,8 @@ async function load(next: string | null, previous: (string | null)[]): Promise<v
 function search(): void { activeQuery.value = query.value.trim(); activeKind.value = kind.value; clear(); void load(null, []); }
 function nextPage(): void { if (shown.value?.nextCursor) void load(shown.value.nextCursor, [...history.value, cursor.value]); }
 function previousPage(): void {
-  if (history.value.length) void load(history.value[history.value.length - 1]!, history.value.slice(0, -1));
+  const last = history.value.at(-1);
+  if (last !== undefined) void load(last, history.value.slice(0, -1));
 }
 async function open(item: Meta): Promise<void> {
   if (loading.value || detailLoading.value || (scope.value === 'mine' && !mineAvailable.value)) return;

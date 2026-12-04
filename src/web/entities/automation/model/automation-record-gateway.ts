@@ -107,7 +107,9 @@ export function createAutomationRecordGateway(control: ControlClient, context: R
         const host = checkedWriteHost(base.host);
         const response = await definitions.submit({ operation: base.create ? 'create' : 'update', kind, id: record.id, record, expectedRevision: base.revision }, host);
         assertRecord(response.value as AutomationRecord, kind, record.id);
-        return { record: response.value as AutomationRecord, revision: response.resourceVersions[0]!.revision, host };
+        const version = response.resourceVersions[0];
+        if (version === undefined) throw new ControlCallError('protocol', 'Submit response is missing its resource version.');
+        return { record: response.value as AutomationRecord, revision: version.revision, host };
       }
       const method = base.create ? 'automation.create' : 'automation.update';
       const response = await callWithMeta<AutomationRecord>(control, method,

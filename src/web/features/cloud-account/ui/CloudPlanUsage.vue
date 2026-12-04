@@ -73,10 +73,11 @@ const groups = computed(() => {
 });
 
 /** One entry per area: a count, the space it takes, and one bar for whichever is closer to its ceiling. */
-const areas = computed(() => groups.value.map((group) => {
-  const [items, storage] = [group.meters[0]!, group.meters[1]!];
+const areas = computed(() => groups.value.flatMap((group) => {
+  const [items, storage] = group.meters;
+  if (items === undefined || storage === undefined) return [];
   const ratio = Math.max(items.used / Math.max(items.max, 1), storage.used / Math.max(storage.max, 1));
-  return { key: group.key, title: group.title, items, storage, ratio: Math.min(1, ratio) };
+  return [{ key: group.key, title: group.title, items, storage, ratio: Math.min(1, ratio) }];
 }));
 
 // On a phone the plan folds to its tightest area; on wider screens it is always open.

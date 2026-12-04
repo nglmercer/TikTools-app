@@ -740,7 +740,7 @@ export default {
       renameTitle: "重命名配置方案",
       renameConfirm: "重命名",
       copyName: "{name} 的副本",
-      duplicateSkipped: "{count} 个没有操作的事件未被复制",
+      duplicateSkipped: "{count} 个没有操作的事件未被复制 | {count} 个没有操作的事件未被复制",
       deleteConfirm: "删除",
     },
     templates: {

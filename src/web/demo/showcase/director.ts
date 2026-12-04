@@ -101,7 +101,9 @@ export function createShowcaseDirector(steps: readonly ShowcaseStep[], env: Show
       for (;;) {
         done = false;
         emit();
-        await playStep(steps[index]!, mine.signal);
+        const step = steps[index];
+        if (step === undefined) { paused = true; done = true; emit(); return; }
+        await playStep(step, mine.signal);
         if (!continuous) { paused = true; emit(); return; }
         if (index === steps.length - 1) {
           if (!options.loop) { paused = true; done = true; env.stage.clear(); emit(); return; }

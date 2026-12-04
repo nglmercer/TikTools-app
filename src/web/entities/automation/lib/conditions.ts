@@ -112,7 +112,7 @@ export function newFilter(trigger: string): EventFilter {
   const first = fieldsForTrigger(trigger)[0];
   return {
     path: first?.path ?? 'event.user.uniqueId',
-    operator: operatorsFor(first?.kind ?? 'text')[0]!,
+    operator: operatorsFor(first?.kind ?? 'text')[0] ?? 'eq',
     value: '',
     values: undefined,
   };
@@ -128,7 +128,7 @@ function carriedQuantifier(filter: EventFilter, operator: FilterOperator, values
 export function withField(trigger: string, filter: EventFilter, path: string | null): EventFilter {
   if (path === null) return { path: '', operator: 'eq', value: '', values: undefined };
   const operators = operatorsFor(fieldKind(trigger, path));
-  const operator = operators.includes(filter.operator) ? filter.operator : operators[0]!;
+  const operator = operators.includes(filter.operator) ? filter.operator : operators[0] ?? 'eq';
   const values = takesValues(operator) ? filter.values : undefined;
   return {
     path,

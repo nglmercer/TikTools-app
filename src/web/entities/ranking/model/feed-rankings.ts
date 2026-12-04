@@ -48,7 +48,8 @@ function sameSources(current: RankingDefinition, wanted: RankingDefinition): boo
     && current.limit === wanted.limit
     && current.sources.length === wanted.sources.length
     && current.sources.every((source, index) => {
-      const other = wanted.sources[index]!;
+      const other = wanted.sources[index];
+      if (other === undefined) return false;
       return source.source === other.source && source.metric === other.metric
         && source.weight === other.weight && source.enabled === other.enabled;
     });

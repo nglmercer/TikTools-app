@@ -55,7 +55,8 @@ export function nestMessages(flat: Record<string, string>): MessageTree {
   const tree: MessageTree = {};
   for (const [key, value] of Object.entries(flat)) {
     const path = key.split('.');
-    const leaf = path.pop()!;
+    const leaf = path.pop();
+    if (leaf === undefined) continue;
     let node = tree;
     let blocked = false;
     for (const segment of path) {

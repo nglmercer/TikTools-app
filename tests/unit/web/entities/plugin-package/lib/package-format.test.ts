@@ -11,6 +11,7 @@ import {
   shortDigest,
 } from '../../../../../../src/web/entities/plugin-package/lib/package-format.ts';
 import { PLUGIN_ID } from '../../../../../shared/index.ts';
+import { packagePreview } from '../../../../support/package-preview.ts';
 
 function job(overrides: Partial<JobSnapshot>): JobSnapshot {
   return { id: 'j', kind: 'install', stage: 'download', status: 'running', createdAt: 0, updatedAt: 0, ...overrides };
@@ -49,7 +50,7 @@ describe('install errors', () => {
   });
 
   it('extracts the fresh review from consent errors', () => {
-    const preview = { consentToken: 't', id: PLUGIN_ID.acmeTts, version: '1.1.0' };
+    const preview = packagePreview({ consentToken: 't' });
     expect(reviewFromError({ code: 'consent-required', message: 'review', details: preview })).toEqual(preview);
     expect(reviewFromError({ code: 'busy', message: 'busy', details: preview })).toBeNull();
     expect(reviewFromError({ code: 'consent-required', message: 'review' })).toBeNull();

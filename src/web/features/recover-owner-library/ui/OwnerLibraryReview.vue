@@ -29,24 +29,26 @@ const reviewOpen = computed({ get: () => !!draft.value, set: (value) => { if (!v
 const planned = computed(() => draft.value ? libraryPreview(draft.value.context, draft.value.mutation) : []);
 const current = computed(() => draft.value && journal.comparison.value ? libraryCurrentPreview(draft.value.context, journal.comparison.value, draft.value.mutation) : []);
 const changedTemplates = computed(() => {
-  const mutation = draft.value?.mutation;
-  if (!mutation) return [];
-  if (mutation.operation === 'delete-template') return draft.value!.context.catalog.templates.filter((entry) => entry.id === mutation.id).map((before) => ({ before, after: null }));
-  if (mutation.operation === 'import-templates' || mutation.operation === 'apply-template' || mutation.operation === 'import-profile') return (mutation.templates ?? []).map((after) => ({ before: draft.value!.context.catalog.templates.find((entry) => entry.id === after.id) ?? null, after }));
+  const doc = draft.value;
+  const mutation = doc?.mutation;
+  if (!doc || !mutation) return [];
+  if (mutation.operation === 'delete-template') return doc.context.catalog.templates.filter((entry) => entry.id === mutation.id).map((before) => ({ before, after: null }));
+  if (mutation.operation === 'import-templates' || mutation.operation === 'apply-template' || mutation.operation === 'import-profile') return (mutation.templates ?? []).map((after) => ({ before: doc.context.catalog.templates.find((entry) => entry.id === after.id) ?? null, after }));
   return [];
 });
 const descriptor = computed(() => {
-  const mutation = draft.value?.mutation;
-  if (!mutation) return '';
+  const doc = draft.value;
+  const mutation = doc?.mutation;
+  if (!doc || !mutation) return '';
   if (mutation.operation === 'create-profile') return mutation.name;
   if (mutation.operation === 'import-profile') return mutation.profile.name;
   if (mutation.operation === 'import-templates') return mutation.templates.map((entry) => typeof entry.title === 'string' ? entry.title : entry.title.default).join(', ');
   if (mutation.operation === 'delete-record') {
-    const rows = mutation.kind === 'action' ? draft.value!.context.definitions.actions : draft.value!.context.definitions.events;
+    const rows = mutation.kind === 'action' ? doc.context.definitions.actions : doc.context.definitions.events;
     return rows.find((record) => record.id === mutation.id)?.name ?? mutation.id;
   }
   const id = mutation.operation === 'assign-record' || mutation.operation === 'save-record' ? mutation.profileId : libraryTarget(mutation);
-  return draft.value!.context.catalog.packs.find((pack) => pack.id === id)?.name ?? id;
+  return doc.context.catalog.packs.find((pack) => pack.id === id)?.name ?? id;
 });
 
 const isSwitchProfile = computed(() => draft.value?.mutation.operation === 'switch-profile');

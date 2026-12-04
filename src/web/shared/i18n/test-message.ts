@@ -34,8 +34,8 @@ function leaf(value: unknown, key: string): string | undefined {
 /** Pick the first plural form; tests assert on presence, not grammar. */
 function plural(text: string, count?: number): string {
   const forms = text.split('|');
-  if (forms.length === 1 || count === undefined) return forms[0]!;
-  return forms[Math.min(count, forms.length - 1)]!;
+  if (forms.length === 1 || count === undefined) return forms[0] ?? text;
+  return forms[Math.min(count, forms.length - 1)] ?? text;
 }
 
 export function testMessage(locale: Locale, key: string, params: Record<string, string | number> = {}): string {

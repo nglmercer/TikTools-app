@@ -36,7 +36,7 @@ export function useFeedMotion(events: Ref<readonly DisplayEvent[]> | (() => read
     const now = Date.now();
     let recent = 0;
     for (let index = list.length - 1; index >= 0; index -= 1) {
-      if (now - list[index]!.receivedAt >= BURST_WINDOW_MS) break;
+      if (now - (list[index]?.receivedAt ?? 0) >= BURST_WINDOW_MS) break;
       recent += 1;
       if (recent > BURST_LIMIT) break;
     }

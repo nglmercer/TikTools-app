@@ -58,14 +58,16 @@ const comments: Record<DemoLocale, readonly string[]> = {
 };
 
 export function demoActivity(tick: number, locale: DemoLocale): { event: UiEvent; data: JsonObject; type: AutomationEventType } {
-  const entry = activity[(tick - 1) % activity.length]!;
-  const viewer = audience.find((user) => user.uniqueId === entry.viewer)!;
+  const entry = activity[(tick - 1) % activity.length];
+  if (entry === undefined) throw new Error('Demo activity schedule is empty.');
+  const viewer = audience.find((user) => user.uniqueId === entry.viewer);
+  if (viewer === undefined) throw new Error(`Demo audience is missing viewer ${entry.viewer}.`);
   const msgId = `demo-message-${tick}`;
   const event: UiEvent = { kind: 'chat', author: viewer.uniqueId, nickname: viewer.nickname, isSubscriber: viewer.isSubscriber, text: '', msgId, correlationId: msgId, feedCursor: tick, roomId: 'demo-room', creatorId: 'demo_creator', sourceType: `tiktok.${entry.type}` };
   const common = { msgId, isHistory: false, method: `demo.${entry.type}` };
   let data: JsonObject;
   if (entry.type === 'chat') {
-    event.text = comments[locale][entry.message]!;
+    event.text = comments[locale][entry.message] ?? '';
     data = { ...common, comment: event.text };
   } else if (entry.type === 'gift') {
     event.kind = 'gift'; event.text = 'Rose'; event.i18nKey = 'giftSent';

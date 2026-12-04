@@ -14,7 +14,7 @@ const slices = computed(() => {
   if (!total || !Number.isSafeInteger(total)) return null;
   let at = 0; let winnerMidpoint = 0;
   const segments = eligible.map((entry, index) => {
-    const start = at; at += weights[index]! / total * 360;
+    const start = at; at += (weights[index] ?? 1) / total * 360;
     if (entry.key === props.result?.winner) winnerMidpoint = (start + at) / 2;
     return `${colors[index % colors.length]} ${start}deg ${at}deg`;
   });
