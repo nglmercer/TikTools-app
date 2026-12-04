@@ -10,11 +10,7 @@ export function libraryPreview(context: LibrarySnapshot, mutation: LibraryMutati
     const entries = mutation.operation === 'apply-template' ? [mutation.entry, ...(mutation.additionalEntries ?? [])] : mutation.entries;
     return entries.flatMap<LibraryPreviewRow>((entry) => [...entry.actions.map((record) => ({ kind: 'action' as const, name: record.name, before: null, after: record })), { kind: 'event', name: entry.event.name, before: null, after: entry.event }]);
   }
-  if (mutation.operation === 'switch-profile') {
-    const target = packs.find((pack) => pack.id === mutation.id);
-    return records.map(({ kind, record }) => ({ kind, name: record.name, before: record,
-      after: { ...record, enabled: (kind === 'action' ? target?.actionIds : target?.eventIds)?.includes(record.id) ?? false } }));
-  }
+  if (mutation.operation === 'switch-profile') return switchProfileRows(context, mutation, records);
   if (mutation.operation === 'delete-profile') {
     const target = packs.find((pack) => pack.id === mutation.id);
     const actions = new Set(target?.actionIds ?? []); const events = new Set(target?.eventIds ?? []);
@@ -36,6 +32,37 @@ export function libraryPreview(context: LibrarySnapshot, mutation: LibraryMutati
   return [];
 }
 
+type LibraryRecordEntry = { kind: 'action' | 'event'; record: AutomationRecord };
+
+/** Profile-to-profile membership diff for a switch: one row per record whose
+ * membership flips between the active profile and the target AND whose
+ * runtime state would actually change. Records owned by neither profile
+ * never appear, and rows whose activation would not move are dropped too —
+ * a member of the leaving profile that is already disabled is not a change
+ * worth reviewing. The review then answers exactly "what is the difference
+ * between the two profiles" instead of listing every saved record with
+ * mechanical enablement noise. */
+function switchProfileRows(
+  context: LibrarySnapshot,
+  mutation: LibraryMutation & { operation: 'switch-profile' },
+  records: LibraryRecordEntry[],
+): LibraryPreviewRow[] {
+  const packs = resolvedPacks(context.catalog.packs, context.definitions.events.map((r) => r.id), context.definitions.actions.map((r) => r.id));
+  const source = packs.find((pack) => pack.id === context.catalog.activeId);
+  const target = packs.find((pack) => pack.id === mutation.id);
+  const rows: LibraryPreviewRow[] = [];
+  for (const { kind, record } of records) {
+    const key = kind === 'action' ? 'actionIds' : 'eventIds';
+    const inSource = source?.[key].includes(record.id) ?? false;
+    const inTarget = target?.[key].includes(record.id) ?? false;
+    if (inSource === inTarget) continue;
+    const after = { ...record, enabled: inTarget };
+    if (record.enabled === after.enabled) continue;
+    rows.push({ kind, name: record.name, before: record, after });
+  }
+  return rows;
+}
+
 export function libraryCanSkipReview(context: LibrarySnapshot, mutation: LibraryMutation): boolean {
   if (mutation.operation === 'create-profile') return true;
   // Renaming touches only the display name: no record, membership or
@@ -48,15 +75,17 @@ export function libraryCanSkipReview(context: LibrarySnapshot, mutation: Library
 /** Compare the original frozen targets with current bodies, including absent
  * creates/deletes. A fresh plan would lose the old profile's deleted members. */
 export function libraryCurrentPreview(original: LibrarySnapshot, current: LibrarySnapshot, mutation: LibraryMutation): LibraryPreviewRow[] {
+  // A switch review answers "what changes if I confirm now": the diff is
+  // rebuilt entirely from the current memberships and record bodies, so a
+  // host that moved since the draft shows the diff it would actually apply.
+  if (mutation.operation === 'switch-profile') {
+    const entries: LibraryRecordEntry[] = [...current.definitions.actions.map((record) => ({ kind: 'action' as const, record })), ...current.definitions.events.map((record) => ({ kind: 'event' as const, record }))];
+    return switchProfileRows(current, mutation, entries);
+  }
   const plan = libraryPreview(original, mutation);
   const records = new Map<string, AutomationRecord>([...current.definitions.actions.map((record) => [`action:${record.id}`, record] as const), ...current.definitions.events.map((record) => [`event:${record.id}`, record] as const)]);
-  const rows = plan.map((row) => {
+  return plan.map((row) => {
     const id = row.before?.id ?? row.after!.id; const saved = records.get(`${row.kind}:${id}`) ?? null;
     return { ...row, name: saved?.name ?? row.name, before: saved };
   });
-  if (mutation.operation === 'switch-profile') {
-    const targets = new Set(plan.map((row) => `${row.kind}:${row.before!.id}`));
-    for (const [key, record] of records) if (!targets.has(key)) rows.push({ kind: key.startsWith('action:') ? 'action' : 'event', name: record.name, before: record, after: null });
-  }
-  return rows;
 }
