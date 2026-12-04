@@ -5,7 +5,6 @@
 .plugin-details__content {
   display: flex;
   flex-direction: column;
-  min-height: 100%;
 }
 
 .plugin-details__divider {

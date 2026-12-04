@@ -30,7 +30,7 @@ const { text } = input;
     :disabled="disabled"
     @update:model-value="emit('update', $event)"
   >
-    {{ field.label }}
+    <template v-if="!bare">{{ field.label }}</template>
   </component>
 
   <SchemaOptionControl

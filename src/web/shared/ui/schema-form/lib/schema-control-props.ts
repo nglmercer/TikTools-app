@@ -26,6 +26,8 @@ export interface SchemaFieldControlProps {
   openMediaPicker?: OpenMediaPicker;
   /** Dense layout: hint text is hidden and numbers use a −/+ stepper. */
   compact?: boolean;
+  /** Render without the inline label — the row layout owns the text. */
+  bare?: boolean;
   /** Optional leading icon rendered inside the control. */
   icon?: Component;
 }

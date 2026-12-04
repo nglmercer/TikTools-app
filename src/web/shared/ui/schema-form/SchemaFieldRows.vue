@@ -43,7 +43,7 @@ function controlId(formId: string, field: SchemaFieldDescriptor): string {
       <span v-else-if="!compact" />
       <div
         class="schema-field-rows__control"
-        :class="{ 'schema-field-rows__control--compact': compact }"
+        :class="{ 'schema-field-rows__control--compact': compact, 'schema-field-rows__control--boolean': field.kind === 'boolean' && !compact }"
         :data-guide="`action-field:${field.key}`"
       >
         <label
@@ -51,12 +51,26 @@ function controlId(formId: string, field: SchemaFieldDescriptor): string {
           class="schema-field-rows__sr"
           :for="controlId(formId, field)"
         >{{ field.label }}</label>
+        <div
+          v-if="field.kind === 'boolean' && !compact"
+          class="schema-field-rows__boolean-text"
+        >
+          <label
+            class="schema-field-rows__boolean-label"
+            :for="controlId(formId, field)"
+          >{{ field.label }}</label>
+          <p
+            v-if="field.hint"
+            class="schema-field-rows__hint"
+          >{{ field.hint }}</p>
+        </div>
         <SchemaFieldControl
           :field="field"
           :value="values[field.key]"
           :control-id="controlId(formId, field)"
           :invalid="Boolean(fieldErrors[field.key])"
           :disabled="disabled"
+          :bare="field.kind === 'boolean' && !compact"
           :switches="switches"
           :compact="compact"
           :icon="compact ? fieldIcons?.[field.key] : undefined"
@@ -72,7 +86,7 @@ function controlId(formId: string, field: SchemaFieldDescriptor): string {
           {{ fieldErrors[field.key] }}
         </p>
         <p
-          v-else-if="field.hint && !compact"
+          v-else-if="field.hint && !compact && field.kind !== 'boolean'"
           class="schema-field-rows__hint"
         >
           {{ field.hint }}
@@ -103,6 +117,12 @@ function controlId(formId: string, field: SchemaFieldDescriptor): string {
 
   .schema-field-rows:not(.schema-field-rows--compact) > span:empty {
     display: none;
+  }
+
+  .schema-field-rows:not(.schema-field-rows--compact) .schema-field-rows__label {
+    justify-self: start;
+    padding-top: 0;
+    text-align: left;
   }
 
   .schema-field-rows:not(.schema-field-rows--compact) .schema-field-rows__control {
@@ -139,6 +159,31 @@ function controlId(formId: string, field: SchemaFieldDescriptor): string {
   flex-direction: column;
   gap: var(--space-2);
   min-width: 0;
+}
+
+.schema-field-rows__control--boolean {
+  flex-direction: row;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.schema-field-rows__control--boolean .schema-field-rows__boolean-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.schema-field-rows__boolean-label {
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.schema-field-rows__control--boolean > .base-switch,
+.schema-field-rows__control--boolean > .base-checkbox {
+  flex: none;
+  margin-block-start: var(--space-1);
 }
 
 .schema-field-rows__hint {
