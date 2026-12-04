@@ -271,6 +271,7 @@
 | [`system.info`](#rpc-system-info) | false | false | false | — | false |
 | [`system.ping`](#rpc-system-ping) | false | false | false | — | false |
 | [`system.requestInputAccess`](#rpc-system-request-input-access) | true | false | false | — | false |
+| [`system.revealFile`](#rpc-system-reveal-file) | true | false | false | — | false |
 | [`system.saveFile`](#rpc-system-save-file) | true | false | false | — | false |
 | [`system.shutdown`](#rpc-system-shutdown) | true | true | false | — | false |
 | [`system.snapshot`](#rpc-system-snapshot) | false | false | false | — | false |
@@ -34090,6 +34091,56 @@ Probe raw-input access; install the seat rule via one polkit prompt when blocked
     "message"
   ],
   "title": "InputAccessResult",
+  "type": "object"
+}
+```
+
+:::
+
+### system.revealFile {#rpc-system-reveal-file}
+
+Descripción del contrato:
+
+```text
+Opens the file manager at one file inside the user's Downloads folder
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Parámetros
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "path": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "path"
+  ],
+  "title": "RevealFileParams",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Resultado
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok"
+  ],
+  "title": "RevealFileResult",
   "type": "object"
 }
 ```

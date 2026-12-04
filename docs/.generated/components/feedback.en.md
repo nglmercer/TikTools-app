@@ -66,10 +66,11 @@ Slots: —.
 | `message` | `string` | Required | `—` |
 | `tone` | `'error' &#124; 'warning' &#124; 'info' &#124; 'ok'` | Optional | `'info'` |
 | `actionLabel` | `string` | Optional | `undefined` |
+| `actions` | `{ id: string; label: string }[]` | Optional | `undefined` |
 
 Own events (native control attributes are forwarded according to the component):
 
-- `action`: `[]`
+- `action`: `[id: string]`
 - `dismiss`: `[]`
 
 Models:

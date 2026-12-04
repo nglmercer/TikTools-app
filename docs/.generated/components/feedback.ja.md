@@ -66,10 +66,11 @@ Slots: —.
 | `message` | `string` | 必須 | `—` |
 | `tone` | `'error' &#124; 'warning' &#124; 'info' &#124; 'ok'` | 任意 | `'info'` |
 | `actionLabel` | `string` | 任意 | `undefined` |
+| `actions` | `{ id: string; label: string }[]` | 任意 | `undefined` |
 
 独自のイベント（ネイティブコントロールの属性はコンポーネントの仕様に従って転送されます）:
 
-- `action`: `[]`
+- `action`: `[id: string]`
 - `dismiss`: `[]`
 
 モデル:

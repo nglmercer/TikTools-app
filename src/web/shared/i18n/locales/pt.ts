@@ -45,6 +45,7 @@ export default {
     apply: 'Aplicar',
     close: 'Fechar',
     copy: 'Copiar',
+    openFolder: 'Abrir pasta',
     copied: 'Copiado',
     defaults: 'Padrões',
     increase: 'Aumentar',

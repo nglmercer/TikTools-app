@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "sourceCommit": "0d6e0ff43616f3e40c3c74d66a6160efe9d54af0",
+  "sourceCommit": "52c7464b5109bb6f7b9ed16df24980976d25243e",
   "generator": "tiktools --standalone --json api discover",
-  "schemaSha256": "ea3b719ec74a0530de7befc95955c75356b8b69e08aebe062a12764d7858da65",
+  "schemaSha256": "0fdb4e3f5c859c9a4c46d5aea4752b8d5a5a4407929745b1734980d91d015e42",
   "cliHelpSha256": "34f430eca47113cd3bb47f8c50b77a882cc5c4304c8b901e68a4181fbde964f5",
   "sources": {
     "crates/cloud-client/Cargo.toml": "f59fe20a2d029169502a8a004ea97bc11374f68f60c53607acffa06617d0eb57",
@@ -328,7 +328,7 @@
     "crates/tiktools-control-api/src/modules/rpc.rs": "bae6ca18395f564b3b72c75c7cc53a1ca62891dbc45d59c3c7751e403d28cc1d",
     "crates/tiktools-control-api/src/modules/settings.rs": "050213763bbf38cafc011df3e2a5490a1d8819d8c8addbfb1d25cd7f4602a36b",
     "crates/tiktools-control-api/src/modules/sync.rs": "3a0a16548544c05e239ea0eb1eaccf84f2c542fd7b2ff62adb581934c820edb2",
-    "crates/tiktools-control-api/src/modules/system.rs": "641c95e456ac808af64ef9055d548b84c93fc4f94e6aa327445d72c3f052ef78",
+    "crates/tiktools-control-api/src/modules/system.rs": "559ffab626861a97e916df2b407fd1fa3215c8875f0dd828ded8c9b7c089bec3",
     "crates/tiktools-control-api/src/modules/teams.rs": "a7c4d0430f1a293705065a799cd47eb23776f769b3be6fee099994fa8aa16cb8",
     "crates/tiktools-control-api/src/modules/ui.rs": "82f0f034327705910cf0ed0ad50d74215c109470c7a5a7f92be1eec7316de939",
     "crates/tiktools-control-api/src/modules/updates.rs": "cd4945c8fab7cab64a62953fbe94acbb4b7516f356c3684b55f960a64d642ac7",
@@ -369,7 +369,7 @@
     "crates/tiktools-control-api/tests/owner_adoption.rs": "b30809827b007a569953fff655f97c0f22c014df06076c9d2d9fdd4e09d37016",
     "crates/tiktools-control-api/tests/owner_approval.rs": "66b59e22a1697a75270cbb900c5856ce64f00e0fdb8fcd0a3820eb1bf4c00294",
     "crates/tiktools-control-api/tests/owner_definition.rs": "5bb71a4f78281b6141f28894a7c0208e0b205793ac93c9386ea38b901aaece1f",
-    "crates/tiktools-control-api/tests/owner_library.rs": "0bd034626bc7f3db832df18b25811ffc981899c8daf0733ab58258b699b2434b",
+    "crates/tiktools-control-api/tests/owner_library.rs": "0b5da8773dbc48dbb046a4bf0f0eb2819dfe27655233df58cc0b9165fa8c422c",
     "crates/tiktools-control-api/tests/parity.rs": "882269449f1780325b59f05e267c83720745394c82c8e04d4e508030541c6d26",
     "crates/tiktools-control-api/tests/remote_competitions.rs": "d26d462fef4c05e60e5859c85dc8f158f238079d8fc9514679a27696db32a17d",
     "crates/tiktools-control-api/tests/remote_points_commands.rs": "a1103d5c5f809a6229517d100ff9c90f20fa2f87ca2063f6105f3d06bcac4ac5",

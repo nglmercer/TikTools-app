@@ -43,6 +43,7 @@ export default {
     apply: "適用",
     close: "閉じる",
     copy: "コピー",
+    openFolder: "フォルダーを開く",
     copied: "コピーしました",
     defaults: "初期値",
     increase: "増やす",

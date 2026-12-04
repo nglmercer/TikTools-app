@@ -66,10 +66,11 @@ Slots: —.
 | `message` | `string` | 必需 | `—` |
 | `tone` | `'error' &#124; 'warning' &#124; 'info' &#124; 'ok'` | 可选 | `'info'` |
 | `actionLabel` | `string` | 可选 | `undefined` |
+| `actions` | `{ id: string; label: string }[]` | 可选 | `undefined` |
 
 组件自身的事件（原生控件属性按组件约定透传）:
 
-- `action`: `[]`
+- `action`: `[id: string]`
 - `dismiss`: `[]`
 
 模型:

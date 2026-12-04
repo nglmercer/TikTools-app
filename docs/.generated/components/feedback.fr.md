@@ -66,10 +66,11 @@ Slots: —.
 | `message` | `string` | Obligatoire | `—` |
 | `tone` | `'error' &#124; 'warning' &#124; 'info' &#124; 'ok'` | Facultative | `'info'` |
 | `actionLabel` | `string` | Facultative | `undefined` |
+| `actions` | `{ id: string; label: string }[]` | Facultative | `undefined` |
 
 Événements propres (les attributs des contrôles natifs sont transmis selon le composant):
 
-- `action`: `[]`
+- `action`: `[id: string]`
 - `dismiss`: `[]`
 
 Modèles:

@@ -43,6 +43,7 @@ export default {
     apply: 'Apply',
     close: 'Close',
     copy: 'Copy',
+    openFolder: 'Open folder',
     copied: 'Copied',
     defaults: 'Defaults',
     increase: 'Increase',

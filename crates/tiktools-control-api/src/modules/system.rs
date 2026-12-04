@@ -42,6 +42,18 @@ pub struct SaveFileResult {
     pub path: String,
 }
 
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RevealFileParams {
+    pub path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct RevealFileResult {
+    pub ok: bool,
+}
+
 pub fn register(router: &mut ControlRouter) {
     router.register_typed::<Empty, Value, _, _>(
         "system.info",
@@ -147,6 +159,26 @@ pub fn register(router: &mut ControlRouter) {
             })
         },
     );
+    // The WebView cannot open the file manager. Only files that live
+    // directly inside the user's Downloads folder may be revealed: the
+    // export RPC writes there, and the restriction keeps the WebView
+    // from probing arbitrary host paths.
+    router.register_typed::<RevealFileParams, RevealFileResult, _, _>(
+        "system.revealFile",
+        "Opens the file manager at one file inside the user's Downloads folder",
+        true,
+        |_core: Arc<AppCore>, params: RevealFileParams| async move {
+            let raw = params.path;
+            let path =
+                crate::modules::blocking_task("system.revealFile", move || reveal_user_file(&raw))
+                    .await?
+                    .map_err(|error| {
+                        ApiError::invalid_params(format!("cannot reveal file: {error}"))
+                    })?;
+            let _ = path;
+            Ok::<RevealFileResult, ApiError>(RevealFileResult { ok: true })
+        },
+    );
 }
 
 /// Accepts only a plain file name: the final path component with
@@ -194,4 +226,88 @@ fn write_user_file(name: &str, content: &str) -> io::Result<PathBuf> {
     let path = directory.join(name);
     fs::write(&path, content)?;
     Ok(path)
+}
+
+/// Opens the platform file manager with `raw` selected, restricted to
+/// files directly inside the user's Downloads folder. The path is
+/// canonicalized before the comparison so `..` segments and symlinked
+/// parents cannot escape the folder.
+fn reveal_user_file(raw: &str) -> io::Result<PathBuf> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() || trimmed.len() > 4096 {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "empty or oversized path",
+        ));
+    }
+    let target = Path::new(trimmed);
+    if !target.is_file() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            "not an existing file",
+        ));
+    }
+    let canonical = target.canonicalize()?;
+    let downloads = download_directory().canonicalize()?;
+    if canonical.parent() != Some(downloads.as_path()) {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "only files inside the Downloads folder can be revealed",
+        ));
+    }
+    spawn_reveal(&canonical)?;
+    Ok(canonical)
+}
+
+#[cfg(target_os = "windows")]
+fn spawn_reveal(path: &Path) -> io::Result<()> {
+    std::process::Command::new("explorer")
+        .arg(format!("/select,{}", path.display()))
+        .spawn()?;
+    Ok(())
+}
+
+#[cfg(target_os = "macos")]
+fn spawn_reveal(path: &Path) -> io::Result<()> {
+    std::process::Command::new("open")
+        .arg("-R")
+        .arg(path)
+        .spawn()?;
+    Ok(())
+}
+
+#[cfg(all(unix, not(target_os = "macos")))]
+fn spawn_reveal(path: &Path) -> io::Result<()> {
+    // xdg-open cannot select a file, so the containing folder opens
+    // instead; it is the same folder for every export anyway.
+    let folder = path.parent().unwrap_or(path);
+    std::process::Command::new("xdg-open").arg(folder).spawn()?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reveal_rejects_paths_outside_downloads() {
+        // Existing files outside the Downloads folder never reach the
+        // file-manager spawn.
+        assert!(reveal_user_file("/etc/passwd").is_err());
+    }
+
+    #[test]
+    fn reveal_rejects_traversal_and_missing_files() {
+        let downloads = download_directory();
+        let escape = downloads.join("..").join("passwd").display().to_string();
+        assert!(reveal_user_file(&escape).is_err());
+        let missing = downloads.join("definitely-missing-export.tikprofile.json");
+        assert!(reveal_user_file(&missing.display().to_string()).is_err());
+    }
+
+    #[test]
+    fn reveal_rejects_empty_and_oversized_paths() {
+        assert!(reveal_user_file("   ").is_err());
+        assert!(reveal_user_file(&"x".repeat(4097)).is_err());
+    }
 }

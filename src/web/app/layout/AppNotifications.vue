@@ -4,6 +4,7 @@ import { storeToRefs } from 'pinia';
 import { useI18n } from 'vue-i18n';
 import { usePluginsStore } from '@/entities/plugin/model/plugins-store.ts';
 import { useAppUpdaterStore } from '@/features/app-updater/model/updater-store.ts';
+import { appNotificationItems, dismissAppNotification, runAppNotificationAction } from '@/app/model/app-notifications.ts';
 import GuidePausedNotice from '@/features/guided-help/ui/GuidePausedNotice.vue';
 import BaseNotification from '@/shared/ui/notification/BaseNotification.vue';
 import PluginProgressToast from '@/widgets/plugin-progress/ui/PluginProgressToast.vue';
@@ -13,9 +14,23 @@ const plugins = usePluginsStore();
 const { pluginProgress } = storeToRefs(plugins);
 const appUpdater = useAppUpdaterStore();
 const dismissedUpdate = ref('');
+
+function onAppNotificationAction(entry: (typeof appNotificationItems.value)[number], id: string): void {
+  runAppNotificationAction(entry, id);
+}
 </script>
 
 <template>
+  <BaseNotification
+    v-for="entry in appNotificationItems"
+    :key="entry.id"
+    class="app-layout__notice"
+    :message="entry.message"
+    :tone="entry.tone"
+    :actions="entry.actions"
+    @action="(id) => onAppNotificationAction(entry, id)"
+    @dismiss="dismissAppNotification(entry.id)"
+  />
   <GuidePausedNotice />
   <PluginProgressToast
     v-if="pluginProgress"

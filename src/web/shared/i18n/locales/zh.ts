@@ -43,6 +43,7 @@ export default {
     apply: "应用",
     close: "关闭",
     copy: "复制",
+    openFolder: "打开文件夹",
     copied: "已复制",
     defaults: "默认值",
     increase: "增加",

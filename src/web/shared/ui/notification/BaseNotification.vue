@@ -5,9 +5,10 @@ withDefaults(defineProps<{
   message: string;
   tone?: 'error' | 'warning' | 'info' | 'ok';
   actionLabel?: string;
-}>(), { tone: 'info', actionLabel: undefined });
+  actions?: { id: string; label: string }[];
+}>(), { tone: 'info', actionLabel: undefined, actions: undefined });
 
-defineEmits<{ action: []; dismiss: [] }>();
+defineEmits<{ action: [id: string]; dismiss: [] }>();
 const { t } = useI18n();
 </script>
 
@@ -21,15 +22,31 @@ const { t } = useI18n();
       class="base-notification__content"
     >
       <button
-        v-if="actionLabel"
+        v-if="actionLabel && !actions?.length"
         type="button"
         class="base-notification__action"
-        @click="$emit('action')"
+        @click="$emit('action', 'default')"
       >
         <span>{{ message }}</span>
         <span class="base-notification__hint">{{ actionLabel }} →</span>
       </button>
-      <span v-else>{{ message }}</span>
+      <template v-else>
+        <span>{{ message }}</span>
+        <span
+          v-if="actions?.length"
+          class="base-notification__actions"
+        >
+          <button
+            v-for="entry in actions"
+            :key="entry.id"
+            type="button"
+            class="base-notification__hint"
+            @click="$emit('action', entry.id)"
+          >
+            {{ entry.label }}
+          </button>
+        </span>
+      </template>
     </div>
     <button
       type="button"
@@ -65,6 +82,8 @@ const { t } = useI18n();
   cursor: pointer;
 }
 .base-notification__action { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; text-align: left; }
+.base-notification__actions { display: inline-flex; gap: var(--space-3); margin-inline-start: var(--space-3); }
+.base-notification__actions .base-notification__hint { padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
 .base-notification__hint { text-decoration: underline; }
 .base-notification__dismiss { font-size: 1.25em; line-height: 1; }
 </style>

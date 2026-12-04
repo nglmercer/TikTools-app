@@ -10,6 +10,7 @@ import type { AppliedRuleTemplate } from '../lib/rule-templates.ts';
 import { useRuleProfiles } from './rule-profiles-state.ts';
 import { DEFAULT_PROFILE_ID, instantiateProfile, parseRuleProfileImport, resolvedPacks, slugProfileId, type RuleProfile } from '../lib/rule-profiles.ts';
 import { buildProfileDoc } from '../lib/profile-document.ts';
+import { notifyApp } from '@/app/model/app-notifications.ts';
 import { libraryJournal } from './library-journal.ts';
 
 export const useRuleProfilesStore = defineStore('rule-profiles', () => {
@@ -106,7 +107,10 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
     if (exported.entries === 0) {
       await createProfile(copyName);
       if (exported.skipped > 0) {
-        profiles.setNotice(i18n.global.t('automations.profile.duplicateSkipped', { count: exported.skipped }, exported.skipped));
+        notifyApp({
+          message: i18n.global.t('automations.profile.duplicateSkipped', { count: exported.skipped }, exported.skipped),
+          tone: 'warning',
+        });
       }
       return;
     }
@@ -120,7 +124,10 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
     const applied = instantiateProfile(parsed.profile);
     await applyProfile(parsed.profile, applied);
     if (exported.skipped > 0) {
-      profiles.setNotice(i18n.global.t('automations.profile.duplicateSkipped', { count: exported.skipped }, exported.skipped));
+      notifyApp({
+        message: i18n.global.t('automations.profile.duplicateSkipped', { count: exported.skipped }, exported.skipped),
+        tone: 'warning',
+      });
     }
   }
 
@@ -138,7 +145,23 @@ export const useRuleProfilesStore = defineStore('rule-profiles', () => {
         filename: `${pack.id}.tikprofile.json`,
         content: `${JSON.stringify(exported.doc, null, 2)}\n`,
       });
-      profiles.setNotice(i18n.global.t('automations.profileExported', { path: result.path }));
+      const path = result.path;
+      notifyApp({
+        message: i18n.global.t('automations.profileExported', { path }),
+        tone: 'ok',
+        actions: [
+          {
+            id: 'copy',
+            label: i18n.global.t('common.copy'),
+            run: () => { void navigator.clipboard.writeText(path); },
+          },
+          {
+            id: 'open-folder',
+            label: i18n.global.t('common.openFolder'),
+            run: () => { void client.call('system.revealFile', { path }).catch(() => {}); },
+          },
+        ],
+      });
     } catch (failure) {
       profiles.setError(`export failed: ${errorMessage(failure)}`);
     }

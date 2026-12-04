@@ -45,6 +45,7 @@ export default {
     apply: 'Appliquer',
     close: 'Fermer',
     copy: 'Copier',
+    openFolder: 'Ouvrir le dossier',
     copied: 'Copié',
     defaults: 'Valeurs par défaut',
     increase: 'Augmenter',

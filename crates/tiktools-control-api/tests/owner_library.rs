@@ -186,8 +186,10 @@ async fn rename_profile_updates_only_catalog_metadata() {
             .await,
     );
     original(
-        &f.submit(json!({"operation":"apply-template","entry":entry("rename",false),"profileId":"pack"}))
-            .await,
+        &f.submit(
+            json!({"operation":"apply-template","entry":entry("rename",false),"profileId":"pack"}),
+        )
+        .await,
     );
     original(
         &f.submit(json!({"operation":"rename-profile","id":"pack","name":"Renamed"}))
