@@ -10,6 +10,7 @@ const binary = join(root, process.platform === 'win32' ? 'target/debug/tiktools-
 const pluginTypescript = join(root, 'packages/plugin-ui/src/utility.generated.ts');
 const widgetStylesheet = join(root, 'src/widgets/sdk/utility.generated.css');
 const hostPluginStylesheet = join(root, 'src/web/app/styles/plugin.generated.css');
+const guidedHelpStylesheet = join(root, 'src/web/app/styles/guided-help.generated.css');
 
 function run(command: string, args: string[]): void {
   const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' });
@@ -75,7 +76,13 @@ async function main(): Promise<void> {
     );
     await writeChecked(pluginTypescript, pluginSource(pluginCss));
     await writeChecked(widgetStylesheet, widgetSource(widgetCss));
+    const guidedHelpCss = await compile(
+      join(temporary, 'guided-help.css'),
+      ['src/web/features/guided-help'],
+      'src/web/app/styles/guided-help-recipes.css',
+    );
     await writeChecked(hostPluginStylesheet, hostPluginSource(hostPluginCss));
+    await writeChecked(guidedHelpStylesheet, hostPluginSource(guidedHelpCss));
     if (checkMode) console.log('utilitycss generated artifacts are up to date');
   } finally {
     await rm(temporary, { recursive: true, force: true });

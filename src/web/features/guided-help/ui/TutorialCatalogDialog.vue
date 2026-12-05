@@ -202,5 +202,3 @@ async function launch(id: string): Promise<void> {
     />
   </BaseDialog>
 </template>
-
-<style src="./tutorial-catalog/tutorial-catalog.css"></style>
