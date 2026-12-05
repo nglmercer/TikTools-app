@@ -8,6 +8,7 @@ import { EVENT_KIND, ROUTE, RPC } from '../shared/index.ts';
 import { SEL } from './support/selectors.ts';
 
 const t = (key: string, params?: Record<string, string | number>): string => testMessage('en', key, params);
+const EVENTS_SNAPSHOT_KEY = 'tiktools.sync.snapshot.automation-event.memory-host.default.compatibility';
 
 /** Expands the review card of one element so its inline diff and actions render. */
 const expandCard = async (panel: import('@playwright/test').Locator, name: string) => {
@@ -33,12 +34,21 @@ const event = (id: string, name: string) => ({
   actionIds: [],
 });
 
-test('the Events tab lists what changed since the last snapshot and asks before resetting', async ({ page }) => {
+test('the Events tab lists compatibility changes without destructive actions on a memory host', async ({ page }) => {
   const state = emptyState();
   state.automationSnapshot = { ...state.automationSnapshot, events: [event('greet', 'Greeting renamed'), event('new', 'Brand new')] };
   const snapshot = { greet: event('greet', 'Greeting'), gone: event('gone', 'Removed one') };
+  const reference = Object.fromEntries(Object.entries(snapshot).map(([id, record]) => [id, {
+    record,
+    ownerProfileId: 'default',
+    profileGeneration: 0,
+    libraryRevision: '0',
+    capturedAt: 0,
+  }]));
   const capture = await installFakeHost(page, state);
-  await page.addInitScript((value) => localStorage.setItem('tiktools.sync.snapshot.automation-events', JSON.stringify(value)), snapshot);
+  await page.addInitScript(({ key, value }) => {
+    localStorage.setItem(key, JSON.stringify(value));
+  }, { key: EVENTS_SNAPSHOT_KEY, value: reference });
   await openApp(page, ROUTE.automations);
 
   const button = page.getByRole('button', { name: t('syncChanges.buttonCount', { count: 3 }) });
@@ -46,26 +56,14 @@ test('the Events tab lists what changed since the last snapshot and asks before 
   await button.click();
   const panel = page.getByRole('dialog', { name: `${t('syncChanges.title')} · Events` });
   await expect(panel.locator(SEL.changeReviewCard)).toHaveCount(3);
-  // Automations have no Cloud transport yet, so only reset and mark as reviewed are offered.
+  // A memory-backed host has no exact profile history, so the browser reference is read-only.
   await expect(panel.locator('.sync-panel__status')).toContainText(t('syncChanges.automationsNotice'));
   await expect(panel.getByRole('button', { name: t('syncChanges.fetch') })).toHaveCount(0);
   await expect(panel.getByRole('button', { name: t('syncChanges.sync'), exact: true })).toHaveCount(0);
   await expandCard(panel, 'Greeting renamed');
   await expect(panel.locator('.change-review__fields').first()).toContainText('Greeting renamed');
-  await panel.getByRole('button', { name: t('syncChanges.reset') }).click();
-  await expect(panel.getByRole('alertdialog')).toContainText('Greeting renamed');
-  await panel.getByRole('button', { name: t('common.cancel') }).click();
-  await expect(panel.getByRole('alertdialog')).toHaveCount(0);
-  expect((await readHostState(page)).calls.some((call) => call.method === RPC.automationUpdate)).toBe(false);
-
-  // Marking the section as reviewed asks first, then makes the current records the reference copy.
-  await panel.getByRole('button', { name: t('syncChanges.markReviewed') }).click();
-  await expect(panel.getByRole('alertdialog')).toContainText(t('syncChanges.confirmMarkReviewed'));
-  await panel.getByRole('button', { name: t('syncChanges.confirm') }).click();
-  await expect(panel.locator(SEL.changeReviewCard)).toHaveCount(0);
-  await expect(panel.getByRole('button', { name: t('syncChanges.markReviewed') })).toBeDisabled();
-  const reference = await page.evaluate(() => JSON.parse(localStorage.getItem('tiktools.sync.snapshot.automation-events') ?? '{}'));
-  expect(Object.keys(reference).sort()).toEqual(['greet', 'new']);
+  await expect(panel.getByRole('button', { name: t('syncChanges.reset') })).toHaveCount(0);
+  await expect(panel.getByRole('button', { name: t('syncChanges.markReviewed') })).toHaveCount(0);
   expect((await readHostState(page)).calls.some((call) => call.method === RPC.automationUpdate)).toBe(false);
   capture.assertClean();
 });
