@@ -67,6 +67,9 @@ async function main(): Promise<void> {
         'src/web/features/configure-plugin-settings',
         'src/web/features/configure-plugin-connection',
         'src/web/features/manage-plugin-update-policy',
+        'src/web/features/install-plugin',
+        'src/web/widgets/plugin-catalog',
+        'src/web/widgets/plugin-remote-details',
       ],
       'src/web/app/styles/plugin-recipes.css',
     );

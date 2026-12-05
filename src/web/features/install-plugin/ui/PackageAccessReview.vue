@@ -63,5 +63,3 @@ function accessLabel(value: string): string {
     </p>
   </section>
 </template>
-
-<style scoped src="./install-plugin-dialog.css"></style>

@@ -404,5 +404,3 @@ function openCatalogPlugin(id: string, installed: boolean): void {
     </BaseTabs>
   </section>
 </template>
-
-<style src="./plugin-catalog.css"></style>
