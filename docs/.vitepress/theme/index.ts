@@ -4,6 +4,7 @@ import './style.css';
 import './common.css';
 import './experience.css';
 import './landing.css';
+import '@/app/styles/app.generated.css';
 import SiteLanguageSwitcher from './components/SiteLanguageSwitcher.vue';
 import DemoFrame from './components/DemoFrame.vue';
 import TourFrame from './components/TourFrame.vue';
