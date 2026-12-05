@@ -212,22 +212,3 @@ function requestInstall(): void {
     </div>
   </BaseGroupBox>
 </template>
-
-<style scoped>
-.app-updater { display: flex; flex-direction: column; gap: var(--space-5); }
-.app-updater p { margin: 0; }
-.app-updater__header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
-.app-updater__facts { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; flex: 1 1 220px; }
-.app-updater__header .app-updater__actions { flex: 0 0 auto; margin-inline-start: auto; }
-.app-updater__highlight { color: var(--color-success); font-weight: var(--font-weight-semibold); }
-.app-updater__muted { color: var(--color-text-subtle); font-size: var(--font-size-sm); }
-.app-updater__channel { width: 100%; max-width: 240px; }
-.app-updater__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.app-updater__progress { width: 100%; max-width: 360px; accent-color: var(--color-accent); }
-.app-updater__notes { white-space: pre-wrap; overflow-wrap: anywhere; }
-.app-updater__url { color: var(--color-text-muted); overflow-wrap: anywhere; user-select: text; }
-@media (width < 600px) {
-  .app-updater__channel { max-width: none; }
-  .app-updater__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
-}
-</style>

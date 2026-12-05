@@ -94,16 +94,3 @@ const items = computed<ChangeReviewItem[]>(() => {
     </template>
   </BaseDialog>
 </template>
-
-<style scoped>
-@media (width < 800px) {
-  .automation-review-dialog :deep(.base-dialog__footer) { flex-direction: column; align-items: stretch; }
-  .automation-review-dialog :deep(.base-dialog__spacer) { display: none; }
-  .automation-review-dialog :deep(.base-dialog__footer .base-button) {
-    height: auto;
-    min-height: var(--control-height-md);
-    padding: var(--space-2) var(--space-3);
-    white-space: normal;
-  }
-}
-</style>

@@ -39,7 +39,3 @@ const open = ref(false);
     />
   </section>
 </template>
-<style scoped>
-.ui-kit-sync { padding: var(--space-5); border: 1px solid var(--color-border); }
-.ui-kit-sync h2 { margin: 0 0 var(--space-4); font-size: var(--font-size-lg); }
-</style>

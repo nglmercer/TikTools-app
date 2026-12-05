@@ -171,37 +171,3 @@ function add(action: MenuAction): void {
     />
   </div>
 </template>
-
-<style scoped>
-.text-lines {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.text-lines__row {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.text-lines__label {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
-.text-lines__control {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.text-lines__control > :first-child {
-  flex: 1;
-  min-width: 0;
-}
-
-.text-lines__add {
-  align-self: flex-start;
-}
-</style>

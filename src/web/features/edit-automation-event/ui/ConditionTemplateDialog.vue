@@ -80,10 +80,3 @@ function apply(): void {
     </template>
   </BaseDialog>
 </template>
-
-<style scoped>
-.condition-template__lead {
-  margin: 0 0 var(--space-5);
-  color: var(--color-text-muted);
-}
-</style>

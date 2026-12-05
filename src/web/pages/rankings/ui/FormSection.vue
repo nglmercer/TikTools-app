@@ -10,8 +10,3 @@ defineProps<{ title: string }>();
     <slot />
   </section>
 </template>
-
-<style scoped>
-.form-section { display: grid; gap: var(--space-3); padding-bottom: var(--space-4); border-bottom: var(--border-width) solid var(--color-border-subtle); }
-.form-section__title { margin: 0; font-size: var(--font-size-lg); }
-</style>

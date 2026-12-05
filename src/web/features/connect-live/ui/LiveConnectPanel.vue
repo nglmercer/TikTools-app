@@ -231,32 +231,3 @@ function onRecent(action: MenuAction): void {
     </template>
   </BasePanel>
 </template>
-
-<style scoped>
-.live-connect {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-
-.live-connect__handle {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.live-connect__field {
-  flex: 1;
-}
-
-.live-connect__error {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-danger);
-  border-radius: var(--radius-sm);
-  color: var(--color-danger-hover);
-}
-
-.live-connect__spacer {
-  flex: 1;
-}
-</style>

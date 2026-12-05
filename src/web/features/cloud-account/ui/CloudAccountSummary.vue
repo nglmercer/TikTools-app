@@ -66,36 +66,3 @@ const planName = computed(() => {
     </BaseIconButton>
   </section>
 </template>
-
-<style scoped>
-.account-summary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border: var(--border-width) solid var(--color-border-subtle);
-  background: var(--color-bg-panel);
-}
-.account-summary__avatar {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  background: var(--color-accent);
-  color: var(--color-text-on-accent, #fff);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-semibold);
-}
-.account-summary__text { display: grid; flex: 1; min-width: 0; gap: 2px; }
-.account-summary__name { overflow: hidden; font-size: var(--font-size-md); text-overflow: ellipsis; white-space: nowrap; }
-.account-summary__handle { overflow: hidden; color: var(--color-text-muted); font-size: var(--font-size-sm); text-overflow: ellipsis; white-space: nowrap; }
-.account-summary__status { display: flex; align-items: center; gap: var(--space-2); color: var(--color-text-muted); font-size: var(--font-size-sm); }
-.account-summary__dot { width: 7px; height: 7px; border-radius: 50%; background: var(--color-success); }
-.account-summary__plan { padding: 0 var(--space-2); background: var(--color-bg-control); color: var(--color-text); font-size: var(--font-size-xs); font-weight: var(--font-weight-semibold); }
-@container (width < 600px) {
-  .account-summary :deep(.base-icon-button) { width: 44px; height: 44px; }
-}
-</style>

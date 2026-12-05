@@ -100,33 +100,3 @@ onBeforeUnmount(() => clearTimeout(timer));
     </div>
   </div>
 </template>
-
-<style scoped>
-.explore-toolbar {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 170px;
-}
-
-.explore-toolbar__search {
-  flex: 1;
-  min-width: 0;
-  max-width: 420px;
-  margin: 0;
-}
-
-.explore-toolbar__filters {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-@media (width < 600px) {
-  .explore-toolbar__search {
-    max-width: none;
-  }
-}
-</style>

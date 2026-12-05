@@ -37,14 +37,3 @@ watch(() => notice.value?.key, () => { dismissed.value = false; });
     @dismiss="dismissed = true"
   />
 </template>
-
-<style scoped>
-.automation-edit-notice__toast {
-  position: fixed;
-  z-index: 110;
-  top: 42px;
-  right: var(--space-4);
-  width: 440px;
-  max-width: calc(100vw - 32px);
-}
-</style>

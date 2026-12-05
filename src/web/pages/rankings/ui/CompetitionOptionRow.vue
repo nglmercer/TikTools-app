@@ -168,9 +168,3 @@ function changeAction(actionId: string | undefined): void {
     </BaseDisclosure>
   </fieldset>
 </template>
-
-<style scoped>
-.option-row { display: grid; gap: var(--space-1); margin: 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
-.option-row__main > .option-row__id { flex: 0 1 90px; min-width: 70px; }
-.option-row__more, .option-row__input { margin-bottom: var(--space-2); }
-</style>

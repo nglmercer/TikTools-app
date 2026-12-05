@@ -37,9 +37,3 @@ async function upload(): Promise<void> {
     </div>
   </div>
 </template>
-
-<style scoped>
-.cloud-image-upload { display:grid; gap:var(--space-5); }
-.cloud-image-upload__footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:var(--space-5); }
-.cloud-image-upload__footer span { flex:1; overflow-wrap:anywhere; color:var(--color-text-muted); font-size:var(--font-size-sm); }
-</style>

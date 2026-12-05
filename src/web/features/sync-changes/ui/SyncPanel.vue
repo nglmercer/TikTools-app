@@ -320,5 +320,3 @@ const showConfirm = (pending: SyncConfirmation | null): boolean => pending !== n
     </template>
   </BaseDialog>
 </template>
-
-<style src="./sync-panel.css"></style>

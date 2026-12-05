@@ -146,10 +146,3 @@ function apply(): void {
     </template>
   </BaseImportDialog>
 </template>
-
-<style scoped>
-.profile-import__lead {
-  margin: 0;
-  color: var(--color-text-muted);
-}
-</style>

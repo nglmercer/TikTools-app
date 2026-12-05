@@ -212,8 +212,3 @@ function onRename(id: string, name: string): void {
     :startable="false"
   />
 </template>
-
-<style scoped>
-.library-changes :deep(.base-dialog__body) { display: grid; gap: 12px; min-width: 0; align-content: start; }
-.library-changes__operation { margin: 0; }
-</style>

@@ -92,15 +92,3 @@ defineExpose({ open: openPanel, menuLabel: buttonText, disabled: computed(() => 
     </SyncPanel>
   </span>
 </template>
-
-<style scoped>
-.sync-button {
-  position: relative;
-  display: inline-flex;
-}
-
-.sync-button--hidden {
-  display: contents;
-}
-
-</style>

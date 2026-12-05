@@ -60,10 +60,3 @@ const file = ref<File | null>(null);
     </BaseDialog>
   </section>
 </template>
-
-<style scoped>
-.library-kit { padding:var(--space-6); border:1px solid var(--color-border); background:var(--color-bg-panel); }
-.library-kit h2 { margin:0; font-size:var(--font-size-lg); }
-.library-kit p { color:var(--color-text-muted); }
-.library-kit__grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:var(--space-6); }
-</style>

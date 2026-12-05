@@ -65,12 +65,3 @@ const { t } = useAutomationText();
     <IconTrash />
   </BaseIconButton>
 </template>
-
-<style scoped>
-.record-editor-actions__divider {
-  align-self: stretch;
-  width: var(--border-width);
-  margin: var(--space-1) var(--space-2);
-  background: var(--color-border);
-}
-</style>
