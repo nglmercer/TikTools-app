@@ -93,5 +93,3 @@ function incompatibilityText(): string {
     </dd>
   </dl>
 </template>
-
-<style scoped src="./install-plugin-dialog.css"></style>

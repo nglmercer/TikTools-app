@@ -127,5 +127,3 @@ async function confirm(): Promise<void> {
     </template>
   </BaseDialog>
 </template>
-
-<style scoped src="./install-plugin-dialog.css"></style>

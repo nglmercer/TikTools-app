@@ -711,3 +711,445 @@
   color: var(--color-text-muted);
   font-size: var(--font-size-sm);
 }
+/* Install plugin dialog. */
+.install-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.install-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.install-dialog__name {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+}
+
+.install-dialog__muted,
+.install-dialog__detail {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.install-dialog__mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-normal);
+}
+
+.install-dialog__badge {
+  flex: none;
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  line-height: 22px;
+}
+
+.install-dialog__badge--verified {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.install-dialog__badge--unsigned,
+.install-dialog__badge--untrusted {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.install-dialog__description {
+  margin: 0;
+  line-height: var(--line-height-normal);
+}
+
+.install-dialog__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-2) var(--space-6);
+  margin: 0;
+}
+
+.install-dialog__facts dt {
+  color: var(--color-text-muted);
+}
+
+.install-dialog__facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.install-dialog__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.install-dialog__heading {
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.install-dialog__chips,
+.install-dialog__changes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.install-dialog__chip {
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-control);
+  line-height: 20px;
+}
+
+.install-dialog__added {
+  color: var(--color-warning);
+}
+
+.install-dialog__removed {
+  color: var(--color-text-muted);
+}
+
+.install-dialog__changelog {
+  max-height: 160px;
+  padding: var(--space-3);
+  overflow: auto;
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+}
+
+/* Plugin catalog. */
+.plugin-catalog {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border: var(--border-width) solid var(--color-border-subtle);
+  background: var(--color-bg-panel);
+  color: var(--color-text);
+}
+
+.plugin-catalog__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.plugin-catalog__tabs {
+  flex: 1;
+}
+
+.plugin-catalog__tabs .base-tabs__bar {
+  padding: var(--space-2) var(--space-3) 0;
+  background: var(--color-bg-panel-header);
+}
+
+/* Search and the icon tools share the tab row; on narrow screens they wrap below it. */
+.plugin-catalog__bar {
+  display: flex;
+  min-height: var(--control-height-md);
+  flex: 1 1 600px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: min(100%, 600px);
+  padding-bottom: var(--space-1);
+}
+
+.plugin-catalog__search {
+  flex: 1 1 240px;
+  min-width: 160px;
+  max-width: none;
+  margin: 0;
+}
+
+.plugin-catalog__bar .base-text-field {
+  width: 100%;
+}
+
+.plugin-catalog .plugin-catalog__bar .explore-toolbar__search {
+  max-width: none;
+}
+
+.plugin-catalog__tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.plugin-catalog__body {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+}
+
+.plugin-catalog__error,
+.plugin-catalog__notice {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-danger-hover);
+  font-size: var(--font-size-sm);
+}
+
+.plugin-catalog__notice {
+  color: var(--color-text-muted);
+}
+
+.plugin-catalog__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plugin-catalog__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: calc(var(--control-height-md) + var(--space-2));
+  padding: 0 var(--space-4);
+}
+
+.plugin-catalog__row + .plugin-catalog__row {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.plugin-catalog__row:hover {
+  background: var(--color-bg-hover);
+}
+
+/* The open button stretches over the whole row; switches, chips and buttons stay clickable above it. */
+.plugin-catalog__open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plugin-catalog__open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.plugin-catalog__open:focus-visible {
+  outline: var(--border-width) solid var(--color-border-focus);
+  outline-offset: calc(var(--border-width) * -1);
+}
+
+.plugin-catalog__control {
+  position: relative;
+  z-index: 1;
+}
+
+.plugin-catalog__name {
+  overflow: hidden;
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-catalog__row--off .plugin-catalog__name {
+  opacity: 0.6;
+}
+
+.plugin-catalog__sub {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-catalog__meta {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.plugin-catalog__mono {
+  font-family: var(--font-family-mono);
+}
+
+.plugin-catalog__chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--font-size-sm);
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.plugin-catalog__chip--warning {
+  border: var(--border-width) solid var(--color-warning);
+  color: var(--color-warning);
+}
+
+/* Origin marker for community sources: quiet until the row is inspected. */
+.plugin-catalog__chip--muted {
+  border: var(--border-width) solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
+  line-height: 16px;
+  padding: 0 var(--space-2);
+}
+
+/* Secondary details stay out of the way until the row is hovered or focused. */
+.plugin-catalog__hover-detail {
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.plugin-catalog__row:hover .plugin-catalog__hover-detail,
+.plugin-catalog__row:focus-within .plugin-catalog__hover-detail {
+  opacity: 1;
+}
+
+.plugin-catalog__chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.plugin-catalog--compact .plugin-catalog__bar {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
+.plugin-catalog--compact .plugin-catalog__search {
+  flex-basis: 0;
+  min-width: 0;
+}
+
+.plugin-catalog--compact .plugin-catalog__rescan {
+  position: relative;
+  width: var(--control-height-sm);
+  flex: none;
+  gap: 0;
+  padding-right: 0;
+  padding-left: 0;
+}
+
+.plugin-catalog--compact .plugin-catalog__rescan .base-button__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Remote plugin details. */
+.remote-details {
+  flex: 1;
+}
+
+.remote-details__pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.remote-details__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.remote-details__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.remote-details__facts dt {
+  color: var(--color-text-muted);
+}
+
+.remote-details__facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.remote-details__chip {
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-control);
+  line-height: 20px;
+}
+
+.remote-details__mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.remote-details__releases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.remote-details__release {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.remote-details__release > .remote-details__muted {
+  flex: 1;
+}
+
+.remote-details__flag {
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+}
