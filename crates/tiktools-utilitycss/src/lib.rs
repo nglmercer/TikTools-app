@@ -709,6 +709,172 @@ fn normalize_line_endings(content: String) -> String {
 /// Diagnostics at `error` severity make the build fail because they mean an
 /// explicit candidate could not be lowered safely. Warnings remain available
 /// to the caller for reporting.
+/// Inputs for per-plugin dynamic style compilation.
+#[derive(Clone, Debug)]
+pub struct PluginStyleInput {
+    /// Plugin identifier used in diagnostics.
+    pub plugin_id: String,
+    /// Extraction sources inside the plugin package (html/js/ts files or directories).
+    pub sources: Vec<PathBuf>,
+    /// Optional authored recipe stylesheet supporting `@apply` and `@reference`.
+    pub recipes: Option<PathBuf>,
+}
+
+/// Result of compiling one plugin's dynamic styles.
+#[derive(Clone, Debug)]
+pub struct PluginStyleBuild {
+    /// Compiled stylesheet for the plugin's isolated document.
+    pub css: String,
+    /// Content fingerprint covering every input and the compiler configuration: the cache
+    /// is valid exactly when a recomputation produces the same fingerprint.
+    pub fingerprint: String,
+    /// Non-fatal diagnostics collected during compilation.
+    pub diagnostics: Vec<UtilityDiagnostic>,
+}
+
+/// Compiles the dynamic utility styles of one plugin package.
+///
+/// Plugins run inside sandboxed iframe documents, so no selector scoping is applied: the
+/// isolation boundary already prevents collisions. Compilation covers the plugin's declared
+/// sources plus its optional recipe stylesheet, layered over the same utility registry the
+/// host uses, so plugin-authored classes behave exactly like host recipes.
+pub fn compile_plugin_styles(input: &PluginStyleInput) -> Result<PluginStyleBuild, UtilityCssError> {
+    if input.sources.is_empty() {
+        return Err(error(format!(
+            "plugin {} declares no style extraction sources",
+            input.plugin_id
+        )));
+    }
+    for source in &input.sources {
+        if !source.exists() {
+            return Err(error(format!(
+                "plugin {} style source {} does not exist",
+                input.plugin_id,
+                source.display()
+            )));
+        }
+    }
+    let build = compile_inputs_with_stylesheet(&input.sources, input.recipes.as_deref())
+        .map_err(|cause| error(format!("plugin {}: {cause}", input.plugin_id)))?;
+    let errors: Vec<String> = build
+        .diagnostics
+        .iter()
+        .filter(|diagnostic| matches!(diagnostic.severity, Severity::Error))
+        .map(|diagnostic| diagnostic.text.clone())
+        .collect();
+    if !errors.is_empty() {
+        return Err(error(format!("plugin {}: {}", input.plugin_id, errors.join("
+"))));
+    }
+    Ok(PluginStyleBuild {
+        css: build.css,
+        fingerprint: plugin_style_fingerprint(input)?,
+        diagnostics: build.diagnostics,
+    })
+}
+
+/// Computes the cache fingerprint for one plugin's style inputs: every source file's
+/// contents, the optional recipes file, and a format version constant, folded with FNV-1a.
+fn plugin_style_fingerprint(input: &PluginStyleInput) -> Result<String, UtilityCssError> {
+    const FORMAT_VERSION: u64 = 1;
+    let mut hash = 0xcbf2_9ce4_8422_2325_u64 ^ FORMAT_VERSION;
+    let mut fold = |bytes: &[u8]| {
+        for byte in bytes {
+            hash ^= u64::from(*byte);
+            hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
+        }
+    };
+    let mut files = discover_sources(&input.sources)?;
+    files.sort();
+    for file in files {
+        let content = fs::read(&file)
+            .map_err(|io| error(format!("cannot read {}: {io}", file.display())))?;
+        fold(file.to_string_lossy().as_bytes());
+        fold(&content);
+    }
+    if let Some(recipes) = &input.recipes {
+        let content = fs::read(recipes)
+            .map_err(|io| error(format!("cannot read {}: {io}", recipes.display())))?;
+        fold(recipes.to_string_lossy().as_bytes());
+        fold(&content);
+    }
+    Ok(format!("{hash:016x}"))
+}
+
+/// Concatenated stylesheets share one byte stream, so a byte order mark is only valid at
+/// the very start of the output. Upstream re-emits the mark for single-file round trips;
+/// every stylesheet after the first must drop it or it becomes part of a selector.
+fn strip_leading_bom(css: &str) -> &str {
+    css.strip_prefix('\u{feff}').unwrap_or(css)
+}
+
+/// Resolves `@reference` directives of one stylesheet into compile-time inputs, recursively.
+///
+/// Paths resolve relative to the referring file. Cycles, chains deeper than 32, and missing
+/// files are hard errors: silently ignoring any of them would compile a stylesheet missing
+/// the composition inputs its author declared.
+fn resolve_references(
+    path: &std::path::Path,
+    content: &str,
+    visiting: &mut Vec<std::path::PathBuf>,
+    resolved: &mut std::collections::BTreeSet<std::path::PathBuf>,
+) -> Result<Vec<ReferenceStylesheet>, UtilityCssError> {
+    const MAX_REFERENCE_DEPTH: usize = 32;
+    if visiting.len() >= MAX_REFERENCE_DEPTH {
+        return Err(error(format!(
+            "{}: @reference chain exceeds the maximum depth of {MAX_REFERENCE_DEPTH}",
+            path.display()
+        )));
+    }
+    let mut references = Vec::new();
+    // An invalid directive must not silently drop the valid ones: surface the error.
+    let directives = extract_build_directives(content)
+        .map_err(|cause| error(format!("{}: invalid build directive: {cause}", path.display())))?;
+    let base = path.parent().map_or_else(|| std::path::Path::new("."), |parent| parent);
+    for reference in directives.references {
+        let candidate = base.join(&reference);
+        let resolved_path = std::fs::canonicalize(&candidate).map_err(|cause| {
+            error(format!("{}: cannot resolve @reference {reference}: {cause}", path.display()))
+        })?;
+        if visiting.contains(&resolved_path) {
+            return Err(error(format!(
+                "{}: circular @reference chain through {reference}",
+                path.display()
+            )));
+        }
+        if !resolved.insert(resolved_path.clone()) {
+            continue;
+        }
+        let reference_content = std::fs::read_to_string(&resolved_path).map_err(|cause| {
+            error(format!("{}: cannot read @reference {reference}: {cause}", path.display()))
+        })?;
+        visiting.push(resolved_path.clone());
+        let nested = resolve_references(&resolved_path, &reference_content, visiting, resolved)?;
+        visiting.pop();
+        references.extend(nested);
+        references.push(ReferenceStylesheet {
+            source: SourceId::new(resolved_path.to_string_lossy().into_owned()),
+            content: reference_content,
+        });
+    }
+    Ok(references)
+}
+
+/// Builds stylesheet input with its `@reference` composition inputs resolved.
+fn stylesheet_input_with_references(
+    path: &std::path::Path,
+    content: String,
+) -> Result<StylesheetInput, UtilityCssError> {
+    let id = path.to_string_lossy().into_owned();
+    let mut visiting = vec![std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())];
+    let mut resolved = std::collections::BTreeSet::new();
+    let references = resolve_references(path, &content, &mut visiting, &mut resolved)?;
+    Ok(StylesheetInput::new(SourceId::new(id.clone()), content)
+        .with_path(id)
+        .with_references(references))
+}
+
+
 pub fn compile_inputs(inputs: &[PathBuf]) -> Result<UtilityBuild, UtilityCssError> {
     compile_inputs_with_stylesheet(inputs, None)
 }
@@ -784,79 +950,6 @@ pub fn compile_inputs_with_stylesheets(
     let mut diagnostics = Vec::new();
     collect_diagnostics(output.diagnostics().iter(), &mut diagnostics, &mut errors);
 
-/// Concatenated stylesheets share one byte stream, so a byte order mark is only valid at
-/// the very start of the output. Upstream re-emits the mark for single-file round trips;
-/// every stylesheet after the first must drop it or it becomes part of a selector.
-fn strip_leading_bom(css: &str) -> &str {
-    css.strip_prefix('\u{feff}').unwrap_or(css)
-}
-
-/// Resolves `@reference` directives of one stylesheet into compile-time inputs, recursively.
-///
-/// Paths resolve relative to the referring file. Cycles, chains deeper than 32, and missing
-/// files are hard errors: silently ignoring any of them would compile a stylesheet missing
-/// the composition inputs its author declared.
-fn resolve_references(
-    path: &std::path::Path,
-    content: &str,
-    visiting: &mut Vec<std::path::PathBuf>,
-    resolved: &mut std::collections::BTreeSet<std::path::PathBuf>,
-) -> Result<Vec<ReferenceStylesheet>, UtilityCssError> {
-    const MAX_REFERENCE_DEPTH: usize = 32;
-    if visiting.len() >= MAX_REFERENCE_DEPTH {
-        return Err(error(format!(
-            "{}: @reference chain exceeds the maximum depth of {MAX_REFERENCE_DEPTH}",
-            path.display()
-        )));
-    }
-    let mut references = Vec::new();
-    // An invalid directive must not silently drop the valid ones: surface the error.
-    let directives = extract_build_directives(content)
-        .map_err(|cause| error(format!("{}: invalid build directive: {cause}", path.display())))?;
-    let base = path.parent().map_or_else(|| std::path::Path::new("."), |parent| parent);
-    for reference in directives.references {
-        let candidate = base.join(&reference);
-        let resolved_path = std::fs::canonicalize(&candidate).map_err(|cause| {
-            error(format!("{}: cannot resolve @reference {reference}: {cause}", path.display()))
-        })?;
-        if visiting.contains(&resolved_path) {
-            return Err(error(format!(
-                "{}: circular @reference chain through {reference}",
-                path.display()
-            )));
-        }
-        if !resolved.insert(resolved_path.clone()) {
-            continue;
-        }
-        let reference_content = std::fs::read_to_string(&resolved_path).map_err(|cause| {
-            error(format!("{}: cannot read @reference {reference}: {cause}", path.display()))
-        })?;
-        visiting.push(resolved_path.clone());
-        let nested = resolve_references(&resolved_path, &reference_content, visiting, resolved)?;
-        visiting.pop();
-        references.extend(nested);
-        references.push(ReferenceStylesheet {
-            source: SourceId::new(resolved_path.to_string_lossy().into_owned()),
-            content: reference_content,
-        });
-    }
-    Ok(references)
-}
-
-/// Builds stylesheet input with its `@reference` composition inputs resolved.
-fn stylesheet_input_with_references(
-    path: &std::path::Path,
-    content: String,
-) -> Result<StylesheetInput, UtilityCssError> {
-    let id = path.to_string_lossy().into_owned();
-    let mut visiting = vec![std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())];
-    let mut resolved = std::collections::BTreeSet::new();
-    let references = resolve_references(path, &content, &mut visiting, &mut resolved)?;
-    Ok(StylesheetInput::new(SourceId::new(id.clone()), content)
-        .with_path(id)
-        .with_references(references))
-}
-
     let mut css = output.css().to_owned();
     if let Some((path, content)) = stylesheet.zip(stylesheet_content) {
         let id = path.to_string_lossy().into_owned();
@@ -892,6 +985,60 @@ fn stylesheet_input_with_references(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn plugin_styles_compile_per_package_with_recipes() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-plugin-styles-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("ui.html"), r#"<div class="flex items-center plugin-card"></div>"#)
+            .unwrap();
+        fs::write(root.join("recipes.css"), ".plugin-card { @apply flex p-4; }").unwrap();
+
+        let input = PluginStyleInput {
+            plugin_id: "demo".to_owned(),
+            sources: vec![root.clone()],
+            recipes: Some(root.join("recipes.css")),
+        };
+        let build = compile_plugin_styles(&input).expect("plugin styles compile");
+
+        assert!(build.css.contains(".plugin-card{display:flex;"), "{}", build.css);
+        assert!(!build.fingerprint.is_empty());
+        // the fingerprint is stable across recomputation
+        assert_eq!(build.fingerprint, plugin_style_fingerprint(&input).unwrap());
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn plugin_styles_reject_missing_sources() {
+        let input = PluginStyleInput {
+            plugin_id: "missing".to_owned(),
+            sources: vec![PathBuf::from("/nonexistent-plugin-source")],
+            recipes: None,
+        };
+
+        assert!(compile_plugin_styles(&input).is_err());
+    }
+
+    #[test]
+    fn plugin_style_fingerprint_changes_with_content() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-plugin-fp-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("ui.html"), r#"<div class="flex"></div>"#).unwrap();
+        let input = PluginStyleInput {
+            plugin_id: "fp".to_owned(),
+            sources: vec![root.clone()],
+            recipes: None,
+        };
+        let before = plugin_style_fingerprint(&input).unwrap();
+        fs::write(root.join("ui.html"), r#"<div class="flex p-4"></div>"#).unwrap();
+        let after = plugin_style_fingerprint(&input).unwrap();
+
+        assert_ne!(before, after);
+        fs::remove_dir_all(&root).ok();
+    }
 
     #[test]
     fn compiles_utility_candidates_from_vue_and_typescript_sources() {
