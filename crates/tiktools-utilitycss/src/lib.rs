@@ -203,6 +203,52 @@ fn without_css_comments(content: &str) -> String {
     output
 }
 
+fn contains_import_at_rule(content: &str) -> bool {
+    let content = without_css_comments(content);
+    let bytes = content.as_bytes();
+    let mut cursor = 0;
+    let mut quote = None;
+    while cursor < bytes.len() {
+        let byte = bytes[cursor];
+        if let Some(active_quote) = quote {
+            if byte == b'\\' {
+                cursor += 2;
+                continue;
+            }
+            if byte == active_quote {
+                quote = None;
+            }
+            cursor += 1;
+            continue;
+        }
+        if matches!(byte, b'\'' | b'"') {
+            quote = Some(byte);
+            cursor += 1;
+            continue;
+        }
+        if byte == b'@' {
+            let keyword = b"import";
+            let start = cursor + 1;
+            let end = start + keyword.len();
+            if end <= bytes.len()
+                && bytes[start..end]
+                    .iter()
+                    .zip(keyword)
+                    .all(|(actual, expected)| actual.to_ascii_lowercase() == *expected)
+            {
+                let boundary = bytes.get(end).is_none_or(|next| {
+                    !(next.is_ascii_alphanumeric() || matches!(next, b'_' | b'-'))
+                });
+                if boundary {
+                    return true;
+                }
+            }
+        }
+        cursor += 1;
+    }
+    false
+}
+
 fn selector_prelude_classes(prelude: &str, classes: &mut HashSet<String>) {
     let bytes = prelude.as_bytes();
     let mut cursor = 0;
@@ -262,7 +308,11 @@ fn semantic_recipe_classes(content: &str) -> HashSet<String> {
     while cursor < bytes.len() {
         let byte = bytes[cursor];
         if let Some(active_quote) = quote {
-            if byte == active_quote && bytes.get(cursor.wrapping_sub(1)) != Some(&b'\\') {
+            if byte == b'\\' {
+                cursor += 2;
+                continue;
+            }
+            if byte == active_quote {
                 quote = None;
             }
             cursor += 1;
@@ -324,11 +374,59 @@ fn push_static_class_attribute_candidates(
     end: usize,
     candidates: &mut Vec<CandidateInput>,
 ) {
+    let bytes = content.as_bytes();
     let mut cursor = start;
     let mut expression_depth = 0usize;
     let mut token_start = None;
+    let mut quote = None;
+    let mut line_comment = false;
+    let mut block_comment = false;
     while cursor < end {
-        let byte = content.as_bytes()[cursor];
+        let byte = bytes[cursor];
+        if line_comment {
+            if matches!(byte, b'\n' | b'\r') {
+                line_comment = false;
+            }
+            cursor += 1;
+            continue;
+        }
+        if block_comment {
+            if byte == b'*' && bytes.get(cursor + 1) == Some(&b'/') {
+                block_comment = false;
+                cursor += 2;
+            } else {
+                cursor += 1;
+            }
+            continue;
+        }
+        if let Some(active_quote) = quote {
+            if byte == b'\\' {
+                cursor += 2;
+                continue;
+            }
+            if byte == active_quote {
+                quote = None;
+            }
+            cursor += 1;
+            continue;
+        }
+        if expression_depth > 0 && byte == b'/' {
+            if bytes.get(cursor + 1) == Some(&b'/') {
+                line_comment = true;
+                cursor += 2;
+                continue;
+            }
+            if bytes.get(cursor + 1) == Some(&b'*') {
+                block_comment = true;
+                cursor += 2;
+                continue;
+            }
+        }
+        if expression_depth > 0 && matches!(byte, b'\'' | b'"' | b'`') {
+            quote = Some(byte);
+            cursor += 1;
+            continue;
+        }
         if byte == b'{' {
             if let Some(token) = token_start.take() {
                 push_token_candidates(content, token, cursor, candidates);
@@ -386,9 +484,11 @@ fn extract_string_literals(
         let value_start = cursor + 1;
         let mut value_end = value_start;
         while value_end < end {
-            if content.as_bytes()[value_end] == quote
-                && content.as_bytes().get(value_end.wrapping_sub(1)) != Some(&b'\\')
-            {
+            if content.as_bytes()[value_end] == b'\\' {
+                value_end += 2;
+                continue;
+            }
+            if content.as_bytes()[value_end] == quote {
                 break;
             }
             value_end += 1;
@@ -579,7 +679,7 @@ pub fn compile_inputs_with_stylesheets(
         let content = fs::read_to_string(path)
             .map_err(|io| error(format!("cannot read {}: {io}", path.display())))
             .map(normalize_line_endings)?;
-        if without_css_comments(&content).contains("@import") {
+        if contains_import_at_rule(&content) {
             return Err(error(format!(
                 "cannot use @import in post-stylesheet {}: imports are only valid before generated rules",
                 path.display()
@@ -752,6 +852,34 @@ mod tests {
             .map(CandidateInput::raw)
             .collect::<Vec<_>>();
         assert_eq!(raws, ["flex", "p-2"]);
+    }
+
+    #[test]
+    fn import_detection_ignores_strings_and_is_case_insensitive() {
+        assert!(!contains_import_at_rule(r#"x { content: '@import'; }"#));
+        assert!(contains_import_at_rule("@IMPORT 'theme.css';"));
+    }
+
+    #[test]
+    fn recipe_detection_handles_escaped_backslashes_in_strings() {
+        let classes =
+            semantic_recipe_classes(".a { content: '\\\\'; } .ui-real { display: grid; }");
+
+        assert!(classes.contains("ui-real"));
+    }
+
+    #[test]
+    fn mixed_svelte_expressions_ignore_braces_inside_strings() {
+        let candidates = extract_static_candidates(
+            r#"<div class="{label('{')} flex"></div>"#,
+            StaticExtractionMode::ClassAttributesAndConstants,
+        );
+
+        let raws = candidates
+            .iter()
+            .map(CandidateInput::raw)
+            .collect::<Vec<_>>();
+        assert_eq!(raws, ["flex"]);
     }
 
     #[test]
