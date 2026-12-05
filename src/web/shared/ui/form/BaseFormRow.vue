@@ -87,17 +87,3 @@ onUpdated(associate);
     </div>
   </div>
 </template>
-
-<style scoped>
-.base-form-row { display: contents; }
-.base-form-row__label { justify-self: end; color: var(--color-text); text-align: right; }
-.base-form-row__control { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.base-form-row--stacked { display: grid; gap: var(--space-2); min-width: 0; }
-.base-form-row--stacked > .base-form-row__label { justify-self: start; text-align: left; }
-.base-form-row__hint,.base-form-row__error { margin: 0; font-size: var(--font-size-sm); line-height: var(--line-height-normal); overflow-wrap: anywhere; }
-.base-form-row__hint { color: var(--color-text-muted); }
-.base-form-row__error { color: var(--color-text-danger); }
-@media (width < 600px) {
-  .base-form-row__label { justify-self: start; margin-top: var(--space-3); color: var(--color-text-muted); text-align: left; }
-}
-</style>

@@ -11,6 +11,7 @@ const pluginTypescript = join(root, 'packages/plugin-ui/src/utility.generated.ts
 const widgetStylesheet = join(root, 'src/widgets/sdk/utility.generated.css');
 const hostPluginStylesheet = join(root, 'src/web/app/styles/plugin.generated.css');
 const guidedHelpStylesheet = join(root, 'src/web/app/styles/guided-help.generated.css');
+const appStylesheet = join(root, 'src/web/app/styles/app.generated.css');
 
 function run(command: string, args: string[]): void {
   const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' });
@@ -86,8 +87,14 @@ async function main(): Promise<void> {
       ['src/web/features/guided-help'],
       'src/web/app/styles/guided-help-recipes.css',
     );
+    const appCss = await compile(
+      join(temporary, 'app.css'),
+      ['src/web/shared/ui/button', 'src/web/shared/ui/form'],
+      'src/web/app/styles/app-recipes.css',
+    );
     await writeChecked(hostPluginStylesheet, hostPluginSource(hostPluginCss));
     await writeChecked(guidedHelpStylesheet, hostPluginSource(guidedHelpCss));
+    await writeChecked(appStylesheet, hostPluginSource(appCss));
     if (checkMode) console.log('utilitycss generated artifacts are up to date');
   } finally {
     await rm(temporary, { recursive: true, force: true });

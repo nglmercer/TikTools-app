@@ -1,0 +1,213 @@
+/* Shared app primitive recipes compiled through tiktools-utilitycss. */
+
+/* BaseButton.vue. */
+.base-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+  height: var(--control-height-md);
+  padding: 0 var(--space-5);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-control);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
+  line-height: var(--line-height-tight);
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  outline: none;
+  transform: none;
+  transition:
+    background-color var(--duration-fast),
+    border-color var(--duration-fast);
+}
+
+.base-button:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-control-hover);
+}
+
+.base-button:active {
+  background: var(--color-bg-control-active);
+}
+
+.base-button:focus-visible {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.base-button[aria-pressed='true'] {
+  border-color: var(--color-border-selected);
+  background: var(--color-bg-selected);
+}
+
+.base-button--primary {
+  border-color: var(--color-border-selected);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.base-button--primary:hover {
+  border-color: var(--color-border-focus);
+  background: var(--color-accent-hover);
+}
+
+.base-button--primary:active {
+  background: var(--color-accent-active);
+}
+
+.base-button--danger {
+  border-color: var(--color-danger);
+  background: var(--color-danger);
+  color: var(--color-text-on-accent);
+}
+
+.base-button--danger:hover {
+  border-color: var(--color-danger-hover);
+  background: var(--color-danger-hover);
+}
+
+.base-button--ghost {
+  border-color: transparent;
+  background: transparent;
+}
+
+.base-button--ghost:hover {
+  border-color: transparent;
+  background: var(--color-bg-hover);
+}
+
+.base-button--sm {
+  height: var(--control-height-sm);
+  padding: 0 var(--space-4);
+  font-size: var(--font-size-sm);
+}
+
+.base-button--block {
+  display: flex;
+  width: 100%;
+}
+
+.base-button:disabled {
+  border-color: var(--color-border-subtle);
+  background: var(--color-bg-control-active);
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.base-button__label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* BaseIconButton.vue. */
+.base-icon-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-height-md);
+  height: var(--control-height-md);
+  padding: 0;
+  border: var(--border-width) solid transparent;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+  outline: none;
+  transform: none;
+  transition: background-color var(--duration-fast);
+}
+
+.base-icon-button:hover {
+  background: var(--color-bg-hover);
+}
+
+.base-icon-button:active {
+  background: var(--color-bg-control-active);
+}
+
+.base-icon-button:focus-visible {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.base-icon-button[aria-pressed='true'] {
+  border-color: var(--color-border-selected);
+  background: var(--color-bg-selected);
+}
+
+.base-icon-button--default {
+  border-color: var(--color-border);
+  background: var(--color-bg-control);
+}
+
+.base-icon-button--default:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-bg-control-hover);
+}
+
+.base-icon-button--primary {
+  border-color: var(--color-border-selected);
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.base-icon-button--primary:hover {
+  border-color: var(--color-border-focus);
+  background: var(--color-accent-hover);
+}
+
+.base-icon-button--danger {
+  color: var(--color-danger-hover);
+}
+
+.base-icon-button--sm {
+  width: var(--control-height-sm);
+  height: var(--control-height-sm);
+}
+
+.base-icon-button:disabled {
+  background: transparent;
+  color: var(--color-text-disabled);
+  cursor: default;
+}
+
+.base-icon-button--primary:disabled {
+  border-color: var(--color-border-subtle);
+  background: var(--color-bg-control-active);
+}
+
+/* BaseFormRow.vue. */
+.base-form-row { display: contents; }
+.base-form-row__label { justify-self: end; color: var(--color-text); text-align: right; }
+.base-form-row__control { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
+.base-form-row--stacked { display: grid; gap: var(--space-2); min-width: 0; }
+.base-form-row--stacked > .base-form-row__label { justify-self: start; text-align: left; }
+.base-form-row__hint,.base-form-row__error { margin: 0; font-size: var(--font-size-sm); line-height: var(--line-height-normal); overflow-wrap: anywhere; }
+.base-form-row__hint { color: var(--color-text-muted); }
+.base-form-row__error { color: var(--color-text-danger); }
+@media (width < 600px) {
+  .base-form-row__label { justify-self: start; margin-top: var(--space-3); color: var(--color-text-muted); text-align: left; }
+}
+
+/* BaseFormGrid.vue. */
+.base-form-grid {
+  display: grid;
+  grid-template-columns: minmax(120px, max-content) minmax(0, 1fr);
+  gap: var(--space-4) var(--space-5);
+  align-items: center;
+}
+
+/* Phones: stack the label above its control. */
+@media (width < 600px) {
+  .base-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+  }
+}
