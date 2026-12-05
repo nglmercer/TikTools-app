@@ -142,6 +142,12 @@ function feedbackText(node: PluginUiNode): string {
   return feedback.outcome?.error ?? feedback.outcome?.summary ?? '';
 }
 
+function statusToneClass(tone: string | undefined): string {
+  if (tone === 'ok') return 'ui-plugin-node-status-ok';
+  if (tone === 'error') return 'ui-plugin-node-status-error';
+  return '';
+}
+
 function actionLabel(node: PluginUiNode): string {
   if (node.type !== 'button') return '';
   return node.title ? localizedText(node.title) : node.label ? localizedText(node.label) : '';
@@ -151,7 +157,7 @@ function actionLabel(node: PluginUiNode): string {
 <template>
   <div
     v-if="node.type === 'stack'"
-    class="plugin-node__stack"
+    class="ui-plugin-node-stack"
   >
     <template
       v-for="item in childItems"
@@ -159,7 +165,7 @@ function actionLabel(node: PluginUiNode): string {
     >
       <div
         v-if="item.buttons"
-        class="plugin-node__actions"
+        class="ui-plugin-node-actions"
       >
         <template
           v-for="entry in item.entries"
@@ -175,8 +181,8 @@ function actionLabel(node: PluginUiNode): string {
           </BaseButton>
           <span
             v-if="feedbackText(entry.node)"
-            class="plugin-node__action-feedback"
-            :class="{ 'plugin-node__action-feedback--error': feedbackFor(entry.node)?.outcome?.ok === false }"
+            class="ui-plugin-node-action-feedback"
+            :class="{ 'ui-plugin-node-action-feedback-error': feedbackFor(entry.node)?.outcome?.ok === false }"
             role="status"
           >{{ feedbackText(entry.node) }}</span>
         </template>
@@ -202,30 +208,36 @@ function actionLabel(node: PluginUiNode): string {
   </BaseGroupBox>
   <section
     v-else-if="node.type === 'text'"
-    class="plugin-node__text"
+    class="ui-plugin-node-text"
   >
-    <h3 v-if="title">
+    <h3
+      v-if="title"
+      class="ui-plugin-node-heading"
+    >
       {{ title }}
     </h3>
-    <p>{{ localizedText(node.text) }}</p>
+    <p class="ui-plugin-node-copy">{{ localizedText(node.text) }}</p>
   </section>
   <p
     v-else-if="node.type === 'status'"
-    class="plugin-node__status"
-    :class="`plugin-node__status--${node.tone ?? 'info'}`"
+    class="ui-plugin-node-status"
+    :class="statusToneClass(node.tone)"
     role="status"
   >
     {{ localizedText(node.text) }}
   </p>
   <hr
     v-else-if="node.type === 'separator'"
-    class="plugin-node__separator"
+    class="ui-plugin-node-separator"
   >
   <section
     v-else-if="node.type === 'form'"
-    class="plugin-node__form"
+    class="ui-plugin-node-form"
   >
-    <h3 v-if="title">
+    <h3
+      v-if="title"
+      class="ui-plugin-node-heading"
+    >
       {{ title }}
     </h3>
     <template v-if="formSchema">
@@ -236,7 +248,7 @@ function actionLabel(node: PluginUiNode): string {
         :field-options="fieldOptions"
         :open-media-picker="context.media.pick"
       />
-      <div class="plugin-node__actions">
+      <div class="ui-plugin-node-actions">
         <BaseButton
           variant="primary"
           size="sm"
@@ -274,34 +286,41 @@ function actionLabel(node: PluginUiNode): string {
   />
   <section
     v-else-if="node.type === 'list'"
-    class="plugin-node__list"
+    class="ui-plugin-node-list"
   >
-    <h3 v-if="title">
+    <h3
+      v-if="title"
+      class="ui-plugin-node-heading"
+    >
       {{ title }}
     </h3>
     <p
       v-if="listError"
-      class="plugin-node__status plugin-node__status--error"
+      class="ui-plugin-node-status ui-plugin-node-status-error"
       role="status"
     >
       {{ listError }}
     </p>
-    <ul v-if="listOptions.length">
+    <ul
+      v-if="listOptions.length"
+      class="ui-plugin-node-options"
+    >
       <li
         v-for="option in listOptions"
+        class="ui-plugin-node-option"
         :key="option.value"
       >
         <span>{{ option.label }}</span>
-        <code>{{ option.value }}</code>
+        <code class="ui-plugin-node-option-value">{{ option.value }}</code>
       </li>
     </ul>
     <p
       v-else-if="!listError"
-      class="plugin-node__muted"
+      class="ui-plugin-node-muted"
     >
       {{ t('plugins.page.listEmpty') }}
     </p>
-    <div class="plugin-node__actions">
+    <div class="ui-plugin-node-actions">
       <BaseButton
         size="sm"
         @click="context.options.get(node.optionsFrom, true)"
@@ -312,10 +331,11 @@ function actionLabel(node: PluginUiNode): string {
   </section>
   <div
     v-else-if="node.type === 'select'"
-    class="plugin-node__control"
+    class="ui-plugin-node-control"
   >
     <label
       v-if="label"
+      class="ui-plugin-node-control-label"
       :for="id"
     >{{ label }}</label>
     <BaseComboBox
@@ -327,10 +347,11 @@ function actionLabel(node: PluginUiNode): string {
   </div>
   <div
     v-else-if="node.type === 'range'"
-    class="plugin-node__control"
+    class="ui-plugin-node-control"
   >
     <label
       v-if="label"
+      class="ui-plugin-node-control-label"
       :for="id"
     >{{ label }} <output>{{ rangeValue }}</output></label>
     <BaseSlider
@@ -351,7 +372,7 @@ function actionLabel(node: PluginUiNode): string {
   </BaseCheckbox>
   <div
     v-else-if="node.type === 'button'"
-    class="plugin-node__actions"
+    class="ui-plugin-node-actions"
   >
     <BaseButton
       size="sm"
@@ -363,8 +384,8 @@ function actionLabel(node: PluginUiNode): string {
     </BaseButton>
     <span
       v-if="feedbackText(node)"
-      class="plugin-node__action-feedback"
-      :class="{ 'plugin-node__action-feedback--error': feedbackFor(node)?.outcome?.ok === false }"
+      class="ui-plugin-node-action-feedback"
+      :class="{ 'ui-plugin-node-action-feedback-error': feedbackFor(node)?.outcome?.ok === false }"
       role="status"
     >{{ feedbackText(node) }}</span>
   </div>
@@ -377,106 +398,8 @@ function actionLabel(node: PluginUiNode): string {
   />
   <p
     v-else
-    class="plugin-node__muted"
+    class="ui-plugin-node-muted"
   >
     {{ t('plugins.page.unsupported') }}
   </p>
 </template>
-
-<style scoped>
-.plugin-node__stack,
-.plugin-node__form,
-.plugin-node__list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-.plugin-node__text h3,
-.plugin-node__form h3,
-.plugin-node__list h3 {
-  margin: 0;
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-}
-
-.plugin-node__text p {
-  margin: var(--space-2) 0 0;
-  color: var(--color-text-muted);
-}
-
-.plugin-node__status {
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.plugin-node__status--ok {
-  border-color: var(--color-success);
-  color: var(--color-success);
-}
-
-.plugin-node__status--error {
-  border-color: var(--color-danger);
-  color: var(--color-danger-hover);
-}
-
-.plugin-node__separator {
-  width: 100%;
-  margin: 0;
-  border: 0;
-  border-top: var(--border-width) solid var(--color-border-subtle);
-}
-
-.plugin-node__list ul {
-  display: flex;
-  flex-direction: column;
-  margin: 0;
-  padding: 0;
-  border: var(--border-width) solid var(--color-border-subtle);
-  list-style: none;
-}
-
-.plugin-node__list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
-  padding: var(--space-2) var(--space-4);
-}
-
-.plugin-node__list li + li {
-  border-top: var(--border-width) solid var(--color-border-subtle);
-}
-
-.plugin-node__list code {
-  color: var(--color-text-subtle);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
-}
-
-.plugin-node__control {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-width: 420px;
-}
-
-.plugin-node__control label {
-  color: var(--color-text-muted);
-}
-
-.plugin-node__actions {
-  display: flex;
-  align-items: center;
-  align-self: flex-start;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-.plugin-node__muted {
-  margin: 0;
-  color: var(--color-text-subtle);
-}
-</style>
