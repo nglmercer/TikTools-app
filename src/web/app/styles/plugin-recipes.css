@@ -1159,3 +1159,397 @@
   @apply block h-full w-full bg-[var(--color-bg-app)];
   border: 0;
 }
+/* Plugin preferences. */
+.plugin-preferences {
+  flex: 1;
+  min-height: 0;
+}
+
+.plugin-preferences .plugin-update-policy {
+  max-width: 560px;
+}
+
+/* Plugin jobs panel. */
+.plugin-jobs {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plugin-jobs__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--control-height-lg);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border: var(--border-width) solid var(--color-border-subtle);
+  background: var(--color-bg-panel);
+}
+
+.plugin-jobs__item--succeeded {
+  border-color: var(--color-success);
+}
+
+.plugin-jobs__item--failed {
+  border-color: var(--color-danger);
+}
+
+.plugin-jobs__icon {
+  color: var(--color-accent);
+}
+
+.plugin-jobs__label {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-jobs__status {
+  flex: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.plugin-jobs__item--failed .plugin-jobs__status {
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+  overflow-wrap: anywhere;
+}
+
+.plugin-jobs__bar {
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
+}
+
+/* Without a bar the name takes the width, so the outcome and the button stay at the end. */
+.plugin-jobs__item:not(:has(.plugin-jobs__bar)) .plugin-jobs__label {
+  flex: 1;
+}
+
+/* Plugin progress toast. */
+.plugin-progress {
+  position: fixed;
+  right: var(--space-5);
+  bottom: 40px;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  width: min(340px, calc(100vw - 32px));
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+}
+
+.plugin-progress--failed {
+  border-color: var(--color-danger);
+}
+
+.plugin-progress__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.plugin-progress__head strong {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-progress__state,
+.plugin-progress__percent {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.plugin-progress__message {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.plugin-progress__track {
+  position: relative;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--color-bg-control);
+}
+
+.plugin-progress__bar {
+  height: 100%;
+  background: var(--color-accent);
+}
+
+.plugin-progress--failed .plugin-progress__bar {
+  background: var(--color-danger);
+}
+
+.plugin-progress--ready .plugin-progress__bar {
+  background: var(--color-success);
+}
+
+.plugin-progress__track--indeterminate .plugin-progress__bar {
+  position: absolute;
+  width: 30%;
+  animation: plugin-progress-slide 1.2s ease-in-out infinite;
+}
+
+@keyframes plugin-progress-slide {
+  from {
+    left: -30%;
+  }
+
+  to {
+    left: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .plugin-progress__track--indeterminate .plugin-progress__bar {
+    left: 0;
+    width: 100%;
+    animation: none;
+    opacity: 0.6;
+  }
+}
+
+/* Plugin servers panel. */
+.plugin-servers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plugin-servers__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--control-height-lg);
+  padding: 0 var(--space-4);
+}
+
+.plugin-servers__item + .plugin-servers__item {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.plugin-servers__item:nth-child(even) {
+  background: var(--color-bg-panel-header);
+}
+
+.plugin-servers__item:hover {
+  background: var(--color-bg-hover);
+}
+
+/* The open button stretches over the whole row; the status stays clickable above it. */
+.plugin-servers__open {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height-lg);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plugin-servers__open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.plugin-servers__open:focus-visible {
+  outline: var(--border-width) solid var(--color-border-focus);
+  outline-offset: calc(var(--border-width) * -1);
+}
+
+.plugin-servers__name {
+  overflow-wrap: anywhere;
+}
+
+.plugin-servers__status {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+.plugin-servers__chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.plugin-servers__detail {
+  padding: var(--space-4);
+}
+
+/* Plugin processors panel. */
+.processors__error {
+  margin: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-danger);
+  border-radius: var(--radius-sm);
+  color: var(--color-danger-hover);
+}
+
+.processors__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.processors__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: calc(var(--control-height-lg) + var(--space-3));
+  padding: 0 var(--space-4);
+}
+
+.processors__row + .processors__row {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.processors__row:hover {
+  background: var(--color-bg-hover);
+}
+
+.processors__open {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.processors__open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.processors__open:focus-visible {
+  outline: var(--border-width) solid var(--color-border-focus);
+  outline-offset: calc(var(--border-width) * -1);
+}
+
+.processors__name {
+  overflow: hidden;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.processors__sub {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.processors__status {
+  flex: none;
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+}
+
+.processors__status--error {
+  color: var(--color-danger-hover);
+}
+
+.processors__chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+/* Plugin processor details. */
+.processor-details {
+  flex: 1;
+}
+
+.processor-details__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.processor-details__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--space-3) var(--space-5);
+  margin: 0;
+}
+
+.processor-details__fact {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.processor-details__fact dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.processor-details__fact dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.processor-details__mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.processor-details__alert {
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.processor-details__alert--failed {
+  border-color: var(--color-danger);
+}
+
+.processor-details__alert h3 {
+  margin: 0 0 var(--space-2);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.processor-details__alert p {
+  margin: 0 0 var(--space-2);
+  color: var(--color-danger-hover);
+  overflow-wrap: anywhere;
+}

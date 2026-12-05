@@ -71,6 +71,11 @@ async function main(): Promise<void> {
         'src/web/features/install-plugin',
         'src/web/widgets/plugin-catalog',
         'src/web/widgets/plugin-remote-details',
+        'src/web/widgets/plugin-preferences',
+        'src/web/widgets/plugin-jobs',
+        'src/web/widgets/plugin-progress',
+        'src/web/widgets/plugin-servers',
+        'src/web/widgets/plugin-processors',
       ],
       'src/web/app/styles/plugin-recipes.css',
     );

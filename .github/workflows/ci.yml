@@ -92,8 +92,14 @@ jobs:
       - name: Install frontend dependencies from the lockfile
         run: bun ci
 
+      - name: Install current Rust
+        run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
+
       - name: Lint frontend
         run: bun scripts/task.ts frontend-lint
+
+      - name: Check generated utility CSS freshness
+        run: bun scripts/task.ts utility-css:check
 
       - name: Test frontend
         run: bun scripts/task.ts frontend-test
