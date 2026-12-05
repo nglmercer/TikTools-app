@@ -1340,7 +1340,7 @@
   overflow-wrap: anywhere;
 }
 
-.base-json-diff__word {
+.base-json-diff__text .base-json-diff__word {
   border-radius: var(--radius-sm);
   color: var(--color-text);
 }
