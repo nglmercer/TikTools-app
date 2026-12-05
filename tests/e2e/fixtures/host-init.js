@@ -77,6 +77,28 @@
     return behaviorEnvelope(record, [behaviorMeta(kind, id)]);
   };
 
+  const packageReceipt = (pluginId, policyPatch = {}) => ({
+    id: pluginId,
+    version: '1.2.0',
+    origin: { kind: 'registry', registry: 'official', url: 'https://registry.example.test' },
+    signature: { status: 'verified', publisher: 'acme' },
+    runtime: 'process',
+    grantedPermissions: [],
+    grantedCapabilities: [],
+    installedAt: 1700000000,
+    updatedAt: 1700000000,
+    policy: {
+      channel: policyPatch.channel ?? 'stable',
+      autoUpdate: policyPatch.autoUpdate ?? 'notify',
+      pinned: policyPatch.pinned ?? false,
+    },
+    retained: [{ version: '1.1.0', retainedAt: 1700000000 }],
+  });
+  const installedPluginIds = () => Array.from(new Set([
+    ...(state.automationSnapshot?.plugins ?? []).map((plugin) => plugin?.descriptor?.id).filter(Boolean),
+    ...Object.keys(state.pluginSettings ?? {}),
+  ]));
+
   const handlers = {
     'system.info': () => ({ name: 'tiktools', features: { persistence: false } }),
     'plugins.rescan': () => ({ pluginCount: 0, pageCount: 0, registryRevision: 1 }),
@@ -229,7 +251,37 @@
       state.appState[params.key] = params.value;
       return { ok: true };
     },
-    'plugins.packages.receipts': () => ({ receipts: [] }),
+    'plugins.packages.versions': (params) => ({
+      id: params.pluginId,
+      installed: '1.2.0',
+      receipt: packageReceipt(params.pluginId),
+      retained: [{ version: '1.1.0', retainedAt: 1700000000 }],
+      registry: 'official',
+      available: [{
+        version: '1.2.0', channel: 'stable', publishedAt: 1700000000, yanked: false,
+        compatible: true, liveStatus: 'approved', changelog: 'Fake host fixture release.',
+      }],
+    }),
+    'plugins.packages.policy': (params) => ({ receipt: packageReceipt(params.pluginId, params) }),
+    'plugins.packages.inspect': (params) => ({
+      id: params.spec?.id ?? 'x.demo',
+      name: 'X Demo',
+      version: params.spec?.version ?? '1.0.0',
+      runtime: 'process',
+      securityModel: 'isolated',
+      permissions: ['audio.output'],
+      capabilities: [],
+      size: 2048,
+      digest: 'a'.repeat(64),
+      origin: params.spec?.kind === 'file' ? { kind: 'file' } : { kind: 'registry', registry: 'official', url: 'https://registry.example.test' },
+      signature: { status: 'unsigned' },
+      change: 'install',
+      permissionDiff: { addedPermissions: [], removedPermissions: [], addedCapabilities: [], removedCapabilities: [] },
+      requiresSideloadConsent: true,
+      metadata: {},
+      consentToken: 'token-1',
+    }),
+    'plugins.packages.receipts': () => ({ receipts: installedPluginIds().map((pluginId) => packageReceipt(pluginId)) }),
     'plugins.jobs.list': () => ({ jobs: [] }),
     'plugins.updates.list': () => ({ updates: [], checkedAt: 0, errors: [] }),
     // Registry sources (Plugins › Explore availability, Settings › Advanced).
@@ -244,6 +296,27 @@
       return { ranking: params.definition };
     },
     'rankings.snapshot': (params) => ({ id: params.id, entries: [], total: 0, revision: 0 }),
+    'registry.search': () => ({
+      entries: [{ registry: 'official', id: 'acme.tts', name: 'Acme TTS', publisher: 'acme', latest: '1.2.0', runtime: 'process', updatedAt: 1700000000 }],
+      total: 1,
+      page: 1,
+      pages: 1,
+    }),
+    'registry.package': (params) => ({
+      registry: params.registry ?? 'official',
+      document: {
+        id: params.id,
+        name: 'Acme TTS',
+        publisher: 'acme',
+        description: 'Reads chat aloud.',
+        'dist-tags': { stable: '1.2.0' },
+        releases: [{
+          version: '1.2.0', channel: 'stable', publishedAt: 1700000000, yanked: false,
+          runtime: 'process', permissions: [], capabilities: [], changelog: 'Fake host fixture release.',
+        }],
+      },
+      liveStatuses: { '1.2.0': 'approved' },
+    }),
     'registry.list': () => ({ registries: [] }),
     'registry.defaults.get': () => ({ channel: 'stable', autoUpdate: 'notify', checkIntervalHours: 12, allowSideload: true }),
     'app.update.status': () => ({
