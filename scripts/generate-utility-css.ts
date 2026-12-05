@@ -45,6 +45,8 @@ function comparableGeneratedText(content: string): string {
 }
 
 async function writeChecked(path: string, content: string): Promise<void> {
+  // authored recipes may carry CRLF through composition; the artifact is always LF
+  content = comparableGeneratedText(content);
   if (checkMode) {
     const current = await readFile(path, 'utf8').catch(() => '');
     if (comparableGeneratedText(current) !== content) {
