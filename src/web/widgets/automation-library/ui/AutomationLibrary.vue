@@ -229,5 +229,3 @@ const sort = computed({
     </BaseTabs>
   </section>
 </template>
-
-<style src="./automation-library.css"></style>

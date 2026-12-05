@@ -55,14 +55,3 @@ function showImage(url: string | undefined): url is string {
     >◻</span>
   </template>
 </template>
-
-<style scoped>
-.chat-emote {
-  display: inline-block;
-  width: 1.35em;
-  height: 1.35em;
-  margin: 0 0.08em;
-  vertical-align: -0.3em;
-  object-fit: contain;
-}
-</style>

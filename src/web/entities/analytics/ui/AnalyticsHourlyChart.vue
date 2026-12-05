@@ -40,12 +40,3 @@ const { t } = useI18n();
     </template>
   </AnalyticsSlotChart>
 </template>
-
-<style scoped>
-.hourly-chart__empty {
-  margin: 0;
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-sm);
-  text-align: center;
-}
-</style>

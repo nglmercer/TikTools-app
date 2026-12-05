@@ -70,32 +70,3 @@ const canGrant = computed(() => tone.value === 'error' && hotkeyNeedsSeatAccess(
     </BaseButton>
   </span>
 </template>
-
-<style scoped>
-.hotkey-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.hotkey-indicator__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-text-subtle);
-}
-
-.hotkey-indicator--ok .hotkey-indicator__dot {
-  background: var(--color-success);
-}
-
-.hotkey-indicator--error {
-  color: var(--color-danger-hover);
-}
-
-.hotkey-indicator--error .hotkey-indicator__dot {
-  background: var(--color-danger);
-}
-</style>

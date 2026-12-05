@@ -52,30 +52,3 @@ const { t, n } = useI18n();
     />
   </footer>
 </template>
-
-<style scoped>
-.app-status-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-5);
-  height: var(--chrome-height);
-  padding: 0 var(--space-4);
-  border-top: var(--border-width) solid var(--color-border-subtle);
-  background: var(--color-bg-panel);
-  color: var(--color-text-muted);
-  font-family: var(--font-family);
-  font-size: var(--font-size-sm);
-}
-
-.app-status-bar__segment {
-  padding-left: var(--space-5);
-  border-left: var(--border-width) solid var(--color-border);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.app-status-bar__spacer {
-  flex: 1;
-}
-</style>
