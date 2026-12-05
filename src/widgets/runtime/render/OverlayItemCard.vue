@@ -30,16 +30,3 @@ const avatarUrl = computed(() => props.item.avatarUrl ?? undefined);
     />
   </div>
 </template>
-
-<style>
-.overlay-item-card {
-  width: min(var(--widget-width, 440px), 94%);
-  padding: var(--widget-padding, 16px);
-  border: var(--widget-borderWidth, 1px) solid var(--widget-borderColor, #2a2a33);
-  border-radius: var(--widget-radius, 16px);
-  background: var(--widget-background, #16161d);
-  box-shadow: var(--widget-shadow, 0 12px 32px rgb(0 0 0 / 35%));
-  color: var(--widget-textColor, #f5f5f7);
-  opacity: var(--widget-opacity, 1);
-}
-</style>

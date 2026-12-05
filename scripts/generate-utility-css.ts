@@ -57,7 +57,7 @@ async function main(): Promise<void> {
   const temporary = await mkdtemp(join(tmpdir(), 'tiktools-utilitycss-'));
   try {
     const pluginCss = await compile(join(temporary, 'plugin-ui.css'), ['packages/plugin-ui/src'], 'packages/plugin-ui/src/recipes.css');
-    const widgetCss = await compile(join(temporary, 'widgets.css'), ['src/widgets']);
+    const widgetCss = await compile(join(temporary, 'widgets.css'), ['src/widgets'], 'src/widgets/recipes.css');
     const hostPluginCss = await compile(
       join(temporary, 'host-plugin.css'),
       [

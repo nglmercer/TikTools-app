@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import './utility.generated.css';
 import type { GatewayStatus } from '../shared/gateway-client.ts';
 withDefaults(defineProps<{ align?: 'center' | 'bottom'; debug: boolean; status: GatewayStatus }>(), { align: 'center' });
 </script>
@@ -15,7 +16,3 @@ withDefaults(defineProps<{ align?: 'center' | 'bottom'; debug: boolean; status: 
     >gateway: {{ status }}</div>
   </div>
 </template>
-
-<style scoped>
-.widget-stage.is-bottom { align-items: flex-end; }
-</style>

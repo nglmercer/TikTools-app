@@ -36,10 +36,3 @@ const slices = computed(() => {
     </template>
   </section>
 </template>
-<style scoped>
-.reveal { width:min(92vw, 420px); padding:20px; border-radius:16px; color:var(--widget-textColor,#f5f5f7); background:var(--widget-background,#16161d); text-align:center; }
-.pointer { font-size:24px; position:relative; z-index:1; }
-.wheel { width:min(70vw,240px); aspect-ratio:1; border-radius:50%; margin:auto; border:4px solid white; animation:reveal 3s cubic-bezier(.16,.7,.12,1) both; }
-@keyframes reveal { from { transform:rotate(0deg) } to { transform:rotate(var(--rotation)) } }
-@media (prefers-reduced-motion: reduce) { .wheel { animation-duration:.01ms; } }
-</style>
