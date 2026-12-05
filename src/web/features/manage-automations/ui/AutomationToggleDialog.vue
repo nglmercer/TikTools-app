@@ -43,15 +43,3 @@ const { t } = useAutomationText();
     {{ toggle.error.value }}
   </p>
 </template>
-
-<style scoped>
-.automation-toggle-review__target { overflow-wrap: anywhere; }
-.automation-toggle-review__error {
-  flex: none;
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-danger);
-  border-radius: var(--radius-sm);
-  color: var(--color-danger-hover);
-}
-</style>

@@ -363,11 +363,3 @@ onMounted(() => { if (!initial) void useLive(); });
     </form>
   </BasePanel>
 </template>
-
-<style scoped>
-.ranking-form { display: grid; gap: var(--space-4); }
-.ranking-form__presets { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.ranking-form__sources { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.ranking-form__advanced { display: grid; gap: var(--space-3); padding: var(--space-2) 0; }
-.ranking-form__actions { display: flex; gap: var(--space-2); }
-</style>

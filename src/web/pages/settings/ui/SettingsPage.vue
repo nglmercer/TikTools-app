@@ -88,39 +88,3 @@ const locale = computed<Locale>({
     </BaseTabs>
   </div>
 </template>
-
-<style scoped>
-.settings-page { display: flex; flex: 1; flex-direction: column; min-width: 0; min-height: 0; padding: var(--space-4); }
-.settings-page__tabs { flex: 1; min-height: 0; }
-.settings-page__tabs > :deep(.base-tabs__panel) { display: flex; flex-direction: column; }
-.settings-page__content { display: flex; flex: 1; flex-direction: column; gap: var(--space-6); min-width: 0; max-width: 1120px; min-height: 0; overflow-y: auto; padding: var(--space-5) var(--space-2) var(--space-5) 0; }
-.settings-page__content--wide { max-width: 1480px; }
-.settings-page__control { max-width: 320px; }
-.settings-page__content :deep(.settings-row:not(.settings-row--toggle)) { grid-template-columns: minmax(0, 1fr) minmax(180px, 240px); }
-.settings-page__content :deep(.settings-row__control > .base-combo-box), .settings-page__content :deep(.settings-row__control > .base-spin-box), .settings-page__content :deep(.settings-row__control > .base-search-select) { width: 100%; }
-.settings-page__content :deep(.settings-row--toggle .settings-row__control) { justify-content: flex-end; }
-.settings-page__content :deep(.base-spin-box) { min-width: 110px; }
-.settings-page__content :deep(.base-group-box) { margin: 0; border-radius: 0; background: var(--color-bg-panel); }
-.settings-page__content :deep(.settings-row__control) { max-width: 100%; }
-.settings-page__content :deep(.settings-disclosure .base-group-box) { border: 0; padding: 0; background: transparent; }
-.settings-page__content :deep(.base-switch) { min-height: 32px; }
-@media (width < 900px) {
-  .settings-page { padding: var(--space-3); overflow-y: auto; }
-  .settings-page__tabs { flex: none; }
-  .settings-page__content { flex: none; width: 100%; max-width: none; overflow: visible; padding: var(--space-4) 0 var(--space-5); }
-  .settings-page__control { max-width: none; }
-  .settings-page__content :deep(.settings-row:not(.settings-row--toggle)) { grid-template-columns: minmax(0, 1fr); }
-  .settings-page__content :deep(.settings-row__control > .base-spin-box) { max-width: 160px; }
-  .settings-page__content :deep(.base-switch) { min-height: 44px; }
-}
-@media (width < 900px) {
- .settings-page__tabs :deep(.base-tabs) { min-width:0; }
- .settings-page__tabs > :deep(.base-tabs__bar) { min-width:0; max-width:100%; }
- .settings-page__tabs > :deep(.base-tabs__bar > .base-tabs__list) { flex-wrap:nowrap; overflow-x:auto; min-width:0; max-width:100%; scrollbar-width:thin; }
- .settings-page__tabs > :deep(.base-tabs__bar .base-tabs__tab) { flex:none; white-space:nowrap; min-height:44px; }
-}
-@media (width < 600px) {
- .settings-page__tabs > :deep(.base-tabs__bar > .base-tabs__list) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); overflow:visible; }
- .settings-page__tabs > :deep(.base-tabs__bar .base-tabs__tab) { justify-content:center; padding:0 var(--space-4); font-size:var(--font-size-sm); }
-}
-</style>

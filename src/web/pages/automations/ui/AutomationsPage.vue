@@ -447,5 +447,3 @@ onBeforeUnmount(() => {
     />
   </div>
 </template>
-
-<style src="./automations-page.css"></style>

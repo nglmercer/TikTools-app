@@ -283,10 +283,3 @@ async function submit(): Promise<void> {
     </form>
   </BasePanel>
 </template>
-
-<style scoped>
-.competition-form { display: grid; gap: var(--space-4); }
-.competition-form__hint { margin: 0; font-size: 12px; color: var(--color-text-muted); }
-.competition-form__add-option { justify-self: start; }
-.competition-form__actions { display: flex; gap: var(--space-2); }
-</style>

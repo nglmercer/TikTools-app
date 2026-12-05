@@ -31,10 +31,10 @@ test('one valid document gets the same geometry in the editor preview and the OB
   const preview = mountWithPlugins(CloudOverlayPreview, { props: { document } });
   const widget = mount(OverlayCanvas, { props: { document: compiled, item: null, stickyValues: {} } });
 
-  const fromPreview = boxStyles(preview, '.overlay-preview__box');
+  const fromPreview = boxStyles(preview, '.cloud-overlay-preview__box');
   expect(fromPreview).toEqual(['25%|25%|50%|50%|0.5', '75%|0%|10%|10%|1']);
   expect(boxStyles(widget, '.overlay-canvas-box')).toEqual(fromPreview);
-  expect(preview.get<HTMLElement>('.overlay-preview').element.style.aspectRatio)
+  expect(preview.get<HTMLElement>('.cloud-overlay-preview').element.style.aspectRatio)
     .toBe(widget.get<HTMLElement>('.overlay-canvas').element.style.aspectRatio);
 });
 

@@ -246,20 +246,3 @@ onBeforeUnmount(() => {
     </section>
   </section>
 </template>
-
-<style scoped>
-.cloud-connections { display:grid; gap:var(--space-3); min-width:0; }
-.cloud-connections__info { display:inline-flex; align-items:center; align-self:center; color:var(--color-text-muted); }
-.cloud-connections__note { margin:0; color:var(--color-text-muted); }
-.cloud-connections__create { display:flex; flex-wrap:wrap; gap:var(--space-2); }
-.cloud-connections__label { flex:1 1 220px; min-width:0; }
-.cloud-connections__code { display:block; overflow-wrap:anywhere; padding:var(--space-2); border-radius:var(--radius-sm); background:var(--color-surface-raised); }
-.cloud-connections__secret p { margin:var(--space-1) 0; }
-.cloud-connections__list { list-style:none; margin:0; padding:0; display:grid; gap:var(--space-2); }
-.cloud-connections__row { display:flex; flex-wrap:wrap; justify-content:space-between; gap:var(--space-2); align-items:center; min-width:0; }
-.cloud-connections__meta { display:grid; gap:2px; min-width:0; overflow-wrap:anywhere; }
-.cloud-connections__meta span { font-size:var(--font-size-sm); color:var(--color-text-muted); }
-.cloud-connections__actions { display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center; }
-.cloud-connections__events { display:grid; gap:var(--space-2); }
-.cloud-connections__events pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:200px; overflow:auto; margin:0; padding:var(--space-2); border-radius:var(--radius-sm); background:var(--color-surface-raised); }
-</style>

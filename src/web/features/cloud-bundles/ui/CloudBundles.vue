@@ -156,14 +156,3 @@ async function check(): Promise<void> {
     </div>
   </section>
 </template>
-
-<style scoped>
-.cloud-bundles { display:grid; gap:var(--space-6); min-width:0; }
-.cloud-bundles__title, .cloud-bundles__block h4 { margin:0; }
-.cloud-bundles__info { display:inline-flex; margin-left:var(--space-2); vertical-align:middle; color:var(--color-text-muted); font-weight:normal; }
-.cloud-bundles__note { margin:0; color:var(--color-text-muted); }
-.cloud-bundles__row { display:flex; flex-wrap:wrap; gap:var(--space-2); align-items:center; min-width:0; }
-.cloud-bundles__grow { flex:1 1 200px; min-width:0; overflow-wrap:anywhere; }
-.cloud-bundles__block { display:grid; gap:var(--space-5); padding:var(--space-6); border-radius:var(--radius-md); border:1px solid var(--color-border); min-width:0; }
-.cloud-bundles__list { list-style:none; margin:0; padding:0; display:grid; gap:var(--space-2); }
-</style>

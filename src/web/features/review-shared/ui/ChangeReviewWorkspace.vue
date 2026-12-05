@@ -342,5 +342,3 @@ class="change-review__details"
     </footer>
   </div>
 </template>
-
-<style scoped src="./change-review-workspace.css"></style>

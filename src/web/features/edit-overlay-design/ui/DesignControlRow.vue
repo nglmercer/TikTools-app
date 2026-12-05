@@ -95,24 +95,3 @@ const unitLabel = computed(() => (props.control.kind === 'range' ? props.control
     />
   </BaseFormRow>
 </template>
-
-<style scoped>
-.design-control__range {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.design-control__range > :first-child {
-  flex: 1;
-}
-
-.design-control__value {
-  min-width: 48px;
-  color: var(--color-text-muted);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
-  text-align: right;
-}
-</style>

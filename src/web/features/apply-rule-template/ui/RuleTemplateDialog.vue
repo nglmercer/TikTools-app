@@ -167,5 +167,3 @@ function remove(template: RuleTemplate): void {
     </template>
   </BaseImportDialog>
 </template>
-
-<style src="./rule-template-dialog.css"></style>

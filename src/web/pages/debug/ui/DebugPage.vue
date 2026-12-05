@@ -33,10 +33,3 @@ function back(): void { const target = String(route.query.returnTo ?? '/connecti
     <DiagnosticsLog data-guide="diagnostics-log" />
   </section>
 </template>
-
-<style scoped>
-.debug-page { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
-.debug-page__header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: var(--border-width) solid var(--color-border); background: var(--color-bg-panel-header); }
-.debug-page__header h1 { margin: 0; font-size: var(--font-size-lg); }
-.debug-page > :deep(.logs) { flex: 1; }
-</style>

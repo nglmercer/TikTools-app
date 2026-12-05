@@ -99,9 +99,3 @@ onBeforeUnmount(() => { disposed = true; offGap?.(); });
     </div>
   </div>
 </template>
-
-<style scoped>
-.competitions { display: grid; gap: var(--space-3); padding-top: var(--space-3); color: var(--color-text); }
-.competitions__workspace { display: grid; grid-template-columns: minmax(220px, 280px) minmax(0, 1fr); gap: var(--space-4); align-items: start; }
-@media (max-width: 820px) { .competitions__workspace { grid-template-columns: 1fr; } }
-</style>

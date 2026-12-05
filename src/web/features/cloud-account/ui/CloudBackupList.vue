@@ -168,33 +168,3 @@ function contents(backup: StoredBackup): string {
     </template>
   </BaseTable>
 </template>
-
-<style scoped>
-.backup-list__name { display: block; min-width: 0; overflow: hidden; font-weight: var(--font-weight-semibold); text-overflow: ellipsis; white-space: nowrap; }
-.backup-list__muted { color: var(--color-text-muted); font-size: var(--font-size-sm); font-variant-numeric: tabular-nums; }
-.backup-list__actions { display: inline-flex; gap: var(--space-2); }
-.backup-list__empty {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  justify-content: center;
-  min-height: 56px;
-  gap: var(--space-4);
-  margin: 0 var(--space-4) var(--space-4);
-  padding: var(--space-4);
-  border: var(--border-width) dashed var(--color-border);
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-.backup-list__cards { display: none; gap: var(--space-3); margin: 0; padding: 0 var(--space-4) var(--space-4); list-style: none; }
-.backup-list__card { display: grid; gap: var(--space-3); padding: var(--space-4); border: var(--border-width) solid var(--color-border-subtle); background: var(--color-bg-raised); }
-.backup-list__card-head { display: flex; align-items: baseline; gap: var(--space-3); }
-.backup-list__card-head .backup-list__name { flex: 1; }
-.backup-list__card-actions { display: grid; grid-template-columns: 1fr 1fr auto; gap: var(--space-2); }
-.backup-list__card-actions :deep(.base-button) { min-height: 44px; justify-content: center; }
-/* Width of the panel, not the window: narrow columns get cards, wide ones the table. */
-@container (width < 640px) {
-  .backup-list__table { display: none; }
-  .backup-list__cards { display: grid; }
-}
-</style>

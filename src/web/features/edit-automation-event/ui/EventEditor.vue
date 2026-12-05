@@ -305,5 +305,3 @@ function runCustom(kind: 'test' | 'fire'): void {
     />
   </BasePanel>
 </template>
-
-<style src="./event-editor.css"></style>

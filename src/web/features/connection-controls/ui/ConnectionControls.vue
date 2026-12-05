@@ -52,10 +52,3 @@ const { t } = useI18n();
     </BaseButton>
   </span>
 </template>
-
-<style scoped>
-.connection-controls {
-  display: inline-flex;
-  gap: var(--space-2);
-}
-</style>

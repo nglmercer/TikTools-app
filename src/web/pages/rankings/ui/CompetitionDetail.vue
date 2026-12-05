@@ -221,14 +221,3 @@ onBeforeUnmount(() => { disposed = true; subscriptions.forEach((off) => off()); 
     </div>
   </BasePanel>
 </template>
-
-<style scoped>
-.competition-detail { display: grid; gap: var(--space-3); }
-.competition-detail__muted { margin: 0; color: var(--color-text-muted); }
-.competition-detail__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
-.competition-detail__actions--end { align-items: end; }
-.competition-detail__block { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--color-border); justify-items: start; }
-.competition-detail__block--row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
-.competition-detail__block h3 { margin: 0; font-size: 14px; }
-.competition-detail__block ul { margin: 0; padding-left: var(--space-4); }
-</style>

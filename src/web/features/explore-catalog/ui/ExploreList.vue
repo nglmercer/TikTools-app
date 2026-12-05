@@ -199,5 +199,3 @@ onMounted(async () => {
     </p>
   </div>
 </template>
-
-<style src="./explore-list.css"></style>
