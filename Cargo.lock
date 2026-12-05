@@ -5662,7 +5662,7 @@ checksum = "3a3b425286980a367278453f3b6d28cdcb134b574e5a35824a6ff5eebad50bb6"
 [[package]]
 name = "utilitycss-compiler"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "serde",
  "serde_json",
@@ -5679,7 +5679,7 @@ dependencies = [
 [[package]]
 name = "utilitycss-css-ir"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "cssparser 0.37.0",
  "serde",
@@ -5688,7 +5688,7 @@ dependencies = [
 [[package]]
 name = "utilitycss-diagnostics"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "serde",
  "utilitycss-span",
@@ -5697,7 +5697,7 @@ dependencies = [
 [[package]]
 name = "utilitycss-scanner"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "utilitycss-span",
 ]
@@ -5705,7 +5705,7 @@ dependencies = [
 [[package]]
 name = "utilitycss-span"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "serde",
 ]
@@ -5713,20 +5713,22 @@ dependencies = [
 [[package]]
 name = "utilitycss-stylesheet"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "cssparser 0.37.0",
  "utilitycss-compiler",
  "utilitycss-css-ir",
  "utilitycss-diagnostics",
  "utilitycss-span",
+ "utilitycss-syntax",
  "utilitycss-utilities",
+ "utilitycss-variants",
 ]
 
 [[package]]
 name = "utilitycss-syntax"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "serde",
  "utilitycss-diagnostics",
@@ -5736,7 +5738,7 @@ dependencies = [
 [[package]]
 name = "utilitycss-theme"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "serde",
 ]
@@ -5744,7 +5746,7 @@ dependencies = [
 [[package]]
 name = "utilitycss-utilities"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "cssparser 0.37.0",
  "serde",
@@ -5758,7 +5760,7 @@ dependencies = [
 [[package]]
 name = "utilitycss-variants"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tailwind-rs?rev=81a9ddd9056dfff105c8e30cd4718c227ab26796#81a9ddd9056dfff105c8e30cd4718c227ab26796"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=1be760b1ec393286df1d30768a345bdf2102f956#1be760b1ec393286df1d30768a345bdf2102f956"
 dependencies = [
  "serde",
  "utilitycss-css-ir",
