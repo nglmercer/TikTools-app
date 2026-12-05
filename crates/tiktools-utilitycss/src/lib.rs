@@ -784,6 +784,13 @@ pub fn compile_inputs_with_stylesheets(
     let mut diagnostics = Vec::new();
     collect_diagnostics(output.diagnostics().iter(), &mut diagnostics, &mut errors);
 
+/// Concatenated stylesheets share one byte stream, so a byte order mark is only valid at
+/// the very start of the output. Upstream re-emits the mark for single-file round trips;
+/// every stylesheet after the first must drop it or it becomes part of a selector.
+fn strip_leading_bom(css: &str) -> &str {
+    css.strip_prefix('\u{feff}').unwrap_or(css)
+}
+
 /// Resolves `@reference` directives of one stylesheet into compile-time inputs, recursively.
 ///
 /// Paths resolve relative to the referring file. Cycles, chains deeper than 32, and missing
@@ -857,7 +864,7 @@ fn stylesheet_input_with_references(
         let transformed = transform_stylesheet(&mut compiler, input);
         collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
         if errors.is_empty() {
-            css = format!("{}\n{css}", transformed.css().trim_end());
+            css = format!("{}\n{css}", strip_leading_bom(transformed.css().trim_end()));
         }
     }
     for (path, content) in post_contents {
@@ -866,7 +873,7 @@ fn stylesheet_input_with_references(
         let transformed = transform_stylesheet(&mut compiler, input);
         collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
         if errors.is_empty() {
-            css = format!("{css}\n{}", transformed.css().trim_end());
+            css = format!("{css}\n{}", strip_leading_bom(transformed.css().trim_end()));
         }
     }
     if !errors.is_empty() {
