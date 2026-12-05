@@ -48,14 +48,3 @@ const { t } = useI18n();
     </template>
   </BaseDialog>
 </template>
-
-<style scoped>
-.base-confirm-dialog__message {
-  margin: 0;
-  line-height: var(--line-height-normal);
-}
-
-.base-confirm-dialog__extra {
-  margin-top: var(--space-4);
-}
-</style>

@@ -70,28 +70,3 @@ function select(action: MenuAction): void {
     @select="select"
   />
 </template>
-
-<style scoped>
-.icon-select {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  padding: 5px 9px;
-  border: 1px solid var(--vp-c-divider, var(--color-border, currentColor));
-  border-radius: 5px;
-  background: var(--vp-c-bg, transparent);
-  color: inherit;
-  font: 11px/1.4 var(--vp-font-family-base, var(--font-family, inherit));
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.icon-select:hover,
-.icon-select[aria-expanded='true'] { border-color: var(--vp-c-brand-1, var(--color-border-focus, currentColor)); }
-.icon-select__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.icon-select__icon,
-.icon-select__caret { width: 12px; height: 12px; flex: none; }
-.icon-select__caret { opacity: .7; }
-.icon-select:focus-visible { outline: 2px solid var(--vp-c-brand-1, var(--color-border-focus, currentColor)); outline-offset: 2px; }
-</style>

@@ -113,23 +113,3 @@ const tr = (key: string): string => String(t(`jsonView.editor.${key}`));
     </p>
   </div>
 </template>
-
-<style scoped>
-.base-json-editor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-}
-
-.base-json-editor__toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.base-json-editor__error {
-  margin: 0;
-  color: var(--color-danger-hover);
-  font-size: var(--font-size-sm);
-}
-</style>

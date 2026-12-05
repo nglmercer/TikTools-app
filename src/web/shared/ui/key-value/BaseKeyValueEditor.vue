@@ -94,19 +94,3 @@ function remove(id: number): void {
     </BaseButton>
   </div>
 </template>
-
-<style scoped>
-.base-key-value {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-.base-key-value__row {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr) var(--control-height-md);
-  gap: var(--space-2);
-  width: 100%;
-}
-</style>

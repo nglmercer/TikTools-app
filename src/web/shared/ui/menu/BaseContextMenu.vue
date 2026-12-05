@@ -84,9 +84,3 @@ function onKeydown(event: KeyboardEvent): void {
     />
   </div>
 </template>
-
-<style scoped>
-.base-context-menu {
-  display: contents;
-}
-</style>

@@ -24,17 +24,3 @@ defineProps<{
     {{ span.text }}
   </template>
 </template>
-
-<style scoped>
-.markdown-span__link {
-  color: var(--color-border-focus);
-}
-
-.markdown-span__code {
-  padding: 0 var(--space-1);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-control);
-  font-family: var(--font-family-mono);
-  font-size: 0.92em;
-}
-</style>

@@ -43,32 +43,3 @@ const end = defineModel<string>('end', { required: true });
     </label>
   </div>
 </template>
-
-<style scoped>
-.base-date-range {
-  display: flex;
-  align-items: center;
-  gap: var(--space-5);
-}
-
-.base-date-range__field {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  color: var(--color-text-muted);
-}
-
-@media (width < 600px) {
-  .base-date-range {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-2);
-    width: 100%;
-  }
-
-  .base-date-range__field {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1fr);
-  }
-}
-</style>

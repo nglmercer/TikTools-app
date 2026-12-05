@@ -1,5 +1,4 @@
 import type { Directive } from 'vue';
-import './spotlight.css';
 
 /**
  * State-driven, driver.js-style spotlight for the browser demo.

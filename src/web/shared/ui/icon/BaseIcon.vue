@@ -21,10 +21,3 @@ withDefaults(defineProps<{ size?: number; label?: string }>(), { size: 16, label
     <slot />
   </svg>
 </template>
-
-<style scoped>
-.base-icon {
-  display: block;
-  flex: none;
-}
-</style>
