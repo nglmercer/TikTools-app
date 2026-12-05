@@ -24,7 +24,6 @@ import OverlayCanvas from './OverlayCanvas.vue';
 import RankingChart from './RankingChart.vue';
 import RevealWheel from './RevealWheel.vue';
 import WidgetLayerStack from '../../sdk/WidgetLayerStack.vue';
-import '../../sdk/utility.generated.css';
 import { elementsToLayers, itemToTextEvent, stackVariant } from './element-adapter.ts';
 
 const props = defineProps<{
@@ -167,49 +166,3 @@ const rankingTitle = computed(() => {
     </WidgetStage>
   </div>
 </template>
-
-<style>
-.overlay-root { width: 100%; height: 100%; }
-.overlay-list { display: flex; flex-direction: column; gap: 8px; width: 100%; align-items: center; }
-.overlay-board-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; width: 100%; }
-.overlay-board-row { display: flex; align-items: center; gap: 10px; }
-.overlay-board-rank { font-weight: 700; min-width: 24px; color: var(--widget-accent, #fb7185); font-variant-numeric: tabular-nums; }
-.overlay-board-note { color: #a1a1aa; margin: 8px 0; }
-.overlay-board-title {
-  color: var(--widget-badge-color, var(--widget-accent, #fb7185));
-  font-size: var(--widget-badge-size, 13px);
-  font-weight: var(--widget-badge-weight, 700);
-  letter-spacing: var(--widget-badge-spacing, 0.08em);
-  text-transform: uppercase;
-  margin-bottom: 8px;
-}
-
-/* Alert transitions: driven entirely by the motion CSS variables so the
-   portable design system controls preset, duration and easing. */
-.overlay-alert-enter-active {
-  transition: opacity var(--widget-motion-enter-duration, 400ms) var(--widget-motion-enter-easing, cubic-bezier(0.2, 0.9, 0.25, 1.2)),
-    transform var(--widget-motion-enter-duration, 400ms) var(--widget-motion-enter-easing, cubic-bezier(0.2, 0.9, 0.25, 1.2));
-}
-.overlay-alert-leave-active {
-  transition: opacity var(--widget-motion-exit-duration, 400ms) var(--widget-motion-exit-easing, ease-in),
-    transform var(--widget-motion-exit-duration, 400ms) var(--widget-motion-exit-easing, ease-in);
-}
-.overlay-alert-enter-from { opacity: 0; transform: var(--widget-motion-enter-transform, translateY(18px) scale(0.98)); }
-.overlay-alert-leave-to { opacity: 0; transform: var(--widget-motion-exit-transform, translateY(10px) scale(0.98)); }
-
-.overlay-list-enter-active, .overlay-list-leave-active, .overlay-list-move {
-  transition: opacity var(--widget-motion-enter-duration, 260ms) var(--widget-motion-enter-easing, ease-out),
-    transform var(--widget-motion-enter-duration, 260ms) var(--widget-motion-enter-easing, ease-out);
-}
-.overlay-list-enter-from { opacity: 0; transform: var(--widget-motion-enter-transform, translateY(12px)); }
-.overlay-list-leave-to { opacity: 0; transform: translateY(6px); }
-
-@media (prefers-reduced-motion: reduce) {
-  .overlay-alert-enter-active, .overlay-alert-leave-active,
-  .overlay-list-enter-active, .overlay-list-leave-active, .overlay-list-move {
-    transition-duration: 120ms !important;
-  }
-  .overlay-alert-enter-from, .overlay-alert-leave-to,
-  .overlay-list-enter-from, .overlay-list-leave-to { transform: none; }
-}
-</style>

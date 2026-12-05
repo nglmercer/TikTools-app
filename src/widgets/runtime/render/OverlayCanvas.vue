@@ -100,10 +100,3 @@ const avatarUrl = computed(() => props.item?.avatarUrl ?? null);
     </div>
   </div>
 </template>
-
-<style scoped>
-.overlay-canvas { width: 100%; height: 100%; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
-.overlay-canvas-box span { text-shadow: 0 1px 2px rgb(0 0 0 / 60%); white-space: pre-wrap; overflow-wrap: anywhere; }
-.overlay-canvas-avatar { width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center; background: var(--widget-accent, #22c55e); color: #111; font-weight: 800; overflow: hidden; }
-.overlay-canvas-avatar img { width: 100%; height: 100%; object-fit: cover; }
-</style>
