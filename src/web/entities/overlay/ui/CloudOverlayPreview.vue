@@ -25,7 +25,7 @@ function label(element: OverlayElement): string {
 
 <template>
   <div
-    class="overlay-preview"
+    class="cloud-overlay-preview"
     :style="frame"
     role="img"
     :aria-label="t('cloudOverlays.preview.label')"
@@ -33,8 +33,8 @@ function label(element: OverlayElement): string {
     <div
       v-for="element in props.document.elements"
       :key="element.id"
-      class="overlay-preview__box"
-      :class="`overlay-preview__box--${element.type}`"
+      class="cloud-overlay-preview__box"
+      :class="`cloud-overlay-preview__box--${element.type}`"
       :style="box(element)"
     >
       {{ label(element) }}
