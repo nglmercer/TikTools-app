@@ -42,7 +42,3 @@ function onViewportChange(width: number): void {
     </template>
   </BaseFloatingPanel>
 </template>
-
-<style scoped>
-.diagnostic-panel { box-shadow: none; border-radius: 0; }
-</style>

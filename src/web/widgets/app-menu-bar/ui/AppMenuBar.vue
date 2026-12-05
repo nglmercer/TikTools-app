@@ -140,24 +140,3 @@ function onSelect(action: MenuAction): void {
     <span class="app-menu-bar__title">TikTools</span>
   </header>
 </template>
-
-<style scoped>
-.app-menu-bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-4);
-  height: var(--chrome-height);
-  padding: 0 var(--space-2);
-  border-bottom: var(--border-width) solid var(--color-border-subtle);
-  background: var(--color-bg-panel);
-  font-family: var(--font-family);
-}
-
-.app-menu-bar__title {
-  margin-left: auto;
-  padding-right: var(--space-4);
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-sm);
-}
-</style>

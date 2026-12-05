@@ -165,21 +165,3 @@ function resetAll(): void {
     />
   </BasePanel>
 </template>
-
-<style scoped>
-.points-leaderboard__search {
-  width: 220px;
-}
-
-.points-leaderboard__error {
-  margin: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-danger);
-  border-radius: var(--radius-sm);
-  color: var(--color-danger-hover);
-}
-
-.points-leaderboard__table {
-  height: 100%;
-}
-</style>

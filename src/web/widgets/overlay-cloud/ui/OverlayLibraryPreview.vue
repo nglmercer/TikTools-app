@@ -37,8 +37,3 @@ onBeforeUnmount(() => observer?.disconnect());
     </div>
   </div>
 </template>
-
-<style scoped>
-.library-preview { position:relative; width:100%; aspect-ratio:16 / 9; overflow:hidden; background-color:var(--color-bg-app); background-image:conic-gradient(var(--color-bg-panel) 25%, transparent 0 50%, var(--color-bg-panel) 0 75%, transparent 0); background-size:20px 20px; }
-.library-preview__stage { width:640px; height:360px; transform-origin:top left; pointer-events:none; }
-</style>

@@ -73,22 +73,3 @@ const rows = computed(() =>
     </template>
   </BaseTable>
 </template>
-
-<style scoped>
-.sessions-table__start {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.sessions-table__live {
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-full, 999px);
-  background: var(--color-bg-success, rgb(34 197 94 / 14%));
-  color: var(--color-text-success);
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium, 500);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-</style>

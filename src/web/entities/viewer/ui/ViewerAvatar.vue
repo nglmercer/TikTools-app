@@ -44,30 +44,3 @@ const showImage = computed(() => Boolean(props.src) && !failed.value);
     >{{ avatarInitials(handle) }}</span>
   </span>
 </template>
-
-<style scoped>
-.viewer-avatar {
-  display: inline-flex;
-  flex: none;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--color-bg-control);
-}
-
-.viewer-avatar__image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.viewer-avatar__initials {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  color: var(--color-bg-app);
-  font-family: var(--font-family);
-  font-weight: var(--font-weight-semibold);
-}
-</style>

@@ -32,31 +32,3 @@ const label = computed(() => {
     {{ label }}
   </span>
 </template>
-
-<style scoped>
-.connection-indicator {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  white-space: nowrap;
-}
-
-.connection-indicator__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-text-subtle);
-}
-
-.connection-indicator--online .connection-indicator__dot {
-  background: var(--color-success);
-}
-
-.connection-indicator--busy .connection-indicator__dot {
-  background: var(--color-warning);
-}
-
-.connection-indicator--error .connection-indicator__dot {
-  background: var(--color-danger);
-}
-</style>

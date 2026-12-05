@@ -148,24 +148,3 @@ const metricOptions = computed(() => [
     </p>
   </BasePanel>
 </template>
-
-<style scoped>
-.activity-panel__pattern {
-  margin-top: var(--space-4);
-  padding-top: var(--space-3);
-  border-top: 1px solid var(--color-border);
-}
-
-.activity-panel__pattern-title {
-  margin: 0 0 var(--space-2);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium, 500);
-  color: var(--color-text-subtle);
-}
-
-.activity-panel__note {
-  margin: var(--space-3) 0 0;
-  color: var(--color-text-subtle);
-  font-size: var(--font-size-sm);
-}
-</style>
