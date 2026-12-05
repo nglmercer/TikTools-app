@@ -22,14 +22,3 @@ const { t } = useI18n();
     <PluginUpdatePolicyEditor />
   </BasePanel>
 </template>
-
-<style scoped>
-.plugin-preferences {
-  flex: 1;
-  min-height: 0;
-}
-
-.plugin-preferences :deep(.plugin-update-policy) {
-  max-width: 560px;
-}
-</style>
