@@ -304,5 +304,3 @@ function uninstall(): void {
     </BaseConfirmDialog>
   </BasePanel>
 </template>
-
-<style src="./plugin-details.css"></style>

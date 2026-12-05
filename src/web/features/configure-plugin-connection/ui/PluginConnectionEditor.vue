@@ -174,5 +174,3 @@ defineExpose({ flush: autosave.flush });
     />
   </div>
 </template>
-
-<style src="./connection-editor.css"></style>
