@@ -376,6 +376,11 @@ fn looks_like_regex_literal_start(bytes: &[u8], cursor: usize) -> bool {
     if previous == 0 {
         return true;
     }
+    if bytes[previous - 1] == b'!' {
+        return previous < 2
+            || !(bytes[previous - 2].is_ascii_alphanumeric()
+                || matches!(bytes[previous - 2], b'_' | b')' | b']'));
+    }
     matches!(
         bytes[previous - 1],
         b'{' | b'['
@@ -383,7 +388,6 @@ fn looks_like_regex_literal_start(bytes: &[u8], cursor: usize) -> bool {
             | b'='
             | b':'
             | b','
-            | b'!'
             | b'?'
             | b';'
             | b'&'
@@ -480,7 +484,7 @@ fn push_static_class_attribute_candidates(
         }
         if expression_depth > 0
             && byte == b'/'
-            && !matches!(bytes.get(cursor + 1), Some(b'=') | Some(b'/') | Some(b'*'))
+            && !matches!(bytes.get(cursor + 1), Some(b'/') | Some(b'*'))
             && looks_like_regex_literal_start(bytes, cursor)
         {
             cursor = skip_regex_literal(bytes, cursor, end);
@@ -950,6 +954,34 @@ mod tests {
     fn mixed_svelte_expressions_ignore_regex_literals() {
         let candidates = extract_static_candidates(
             r#"<div class="{/'/ .test(value)} flex"></div>"#,
+            StaticExtractionMode::ClassAttributesAndConstants,
+        );
+
+        let raws = candidates
+            .iter()
+            .map(CandidateInput::raw)
+            .collect::<Vec<_>>();
+        assert_eq!(raws, ["flex"]);
+    }
+
+    #[test]
+    fn mixed_svelte_expressions_handle_regex_starting_with_equals() {
+        let candidates = extract_static_candidates(
+            r#"<div class="{/=/ .test(value)} flex"></div>"#,
+            StaticExtractionMode::ClassAttributesAndConstants,
+        );
+
+        let raws = candidates
+            .iter()
+            .map(CandidateInput::raw)
+            .collect::<Vec<_>>();
+        assert_eq!(raws, ["flex"]);
+    }
+
+    #[test]
+    fn mixed_svelte_expressions_do_not_confuse_non_null_division_with_regex() {
+        let candidates = extract_static_candidates(
+            r#"<div class="{rowCount! / 2 > 1 ? wide : narrow} flex"></div>"#,
             StaticExtractionMode::ClassAttributesAndConstants,
         );
 
