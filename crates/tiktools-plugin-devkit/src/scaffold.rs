@@ -35,6 +35,8 @@ const WEBVIEW_MAIN: &str = include_str!("../templates/webview-ui/main.ts.tmpl");
 
 const PROCESS_ATTRIBUTES: &str = "#![forbid(unsafe_code)]\n#![cfg_attr(\n    all(target_os = \"windows\", not(debug_assertions)),\n    windows_subsystem = \"windows\"\n)]\n\n";
 const WEBVIEW_UI: &str = "\n  \"ui\": {\n    \"apiVersion\": 1,\n    \"mode\": \"webview\",\n    \"entry\": \"ui/dist/index.html\",\n    \"pages\": [{ \"id\": \"main\", \"title\": { \"default\": \"{{name}}\" } }]\n  },";
+const DECLARATIVE_UI: &str = "\n  \"ui\": {\n    \"apiVersion\": 1,\n    \"mode\": \"declarative\",\n    \"pages\": [{\n      \"id\": \"main\",\n      \"title\": { \"default\": \"{{name}}\" },\n      \"body\": {\n        \"type\": \"stack\",\n        \"children\": [\n          {\n            \"type\": \"card\",\n            \"title\": { \"default\": \"Connection\" },\n            \"children\": [\n              {\n                \"type\": \"text\",\n                \"text\": { \"default\": \"Configure the local server, save the settings, then send a test notification.\" }\n              },\n              { \"type\": \"form\", \"key\": \"settingsForm\" },\n              {\n                \"type\": \"button\",\n                \"key\": \"saveSettings\",\n                \"title\": { \"default\": \"Save settings\" },\n                \"variant\": \"primary\",\n                \"action\": { \"type\": \"save-settings\" }\n              },\n              {\n                \"type\": \"button\",\n                \"key\": \"notify\",\n                \"title\": { \"default\": \"Send test notification\" },\n                \"action\": {\n                  \"type\": \"plugin-action\",\n                  \"actionType\": \"{{id}}.notify\",\n                  \"config\": { \"text\": \"Hello from TikTools\" }\n                }\n              }\n            ]\n          }\n        ]\n      }\n    }]\n  },";
+
 const SDK_GIT: &str =
     "{ git = \"https://github.com/nglmercer/TikTools-app\", branch = \"remake\" }";
 
@@ -197,6 +199,7 @@ pub(crate) fn render_template(
             files.insert("plugin.json".to_owned(), DECLARATIVE_MANIFEST);
         }
         _ => {
+            values.insert("ui", DECLARATIVE_UI.to_owned());
             files.insert("plugin.json".to_owned(), DECLARATIVE_MANIFEST);
         }
     }

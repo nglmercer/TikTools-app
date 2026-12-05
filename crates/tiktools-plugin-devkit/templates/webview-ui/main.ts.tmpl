@@ -1,13 +1,287 @@
 import { createBrokerClient } from '@tiktools/plugin-ui';
+import { renderPluginUi, type PluginUiDefinition } from '@tiktools/plugin-ui/kit';
+import { registerPluginGuide } from '@tiktools/plugin-ui/guides';
+import type { TourStep } from '@tiktools/plugin-ui/tour';
 
 const broker = createBrokerClient();
 const app = document.getElementById('app');
+if (!app) throw new Error('missing #app root');
 
-async function render(): Promise<void> {
-  if (!app) return;
-  const settings = await broker.getSettings();
-  app.textContent = `Server: ${String(settings.serverUrl ?? 'not configured')}`;
+const definition: PluginUiDefinition = {
+  nodes: [
+    { type: 'heading', level: 1, text: 'Plugin settings' },
+    { type: 'status', key: 'server-status', text: 'Server: loading' },
+    {
+      type: 'tabs',
+      key: 'tab',
+      hash: true,
+      tabs: [
+        {
+          id: 'general',
+          label: 'General',
+          children: [
+            {
+              type: 'input',
+              key: 'server-url',
+              bind: 'settings.serverUrl',
+              label: 'Server URL',
+              inputType: 'url',
+              placeholder: 'http://127.0.0.1:8080',
+            },
+            {
+              type: 'select',
+              key: 'voice',
+              bind: 'settings.voice',
+              label: 'Voice quality',
+              options: [
+                { value: 'standard', label: 'Standard' },
+                { value: 'quality', label: 'Quality' },
+              ],
+            },
+            {
+              type: 'checkbox',
+              key: 'enabled',
+              bind: 'settings.enabled',
+              label: 'Enable automation',
+            },
+            {
+              type: 'button',
+              key: 'save-settings',
+              title: 'Save settings',
+              variant: 'primary',
+              action: { type: 'save-settings' },
+            },
+          ],
+        },
+        {
+          id: 'advanced',
+          label: 'Advanced',
+          children: [
+            {
+              type: 'text',
+              key: 'advanced-copy',
+              text: 'Advanced settings can be hidden until this hash route is active.',
+            },
+            {
+              type: 'button',
+              key: 'open-modal',
+              title: 'Open modal settings',
+              action: { type: 'open-modal', target: 'guide-modal' },
+            },
+          ],
+        },
+      ],
+    },
+    {
+      type: 'modal',
+      key: 'guide-modal',
+      title: 'Modal settings',
+      children: [
+        {
+          type: 'input',
+          key: 'modal-token',
+          bind: 'settings.token',
+          label: 'Access token',
+          inputType: 'password',
+          placeholder: 'demo-token',
+        },
+        {
+          type: 'select',
+          key: 'modal-theme',
+          bind: 'settings.theme',
+          label: 'Overlay theme',
+          options: [
+            { value: 'light', label: 'Light' },
+            { value: 'dark', label: 'Dark' },
+          ],
+        },
+        {
+          type: 'button',
+          key: 'close-modal',
+          title: 'Close modal',
+          action: { type: 'close-modal', target: 'guide-modal' },
+        },
+      ],
+    },
+    { type: 'separator' },
+    {
+      type: 'button',
+      key: 'start-tour',
+      title: 'Start full guide',
+      action: { type: 'start-tour', id: 'full-guide' },
+    },
+    {
+      type: 'text',
+      key: 'guide-note',
+      text: 'Covers tabs, redirection, modal, input, select and checkbox steps.',
+    },
+  ],
+};
+
+let configuredServerUrl = 'not configured';
+
+const view = renderPluginUi(app, definition, {
+  settings: {},
+  saveSettings: (values) => broker.setSettings(values),
+  startTour: () => startGuide(),
+});
+
+function prepareGeneral(): void {
+  view.closeModal('guide-modal');
+  view.showTab('tab', 'general');
 }
 
+function prepareOpenModalTarget(): void {
+  view.closeModal('guide-modal');
+  view.showTab('tab', 'advanced');
+}
+
+function openModal(): void {
+  view.showTab('tab', 'advanced');
+  view.openModal('guide-modal');
+}
+
+function updateStatus(): void {
+  const draft = typeof view.state.serverUrl === 'string' ? view.state.serverUrl : '';
+  view.setText('server-status', `Server: ${draft || configuredServerUrl}`);
+}
+
+function guideSteps(): TourStep[] {
+  return [
+    {
+      selector: '#server-status',
+      title: 'Host-backed status',
+      body: 'This value arrives through the restricted broker. The guide starts on the General hash route.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+    },
+    {
+      selector: '#server-url',
+      title: 'Automatic input demonstration',
+      body: 'The guide fills this input and dispatches the same input event a user edit would produce.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+      perform: { type: 'input', value: 'http://127.0.0.1:8080' },
+      performDelayMs: 350,
+    },
+    {
+      selector: '#voice',
+      title: 'Required select interaction',
+      body: 'Choose Quality. The Next button is hidden until the select emits the required value.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+      completion: { type: 'select', value: 'quality' },
+    },
+    {
+      selector: '#enabled',
+      title: 'Required checkbox interaction',
+      body: 'Enable the automation to continue. Checkbox completion uses the checked state.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+      completion: { type: 'check', checked: true },
+    },
+    {
+      selector: '#tab-advanced',
+      title: 'Hash redirection',
+      body: 'This step redirected the guide to #advanced and waited for the tab target. Back repeats preparation in reverse.',
+      navigate: '#advanced',
+      prepare: () => view.showTab('tab', 'advanced'),
+      placement: 'bottom',
+    },
+    {
+      selector: '#open-modal',
+      title: 'Open a modal',
+      body: 'Click the button. The declarative action opens the modal, then the tour waits inside it.',
+      navigate: '#advanced',
+      prepare: prepareOpenModalTarget,
+      completion: { type: 'click' },
+    },
+    {
+      selector: '#modal-token',
+      title: 'Input inside a modal',
+      body: 'Type demo-token exactly. The overlay is hosted inside the active dialog so its controls remain clickable.',
+      navigate: '#advanced',
+      prepare: openModal,
+      completion: { type: 'input', value: 'demo-token' },
+      placement: 'right',
+    },
+    {
+      selector: '#modal-theme',
+      title: 'Select inside a modal',
+      body: 'This step automatically chooses Dark as a demonstration; press Next when the value changes.',
+      navigate: '#advanced',
+      prepare: openModal,
+      perform: { type: 'select', value: 'dark' },
+      performDelayMs: 300,
+    },
+    {
+      selector: '#close-modal',
+      title: 'Leave the modal',
+      body: 'Click Close modal. Back from the final step reopens this dialog because every prepare hook is idempotent.',
+      navigate: '#advanced',
+      prepare: openModal,
+      completion: { type: 'click' },
+    },
+    {
+      selector: '#start-tour',
+      title: 'Complete guide',
+      body: 'The tour returned to #general. Arrow keys move forward/back on non-interactive steps and Escape closes the guide.',
+      navigate: '#general',
+      prepare: prepareGeneral,
+      placement: 'top',
+    },
+  ];
+}
+
+let tourHadServerUrl = false;
+let tourOriginalServerUrl: unknown;
+
+function restoreTourServerUrl(): void {
+  // The demonstration owns the field only while it still contains the exact
+  // demo value. A later user edit wins, even when the guide is skipped.
+  if (view.state.serverUrl !== 'http://127.0.0.1:8080') return;
+  const values = { ...view.state };
+  if (tourHadServerUrl) values.serverUrl = tourOriginalServerUrl;
+  else delete values.serverUrl;
+  view.updateSettings(values);
+  updateStatus();
+}
+
+const pluginGuide = registerPluginGuide(broker, {
+  id: 'full-guide',
+  title: 'Plugin settings tour',
+  description: 'Tabs, hash redirection, modal layering and form controls inside the isolated plugin UI.',
+  labels: { next: 'Next', back: 'Back', done: 'Done', skip: 'Skip' },
+  steps: guideSteps,
+  beforeStart: () => {
+    tourHadServerUrl = Object.hasOwn(view.state, 'serverUrl');
+    tourOriginalServerUrl = view.state.serverUrl;
+  },
+  options: {
+    onFinish: (completed) => {
+      restoreTourServerUrl();
+      view.setText('guide-note', completed
+        ? 'Guide completed: tabs, route changes, modal layering and form controls were exercised.'
+        : 'Guide skipped. Start it again to retry any step.');
+    },
+  },
+});
+
+function startGuide(): void {
+  pluginGuide.start();
+}
+
+async function render(): Promise<void> {
+  try {
+    const settings = await broker.getSettings();
+    configuredServerUrl = String(settings.serverUrl ?? 'not configured');
+    view.updateSettings(settings);
+  } catch {
+    configuredServerUrl = 'broker unavailable; guide demo still runs locally';
+  }
+  updateStatus();
+}
+
+view.root.addEventListener('input', updateStatus);
 broker.subscribe('plugin.settings-changed', () => void render());
 void render();

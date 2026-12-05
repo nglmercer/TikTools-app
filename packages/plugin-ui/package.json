@@ -11,13 +11,19 @@
     "./icons": "./src/icons.ts",
     "./kit.css": "./src/kit.css",
     "./vue/TrimSlider": "./src/vue/TrimSlider.vue",
-    "./vue/TrimSlider.vue": "./src/vue/TrimSlider.vue"
+    "./vue/TrimSlider.vue": "./src/vue/TrimSlider.vue",
+    "./kit": "./src/kit.ts",
+    "./guides": "./src/guides.ts"
   },
   "files": [
     "src/broker.ts",
     "README.md",
     "src/kit.css",
+    "src/kit.ts",
+    "src/guides.ts",
+    "src/styles.ts",
     "src/tour.ts",
+    "src/utility.generated.ts",
     "src/icons.ts",
     "src/vue/TrimSlider.vue"
   ],
