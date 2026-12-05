@@ -221,12 +221,12 @@ watch(activeView, () => { processorSelected.value = null; });
 <template>
   <div
     ref="guideScope"
-    class="plugins-page"
+    class="ui-plugins-page-shell"
     data-guide-scope="plugins"
   >
     <p
       v-if="plugins.behaviorError.value"
-      class="plugins-page__banner plugins-page__banner--error"
+      class="ui-plugin-banner ui-plugin-banner-error"
       role="alert"
     >
       {{ plugins.behaviorError.value }}
@@ -308,39 +308,4 @@ watch(activeView, () => { processorSelected.value = null; });
   </div>
 </template>
 
-<style scoped>
-.plugins-page {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: var(--space-4);
-  min-width: 0;
-  min-height: 0;
-  padding: var(--space-4);
-}
 
-
-
-
-.plugins-page__banner {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-3);
-  margin: 0;
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-border);
-  border-radius: var(--radius-sm);
-}
-
-.plugins-page__banner--error {
-  border-color: var(--color-danger);
-  color: var(--color-danger-hover);
-}
-
-@media (width < 900px) {
-  .plugins-page {
-    padding: var(--space-3);
-  }
-}
-</style>

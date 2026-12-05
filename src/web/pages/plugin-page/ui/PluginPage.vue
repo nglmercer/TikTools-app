@@ -248,10 +248,10 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
 </script>
 
 <template>
-  <div class="plugin-page">
+  <div class="ui-plugin-page-shell">
     <BasePanel
       v-if="page"
-      class="plugin-page__panel"
+      class="ui-plugin-panel-fill"
       :title="title"
       :subtitle="pluginName"
       :flush="Boolean(frameSrc)"
@@ -317,7 +317,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
       </BaseEmptyState>
       <div
         v-else-if="declarative"
-        class="plugin-page__body"
+        class="ui-plugin-page-body"
       >
         <PluginUiNode
           v-for="(node, index) in childNodes(declarative.body)"
@@ -339,25 +339,4 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
   </div>
 </template>
 
-<style scoped>
-.plugin-page {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-  padding: var(--space-4);
-}
 
-.plugin-page__panel {
-  flex: 1;
-}
-
-.plugin-page__body {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-  width: 100%;
-  max-width: 920px;
-}
-</style>
