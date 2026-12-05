@@ -83,11 +83,3 @@ onMounted(() => void packages.loadRegistries());
     </BaseSwitch>
   </div>
 </template>
-
-<style scoped>
-.plugin-update-policy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-5);
-}
-</style>

@@ -59,7 +59,15 @@ async function main(): Promise<void> {
     const widgetCss = await compile(join(temporary, 'widgets.css'), ['src/widgets']);
     const hostPluginCss = await compile(
       join(temporary, 'host-plugin.css'),
-      ['src/web/pages/plugin-page', 'src/web/pages/plugins', 'src/web/widgets/plugin-page'],
+      [
+        'src/web/pages/plugin-page',
+        'src/web/pages/plugins',
+        'src/web/widgets/plugin-page',
+        'src/web/widgets/plugin-details',
+        'src/web/features/configure-plugin-settings',
+        'src/web/features/configure-plugin-connection',
+        'src/web/features/manage-plugin-update-policy',
+      ],
       'src/web/app/styles/plugin-recipes.css',
     );
     await writeChecked(pluginTypescript, pluginSource(pluginCss));

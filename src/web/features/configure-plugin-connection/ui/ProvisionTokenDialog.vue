@@ -114,23 +114,3 @@ function submit(): void {
     </template>
   </BaseDialog>
 </template>
-
-<style scoped>
-.provision__lead {
-  margin: 0 0 var(--space-5);
-  color: var(--color-text-muted);
-}
-
-.provision__result {
-  margin: 0 0 var(--space-5);
-  padding: var(--space-3) var(--space-4);
-  border: var(--border-width) solid var(--color-danger);
-  border-radius: var(--radius-sm);
-  color: var(--color-danger-hover);
-}
-
-.provision__result--ok {
-  border-color: var(--color-success);
-  color: var(--color-success);
-}
-</style>
