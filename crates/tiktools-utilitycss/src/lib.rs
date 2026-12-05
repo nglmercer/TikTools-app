@@ -167,8 +167,26 @@ fn without_css_comments(content: &str) -> String {
     let mut output = String::with_capacity(content.len());
     let mut cursor = 0;
     let mut copied = 0;
+    let mut quote = None;
     while cursor < bytes.len() {
-        if bytes[cursor] == b'/' && bytes.get(cursor + 1) == Some(&b'*') {
+        let byte = bytes[cursor];
+        if let Some(active_quote) = quote {
+            if byte == b'\\' {
+                cursor += 2;
+                continue;
+            }
+            if byte == active_quote {
+                quote = None;
+            }
+            cursor += 1;
+            continue;
+        }
+        if matches!(byte, b'\'' | b'"') {
+            quote = Some(byte);
+            cursor += 1;
+            continue;
+        }
+        if byte == b'/' && bytes.get(cursor + 1) == Some(&b'*') {
             output.push_str(&content[copied..cursor]);
             cursor += 2;
             while cursor + 1 < bytes.len() && !(bytes[cursor] == b'*' && bytes[cursor + 1] == b'/')
@@ -177,22 +195,16 @@ fn without_css_comments(content: &str) -> String {
             }
             cursor = (cursor + 2).min(bytes.len());
             copied = cursor;
-        } else {
-            cursor += 1;
+            continue;
         }
+        cursor += 1;
     }
     output.push_str(&content[copied..]);
     output
 }
 
-fn push_selector_class(selector: &str, start: usize, end: usize, classes: &mut HashSet<String>) {
-    if end > start {
-        classes.insert(selector[start..end].to_owned());
-    }
-}
-
-fn selector_prelude_classes(prelude: &str, classes: &mut HashSet<String>) {
-    let bytes = prelude.as_bytes();
+fn has_top_level_selector_combinator(selector: &str) -> bool {
+    let bytes = selector.as_bytes();
     let mut cursor = 0;
     let mut parentheses = 0usize;
     let mut bracket_depth = 0usize;
@@ -200,7 +212,11 @@ fn selector_prelude_classes(prelude: &str, classes: &mut HashSet<String>) {
     while cursor < bytes.len() {
         let byte = bytes[cursor];
         if let Some(active_quote) = quote {
-            if byte == active_quote && bytes.get(cursor.wrapping_sub(1)) != Some(&b'\\') {
+            if byte == b'\\' {
+                cursor += 2;
+                continue;
+            }
+            if byte == active_quote {
                 quote = None;
             }
             cursor += 1;
@@ -212,23 +228,73 @@ fn selector_prelude_classes(prelude: &str, classes: &mut HashSet<String>) {
             b')' => parentheses = parentheses.saturating_sub(1),
             b'[' => bracket_depth += 1,
             b']' => bracket_depth = bracket_depth.saturating_sub(1),
-            b'.' if parentheses == 0
-                && bracket_depth == 0
-                && cursor + 1 < bytes.len()
-                && (bytes[cursor + 1].is_ascii_alphabetic() || bytes[cursor + 1] == b'_') =>
-            {
-                let start = cursor + 1;
-                let mut end = start;
-                while end < bytes.len()
-                    && (bytes[end].is_ascii_alphanumeric() || matches!(bytes[end], b'_' | b'-'))
-                {
-                    end += 1;
-                }
-                push_selector_class(prelude, start, end, classes);
-                cursor = end;
-                continue;
+            b'>' | b'+' | b'~' if parentheses == 0 && bracket_depth == 0 => return true,
+            _ if byte.is_ascii_whitespace() && parentheses == 0 && bracket_depth == 0 => {
+                return true
             }
             _ => {}
+        }
+        cursor += 1;
+    }
+    false
+}
+
+fn simple_selector_class(selector: &str) -> Option<&str> {
+    let selector = selector.trim();
+    let bytes = selector.as_bytes();
+    if bytes.len() < 2 || bytes[0] != b'.' || !(bytes[1].is_ascii_alphabetic() || bytes[1] == b'_')
+    {
+        return None;
+    }
+    let mut end = 1;
+    while end < bytes.len()
+        && (bytes[end].is_ascii_alphanumeric() || matches!(bytes[end], b'_' | b'-'))
+    {
+        end += 1;
+    }
+    let rest = &selector[end..];
+    if rest.is_empty() || (rest.starts_with(':') && !has_top_level_selector_combinator(rest)) {
+        return Some(&selector[1..end]);
+    }
+    None
+}
+
+fn selector_prelude_classes(prelude: &str, classes: &mut HashSet<String>) {
+    let bytes = prelude.as_bytes();
+    let mut cursor = 0;
+    let mut part_start = 0;
+    let mut parentheses = 0usize;
+    let mut bracket_depth = 0usize;
+    let mut quote = None;
+    while cursor <= bytes.len() {
+        let at_end = cursor == bytes.len();
+        let byte = if at_end { b',' } else { bytes[cursor] };
+        if !at_end {
+            if let Some(active_quote) = quote {
+                if byte == b'\\' {
+                    cursor += 2;
+                    continue;
+                }
+                if byte == active_quote {
+                    quote = None;
+                }
+                cursor += 1;
+                continue;
+            }
+            match byte {
+                b'\'' | b'"' => quote = Some(byte),
+                b'(' => parentheses += 1,
+                b')' => parentheses = parentheses.saturating_sub(1),
+                b'[' => bracket_depth += 1,
+                b']' => bracket_depth = bracket_depth.saturating_sub(1),
+                _ => {}
+            }
+        }
+        if (at_end || byte == b',') && parentheses == 0 && bracket_depth == 0 {
+            if let Some(class) = simple_selector_class(&prelude[part_start..cursor]) {
+                classes.insert(class.to_owned());
+            }
+            part_start = cursor + 1;
         }
         cursor += 1;
     }
@@ -718,6 +784,8 @@ mod tests {
         assert!(classes.contains("ui-real"));
         assert!(classes.contains("box"));
         assert!(!classes.contains("flex"));
+        assert!(!semantic_recipe_classes(".parent .flex { color: red; }").contains("flex"));
+        assert!(!semantic_recipe_classes(".parent { content: '/* .flex */'; }").contains("flex"));
     }
 
     #[test]
