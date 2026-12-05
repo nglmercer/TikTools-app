@@ -99,7 +99,7 @@ function within<T>(work: Promise<T>, signal: AbortSignal, timeout: number): Prom
 }
 
 async function loadDriver() {
-  const [engine] = await Promise.all([import('driver.js'), import('driver.js/dist/driver.css'), import('../ui/guide.css')]);
+  const [engine] = await Promise.all([import('driver.js'), import('driver.js/dist/driver.css')]);
   return engine;
 }
 
