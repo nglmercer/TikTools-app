@@ -152,11 +152,15 @@ function validateNodes(nodes: PluginKitNode[], keys = new Set<string>()): void {
   }
 }
 
+function objectRecord(value: unknown): value is PluginKitSettings {
+  return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
+}
+
 function readPath(source: PluginKitSettings, binding: string): unknown {
   let current: unknown = source;
   for (const segment of binding.slice('settings.'.length).split('.')) {
-    if (!current || typeof current !== 'object' || Array.isArray(current)) return undefined;
-    current = (current as Record<string, unknown>)[segment];
+    if (!objectRecord(current)) return undefined;
+    current = current[segment];
   }
   return current;
 }
@@ -166,10 +170,12 @@ function writePath(target: PluginKitSettings, binding: string, value: unknown): 
   let current = target;
   for (const segment of segments.slice(0, -1)) {
     const next = current[segment];
-    if (!next || typeof next !== 'object' || Array.isArray(next)) {
+    if (!objectRecord(next)) {
       current[segment] = {};
     }
-    current = current[segment] as PluginKitSettings;
+    const nested = current[segment];
+    if (!objectRecord(nested)) throw new Error(`invalid settings path \`${binding}\``);
+    current = nested;
   }
   const last = segments.at(-1);
   if (last) current[last] = value;
@@ -309,7 +315,8 @@ export function renderPluginUi(
       }
       case 'heading': {
         const level = node.level ?? 2;
-        const heading = element(`h${level}` as 'h1' | 'h2' | 'h3', HEADING_CLASSES, node.text);
+        const tag = level === 1 ? 'h1' : level === 2 ? 'h2' : 'h3';
+        const heading = element(tag, HEADING_CLASSES, node.text);
         if (node.key) {
           heading.id = node.key;
           texts.set(node.key, heading);

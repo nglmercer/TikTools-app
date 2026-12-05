@@ -5,6 +5,7 @@ import type { ControlClient } from '@/shared/api/control-client.ts';
 import { controlClientKey } from '@/shared/api/use-control-client.ts';
 import { activateLocale, i18n, type Locale } from '@/shared/i18n/i18n.ts';
 import App from './App.vue';
+import './styles/plugin.generated.css';
 import { createAppRouter } from './router/router.ts';
 
 /** Explicit shared assembly only; importing this module never mounts an app or selects a transport. */
