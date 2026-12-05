@@ -5,7 +5,6 @@ import {
   clickPressMs, clickSettleMs, cursorHideMs, cursorTravel, easeOut, glideEasing, layerData,
   rippleMs, spotlightFollowMs, spotlightSettleMs,
 } from './constants.ts';
-import './showcase.css';
 
 export interface StageOptions { locale: DemoLocale; reducedMotion: boolean; /** Speed-up factor (1 = real time). */ pace: number }
 

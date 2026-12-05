@@ -12,6 +12,8 @@ const widgetStylesheet = join(root, 'src/widgets/sdk/utility.generated.css');
 const hostPluginStylesheet = join(root, 'src/web/app/styles/plugin.generated.css');
 const guidedHelpStylesheet = join(root, 'src/web/app/styles/guided-help.generated.css');
 const appStylesheet = join(root, 'src/web/app/styles/app.generated.css');
+const appGlobalStylesheet = join(root, 'src/web/app/styles/app-global.generated.css');
+const demoStylesheet = join(root, 'src/web/app/styles/demo.generated.css');
 
 function run(command: string, args: string[]): void {
   const result = spawnSync(command, args, { cwd: root, stdio: 'inherit' });
@@ -19,9 +21,10 @@ function run(command: string, args: string[]): void {
   if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed with exit code ${result.status ?? 'unknown'}`);
 }
 
-async function compile(output: string, inputs: string[], stylesheet?: string): Promise<string> {
+async function compile(output: string, inputs: string[], stylesheet?: string, postStylesheets: string[] = []): Promise<string> {
   const stylesheetArgs = stylesheet ? ['--stylesheet', stylesheet] : [];
-  run(binary, ['--output', output, ...stylesheetArgs, ...inputs]);
+  const postArgs = postStylesheets.flatMap((path) => ['--post-stylesheet', path]);
+  run(binary, ['--output', output, ...stylesheetArgs, ...postArgs, ...inputs]);
   return readFile(output, 'utf8');
 }
 
@@ -92,9 +95,28 @@ async function main(): Promise<void> {
       ['src/web/shared/ui', 'src/web/entities', 'src/web/widgets', 'src/web/shared/diagnostics', 'src/web/features', 'src/web/pages', 'src/web/demo'],
       'src/web/app/styles/app-recipes.css',
     );
+    const appGlobalCss = await compile(
+      join(temporary, 'app-global.css'),
+      ['src/web/app/main.ts'],
+      'src/web/app/styles/tokens.css',
+      [
+        'src/web/app/styles/base.css',
+        'src/web/app/styles/local-browser.css',
+        'src/web/app/styles/responsive.css',
+        'src/web/app/styles/motion.css',
+      ],
+    );
+    const demoCss = await compile(
+      join(temporary, 'demo.css'),
+      ['src/web/demo/main.ts'],
+      'src/web/demo/demo.css',
+      ['src/web/demo/showcase/showcase.css'],
+    );
     await writeChecked(hostPluginStylesheet, hostPluginSource(hostPluginCss));
     await writeChecked(guidedHelpStylesheet, hostPluginSource(guidedHelpCss));
     await writeChecked(appStylesheet, hostPluginSource(appCss));
+    await writeChecked(appGlobalStylesheet, hostPluginSource(appGlobalCss));
+    await writeChecked(demoStylesheet, hostPluginSource(demoCss));
     if (checkMode) console.log('utilitycss generated artifacts are up to date');
   } finally {
     await rm(temporary, { recursive: true, force: true });
