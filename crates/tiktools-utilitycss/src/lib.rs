@@ -803,7 +803,9 @@ fn resolve_references(
         )));
     }
     let mut references = Vec::new();
-    let directives = extract_build_directives(content).unwrap_or_default();
+    // An invalid directive must not silently drop the valid ones: surface the error.
+    let directives = extract_build_directives(content)
+        .map_err(|cause| error(format!("{}: invalid build directive: {cause}", path.display())))?;
     let base = path.parent().map_or_else(|| std::path::Path::new("."), |parent| parent);
     for reference in directives.references {
         let candidate = base.join(&reference);
