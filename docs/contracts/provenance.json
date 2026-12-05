@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "8ede3c97ea49b82b745c68c6d5cfd80dcbb4dbbf",
+  "sourceCommit": "7a88944f66a5afb903713ce842b5deb21192020a",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "0fdb4e3f5c859c9a4c46d5aea4752b8d5a5a4407929745b1734980d91d015e42",
   "cliHelpSha256": "34f430eca47113cd3bb47f8c50b77a882cc5c4304c8b901e68a4181fbde964f5",
@@ -1138,7 +1138,7 @@
     "crates/tiktools-tiktok/tests/portable_events.rs": "0f6ab569badba5ce4a105977447a262ebd9701cb0ace141949fbc83d207a1513",
     "crates/tiktools-tls/Cargo.toml": "addeb37f2bb14c652538a9bbc616f61e357442633cb355d9cf791061d650868c",
     "crates/tiktools-tls/src/lib.rs": "2be1f9de5369df7d30048485dde569853b9e91d0f4783361f12413727070017c",
-    "crates/tiktools-utilitycss/Cargo.toml": "38ef32f154caf4f59873dcd9d5efa095f79ad6d0a0bd7b5c6fa38df461a9c603",
+    "crates/tiktools-utilitycss/Cargo.toml": "4c3ba048ec0dcc0c8499d08d88946aa861c355e0deef0d3dfb751b3c66acf174",
     "crates/tiktools-utilitycss/src/lib.rs": "9c2b399d83c53044ff6794c4a4b719a9a470d57cb0d7d1ad71d78cf0379cfa19",
     "crates/tiktools-utilitycss/src/main.rs": "a14230fa16ebabdd940a93c52fd2aaeb02f5f7500f27649cbf623b9dd170365b"
   }

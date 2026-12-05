@@ -8,7 +8,7 @@ description = "Build-time utility CSS compiler tool for TikTools plugin and widg
 publish = false
 
 [dependencies]
-utilitycss-compiler = { git = "https://github.com/nglmercer/tailwind-rs", rev = "96d725dcce9db5c113ddc7c37d1988adf06b2b9e" }
-utilitycss-diagnostics = { git = "https://github.com/nglmercer/tailwind-rs", rev = "96d725dcce9db5c113ddc7c37d1988adf06b2b9e" }
-utilitycss-span = { git = "https://github.com/nglmercer/tailwind-rs", rev = "96d725dcce9db5c113ddc7c37d1988adf06b2b9e" }
-utilitycss-stylesheet = { git = "https://github.com/nglmercer/tailwind-rs", rev = "96d725dcce9db5c113ddc7c37d1988adf06b2b9e" }
+utilitycss-compiler = { git = "https://github.com/nglmercer/tailwind-rs", rev = "07dd3fdcc2e87defea447acace68ee626b40f3e0" }
+utilitycss-diagnostics = { git = "https://github.com/nglmercer/tailwind-rs", rev = "07dd3fdcc2e87defea447acace68ee626b40f3e0" }
+utilitycss-span = { git = "https://github.com/nglmercer/tailwind-rs", rev = "07dd3fdcc2e87defea447acace68ee626b40f3e0" }
+utilitycss-stylesheet = { git = "https://github.com/nglmercer/tailwind-rs", rev = "07dd3fdcc2e87defea447acace68ee626b40f3e0" }
