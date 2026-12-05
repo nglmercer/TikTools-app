@@ -952,8 +952,7 @@ pub fn compile_inputs_with_stylesheets(
 
     let mut css = output.css().to_owned();
     if let Some((path, content)) = stylesheet.zip(stylesheet_content) {
-        let id = path.to_string_lossy().into_owned();
-        let input = stylesheet_input_with_references(&path, content)?;
+        let input = stylesheet_input_with_references(path, content)?;
         let transformed = transform_stylesheet(&mut compiler, input);
         collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
         if errors.is_empty() {
@@ -961,8 +960,7 @@ pub fn compile_inputs_with_stylesheets(
         }
     }
     for (path, content) in post_contents {
-        let id = path.to_string_lossy().into_owned();
-        let input = stylesheet_input_with_references(&path, content)?;
+        let input = stylesheet_input_with_references(path, content)?;
         let transformed = transform_stylesheet(&mut compiler, input);
         collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
         if errors.is_empty() {
