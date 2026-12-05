@@ -3,7 +3,7 @@ import { applyAppTheme, isAppTheme, systemTheme } from '@/shared/lib/app-theme.t
 import { installDemoStorage, memoryStorage } from './storage.ts';
 import { contextInstance, contextName } from './context-instance.ts';
 import { DEMO_STORAGE_PREFIX, demoParam, demoRootData, showcaseMode } from './contract.ts';
-import './demo.css';
+import '@/app/styles/demo.generated.css';
 
 // Storage is configured BEFORE importing modules that cache preferences or journals.
 try {

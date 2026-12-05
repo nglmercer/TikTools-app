@@ -63,6 +63,19 @@ for (const scope of ['src']) {
   }
 }
 
+// Application styles are compiled through tiktools-utilitycss. Vue SFCs do not
+// carry style blocks, and runtime code may import only generated artifacts.
+for (const file of walk(join(root, 'src/web'))) {
+  if (file.endsWith('.vue') && readFileSync(file, 'utf8').includes('<style')) {
+    problems.push(`${file} move component styles into app-recipes.css instead of a Vue style block`);
+  }
+  if (!/\.(?:ts|vue)$/.test(file)) continue;
+  const source = readFileSync(file, 'utf8');
+  for (const match of source.matchAll(/import\s+['"]([^'"]+\.css)['"]/g)) {
+    if (!match[1]!.endsWith('.generated.css')) problems.push(`${file} import generated utility CSS artifacts instead of authored stylesheet ${match[1]}`);
+  }
+}
+
 // Hardcoded translated literals behind locale ternaries in tests.
 const LOCALE_TERNARY = /\blocale\s*===?\s*['"][^'"]+['"]\s*\?\s*['"]/g;
 for (const scope of ['tests', 'src']) {

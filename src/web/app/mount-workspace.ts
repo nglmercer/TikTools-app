@@ -8,6 +8,7 @@ import App from './App.vue';
 import './styles/plugin.generated.css';
 import './styles/guided-help.generated.css';
 import './styles/app.generated.css';
+import './styles/app-global.generated.css';
 import { createAppRouter } from './router/router.ts';
 
 /** Explicit shared assembly only; importing this module never mounts an app or selects a transport. */

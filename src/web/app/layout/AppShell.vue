@@ -210,6 +210,3 @@ if (desktopShell) {
     </AppStatusBar>
   </div>
 </template>
-
-<style src="./app-shell.css"></style>
-<style src="./screen-transition.css"></style>

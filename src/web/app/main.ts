@@ -4,12 +4,6 @@ import type { App as VueApp } from 'vue';
 import { createControlClient, notifyFrontendReady } from '@/shared/api/control-client.ts';
 import { detectLocale } from '@/shared/i18n/locale-preference.ts';
 import { mountWorkspace } from './mount-workspace.ts';
-import './styles/tokens.css';
-import './styles/base.css';
-import './styles/local-browser.css';
-import './styles/responsive.css';
-import './styles/motion.css';
-import './styles/popup.css';
 
 declare global {
   interface Window {
