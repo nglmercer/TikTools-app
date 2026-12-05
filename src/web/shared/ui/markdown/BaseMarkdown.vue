@@ -72,20 +72,3 @@ const inlineSpans = computed<Array<Span | { separator: string }>>(() =>
     </template>
   </div>
 </template>
-
-<style scoped>
-.base-markdown {
-  color: var(--color-text);
-  line-height: var(--line-height-normal);
-}
-
-.base-markdown p,
-.base-markdown ul {
-  margin: 0 0 var(--space-4);
-}
-
-.base-markdown ul {
-  padding-left: var(--space-6);
-}
-
-</style>

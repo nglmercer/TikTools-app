@@ -24,21 +24,3 @@ const emit = defineEmits<{ refresh: [] }>();
     </BaseIconButton>
   </div>
 </template>
-
-<style scoped>
-.dialog-refresh-bar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  min-width: 0;
-}
-
-.dialog-refresh-bar__identity {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  color: var(--color-text-subtle);
-  font-family: var(--font-family-mono);
-  font-size: var(--font-size-sm);
-}
-</style>

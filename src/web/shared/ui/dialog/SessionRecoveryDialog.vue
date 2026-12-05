@@ -77,15 +77,3 @@ function pair(): void {
     </template>
   </BaseDialog>
 </template>
-
-<style scoped>
-.session-recovery__message {
-  margin: 0;
-  line-height: var(--line-height-normal);
-}
-
-.session-recovery__hint {
-  margin: var(--space-3) 0 0;
-  color: var(--color-text-muted);
-}
-</style>

@@ -26,36 +26,3 @@ defineProps<{
     <slot />
   </div>
 </template>
-
-<style scoped>
-.base-empty-state {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-3);
-  min-height: 160px;
-  padding: var(--space-7);
-  color: var(--color-text-muted);
-  font-family: var(--font-family);
-  text-align: center;
-}
-
-.base-empty-state__icon {
-  color: var(--color-text-subtle);
-}
-
-.base-empty-state__title {
-  margin: 0;
-  color: var(--color-text);
-  font-size: var(--font-size-md);
-  font-weight: var(--font-weight-semibold);
-}
-
-.base-empty-state__description {
-  max-width: 420px;
-  margin: 0;
-  font-size: var(--font-size-sm);
-  line-height: var(--line-height-normal);
-}
-</style>

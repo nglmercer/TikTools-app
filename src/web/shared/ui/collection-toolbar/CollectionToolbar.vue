@@ -32,14 +32,3 @@ defineProps<{ label: string; count?: string }>();
     </div>
   </div>
 </template>
-
-<style scoped>
-.collection-toolbar { display:flex; align-items:center; flex-wrap:wrap; flex:none; gap:var(--space-3); min-width:0; }
-.collection-toolbar__search { flex:1 1 180px; min-width:0; }
-.collection-toolbar__search > :deep(*) { width:100%; }
-.collection-toolbar__filters,.collection-toolbar__actions { display:flex; align-items:center; flex-wrap:wrap; gap:var(--space-3); min-width:0; max-width:100%; }
-.collection-toolbar__filters { flex:1 1 auto; }
-.collection-toolbar__actions { margin-left:auto; }
-.collection-toolbar__count { color:var(--color-text-muted); font-size:var(--font-size-sm); }
-@media (width < 600px) { .collection-toolbar__search { flex-basis:100%; } .collection-toolbar__actions { margin-left:0; } }
-</style>

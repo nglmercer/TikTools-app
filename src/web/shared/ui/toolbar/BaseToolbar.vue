@@ -70,15 +70,3 @@ onUpdated(syncTabStops);
     <slot />
   </div>
 </template>
-
-<style scoped>
-.base-toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.base-toolbar--vertical {
-  flex-direction: column;
-}
-</style>

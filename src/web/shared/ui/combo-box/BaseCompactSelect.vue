@@ -47,33 +47,3 @@ function onChange(event: Event): void {
     </select>
   </label>
 </template>
-
-<style scoped>
-.compact-select {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  max-width: 100%;
-  padding: 4px 8px;
-  border: 1px solid var(--vp-c-divider, var(--color-border, currentColor));
-  border-radius: 5px;
-  background: var(--vp-c-bg, transparent);
-  color: inherit;
-  font: 11px/1.4 var(--vp-font-family-base, var(--font-family, inherit));
-  white-space: nowrap;
-  cursor: pointer;
-}
-
-.compact-select__value { font-variant-numeric: tabular-nums; }
-.compact-select__caret { width: 10px; height: 10px; opacity: .7; }
-.compact-select select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
-.compact-select:focus-within { outline: 2px solid var(--vp-c-brand-1, var(--color-border-focus, currentColor)); outline-offset: 2px; }
-</style>

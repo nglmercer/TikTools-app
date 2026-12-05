@@ -121,23 +121,3 @@ const isSpan = computed(() => !singleDay.value);
     <span class="base-date-text__compact">{{ compact }}</span>
   </span>
 </template>
-
-<style scoped>
-.base-date-text {
-  font-variant-numeric: tabular-nums;
-}
-
-.base-date-text__compact {
-  display: none;
-}
-
-@media (width < 600px) {
-  .base-date-text__full {
-    display: none;
-  }
-
-  .base-date-text__compact {
-    display: inline;
-  }
-}
-</style>

@@ -190,5 +190,3 @@ const { text } = input;
     @variable="input.insertVariable"
   />
 </template>
-
-<style src="./schema-control.css"></style>

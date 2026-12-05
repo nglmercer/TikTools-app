@@ -89,7 +89,7 @@ async function main(): Promise<void> {
     );
     const appCss = await compile(
       join(temporary, 'app.css'),
-      ['src/web/shared/ui/button', 'src/web/shared/ui/form'],
+      ['src/web/shared/ui'],
       'src/web/app/styles/app-recipes.css',
     );
     await writeChecked(hostPluginStylesheet, hostPluginSource(hostPluginCss));

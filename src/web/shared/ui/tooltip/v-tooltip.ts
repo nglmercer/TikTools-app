@@ -1,6 +1,5 @@
 import type { Directive } from 'vue';
 import { computeAnchoredPosition } from '@/shared/lib/anchored-position.ts';
-import './tooltip.css';
 
 const SHOW_DELAY_MS = 500;
 const TOOLTIP_ID = 'app-tooltip';
