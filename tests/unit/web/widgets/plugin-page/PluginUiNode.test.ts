@@ -105,7 +105,7 @@ describe('PluginUiNode', () => {
     expect(input.attributes('placeholder')).toBe('shroud');
     expect(wrapper.text()).toContain('Twitch channel');
 
-    const groups = wrapper.findAll('.plugin-node__actions');
+    const groups = wrapper.findAll('.ui-plugin-node-actions');
     const actions = groups.find((group) => group.text().includes('Connect'));
     expect(actions).toBeDefined();
     expect(actions?.text()).toContain('Disconnect');

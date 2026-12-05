@@ -29,3 +29,79 @@
     padding: var(--space-3);
   }
 }
+
+/* Declarative host-rendered plugin nodes. */
+.ui-plugin-node-stack {
+  @apply flex flex-col gap-[var(--space-4)];
+}
+
+.ui-plugin-node-form {
+  @apply flex flex-col gap-[var(--space-4)];
+}
+
+.ui-plugin-node-list {
+  @apply flex flex-col gap-[var(--space-4)];
+}
+
+.ui-plugin-node-heading {
+  @apply m-0 text-[length:var(--font-size-md)];
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-plugin-node-copy {
+  @apply mb-0 ml-0 mr-0 mt-[var(--space-2)] text-[var(--color-text-muted)];
+}
+
+.ui-plugin-node-status {
+  @apply m-0 rounded-[var(--radius-sm)] border border-solid border-[var(--color-border)] px-[var(--space-4)] py-[var(--space-3)];
+}
+
+.ui-plugin-node-status-ok {
+  @apply border-[var(--color-success)] text-[var(--color-success)];
+}
+
+.ui-plugin-node-status-error {
+  @apply border-[var(--color-danger)] text-[var(--color-danger-hover)];
+}
+
+.ui-plugin-node-separator {
+  @apply m-0 w-full;
+  border: 0;
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.ui-plugin-node-options {
+  @apply m-0 flex list-none flex-col border border-solid border-[var(--color-border-subtle)] p-0;
+}
+
+.ui-plugin-node-option {
+  @apply flex items-center justify-between gap-[var(--space-4)] px-[var(--space-4)] py-[var(--space-2)];
+}
+
+.ui-plugin-node-option + .ui-plugin-node-option {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.ui-plugin-node-option-value {
+  @apply font-[var(--font-family-mono)] text-[length:var(--font-size-sm)] text-[var(--color-text-subtle)];
+}
+
+.ui-plugin-node-control {
+  @apply flex max-w-[420px] flex-col gap-[var(--space-2)];
+}
+
+.ui-plugin-node-control-label {
+  @apply text-[var(--color-text-muted)];
+}
+
+.ui-plugin-node-actions {
+  @apply flex flex-wrap items-center gap-[var(--space-2)] self-start;
+}
+
+.ui-plugin-node-action-feedback-error {
+  @apply text-[var(--color-danger-hover)];
+}
+
+.ui-plugin-node-muted {
+  @apply m-0 text-[var(--color-text-subtle)];
+}
