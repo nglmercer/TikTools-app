@@ -368,6 +368,62 @@ fn attribute_boundary(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b':')
 }
 
+fn looks_like_regex_literal_start(bytes: &[u8], cursor: usize) -> bool {
+    let mut previous = cursor;
+    while previous > 0 && bytes[previous - 1].is_ascii_whitespace() {
+        previous -= 1;
+    }
+    if previous == 0 {
+        return true;
+    }
+    matches!(
+        bytes[previous - 1],
+        b'{' | b'['
+            | b'('
+            | b'='
+            | b':'
+            | b','
+            | b'!'
+            | b'?'
+            | b';'
+            | b'&'
+            | b'|'
+            | b'+'
+            | b'-'
+            | b'*'
+            | b'%'
+            | b'^'
+            | b'~'
+            | b'<'
+            | b'>'
+    )
+}
+
+fn skip_regex_literal(bytes: &[u8], mut cursor: usize, end: usize) -> usize {
+    let mut character_class = false;
+    cursor += 1;
+    while cursor < end {
+        let byte = bytes[cursor];
+        if byte == b'\\' {
+            cursor += 2;
+            continue;
+        }
+        if byte == b'[' {
+            character_class = true;
+        } else if byte == b']' {
+            character_class = false;
+        } else if byte == b'/' && !character_class {
+            cursor += 1;
+            while cursor < end && bytes[cursor].is_ascii_alphabetic() {
+                cursor += 1;
+            }
+            return cursor;
+        }
+        cursor += 1;
+    }
+    cursor
+}
+
 fn push_static_class_attribute_candidates(
     content: &str,
     start: usize,
@@ -421,6 +477,14 @@ fn push_static_class_attribute_candidates(
                 cursor += 2;
                 continue;
             }
+        }
+        if expression_depth > 0
+            && byte == b'/'
+            && !matches!(bytes.get(cursor + 1), Some(b'=') | Some(b'/') | Some(b'*'))
+            && looks_like_regex_literal_start(bytes, cursor)
+        {
+            cursor = skip_regex_literal(bytes, cursor, end);
+            continue;
         }
         if expression_depth > 0 && matches!(byte, b'\'' | b'"' | b'`') {
             quote = Some(byte);
@@ -872,6 +936,20 @@ mod tests {
     fn mixed_svelte_expressions_ignore_braces_inside_strings() {
         let candidates = extract_static_candidates(
             r#"<div class="{label('{')} flex"></div>"#,
+            StaticExtractionMode::ClassAttributesAndConstants,
+        );
+
+        let raws = candidates
+            .iter()
+            .map(CandidateInput::raw)
+            .collect::<Vec<_>>();
+        assert_eq!(raws, ["flex"]);
+    }
+
+    #[test]
+    fn mixed_svelte_expressions_ignore_regex_literals() {
+        let candidates = extract_static_candidates(
+            r#"<div class="{/'/ .test(value)} flex"></div>"#,
             StaticExtractionMode::ClassAttributesAndConstants,
         );
 
