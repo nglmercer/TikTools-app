@@ -162,26 +162,109 @@ pub fn discover_sources(inputs: &[PathBuf]) -> Result<Vec<PathBuf>, UtilityCssEr
     Ok(files)
 }
 
-fn semantic_recipe_classes(content: &str) -> HashSet<String> {
+fn without_css_comments(content: &str) -> String {
     let bytes = content.as_bytes();
-    let mut classes = HashSet::new();
+    let mut output = String::with_capacity(content.len());
     let mut cursor = 0;
-    while cursor + 1 < bytes.len() {
-        if bytes[cursor] != b'.'
-            || !(bytes[cursor + 1].is_ascii_alphabetic() || bytes[cursor + 1] == b'_')
-        {
+    let mut copied = 0;
+    while cursor < bytes.len() {
+        if bytes[cursor] == b'/' && bytes.get(cursor + 1) == Some(&b'*') {
+            output.push_str(&content[copied..cursor]);
+            cursor += 2;
+            while cursor + 1 < bytes.len() && !(bytes[cursor] == b'*' && bytes[cursor + 1] == b'/')
+            {
+                cursor += 1;
+            }
+            cursor = (cursor + 2).min(bytes.len());
+            copied = cursor;
+        } else {
+            cursor += 1;
+        }
+    }
+    output.push_str(&content[copied..]);
+    output
+}
+
+fn push_selector_class(selector: &str, start: usize, end: usize, classes: &mut HashSet<String>) {
+    if end > start {
+        classes.insert(selector[start..end].to_owned());
+    }
+}
+
+fn selector_prelude_classes(prelude: &str, classes: &mut HashSet<String>) {
+    let bytes = prelude.as_bytes();
+    let mut cursor = 0;
+    let mut parentheses = 0usize;
+    let mut bracket_depth = 0usize;
+    let mut quote = None;
+    while cursor < bytes.len() {
+        let byte = bytes[cursor];
+        if let Some(active_quote) = quote {
+            if byte == active_quote && bytes.get(cursor.wrapping_sub(1)) != Some(&b'\\') {
+                quote = None;
+            }
             cursor += 1;
             continue;
         }
-        let start = cursor + 1;
-        let mut end = start;
-        while end < bytes.len()
-            && (bytes[end].is_ascii_alphanumeric() || matches!(bytes[end], b'_' | b'-'))
-        {
-            end += 1;
+        match byte {
+            b'\'' | b'"' => quote = Some(byte),
+            b'(' => parentheses += 1,
+            b')' => parentheses = parentheses.saturating_sub(1),
+            b'[' => bracket_depth += 1,
+            b']' => bracket_depth = bracket_depth.saturating_sub(1),
+            b'.' if parentheses == 0
+                && bracket_depth == 0
+                && cursor + 1 < bytes.len()
+                && (bytes[cursor + 1].is_ascii_alphabetic() || bytes[cursor + 1] == b'_') =>
+            {
+                let start = cursor + 1;
+                let mut end = start;
+                while end < bytes.len()
+                    && (bytes[end].is_ascii_alphanumeric() || matches!(bytes[end], b'_' | b'-'))
+                {
+                    end += 1;
+                }
+                push_selector_class(prelude, start, end, classes);
+                cursor = end;
+                continue;
+            }
+            _ => {}
         }
-        classes.insert(content[start..end].to_owned());
-        cursor = end;
+        cursor += 1;
+    }
+}
+
+fn semantic_recipe_classes(content: &str) -> HashSet<String> {
+    let content = without_css_comments(content);
+    let bytes = content.as_bytes();
+    let mut classes = HashSet::new();
+    let mut cursor = 0;
+    let mut prelude_start = 0;
+    let mut quote = None;
+    while cursor < bytes.len() {
+        let byte = bytes[cursor];
+        if let Some(active_quote) = quote {
+            if byte == active_quote && bytes.get(cursor.wrapping_sub(1)) != Some(&b'\\') {
+                quote = None;
+            }
+            cursor += 1;
+            continue;
+        }
+        match byte {
+            b'\'' | b'"' => quote = Some(byte),
+            b'{' => {
+                let prelude = content[prelude_start..cursor].trim();
+                if !prelude.starts_with('@') {
+                    selector_prelude_classes(prelude, &mut classes);
+                }
+                cursor += 1;
+                prelude_start = cursor;
+                continue;
+            }
+            b'}' | b';' => prelude_start = cursor + 1,
+            _ => {}
+        }
+        cursor += 1;
     }
     classes
 }
@@ -217,6 +300,38 @@ fn attribute_boundary(byte: u8) -> bool {
     byte.is_ascii_alphanumeric() || matches!(byte, b'_' | b'-' | b':')
 }
 
+fn push_static_class_attribute_candidates(
+    content: &str,
+    start: usize,
+    end: usize,
+    candidates: &mut Vec<CandidateInput>,
+) {
+    let mut cursor = start;
+    let mut expression_depth = 0usize;
+    let mut token_start = None;
+    while cursor < end {
+        let byte = content.as_bytes()[cursor];
+        if byte == b'{' {
+            if let Some(token) = token_start.take() {
+                push_token_candidates(content, token, cursor, candidates);
+            }
+            expression_depth += 1;
+        } else if byte == b'}' && expression_depth > 0 {
+            expression_depth -= 1;
+        } else if expression_depth == 0 && byte.is_ascii_whitespace() {
+            if let Some(token) = token_start.take() {
+                push_token_candidates(content, token, cursor, candidates);
+            }
+        } else if expression_depth == 0 && token_start.is_none() {
+            token_start = Some(cursor);
+        }
+        cursor += 1;
+    }
+    if let Some(token) = token_start {
+        push_token_candidates(content, token, end, candidates);
+    }
+}
+
 fn extract_class_attributes(content: &str, candidates: &mut Vec<CandidateInput>) {
     for (pattern, quote) in [("class=\"", b'"'), ("class='", b'\'')] {
         let mut cursor = 0;
@@ -231,9 +346,7 @@ fn extract_class_attributes(content: &str, candidates: &mut Vec<CandidateInput>)
                 break;
             };
             let value_end = value_start + value_len;
-            if !content[value_start..value_end].contains('{') {
-                push_token_candidates(content, value_start, value_end, candidates);
-            }
+            push_static_class_attribute_candidates(content, value_start, value_end, candidates);
             cursor = value_end + 1;
         }
     }
@@ -448,6 +561,12 @@ pub fn compile_inputs_with_stylesheets(
         let content = fs::read_to_string(path)
             .map_err(|io| error(format!("cannot read {}: {io}", path.display())))
             .map(normalize_line_endings)?;
+        if without_css_comments(&content).contains("@import") {
+            return Err(error(format!(
+                "cannot use @import in post-stylesheet {}: imports are only valid before generated rules",
+                path.display()
+            )));
+        }
         post_contents.push((path, content));
     }
     let recipe_classes = stylesheet_content
@@ -587,6 +706,53 @@ mod tests {
                 .unwrap();
 
         assert!(!build.css.contains('\r'));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn recipe_detection_ignores_comments_and_functional_pseudos() {
+        let classes = semantic_recipe_classes(
+            "/* .flex */ .ui-real { display: grid; } .box:not(.flex) { color: red; }",
+        );
+
+        assert!(classes.contains("ui-real"));
+        assert!(classes.contains("box"));
+        assert!(!classes.contains("flex"));
+    }
+
+    #[test]
+    fn mixed_svelte_class_attributes_keep_static_tokens() {
+        let candidates = extract_static_candidates(
+            r#"<div class="flex {extra} p-2"></div>"#,
+            StaticExtractionMode::ClassAttributesAndConstants,
+        );
+
+        let raws = candidates
+            .iter()
+            .map(CandidateInput::raw)
+            .collect::<Vec<_>>();
+        assert_eq!(raws, ["flex", "p-2"]);
+    }
+
+    #[test]
+    fn post_stylesheet_imports_are_rejected() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-utilitycss-import-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("View.svelte");
+        let post = root.join("post.css");
+        fs::write(&source, r#"<div class="flex"></div>"#).unwrap();
+        fs::write(
+            &post,
+            "@import url('theme.css');
+button { cursor: pointer; }",
+        )
+        .unwrap();
+
+        let error = compile_inputs_with_stylesheets(std::slice::from_ref(&source), None, &[post])
+            .unwrap_err();
+
+        assert!(error.to_string().contains("cannot use @import"));
         fs::remove_dir_all(root).unwrap();
     }
 
