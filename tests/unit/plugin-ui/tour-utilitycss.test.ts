@@ -24,13 +24,12 @@ test('injects the generated utility stylesheet once for sandboxed tours', () => 
   expect(styles).toHaveLength(1);
   const style = expectElement(document.head, '#tiktools-plugin-ui-utilitycss', HTMLStyleElement);
   expect(style.textContent).toContain(PLUGIN_UI_UTILITY_CSS);
-  expect(PLUGIN_UI_UTILITY_CSS).toContain('.fixed{position:fixed;}');
-  expect(PLUGIN_UI_UTILITY_CSS).toContain('.box-border{box-sizing:border-box;}');
-  expect(PLUGIN_UI_UTILITY_CSS).toContain('.hover\\:bg-\\[\\#3b82f6\\]:hover');
-  expect(PLUGIN_UI_UTILITY_CSS).toContain('.disabled\\:opacity-50:disabled');
-  expect(PLUGIN_UI_UTILITY_CSS).toContain('.text-\\[length\\:11px\\]{font-size:11px;}');
+  expect(PLUGIN_UI_UTILITY_CSS).toContain('--tk-accent:#6366f1');
+  expect(PLUGIN_UI_UTILITY_CSS).toContain('.ui-tour-overlay');
+  expect(PLUGIN_UI_UTILITY_CSS).toContain('.ui-tour-popover');
+  expect(PLUGIN_UI_UTILITY_CSS).toContain('.ui-plugin-button-primary');
 
-  const overlays = document.body.querySelectorAll('.fixed.inset-0');
+  const overlays = document.body.querySelectorAll('.ui-tour-overlay');
   expect(overlays).toHaveLength(2);
   first.stop();
   second.stop();

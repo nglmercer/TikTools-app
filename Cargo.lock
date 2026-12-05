@@ -5114,6 +5114,7 @@ dependencies = [
  "utilitycss-compiler",
  "utilitycss-diagnostics",
  "utilitycss-span",
+ "utilitycss-stylesheet",
 ]
 
 [[package]]
@@ -5707,6 +5708,19 @@ version = "0.1.0"
 source = "git+https://github.com/nglmercer/tailwind-rs?rev=e83c7c7356d4d452e5a0f29f403cc93a0d01cf4b#e83c7c7356d4d452e5a0f29f403cc93a0d01cf4b"
 dependencies = [
  "serde",
+]
+
+[[package]]
+name = "utilitycss-stylesheet"
+version = "0.1.0"
+source = "git+https://github.com/nglmercer/tailwind-rs?rev=e83c7c7356d4d452e5a0f29f403cc93a0d01cf4b#e83c7c7356d4d452e5a0f29f403cc93a0d01cf4b"
+dependencies = [
+ "cssparser 0.37.0",
+ "utilitycss-compiler",
+ "utilitycss-css-ir",
+ "utilitycss-diagnostics",
+ "utilitycss-span",
+ "utilitycss-utilities",
 ]
 
 [[package]]

@@ -6,19 +6,16 @@ import { ensurePluginUiUtilityStyles } from './styles.ts';
  * inside the sandboxed document: the host driver.js instance cannot cross that
  * boundary. */
 
-const OVERLAY_CLASSES = 'fixed inset-0 z-[2147483000]';
-const HOLE_CLASSES =
-  'absolute rounded-lg shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] transition-all duration-200';
-const POP_CLASSES =
-  'absolute box-border flex max-w-[19rem] flex-col gap-2 rounded-lg border border-solid border-white/15 bg-[#17171f] p-4 text-white shadow-xl';
-const PROGRESS_CLASSES = 'text-[length:11px] text-[#8b8b96]';
-const TITLE_CLASSES = 'm-0 text-base font-semibold leading-5';
-const BODY_CLASSES = 'm-0 text-sm leading-5 text-[#c8c8d2]';
-const ROW_CLASSES = 'mt-2 flex items-center justify-end gap-2';
-const BUTTON_CLASSES =
-  'cursor-pointer rounded-md border border-white/15 bg-[#262631] px-3 py-1 text-sm font-medium text-white hover:bg-[#343442] disabled:cursor-not-allowed disabled:opacity-50';
+const OVERLAY_CLASSES = 'ui-tour-overlay';
+const HOLE_CLASSES = 'ui-tour-hole';
+const POP_CLASSES = 'ui-tour-popover';
+const PROGRESS_CLASSES = 'ui-tour-progress';
+const TITLE_CLASSES = 'ui-tour-title';
+const BODY_CLASSES = 'ui-tour-body';
+const ROW_CLASSES = 'ui-tour-row';
+const BUTTON_CLASSES = 'ui-tour-button';
 const PRIMARY_BUTTON_CLASSES =
-  `${BUTTON_CLASSES} border-transparent bg-[#2563eb] hover:bg-[#3b82f6]`;
+  `${BUTTON_CLASSES} ui-tour-button-primary`;
 
 let tourIds = 0;
 

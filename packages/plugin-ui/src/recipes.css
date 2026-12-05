@@ -1,0 +1,67 @@
+/* Plugin UI design tokens. */
+:root {
+  --tk-accent: #6366f1;
+  --tk-accent-text: #ffffff;
+  --tk-border: #2b3247;
+  --tk-field: #121622;
+  --tk-text: #e8ebf3;
+  --tk-muted: #9aa3b8;
+  --tk-danger: #e5484d;
+  --tk-bg: #0b0e17;
+  --tk-surface: rgba(18, 22, 34, 0.6);
+  --tk-thumb: #f4f6fb;
+  color-scheme: dark;
+}
+:root[data-theme='light'] {
+  --tk-border: #d4d9e5;
+  --tk-field: #ffffff;
+  --tk-text: #1a1f2e;
+  --tk-muted: #5a6478;
+  --tk-bg: #f5f6f8;
+  --tk-surface: rgba(255, 255, 255, 0.75);
+  --tk-thumb: #ffffff;
+  color-scheme: light;
+}
+
+/* Semantic plugin kit recipes. */
+.ui-plugin-root { @apply text-[var(--tk-text)] text-[length:13px]; }
+.ui-plugin-stack { @apply flex min-w-0 flex-col gap-3; }
+.ui-plugin-card { @apply flex min-w-0 flex-col gap-2 rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-surface)] p-3; }
+.ui-plugin-heading { @apply m-0 text-[length:15px] leading-[1.3]; }
+.ui-plugin-text-wrap { @apply flex flex-col gap-1; }
+.ui-plugin-muted { @apply m-0 leading-[1.45] text-[var(--tk-muted)]; }
+.ui-plugin-status-ok { @apply m-0 leading-[1.45] text-[#4ade80]; }
+.ui-plugin-status-error { @apply m-0 leading-[1.45] text-[var(--tk-danger)]; }
+.ui-plugin-separator {
+  @apply my-1 w-full;
+  border: 0;
+  border-top: 1px solid var(--tk-border);
+}
+.ui-plugin-field { @apply grid grid-cols-[minmax(0,1fr)] gap-1 text-[var(--tk-text)]; }
+.ui-plugin-checkbox-field { @apply flex items-center gap-2 text-[var(--tk-text)]; }
+.ui-plugin-field-label { @apply text-[var(--tk-muted)]; }
+.ui-plugin-input { @apply box-border min-h-8 w-full rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] px-2 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent); }
+.ui-plugin-textarea { @apply box-border min-h-8 min-h-[72px] w-full resize-y rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] px-2 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent); }
+.ui-plugin-select { @apply box-border min-h-8 w-full rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] py-1 pl-2 pr-7 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent); }
+.ui-plugin-checkbox { @apply h-4 w-4 accent-[var(--tk-accent)]; }
+.ui-plugin-button { @apply min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] hover:border-[var(--tk-accent)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent); }
+.ui-plugin-button-primary { @apply min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-accent)] bg-[var(--tk-accent)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] hover:border-[#818cf8] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent); }
+.ui-plugin-button-danger { @apply min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-danger)] bg-[var(--tk-danger)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] hover:border-[#f87171] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-danger); }
+.ui-plugin-tabs { @apply flex min-w-0 flex-col gap-3; }
+.ui-plugin-tab-list { @apply flex flex-wrap gap-1.5; }
+.ui-plugin-tab { @apply min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-border)] bg-transparent px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent); }
+.ui-plugin-tab-active { @apply min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-accent)] bg-[var(--tk-accent)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent); }
+.ui-plugin-modal-body { @apply mt-3 flex min-w-0 flex-col gap-3; }
+.ui-plugin-tab-panel { @apply flex min-w-0 flex-col gap-3 rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-surface)] p-3; }
+.ui-plugin-modal { @apply max-w-[min(92vw,420px)] rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-bg)] p-4 text-[var(--tk-text)] backdrop:bg-black/55; }
+
+/* Semantic tour recipes. */
+.ui-tour-overlay { @apply fixed inset-0 z-[2147483000]; }
+.ui-tour-hole { @apply absolute rounded-lg shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] transition-all duration-200; }
+.ui-tour-popover { @apply absolute box-border flex max-w-[19rem] flex-col gap-2 rounded-lg border border-solid border-white/15 bg-[#17171f] p-4 text-white shadow-xl; }
+.ui-tour-progress { @apply text-[length:11px] text-[#8b8b96]; }
+.ui-tour-title { @apply m-0 text-base font-semibold leading-5; }
+.ui-tour-body { @apply m-0 text-sm leading-5 text-[#c8c8d2]; }
+.ui-tour-row { @apply mt-2 flex items-center justify-end gap-2; }
+.ui-tour-button { @apply cursor-pointer rounded-md border border-white/15 bg-[#262631] px-3 py-1 text-sm font-medium text-white hover:bg-[#343442] disabled:cursor-not-allowed disabled:opacity-50; }
+.ui-tour-button-primary { @apply cursor-pointer rounded-md border border-transparent bg-[#2563eb] px-3 py-1 text-sm font-medium text-white hover:bg-[#3b82f6] disabled:cursor-not-allowed disabled:opacity-50; }

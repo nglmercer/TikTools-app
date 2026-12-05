@@ -7,6 +7,7 @@
 #![forbid(unsafe_code)]
 
 use std::{
+    collections::HashSet,
     fmt, fs,
     path::{Path, PathBuf},
 };
@@ -14,9 +15,11 @@ use std::{
 use utilitycss_compiler::{CandidateInput, Compiler, CompilerConfig, SourceInput};
 use utilitycss_diagnostics::Severity;
 use utilitycss_span::SourceId;
+use utilitycss_stylesheet::{transform_stylesheet, StylesheetInput};
 
 const SOURCE_EXTENSIONS: &[&str] = &["html", "htm", "js", "jsx", "ts", "tsx", "vue", "svelte"];
 const IGNORED_DIRECTORIES: &[&str] = &[".git", "dist", "node_modules", "target"];
+const SEMANTIC_RECIPE_PREFIX: &str = "ui-";
 
 /// One formatted compiler diagnostic, already source-qualified when possible.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -57,6 +60,45 @@ fn severity_name(severity: Severity) -> &'static str {
         Severity::Warning => "warning",
         Severity::Note => "note",
         Severity::Help => "help",
+    }
+}
+
+fn format_diagnostic(diagnostic: &utilitycss_diagnostics::Diagnostic) -> String {
+    let location = match (diagnostic.source(), diagnostic.span()) {
+        (Some(source), Some(span)) => {
+            format!("{}:{}-{}", source.as_str(), span.start(), span.end())
+        }
+        (Some(source), None) => source.as_str().to_owned(),
+        (None, Some(span)) => format!("{}-{}", span.start(), span.end()),
+        (None, None) => String::new(),
+    };
+    format!(
+        "{}{}: {} [{}]",
+        if location.is_empty() {
+            String::new()
+        } else {
+            format!("{location}: ")
+        },
+        severity_name(diagnostic.severity()),
+        diagnostic.message(),
+        diagnostic.code().as_str(),
+    )
+}
+
+fn collect_diagnostics<'a>(
+    compiler_diagnostics: impl IntoIterator<Item = &'a utilitycss_diagnostics::Diagnostic>,
+    diagnostics: &mut Vec<UtilityDiagnostic>,
+    errors: &mut Vec<String>,
+) {
+    for diagnostic in compiler_diagnostics {
+        let text = format_diagnostic(diagnostic);
+        if diagnostic.severity() == Severity::Error {
+            errors.push(text.clone());
+        }
+        diagnostics.push(UtilityDiagnostic {
+            severity: diagnostic.severity(),
+            text,
+        });
     }
 }
 
@@ -120,6 +162,30 @@ pub fn discover_sources(inputs: &[PathBuf]) -> Result<Vec<PathBuf>, UtilityCssEr
     Ok(files)
 }
 
+fn semantic_recipe_classes(content: &str) -> HashSet<String> {
+    let bytes = content.as_bytes();
+    let mut classes = HashSet::new();
+    let mut cursor = 0;
+    while cursor + 1 < bytes.len() {
+        if bytes[cursor] != b'.'
+            || !(bytes[cursor + 1].is_ascii_alphabetic() || bytes[cursor + 1] == b'_')
+        {
+            cursor += 1;
+            continue;
+        }
+        let start = cursor + 1;
+        let mut end = start;
+        while end < bytes.len()
+            && (bytes[end].is_ascii_alphanumeric() || matches!(bytes[end], b'_' | b'-'))
+        {
+            end += 1;
+        }
+        classes.insert(content[start..end].to_owned());
+        cursor = end;
+    }
+    classes
+}
+
 fn push_token_candidates(
     content: &str,
     start: usize,
@@ -137,6 +203,9 @@ fn push_token_candidates(
         }
         if token_start < cursor {
             let raw = &content[token_start..cursor];
+            if raw.starts_with(SEMANTIC_RECIPE_PREFIX) {
+                continue;
+            }
             if let Some(span) = utilitycss_span::Span::new(token_start as u32, cursor as u32) {
                 candidates.push(CandidateInput::new(raw, span));
             }
@@ -162,7 +231,9 @@ fn extract_class_attributes(content: &str, candidates: &mut Vec<CandidateInput>)
                 break;
             };
             let value_end = value_start + value_len;
-            push_token_candidates(content, value_start, value_end, candidates);
+            if !content[value_start..value_end].contains('{') {
+                push_token_candidates(content, value_start, value_end, candidates);
+            }
             cursor = value_end + 1;
         }
     }
@@ -235,6 +306,31 @@ fn extract_bound_class_attributes(content: &str, candidates: &mut Vec<CandidateI
     }
 }
 
+fn extract_svelte_class_directives(content: &str, candidates: &mut Vec<CandidateInput>) {
+    let mut cursor = 0;
+    while let Some(relative) = content[cursor..].find("class:") {
+        let start = cursor + relative;
+        if start > 0 && attribute_boundary(content.as_bytes()[start - 1]) {
+            cursor = start + "class:".len();
+            continue;
+        }
+        let name_start = start + "class:".len();
+        let mut name_end = name_start;
+        while name_end < content.len()
+            && !matches!(content.as_bytes()[name_end], b'=' | b'>' | b'/')
+            && !content.as_bytes()[name_end].is_ascii_whitespace()
+        {
+            name_end += 1;
+        }
+        if name_end > name_start {
+            if let Some(span) = utilitycss_span::Span::new(name_start as u32, name_end as u32) {
+                candidates.push(CandidateInput::new(&content[name_start..name_end], span));
+            }
+        }
+        cursor = name_end.max(name_start);
+    }
+}
+
 fn extract_class_constants(content: &str, candidates: &mut Vec<CandidateInput>) {
     let mut cursor = 0;
     while let Some(relative) = content[cursor..].find("const ") {
@@ -297,9 +393,14 @@ pub fn extract_static_candidates(content: &str, mode: StaticExtractionMode) -> V
     if mode == StaticExtractionMode::ClassAttributesAndConstants {
         extract_class_attributes(content, &mut candidates);
         extract_bound_class_attributes(content, &mut candidates);
+        extract_svelte_class_directives(content, &mut candidates);
     }
     extract_class_constants(content, &mut candidates);
     candidates
+}
+
+fn normalize_line_endings(content: String) -> String {
+    content.replace("\r\n", "\n").replace('\r', "\n")
 }
 
 /// Compiles all discovered source files into one deterministic utility stylesheet.
@@ -308,7 +409,51 @@ pub fn extract_static_candidates(content: &str, mode: StaticExtractionMode) -> V
 /// explicit candidate could not be lowered safely. Warnings remain available
 /// to the caller for reporting.
 pub fn compile_inputs(inputs: &[PathBuf]) -> Result<UtilityBuild, UtilityCssError> {
+    compile_inputs_with_stylesheet(inputs, None)
+}
+
+/// Compiles source utilities and prepends one authored stylesheet transformed by `@apply`.
+///
+/// The authored stylesheet is the semantic-recipe layer: its selectors are preserved, while each
+/// `@apply` directive is expanded through the same Rust utility and variant registry used by
+/// direct class candidates. Generated utility rules are appended after the authored recipes.
+pub fn compile_inputs_with_stylesheet(
+    inputs: &[PathBuf],
+    stylesheet: Option<&Path>,
+) -> Result<UtilityBuild, UtilityCssError> {
+    compile_inputs_with_stylesheets(inputs, stylesheet, &[])
+}
+
+/// Compiles source utilities with authored stylesheets in explicit cascade positions.
+///
+/// The pre-stylesheet is the semantic-recipe layer and is emitted before generated utility
+/// rules. Post-stylesheets are emitted after generated utility rules in argument order, which
+/// preserves native normalization and integration overrides without bypassing the Rust
+/// stylesheet transformer.
+pub fn compile_inputs_with_stylesheets(
+    inputs: &[PathBuf],
+    stylesheet: Option<&Path>,
+    post_stylesheets: &[PathBuf],
+) -> Result<UtilityBuild, UtilityCssError> {
     let files = discover_sources(inputs)?;
+    let stylesheet_content = stylesheet
+        .map(|path| {
+            fs::read_to_string(path)
+                .map_err(|io| error(format!("cannot read {}: {io}", path.display())))
+                .map(normalize_line_endings)
+        })
+        .transpose()?;
+    let mut post_contents = Vec::new();
+    for path in post_stylesheets {
+        let content = fs::read_to_string(path)
+            .map_err(|io| error(format!("cannot read {}: {io}", path.display())))
+            .map(normalize_line_endings)?;
+        post_contents.push((path, content));
+    }
+    let recipe_classes = stylesheet_content
+        .as_deref()
+        .map(semantic_recipe_classes)
+        .unwrap_or_default();
     let mut compiler = Compiler::new(CompilerConfig::new());
     for file in &files {
         let content = fs::read_to_string(file)
@@ -321,7 +466,8 @@ pub fn compile_inputs(inputs: &[PathBuf]) -> Result<UtilityBuild, UtilityCssErro
             }
             _ => StaticExtractionMode::ConstantsOnly,
         };
-        let candidates = extract_static_candidates(input.content(), extraction_mode);
+        let mut candidates = extract_static_candidates(input.content(), extraction_mode);
+        candidates.retain(|candidate| !recipe_classes.contains(candidate.raw()));
         compiler
             .update_source_with_candidates(input, candidates)
             .map_err(|compile| error(format!("{}: {compile}", file.display())))?;
@@ -329,40 +475,33 @@ pub fn compile_inputs(inputs: &[PathBuf]) -> Result<UtilityBuild, UtilityCssErro
     let output = compiler.build();
     let mut errors = Vec::new();
     let mut diagnostics = Vec::new();
-    for diagnostic in output.diagnostics().iter() {
-        let location = match (diagnostic.source(), diagnostic.span()) {
-            (Some(source), Some(span)) => {
-                format!("{}:{}-{}", source.as_str(), span.start(), span.end())
-            }
-            (Some(source), None) => source.as_str().to_owned(),
-            (None, Some(span)) => format!("{}-{}", span.start(), span.end()),
-            (None, None) => String::new(),
-        };
-        let text = format!(
-            "{}{}: {} [{}]",
-            if location.is_empty() {
-                String::new()
-            } else {
-                format!("{location}: ")
-            },
-            severity_name(diagnostic.severity()),
-            diagnostic.message(),
-            diagnostic.code().as_str(),
-        );
-        if diagnostic.severity() == Severity::Error {
-            errors.push(text.clone());
+    collect_diagnostics(output.diagnostics().iter(), &mut diagnostics, &mut errors);
+
+    let mut css = output.css().to_owned();
+    if let Some((path, content)) = stylesheet.zip(stylesheet_content) {
+        let id = path.to_string_lossy().into_owned();
+        let input = StylesheetInput::new(SourceId::new(id.clone()), content).with_path(id);
+        let transformed = transform_stylesheet(&mut compiler, input);
+        collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
+        if errors.is_empty() {
+            css = format!("{}\n{css}", transformed.css().trim_end());
         }
-        diagnostics.push(UtilityDiagnostic {
-            severity: diagnostic.severity(),
-            text,
-        });
+    }
+    for (path, content) in post_contents {
+        let id = path.to_string_lossy().into_owned();
+        let input = StylesheetInput::new(SourceId::new(id.clone()), content).with_path(id);
+        let transformed = transform_stylesheet(&mut compiler, input);
+        collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
+        if errors.is_empty() {
+            css = format!("{css}\n{}", transformed.css().trim_end());
+        }
     }
     if !errors.is_empty() {
         return Err(error(errors.join("\n")));
     }
     let stats = output.stats();
     Ok(UtilityBuild {
-        css: output.css().to_owned(),
+        css,
         diagnostics,
         sources: stats.sources_scanned(),
         candidates: stats.unique_candidates(),
@@ -401,6 +540,57 @@ mod tests {
     }
 
     #[test]
+    fn post_stylesheets_are_emitted_after_generated_utilities_in_order() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-utilitycss-order-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("View.svelte");
+        fs::write(&source, r#"<div class="flex"></div>"#).unwrap();
+        let pre = root.join("pre.css");
+        let first = root.join("first.css");
+        let second = root.join("second.css");
+        fs::write(&pre, ".recipe { display: grid; }").unwrap();
+        fs::write(&first, "button { cursor: pointer; }").unwrap();
+        fs::write(&second, ".settings-shell { color: red; }").unwrap();
+
+        let build = compile_inputs_with_stylesheets(
+            std::slice::from_ref(&source),
+            Some(&pre),
+            &[first, second],
+        )
+        .unwrap();
+
+        let recipe = build.css.find(".recipe").unwrap();
+        let utility = build.css.find(".flex{display:flex;}").unwrap();
+        let base = build.css.find("button").unwrap();
+        let settings = build.css.find(".settings-shell").unwrap();
+        assert!(recipe < utility);
+        assert!(utility < base);
+        assert!(base < settings);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn authored_stylesheet_line_endings_are_deterministic() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-utilitycss-crlf-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("View.svelte");
+        let pre = root.join("pre.css");
+        let post = root.join("post.css");
+        fs::write(&source, r#"<div class="flex"></div>"#).unwrap();
+        fs::write(&pre, ".recipe {\r\n  display: grid;\r\n}\r\n").unwrap();
+        fs::write(&post, "button {\r\n  cursor: pointer;\r\n}\r\n").unwrap();
+
+        let build =
+            compile_inputs_with_stylesheets(std::slice::from_ref(&source), Some(&pre), &[post])
+                .unwrap();
+
+        assert!(!build.css.contains('\r'));
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
     fn static_extraction_ignores_typescript_control_flow() {
         let candidates = extract_static_candidates(
             "const value = data?.items[0]; const LABEL_CLASSES = 'flex p-2';",
@@ -426,5 +616,109 @@ mod tests {
             .map(CandidateInput::raw)
             .collect::<Vec<_>>();
         assert_eq!(raws, ["text-red-500", "flex", "p-2"]);
+    }
+
+    #[test]
+    fn svelte_class_directives_are_static_candidates() {
+        let candidates = extract_static_candidates(
+            r#"<dialog class="flex" class:z-24={nonModal}></dialog>"#,
+            StaticExtractionMode::ClassAttributesAndConstants,
+        );
+
+        let raws = candidates
+            .iter()
+            .map(CandidateInput::raw)
+            .collect::<Vec<_>>();
+        assert_eq!(raws, ["flex", "z-24"]);
+    }
+
+    #[test]
+    fn dynamic_svelte_class_attributes_are_left_to_constants() {
+        let candidates = extract_static_candidates(
+            r#"<script>const MODAL_CLASSES = 'flex p-2';</script><dialog class={`${MODAL_CLASSES}`} class:z-24={nonModal}></dialog>"#,
+            StaticExtractionMode::ClassAttributesAndConstants,
+        );
+
+        let raws = candidates
+            .iter()
+            .map(CandidateInput::raw)
+            .collect::<Vec<_>>();
+        assert_eq!(raws, ["z-24", "flex", "p-2"]);
+    }
+
+    #[test]
+    fn semantic_recipe_classes_are_not_utility_candidates() {
+        let candidates = extract_static_candidates(
+            r#"<button class="ui-action-row flex"></button>"#,
+            StaticExtractionMode::ClassAttributesAndConstants,
+        );
+
+        let raws = candidates
+            .iter()
+            .map(CandidateInput::raw)
+            .collect::<Vec<_>>();
+        assert_eq!(raws, ["flex"]);
+    }
+
+    #[test]
+    fn authored_apply_recipes_are_prepended_to_generated_utilities() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-utilitycss-apply-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("Component.svelte");
+        let recipes = root.join("recipes.css");
+        fs::write(&source, r#"<button class="ui-action-row flex"></button>"#).unwrap();
+        fs::write(
+            &recipes,
+            ".ui-action-row { @apply flex justify-end gap-2; }",
+        )
+        .unwrap();
+
+        let build =
+            compile_inputs_with_stylesheet(std::slice::from_ref(&source), Some(recipes.as_path()))
+                .unwrap();
+
+        assert!(build.css.starts_with(".ui-action-row{display:flex;"));
+        assert!(build.css.contains("justify-content:flex-end"));
+        assert!(build.css.contains(".flex{display:flex;}"));
+        assert!(build.diagnostics.is_empty());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn authored_recipe_names_are_not_scanned_as_utilities() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-utilitycss-names-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("Component.svelte");
+        let recipes = root.join("recipes.css");
+        fs::write(&source, r#"<span class="hidden-label flex"></span>"#).unwrap();
+        fs::write(&recipes, ".hidden-label { @apply hidden; }").unwrap();
+
+        let build =
+            compile_inputs_with_stylesheet(std::slice::from_ref(&source), Some(recipes.as_path()))
+                .unwrap();
+
+        assert!(build.css.contains(".hidden-label{display:none;}"));
+        assert!(build.diagnostics.is_empty());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn unknown_apply_utilities_are_fatal_diagnostics() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-utilitycss-error-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        let source = root.join("Component.svelte");
+        let recipes = root.join("recipes.css");
+        fs::write(&source, r#"<button class="flex"></button>"#).unwrap();
+        fs::write(&recipes, ".broken { @apply definitely-not-a-utility; }").unwrap();
+
+        let error =
+            compile_inputs_with_stylesheet(std::slice::from_ref(&source), Some(recipes.as_path()))
+                .unwrap_err();
+
+        assert!(error.to_string().contains("apply.unknown-utility"));
+        fs::remove_dir_all(root).unwrap();
     }
 }

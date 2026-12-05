@@ -112,7 +112,7 @@ test('renders controls with stable ids and saves declarative settings bindings',
   expect(document.getElementById('tiktools-plugin-ui-utilitycss')).not.toBeNull();
   const rootClasses = Array.from(view.root.firstElementChild?.classList ?? []);
   expect(rootClasses.some((name) => name.startsWith('tk-'))).toBe(false);
-  expect(rootClasses).toContain('text-[var(--tk-text)]');
+  expect(rootClasses).toContain('ui-plugin-root');
   expect(saveSettings).toHaveBeenCalledWith({
     serverUrl: 'http://localhost:9000',
     voice: 'quality',

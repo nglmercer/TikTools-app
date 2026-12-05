@@ -79,42 +79,34 @@ export interface PluginUiKitHandle {
   destroy(): void;
 }
 
-const ROOT_CLASSES = 'text-[var(--tk-text)] text-[length:13px]';
-const STACK_CLASSES = 'flex min-w-0 flex-col gap-3';
-const CARD_CLASSES = 'flex min-w-0 flex-col gap-2 rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-surface)] p-3';
-const HEADING_CLASSES = 'm-0 text-[length:15px] leading-[1.3]';
-const TEXT_WRAP_CLASSES = 'flex flex-col gap-1';
-const MUTED_TEXT_CLASSES = 'm-0 leading-[1.45] text-[var(--tk-muted)]';
-const STATUS_CLASSES = 'm-0 leading-[1.45] text-[var(--tk-muted)]';
-const STATUS_OK_CLASSES = 'm-0 leading-[1.45] text-[#4ade80]';
-const STATUS_ERROR_CLASSES = 'm-0 leading-[1.45] text-[var(--tk-danger)]';
-const SEPARATOR_CLASSES = 'my-1 w-full border-0 border-solid border-t border-[var(--tk-border)]';
-const FIELD_CLASSES = 'grid grid-cols-[minmax(0,1fr)] gap-1 text-[var(--tk-text)]';
-const CHECKBOX_FIELD_CLASSES = 'flex items-center gap-2 text-[var(--tk-text)]';
-const FIELD_LABEL_CLASSES = 'text-[var(--tk-muted)]';
-const INPUT_CLASSES =
-  'box-border min-h-8 w-full rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] px-2 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
-const TEXTAREA_CLASSES =
-  'box-border min-h-8 min-h-[72px] w-full resize-y rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] px-2 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
-const SELECT_CLASSES =
-  'box-border min-h-8 w-full rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] py-1 pl-2 pr-7 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
-const CHECKBOX_CLASSES = 'h-4 w-4 accent-[var(--tk-accent)]';
-const BUTTON_CLASSES =
-  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-field)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] hover:border-[var(--tk-accent)] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
-const BUTTON_PRIMARY_CLASSES =
-  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-accent)] bg-[var(--tk-accent)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] hover:border-[#818cf8] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
-const BUTTON_DANGER_CLASSES =
-  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-danger)] bg-[var(--tk-danger)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] hover:border-[#f87171] disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-danger)';
-const TABS_CLASSES = 'flex min-w-0 flex-col gap-3';
-const TAB_LIST_CLASSES = 'flex flex-wrap gap-1.5';
-const TAB_CLASSES =
-  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-border)] bg-transparent px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
-const TAB_ACTIVE_CLASSES =
-  'min-h-8 cursor-pointer rounded-lg border border-solid border-[var(--tk-accent)] bg-[var(--tk-accent)] px-3 py-1 font-[inherit] text-[length:13px] text-[var(--tk-accent-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(color:--tk-accent)';
-const MODAL_BODY_CLASSES = 'mt-3 flex min-w-0 flex-col gap-3';
-const TAB_PANEL_CLASSES = 'flex min-w-0 flex-col gap-3 rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-surface)] p-3';
+const ROOT_CLASSES = 'ui-plugin-root';
+const STACK_CLASSES = 'ui-plugin-stack';
+const CARD_CLASSES = 'ui-plugin-card';
+const HEADING_CLASSES = 'ui-plugin-heading';
+const TEXT_WRAP_CLASSES = 'ui-plugin-text-wrap';
+const MUTED_TEXT_CLASSES = 'ui-plugin-muted';
+const STATUS_CLASSES = 'ui-plugin-muted';
+const STATUS_OK_CLASSES = 'ui-plugin-status-ok';
+const STATUS_ERROR_CLASSES = 'ui-plugin-status-error';
+const SEPARATOR_CLASSES = 'ui-plugin-separator';
+const FIELD_CLASSES = 'ui-plugin-field';
+const CHECKBOX_FIELD_CLASSES = 'ui-plugin-checkbox-field';
+const FIELD_LABEL_CLASSES = 'ui-plugin-field-label';
+const INPUT_CLASSES = 'ui-plugin-input';
+const TEXTAREA_CLASSES = 'ui-plugin-textarea';
+const SELECT_CLASSES = 'ui-plugin-select';
+const CHECKBOX_CLASSES = 'ui-plugin-checkbox';
+const BUTTON_CLASSES = 'ui-plugin-button';
+const BUTTON_PRIMARY_CLASSES = 'ui-plugin-button-primary';
+const BUTTON_DANGER_CLASSES = 'ui-plugin-button-danger';
+const TABS_CLASSES = 'ui-plugin-tabs';
+const TAB_LIST_CLASSES = 'ui-plugin-tab-list';
+const TAB_CLASSES = 'ui-plugin-tab';
+const TAB_ACTIVE_CLASSES = 'ui-plugin-tab-active';
+const MODAL_BODY_CLASSES = 'ui-plugin-modal-body';
+const TAB_PANEL_CLASSES = 'ui-plugin-tab-panel';
 const TAB_PANEL_HIDDEN_CLASSES = 'hidden';
-const MODAL_CLASSES = 'max-w-[min(92vw,420px)] rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-bg)] p-4 text-[var(--tk-text)] backdrop:bg-black/55';
+const MODAL_CLASSES = 'ui-plugin-modal';
 
 const KEY_PATTERN = /^[A-Za-z][A-Za-z0-9_-]{0,63}$/;
 const INPUT_TYPES = new Set(['text', 'url', 'password', 'number']);

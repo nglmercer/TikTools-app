@@ -187,7 +187,7 @@ test('uses the modal as overlay host so guide controls stay interactive', async 
 
   // Assert: the guide lives inside the dialog because elements outside a modal
   // dialog are inert to real pointer events even when visually promoted.
-  const overlay = expectElement(document.body, '.fixed.inset-0', HTMLElement);
+  const overlay = expectElement(document.body, '.ui-tour-overlay', HTMLElement);
   expect(overlay.parentElement).toBe(dialog);
   tour.stop();
 });
@@ -265,7 +265,7 @@ test('skips a missing optional target and finishes with Done', async () => {
   // Assert: completion is reported exactly once.
   await expect(tour.finished).resolves.toBe(true);
   expect(finished).toEqual([true]);
-  expect(document.querySelector('.fixed.inset-0')).toBeNull();
+  expect(document.querySelector('.ui-tour-overlay')).toBeNull();
 });
 
 test('keyboard arrows move non-interactive steps without stealing input editing keys', async () => {

@@ -16,8 +16,9 @@ function run(command: string, args: string[]): void {
   if (result.status !== 0) throw new Error(`${command} ${args.join(' ')} failed with exit code ${result.status ?? 'unknown'}`);
 }
 
-async function compile(output: string, inputs: string[]): Promise<string> {
-  run(binary, ['--output', output, ...inputs]);
+async function compile(output: string, inputs: string[], stylesheet?: string): Promise<string> {
+  const stylesheetArgs = stylesheet ? ['--stylesheet', stylesheet] : [];
+  run(binary, ['--output', output, ...stylesheetArgs, ...inputs]);
   return readFile(output, 'utf8');
 }
 
@@ -49,7 +50,7 @@ async function main(): Promise<void> {
   run(process.execPath, ['scripts/cargo-with-linker.mjs', 'build', '-p', 'tiktools-utilitycss', '--locked']);
   const temporary = await mkdtemp(join(tmpdir(), 'tiktools-utilitycss-'));
   try {
-    const pluginCss = await compile(join(temporary, 'plugin-ui.css'), ['packages/plugin-ui/src']);
+    const pluginCss = await compile(join(temporary, 'plugin-ui.css'), ['packages/plugin-ui/src'], 'packages/plugin-ui/src/recipes.css');
     const widgetCss = await compile(join(temporary, 'widgets.css'), ['src/widgets']);
     await writeChecked(pluginTypescript, pluginSource(pluginCss));
     await writeChecked(widgetStylesheet, widgetSource(widgetCss));
