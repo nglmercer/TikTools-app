@@ -15,7 +15,9 @@ use std::{
 use utilitycss_compiler::{CandidateInput, Compiler, CompilerConfig, SourceInput};
 use utilitycss_diagnostics::Severity;
 use utilitycss_span::SourceId;
-use utilitycss_stylesheet::{transform_stylesheet, StylesheetInput};
+use utilitycss_stylesheet::{
+    extract_build_directives, transform_stylesheet, ReferenceStylesheet, StylesheetInput,
+};
 
 const SOURCE_EXTENSIONS: &[&str] = &["html", "htm", "js", "jsx", "ts", "tsx", "vue", "svelte"];
 const IGNORED_DIRECTORIES: &[&str] = &[".git", "dist", "node_modules", "target"];
@@ -782,10 +784,74 @@ pub fn compile_inputs_with_stylesheets(
     let mut diagnostics = Vec::new();
     collect_diagnostics(output.diagnostics().iter(), &mut diagnostics, &mut errors);
 
+/// Resolves `@reference` directives of one stylesheet into compile-time inputs, recursively.
+///
+/// Paths resolve relative to the referring file. Cycles, chains deeper than 32, and missing
+/// files are hard errors: silently ignoring any of them would compile a stylesheet missing
+/// the composition inputs its author declared.
+fn resolve_references(
+    path: &std::path::Path,
+    content: &str,
+    visiting: &mut Vec<std::path::PathBuf>,
+    resolved: &mut std::collections::BTreeSet<std::path::PathBuf>,
+) -> Result<Vec<ReferenceStylesheet>, UtilityCssError> {
+    const MAX_REFERENCE_DEPTH: usize = 32;
+    if visiting.len() >= MAX_REFERENCE_DEPTH {
+        return Err(error(format!(
+            "{}: @reference chain exceeds the maximum depth of {MAX_REFERENCE_DEPTH}",
+            path.display()
+        )));
+    }
+    let mut references = Vec::new();
+    let directives = extract_build_directives(content).unwrap_or_default();
+    let base = path.parent().map_or_else(|| std::path::Path::new("."), |parent| parent);
+    for reference in directives.references {
+        let candidate = base.join(&reference);
+        let resolved_path = std::fs::canonicalize(&candidate).map_err(|cause| {
+            error(format!("{}: cannot resolve @reference {reference}: {cause}", path.display()))
+        })?;
+        if visiting.contains(&resolved_path) {
+            return Err(error(format!(
+                "{}: circular @reference chain through {reference}",
+                path.display()
+            )));
+        }
+        if !resolved.insert(resolved_path.clone()) {
+            continue;
+        }
+        let reference_content = std::fs::read_to_string(&resolved_path).map_err(|cause| {
+            error(format!("{}: cannot read @reference {reference}: {cause}", path.display()))
+        })?;
+        visiting.push(resolved_path.clone());
+        let nested = resolve_references(&resolved_path, &reference_content, visiting, resolved)?;
+        visiting.pop();
+        references.extend(nested);
+        references.push(ReferenceStylesheet {
+            source: SourceId::new(resolved_path.to_string_lossy().into_owned()),
+            content: reference_content,
+        });
+    }
+    Ok(references)
+}
+
+/// Builds stylesheet input with its `@reference` composition inputs resolved.
+fn stylesheet_input_with_references(
+    path: &std::path::Path,
+    content: String,
+) -> Result<StylesheetInput, UtilityCssError> {
+    let id = path.to_string_lossy().into_owned();
+    let mut visiting = vec![std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())];
+    let mut resolved = std::collections::BTreeSet::new();
+    let references = resolve_references(path, &content, &mut visiting, &mut resolved)?;
+    Ok(StylesheetInput::new(SourceId::new(id.clone()), content)
+        .with_path(id)
+        .with_references(references))
+}
+
     let mut css = output.css().to_owned();
     if let Some((path, content)) = stylesheet.zip(stylesheet_content) {
         let id = path.to_string_lossy().into_owned();
-        let input = StylesheetInput::new(SourceId::new(id.clone()), content).with_path(id);
+        let input = stylesheet_input_with_references(&path, content)?;
         let transformed = transform_stylesheet(&mut compiler, input);
         collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
         if errors.is_empty() {
@@ -794,7 +860,7 @@ pub fn compile_inputs_with_stylesheets(
     }
     for (path, content) in post_contents {
         let id = path.to_string_lossy().into_owned();
-        let input = StylesheetInput::new(SourceId::new(id.clone()), content).with_path(id);
+        let input = stylesheet_input_with_references(&path, content)?;
         let transformed = transform_stylesheet(&mut compiler, input);
         collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
         if errors.is_empty() {
