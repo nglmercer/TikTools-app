@@ -1153,3 +1153,9 @@
   color: var(--color-warning);
   font-size: var(--font-size-sm);
 }
+
+/* Plugin iframe shell. */
+.plugin-frame {
+  @apply block h-full w-full bg-[var(--color-bg-app)];
+  border: 0;
+}
