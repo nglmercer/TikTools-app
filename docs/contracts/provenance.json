@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "52c7464b5109bb6f7b9ed16df24980976d25243e",
+  "sourceCommit": "9aa268a5e8174b8397625ce0a440bfd6df33dcb3",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "0fdb4e3f5c859c9a4c46d5aea4752b8d5a5a4407929745b1734980d91d015e42",
   "cliHelpSha256": "34f430eca47113cd3bb47f8c50b77a882cc5c4304c8b901e68a4181fbde964f5",
@@ -667,7 +667,7 @@
     "crates/tiktools-core/src/events/shared_projection_tests.rs": "9fdc973958e19ba15ad2f816b26b2b2a1bb18f070e8bb96c36c5e41356bf64c3",
     "crates/tiktools-core/src/events/subscriptions.rs": "f790af1a1e476a5d3834d089fd7e92443ae0f0419d7d11f23ba279c38f183a39",
     "crates/tiktools-core/src/events/tests.rs": "d6255a20c6a1e4bbbb8bd08ab856452f52b6e1a67c5d2b91a9d2e908e79a5ec4",
-    "crates/tiktools-core/src/helpers.rs": "dadd24d484b5b8bca07c681e624d3c7579bd36fe6ea805be02cdfa34a9098862",
+    "crates/tiktools-core/src/helpers.rs": "80986c7ad6e0a687bf8a14d384c1e262c4b078752677524de5ee717ef5fac111",
     "crates/tiktools-core/src/hotkey_bindings.rs": "12ebb9d5de69551d1012aebf009909d39f43dc7d63f5aa1aaf68e3a7febc4b4f",
     "crates/tiktools-core/src/initialization.rs": "ba988d43e3a56629f29c064612d6f8267fc86e96148676c8bcb123f11ba500d0",
     "crates/tiktools-core/src/input_access.rs": "48bae60ade57ae07c76bf31447fb22b8acd8ed7b707d319e625d0c2475ba62ec",
@@ -943,10 +943,10 @@
     "crates/tiktools-plugin-devkit/src/keys.rs": "f3670b9706712c1ec0a96dbd4413f728176dda12a82e14dadc888b4abf1613be",
     "crates/tiktools-plugin-devkit/src/lib.rs": "35cb12ad706ad1f784df295bba10dca470293cdbf7f47c4fc5443b6675f3f548",
     "crates/tiktools-plugin-devkit/src/pack_cmd.rs": "01e9d8210e5cfef9f6c12a3a609a56dcccb42f0c302df96b0f9b64c7628d74db",
-    "crates/tiktools-plugin-devkit/src/scaffold.rs": "30aacf8c733d9ef0f4e3bfc27f3f89be1b8f80e959c06e09f4c39d4f0f6fd0a1",
+    "crates/tiktools-plugin-devkit/src/scaffold.rs": "900c9812417618950d24f078b684d77062eb821b5377ca1a2a65cdc9265227cc",
     "crates/tiktools-plugin-devkit/src/stage_native.rs": "e0afd33624312a251191c4dc37052189e44515a9d48e15d988517225e5827998",
     "crates/tiktools-plugin-devkit/src/targets.rs": "59b77bdefc525f017b19ccad238b6fb8d804aae6498fb3e7a610e637e7c99015",
-    "crates/tiktools-plugin-devkit/src/tests.rs": "6363a83727832734cc1143f657d86eceaa2a165f503675c59772d67f54ed3488",
+    "crates/tiktools-plugin-devkit/src/tests.rs": "a222edd8868811cc90f682db55a9585b66d50f719d18c636fe5eed7a88e2966d",
     "crates/tiktools-plugin-devkit/src/validate.rs": "1b8f285d8eee26b1f4986d549a4fadad20b4ec154addaa16232fa84d983fbcd7",
     "crates/tiktools-plugin-installer/Cargo.toml": "9aa742839b42a24cf4c54ef85817287e5292036d1e88ef06291e6aba2d951124",
     "crates/tiktools-plugin-installer/src/error.rs": "29815dce38ccaa2408259861ee9bdded39983cb3f4e9051bde011300cda49fbd",
@@ -1137,6 +1137,9 @@
     "crates/tiktools-tiktok/src/verified_room_tests.rs": "f002a4a16d5327eb893417580d5c640932e258a8be328300a70126443f1a0181",
     "crates/tiktools-tiktok/tests/portable_events.rs": "0f6ab569badba5ce4a105977447a262ebd9701cb0ace141949fbc83d207a1513",
     "crates/tiktools-tls/Cargo.toml": "addeb37f2bb14c652538a9bbc616f61e357442633cb355d9cf791061d650868c",
-    "crates/tiktools-tls/src/lib.rs": "2be1f9de5369df7d30048485dde569853b9e91d0f4783361f12413727070017c"
+    "crates/tiktools-tls/src/lib.rs": "2be1f9de5369df7d30048485dde569853b9e91d0f4783361f12413727070017c",
+    "crates/tiktools-utilitycss/Cargo.toml": "010a7948244ac3a392640b3d71662261c76548b8224a00e90c34f40154e42326",
+    "crates/tiktools-utilitycss/src/lib.rs": "9c2b399d83c53044ff6794c4a4b719a9a470d57cb0d7d1ad71d78cf0379cfa19",
+    "crates/tiktools-utilitycss/src/main.rs": "a14230fa16ebabdd940a93c52fd2aaeb02f5f7500f27649cbf623b9dd170365b"
   }
 }
