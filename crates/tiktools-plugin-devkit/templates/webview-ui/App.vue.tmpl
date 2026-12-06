@@ -8,7 +8,7 @@ const status = ref('Loading settings…');
 
 onMounted(async () => {
   try {
-    const settings = await broker.call('settings.get', {});
+    const settings = await broker.getSettings();
     serverUrl.value = settings?.serverUrl ?? '';
     enabled.value = settings?.enabled ?? true;
     status.value = '';
@@ -19,9 +19,7 @@ onMounted(async () => {
 
 async function save() {
   try {
-    await broker.call('settings.set', {
-      settings: { serverUrl: serverUrl.value, enabled: enabled.value },
-    });
+    await broker.setSettings({ serverUrl: serverUrl.value, enabled: enabled.value });
     status.value = 'Settings saved.';
   } catch {
     status.value = 'Could not save settings.';
