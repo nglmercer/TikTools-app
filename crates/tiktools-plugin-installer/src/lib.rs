@@ -7,6 +7,7 @@ mod native_libs;
 mod preview;
 mod receipt;
 mod sources;
+mod styles;
 mod spec;
 mod updates;
 

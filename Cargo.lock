@@ -4973,6 +4973,7 @@ dependencies = [
  "tiktools-plugin-sdk",
  "tiktools-route-stub",
  "tiktools-tls",
+ "tiktools-utilitycss",
  "tokio",
  "tracing",
  "zip",

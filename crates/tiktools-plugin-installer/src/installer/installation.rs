@@ -143,6 +143,7 @@ impl Installer {
         let expected_local_proof = self.local_proof(&extracted.root, &receipt).ok();
         self.swap_in(id, &extracted.root, previous.as_ref(), hooks)?;
         let receipt = self.finalize(receipt)?;
+        crate::styles::compile_installed_plugin_styles(id, &self.layout.package(id));
         if let Some(expected) = expected_local_proof {
             self.record_local_proof(
                 &self.layout.package(id),
