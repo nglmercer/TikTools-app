@@ -13,6 +13,13 @@ import { driverFixture, own, setup, useCoordinatorHooks } from '../support/coord
 
 useCoordinatorHooks();
 
+function stepElement(step: ReturnType<ReturnType<typeof driverFixture>['steps']>[number]): Element | undefined {
+  const element = step?.element;
+  if (element instanceof Element) return element;
+  if (typeof element === 'function') return element();
+  return undefined;
+}
+
 it('is lazy, restores focus, and records dismissal without completing the guide', async () => {
   const test = setup();
   const root = mountGuideTargets('points', ['points-rules', 'points-leaderboard']);
@@ -238,9 +245,12 @@ it('keeps targets in its workspace and explicitly skips hidden/denied later step
   const session = test.coordinator.startTour('plugin', { scope: root, capabilities: { supports: () => false }, waitMs: 10 });
   await vi.advanceTimersByTimeAsync(0);
   await session.ready;
-  expect(defined(test.steps()[0]).element).toBe(root.querySelector('[data-guide="plugin-catalog"]'));
+  expect(stepElement(defined(test.steps()[0]))).toBe(root.querySelector('[data-guide="plugin-catalog"]'));
   expect(test.config().allowedElements).toEqual([root]);
-  expect(test.steps().some((step) => step.element instanceof Node && foreign.contains(step.element))).toBe(false);
+  expect(test.steps().some((step) => {
+    const element = stepElement(step);
+    return element instanceof Node && foreign.contains(element);
+  })).toBe(false);
   test.next();
   await vi.advanceTimersByTimeAsync(10);
   expect(await session.done).toBe('dismissed');
@@ -427,7 +437,7 @@ it('presses the prepare trigger when an interaction-gated target is missing, ins
   expect(openEditor).toHaveBeenCalledTimes(1);
   const driveCalls = test.drive.mock.calls.map((call) => call[0]);
   expect(driveCalls.at(-1)).toBe(3);
-  expect(test.steps()[3]?.element).toBe(root.querySelector('[data-guide="automation-editor"]'));
+  expect(stepElement(defined(test.steps()[3]))).toBe(root.querySelector('[data-guide="automation-editor"]'));
   session.stop();
 });
 
@@ -463,7 +473,7 @@ it('prefers a semantic editor operation and suppresses the selector fallback whi
   }
   expect(semanticOpen).toHaveBeenCalledTimes(1);
   expect(fallbackOpen).not.toHaveBeenCalled();
-  expect(test.steps()[3]?.element).toBe(root.querySelector('[data-guide="automation-editor"]'));
+  expect(stepElement(defined(test.steps()[3]))).toBe(root.querySelector('[data-guide="automation-editor"]'));
   session.stop();
   unregister();
 });
@@ -521,6 +531,6 @@ it('backward navigation presses chained prepare triggers until the target return
   await vi.advanceTimersByTimeAsync(2000);
   expect(closeClick).toHaveBeenCalled();
   expect(tabClick).toHaveBeenCalled();
-  expect(test.steps()[2]?.element).toBe(root.querySelector('[data-guide="automation-events"]'));
+  expect(stepElement(defined(test.steps()[2]))).toBe(root.querySelector('[data-guide="automation-events"]'));
   session.stop();
 });

@@ -20,13 +20,13 @@ import { tourRegistry } from '../../src/web/features/guided-help/model/registry.
 
 const catalogCard = (locale: keyof typeof tourCatalogs, id: TourId) => tourCatalogs[locale].card[id];
 
-/** Driver.js popover of a running tour. */
+/** Shared tour-engine popover of a running host tour. */
 const driver = {
-  popover: '.driver-popover',
-  title: '.driver-popover-title',
-  next: '.driver-popover-next-btn',
-  prev: '.driver-popover-prev-btn',
-  close: '.driver-popover-close-btn',
+  popover: '.ui-tour-popover',
+  title: '.ui-tour-title',
+  next: '.ui-tour-next',
+  prev: '.ui-tour-back',
+  close: '.ui-tour-close',
 } as const;
 
 /** The demo's tutorial catalog dialog. */

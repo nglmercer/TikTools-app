@@ -125,7 +125,7 @@ const overviewTutorialIds = new Set<string>([
 ]);
 
 
-/** All driver.js tours, in the order they appear in the catalog — derived from the tour modules. */
+/** All host tours, in the order they appear in the catalog — derived from the tour modules. */
 export const tutorialEntries: readonly TutorialEntry[] = tourModules
   .filter((module) => !('lifecycle' in module) || module.lifecycle !== 'internal')
   .map((module) => ({
@@ -153,7 +153,7 @@ export interface LocalizedTutorialEntry extends TutorialEntry {
   definition?: TourDefinition;
   /** Opaque dynamic launcher payload typed in the dialog to avoid coupling this catalog model to the coordinator. */
   dynamicTour?: unknown;
-  /** Webview plugin tours run inside the plugin frame, not through driver.js:
+  /** Webview plugin tours run inside the plugin frame, not through the host engine:
    * the dialog launches them by navigating and pushing host.tour-start. */
   webviewTour?: { pluginId: string; tourId: string };
 }
@@ -166,7 +166,7 @@ function catalogText(catalog: unknown, key: string): string {
   return typeof value === 'string' ? value : '';
 }
 
-/** Steps are read from the same catalogs the driver.js coordinator uses. */
+/** Steps are read from the same catalogs the shared tour coordinator uses. */
 export function tutorialSteps(locale: TourLocale, id: string): readonly TutorialStepText[] {
   if (!isTourId(id)) return [];
   const catalog = tourCatalogs[locale];

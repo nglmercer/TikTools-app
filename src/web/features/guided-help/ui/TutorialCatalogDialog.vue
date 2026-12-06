@@ -99,10 +99,10 @@ function prepareRequirement(id: string): void {
 async function launch(id: string): Promise<void> {
   open.value = false;
   // The coordinator refuses to run while a modal dialog is open, so let
-  // BaseDialog close (post-flush watch) before starting the driver.js session.
+  // BaseDialog close (post-flush watch) before starting the shared tour session.
   await nextTick();
   if (props.onLaunch) { props.onLaunch(id); return; }
-  // Webview plugin tours run inside the sandboxed frame where driver.js
+  // Webview plugin tours run inside the sandboxed frame where the host engine
   // cannot reach: navigate to the plugin page and push the start through
   // the broker; the frame's own engine draws the spotlight.
   const webview = webviewGuide(id);

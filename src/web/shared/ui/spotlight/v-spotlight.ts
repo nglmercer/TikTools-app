@@ -1,7 +1,7 @@
 import type { Directive } from 'vue';
 
 /**
- * State-driven, driver.js-style spotlight for the browser demo.
+ * State-driven, tour-style spotlight for the browser demo.
  * The caller marks an element as `active` (connection succeeded, action failed)
  * and the rest of the page is dimmed until the state changes. No hover is
  * required, so it also works on touch devices.
@@ -17,7 +17,7 @@ let blocked = false;
 
 function enabled(): boolean {
   return document.documentElement.hasAttribute('data-demo')
-    && !document.querySelector('dialog[open], .driver-popover');
+    && !document.querySelector('dialog[open], .ui-tour-popover');
 }
 
 function visible(element: HTMLElement): boolean {
@@ -64,7 +64,7 @@ function hide(): void {
 function watchBlockers(): void {
   if (observer) return;
   observer = new MutationObserver(() => {
-    const now = Boolean(document.querySelector('dialog[open], .driver-popover'));
+    const now = Boolean(document.querySelector('dialog[open], .ui-tour-popover'));
     if (now !== blocked) { blocked = now; render(); }
   });
   observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open', 'class'] });

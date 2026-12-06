@@ -89,7 +89,7 @@ async function main(): Promise<void> {
     await writeChecked(widgetStylesheet, widgetSource(widgetCss));
     const guidedHelpCss = await compile(
       join(temporary, 'guided-help.css'),
-      ['src/web/features/guided-help'],
+      ['src/web/features/guided-help', 'packages/plugin-ui/src/tour.ts'],
       'src/web/app/styles/guided-help-recipes.css',
     );
     const appCss = await compile(

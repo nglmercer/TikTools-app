@@ -66,7 +66,11 @@ describe('account and backup tour', () => {
     test.next();
     await flushPromises();
     expect(session.active).toBe(true);
-    expect(test.steps().filter((step) => step.element instanceof HTMLButtonElement).length).toBe(3);
+    expect(test.steps().filter((step) => {
+      const element = step.element;
+      const resolved = element instanceof Element ? element : typeof element === 'function' ? element() : undefined;
+      return resolved instanceof HTMLButtonElement;
+    }).length).toBe(3);
     session.stop();
   });
 });

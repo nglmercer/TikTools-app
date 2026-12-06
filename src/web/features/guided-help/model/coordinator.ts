@@ -2,7 +2,7 @@ import { watch } from 'vue';
 import { appStorage } from '@/shared/lib/app-storage.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { isLocale } from '@/shared/i18n/supported-locales.ts';
-import type { Config, Driver } from 'driver.js';
+import { createTourDriver, type Config, type Driver } from './tour-driver.ts';
 import { tourCatalogs, type TourCatalog } from '../catalogs/index.ts';
 import { isTourId, tourRegistry } from './registry.ts';
 import { readTourProgress, writeTourProgress } from './progress.ts';
@@ -99,8 +99,7 @@ function within<T>(work: Promise<T>, signal: AbortSignal, timeout: number): Prom
 }
 
 async function loadDriver() {
-  const [engine] = await Promise.all([import('driver.js'), import('driver.js/dist/driver.css')]);
-  return engine;
+  return { driver: createTourDriver };
 }
 
 export interface DynamicTour {
@@ -342,7 +341,7 @@ export function createTourCoordinator(dependencies: CoordinatorDependencies = {}
           const notice = sectionNotice(steps[activeIndex], step, prepared, direction);
           const skippedNotice = skippedSinceShown > 0 ? (options.labels.skipped ?? '').replace('{{count}}', String(skippedSinceShown)) : '';
           driver.setSteps(steps.map((item) => ({
-            element: target(item) ?? document.createElement('span'),
+            element: () => target(item) ?? document.createElement('span'),
             data: { id: item.id, version: item.version },
             popover: {
               title: escaped(item.title),

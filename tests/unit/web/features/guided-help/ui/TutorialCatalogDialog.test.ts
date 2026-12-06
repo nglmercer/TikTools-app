@@ -277,7 +277,7 @@ it('delegates launching when the caller supplies a handler', async () => {
   wrapper.unmount();
 });
 
-it('shows the registry steps in the detail screen and starts the selected driver.js tour', async () => {
+it('shows the registry steps in the detail screen and starts the selected host tour', async () => {
   const wrapper = mountDialog();
   await openTutorialByTitle(wrapper, titleOf('changes'));
   expect(wrapper.get('.tutorial-catalog__detail h3').text()).toBe(titleOf('changes'));

@@ -33,7 +33,7 @@ const fake = vi.hoisted(() => {
     config: () => config,
   };
 });
-vi.mock('driver.js', () => ({ driver: fake.driver }));
+vi.mock('../../../../../../src/web/features/guided-help/model/tour-driver.ts', () => ({ createTourDriver: fake.driver }));
 enableAutoUnmount(afterEach);
 beforeEach(() => {
   vi.clearAllMocks();
