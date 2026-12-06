@@ -36,7 +36,13 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
                 continue;
             }
         };
-        let descriptor = match parse_sfc(&content, SfcParseOptions::default()) {
+        // The real file path matters: macro type resolution (`defineProps` with types
+        // imported from sibling files) resolves against it.
+        let options = SfcParseOptions {
+            filename: source.display().to_string().into(),
+            ..SfcParseOptions::default()
+        };
+        let descriptor = match parse_sfc(&content, options) {
             Ok(descriptor) => descriptor,
             Err(cause) => {
                 tracing::warn!(plugin = plugin_id, path = %relative.display(), error = ?cause, "plugin sfc parse failed");
@@ -50,6 +56,13 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
                 continue;
             }
         };
+        // compile_sfc can return partial output alongside error diagnostics (a broken
+        // template yields script-only code with no render function); treat diagnostics
+        // as failure rather than caching a hollow component.
+        if !result.errors.is_empty() {
+            tracing::warn!(plugin = plugin_id, path = %relative.display(), errors = ?result.errors, "plugin sfc compile failed");
+            continue;
+        }
         let target = plugin_style_cache_dir(layout, plugin_id)
             .join("sfc")
             .join(relative)
