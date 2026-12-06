@@ -17,15 +17,13 @@
     />
     <!--
       Host-provided resources resolve through the asset protocol: the
-      vendored Vue runtime (import-mapped so compiled single-file
-      components resolve their bare vue imports), the broker client, and
-      this plugin's install-time-compiled artifacts — the utility
-      stylesheet (style.css) and every .vue component under sfc/. Nothing
+      broker client and this plugin's install-time-compiled artifacts —
+      the utility stylesheet (style.css) and every .vue component under
+      sfc/. Compiled components import the vendored Vue runtime through an
+      absolute host URL the installer rewrites in, so no import map is
+      needed (inline import maps are blocked by this CSP anyway). Nothing
       here needs a build step: write .vue files, pack, install.
     -->
-    <script type="importmap">
-      { "imports": { "vue": "./__tiktools/vue.js" } }
-    </script>
     <link rel="stylesheet" href="./__tiktools/style.css" />
     <style>
       :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
