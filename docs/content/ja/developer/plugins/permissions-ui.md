@@ -22,6 +22,8 @@ order: 270
 
 アクションのフィールドと設定は JSON スキーマと UI ヒントで記述します。単純な宣言ページは信頼済みのホスト部品を描画します。イベント要求には `events.publish`、ホスト音声には追加で `audio.play` 機能と `audio.output` 権限が必要です。網羅的な権限一覧を文書に複製せず、正規の[マニフェストスキーマ](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) と Rust パーサーを確認します。
 
+宣言ページは `recipes.css` を同梱できます。インストーラーは同じユーティリティパイプラインでその規則をコンパイルし、すべてのセレクターをページ部分木にスコープします。ノードはデータなので `class` 属性はありません。ノードに安定した `key` を付け、レンダリング後の `[data-plugin-node="key"]` ハンドルを対象にして、`@apply` でユーティリティを組み立てます。このスタイルシートは特権を持つホスト文書へ入るため、外部リソースの読み込みと、`@keyframes`、`@font-face`、`@property`、`@layer` のような文書グローバルな CSS は実行されず拒否されます。
+
 プロセッサーは宣言済みの情報付加機能を必要とし、副作用のない注釈・表示・ログを返します。ドメインオブザーバーは `events.subscribe` が必要です。上限付き配信で安定した包みを受け取り、Rust 内部列挙型や任意の通信ハンドルは受け取りません。
 
 ## 分離した独自ページを作る {#build-an-isolated-custom-page}

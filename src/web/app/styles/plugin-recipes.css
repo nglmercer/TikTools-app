@@ -1,6 +1,12 @@
 /* Semantic recipes for host-side plugin management surfaces. */
 .ui-plugin-page-shell {
   @apply flex min-w-0 min-h-0 flex-1 flex-col p-[var(--space-4)];
+  /* Declarative plugin CSS shares this document. Layout containment keeps fixed
+     and absolutely positioned descendants inside the plugin page, while paint
+     containment clips transformed or otherwise overflowing visual output. The
+     plugin scope itself is nested below this host-controlled boundary. */
+  contain: layout paint;
+  isolation: isolate;
 }
 
 .ui-plugins-page-shell {

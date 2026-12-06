@@ -20,6 +20,7 @@ import { usePluginsStore } from '@/entities/plugin/model/plugins-store.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
 import { usePluginControls } from '@/features/manage-plugins/model/use-plugin-controls.ts';
+import { createPluginScopedStyles } from '@/entities/plugin/lib/plugin-scoped-styles.ts';
 import { childNodes, formNodes } from '@/entities/plugin/lib/plugin-ui-runtime.ts';
 import type { PluginUiContext } from '@/entities/plugin/model/plugin-ui-context.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
@@ -50,6 +51,8 @@ const windowOpen = ref(false);
 /// iframe has no navigation of its own and the plugin broker handshake dies
 /// with the plugin process, so reload is the only recovery after a restart.
 const frameReload = ref(0);
+
+
 
 
 
@@ -103,6 +106,11 @@ const webviewPage = computed(() => {
 const frameSrc = computed(() =>
   ui.value?.entry && webviewPage.value ? pluginUiUrl(pluginId.value, ui.value.entry, webviewPage.value.id) : null,
 );
+const scopedStyles = createPluginScopedStyles({
+  control,
+  pluginId: () => pluginId.value,
+  enabled: () => Boolean(declarative.value) && !webviewPage.value,
+});
 /// Full hot-reload. The authoritative signal is the host lifecycle event:
 /// `plugin.started` publishes after the process is genuinely up (enable,
 /// restart, `plugins.restart`), so the frame reloads at exactly the moment a
@@ -123,10 +131,16 @@ function pluginRuntimeEntry() {
   return plugins.behavior.value.plugins.find((entry) => entry.descriptor.id === pluginId.value);
 }
 const stopStartedListener = control.onTopic<{ pluginId?: unknown }>('plugin.started', (data) => {
-  if (data?.pluginId === pluginId.value) reloadFrameNow();
+  if (data?.pluginId === pluginId.value) {
+    reloadFrameNow();
+    void scopedStyles.refresh();
+  }
 });
 const stopUiChangedListener = control.onTopic<{ pluginId?: unknown }>('plugin.ui-changed', (data) => {
-  if (data?.pluginId === pluginId.value) reloadFrameNow();
+  if (data?.pluginId === pluginId.value) {
+    reloadFrameNow();
+    void scopedStyles.refresh();
+  }
 });
 watch(
   () => pluginRuntimeEntry()?.running,
@@ -137,6 +151,7 @@ watch(
 onBeforeUnmount(() => {
   stopStartedListener();
   stopUiChangedListener();
+  scopedStyles.release();
 });
 
 const backend = computed(() => {
@@ -208,6 +223,14 @@ const context = computed<PluginUiContext>(() => {
     },
   };
 });
+
+watch(
+  () => `${pluginId.value}:${declarative.value?.id ?? ''}`,
+  () => {
+    void scopedStyles.refresh();
+  },
+  { immediate: true },
+);
 
 function requestSources(): void {
   const body = declarative.value?.body;
@@ -318,6 +341,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
       <div
         v-else-if="declarative"
         class="ui-plugin-page-body"
+        :data-plugin-scope="pluginId"
       >
         <PluginUiNode
           v-for="(node, index) in childNodes(declarative.body)"

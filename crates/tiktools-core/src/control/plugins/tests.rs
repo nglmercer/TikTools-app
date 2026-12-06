@@ -339,6 +339,67 @@ fn ui_assets_resolve_without_selecting_a_page() {
     cleanup(&legacy_root);
 }
 
+fn core_with_legacy_styled_plugin() -> (Arc<AppCore>, std::path::PathBuf) {
+    static COUNTER: AtomicU64 = AtomicU64::new(3000);
+    let root = std::env::temp_dir().join(format!(
+        "tiktools-uistyles-test-{}-{}",
+        std::process::id(),
+        COUNTER.fetch_add(1, Ordering::SeqCst)
+    ));
+    let dir = root.join("styled");
+    std::fs::create_dir_all(&dir).expect("test plugin dir");
+    let mut value: serde_json::Value =
+        serde_json::from_str(&manifest("styled", &[])).expect("base manifest");
+    value["pages"] = serde_json::json!([{
+        "id": "main",
+        "title": { "default": "Styled" },
+        "sections": [{ "kind": "text", "text": { "default": "Hello" } }]
+    }]);
+    std::fs::write(dir.join("plugin.json"), serde_json::to_vec(&value).unwrap()).unwrap();
+    let manager = PluginManager::new(vec![PluginRoot {
+        path: root.clone(),
+        source: PluginSource::Development,
+    }]);
+    manager.scan().expect("test scan");
+    let mut core = AppCore::new(Arc::new(NullEmitter));
+    core.plugins = Arc::new(manager);
+    (Arc::new(core), root)
+}
+
+#[test]
+fn ui_styles_serve_only_artifacts_marked_for_the_plugins_exact_scope() {
+    let (core, root) = core_with_legacy_styled_plugin();
+    let cache = root.join("styled/.devcache");
+    std::fs::create_dir_all(&cache).expect("cache");
+    std::fs::write(
+        cache.join("style.css"),
+        "[data-plugin-scope=\"styled\"] .flex{display:flex;}",
+    )
+    .unwrap();
+    std::fs::write(cache.join("style.fingerprint"), "fingerprint-1\n").unwrap();
+    std::fs::write(cache.join("style.scope"), "[data-plugin-scope=\"styled\"]").unwrap();
+
+    let styles = core.plugin_ui_styles("styled").expect("scoped styles");
+    assert_eq!(styles.plugin_id, "styled");
+    assert!(styles.css.expect("css").contains(".flex"));
+    assert_eq!(styles.fingerprint.as_deref(), Some("fingerprint-1"));
+
+    std::fs::write(cache.join("style.scope"), "[data-plugin-scope=\"other\"]").unwrap();
+    let styles = core
+        .plugin_ui_styles("styled")
+        .expect("mismatched artifact");
+    assert!(styles.css.is_none());
+    assert!(styles.fingerprint.is_none());
+
+    assert_eq!(
+        core.plugin_ui_styles("plugina")
+            .expect_err("unknown plugin must fail")
+            .code(),
+        "not_found"
+    );
+    cleanup(&root);
+}
+
 #[test]
 fn ui_target_rejects_declarative_plugins() {
     let (core, root) = core_with_two_plugins();

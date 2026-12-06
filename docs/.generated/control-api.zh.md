@@ -191,6 +191,7 @@
 | [`plugins.token.provision`](#rpc-plugins-token-provision) | true | false | false | — | false |
 | [`plugins.ui-changed`](#rpc-plugins-ui-changed) | true | false | false | — | false |
 | [`plugins.ui.assets`](#rpc-plugins-ui-assets) | false | false | false | — | false |
+| [`plugins.ui.styles`](#rpc-plugins-ui-styles) | false | false | false | — | false |
 | [`plugins.uninstall`](#rpc-plugins-uninstall) | true | true | false | — | false |
 | [`plugins.updates.check`](#rpc-plugins-updates-check) | false | false | false | — | false |
 | [`plugins.updates.list`](#rpc-plugins-updates-list) | false | false | false | — | false |
@@ -26394,6 +26395,69 @@ Validated plugin UI assets for local transports
     "pageIds"
   ],
   "title": "PluginUiAssetsResult",
+  "type": "object"
+}
+```
+
+:::
+
+### plugins.ui.styles {#rpc-plugins-ui-styles}
+
+契约描述:
+
+```text
+Validated scoped stylesheet artifact for a host-rendered declarative plugin page
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details 参数
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "pluginId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "pluginId"
+  ],
+  "title": "PluginIdParams",
+  "type": "object"
+}
+```
+
+:::
+
+::: details 结果
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Compiled scoped stylesheet artifact for a host-rendered plugin page.\n`None` means no valid scoped artifact exists (for example because the\npackage has no styles or the cache predates host-document scoping).",
+  "properties": {
+    "css": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "fingerprint": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pluginId": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "pluginId"
+  ],
+  "title": "PluginUiStyles",
   "type": "object"
 }
 ```

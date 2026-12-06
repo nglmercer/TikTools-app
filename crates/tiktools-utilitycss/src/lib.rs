@@ -804,11 +804,56 @@ pub fn compile_plugin_styles(
             )
         )));
     }
+    if input.scope.is_some() {
+        if let Some(reason) = host_scoped_css_restriction(&build.css) {
+            return Err(error(format!(
+                "plugin {}: host-scoped styles {reason}",
+                input.plugin_id
+            )));
+        }
+    }
     Ok(PluginStyleBuild {
         css: build.css,
         fingerprint: plugin_style_fingerprint(input)?,
         diagnostics: build.diagnostics,
     })
+}
+
+/// Conservative host-document guard. Scoped plugin CSS is injected into the
+/// privileged host document rather than a network-less iframe, so even a
+/// local-looking `url()` has no safe asset meaning there. Global-namespace CSS
+/// features are rejected as well: selector scoping cannot stop one plugin's
+/// keyframes, layer ordering, font face or custom-property registration from
+/// affecting the host and other plugins. String literals can false-positive
+/// here; that is deliberate fail-closed behavior for the narrow host-rendered
+/// surface, not a general CSS parser contract.
+fn host_scoped_css_restriction(css: &str) -> Option<String> {
+    let lowercase = css.to_ascii_lowercase();
+    for token in ["url(", "image-set(", "@import", "-moz-binding", "behavior:"] {
+        if lowercase.contains(token) {
+            return Some(format!("cannot load external resources ({token})"));
+        }
+    }
+    for token in [
+        "@keyframes",
+        "@-webkit-keyframes",
+        "@-moz-keyframes",
+        "@font-face",
+        "@font-feature-values",
+        "@property",
+        "@counter-style",
+        "@layer",
+        "@namespace",
+        "@page",
+        "@position-try",
+        "@scope",
+        "@viewport",
+    ] {
+        if lowercase.contains(token) {
+            return Some(format!("cannot use document-global CSS ({token})"));
+        }
+    }
+    None
 }
 
 /// Computes the cache fingerprint for one plugin's style inputs: every source file's
@@ -1160,6 +1205,59 @@ mod tests {
             plugin_style_fingerprint(&unscoped).unwrap()
         );
 
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn host_scoped_plugin_styles_reject_resource_loading() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-plugin-css-url-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("ui.html"), r#"<div class="flex"></div>"#).unwrap();
+        fs::write(
+            root.join("recipes.css"),
+            ".hero { background-image: url('https://evil.example/track.png'); }",
+        )
+        .unwrap();
+        let input = PluginStyleInput {
+            plugin_id: "demo".to_owned(),
+            sources: vec![root.clone()],
+            recipes: Some(root.join("recipes.css")),
+            scope: Some("[data-plugin-scope=\"demo\"]".to_owned()),
+        };
+
+        let error = compile_plugin_styles(&input).unwrap_err();
+
+        assert!(
+            error.to_string().contains("cannot load external resources"),
+            "{error}"
+        );
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn host_scoped_plugin_styles_reject_document_global_keyframes() {
+        let root = std::env::temp_dir().join(format!(
+            "tiktools-plugin-css-keyframes-{}",
+            std::process::id()
+        ));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(root.join("ui.html"), r#"<div class="flex"></div>"#).unwrap();
+        fs::write(
+            root.join("recipes.css"),
+            "@keyframes spin { to { transform: rotate(1turn); } }",
+        )
+        .unwrap();
+        let input = PluginStyleInput {
+            plugin_id: "demo".to_owned(),
+            sources: vec![root.clone()],
+            recipes: Some(root.join("recipes.css")),
+            scope: Some("[data-plugin-scope=\"demo\"]".to_owned()),
+        };
+
+        let error = compile_plugin_styles(&input).unwrap_err();
+
+        assert!(error.to_string().contains("document-global CSS"), "{error}");
         fs::remove_dir_all(&root).ok();
     }
 

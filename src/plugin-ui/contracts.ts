@@ -103,7 +103,7 @@ export interface PluginUiBinding {
 
 export interface PluginUiNodeBase {
   type: PluginUiNodeType;
-  /** Optional stable key for per-node state (form drafts). */
+  /** Optional stable key exposed as `data-plugin-node` for host-scoped plugin styles and per-node state. */
   key?: string;
   label?: Localized;
   title?: Localized;

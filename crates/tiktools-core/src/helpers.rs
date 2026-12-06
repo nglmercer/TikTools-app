@@ -266,7 +266,7 @@ pub(crate) fn render_template(
             if is_globals_path(path) {
                 read_global_path(globals, path)
             } else {
-                read_event_path(event, path).map(|value| value_to_string(value))
+                read_event_path(event, path).map(value_to_string)
             }
         }) {
             Some(text) => SpanAction::Render(text),

@@ -22,6 +22,8 @@ Exposer la configuration et des effets hôte intentionnels sans importer le scri
 
 Décrivez les champs d’action/paramètres par des schémas JSON et indications d’interface dans le manifeste. Les pages déclaratives simples affichent des composants hôte de confiance. `events.publish` conditionne les intentions d’événements ; l’audio hôte nécessite en plus la capacité `audio.play` et la permission `audio.output`. Consultez le [schéma canonique du manifeste](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) et l’analyseur Rust plutôt que de copier une liste exhaustive de permissions dans la documentation.
 
+Les pages déclaratives peuvent contenir `recipes.css` ; l’installateur compile ces règles avec le même pipeline d’utilitaires et limite chaque sélecteur au sous-arbre de la page. Les nœuds sont des données et n’ont pas d’attribut `class` : donnez au nœud une `key` stable et ciblez le repère rendu `[data-plugin-node="key"]`, en composant les utilitaires avec `@apply`. Comme cette feuille entre dans le document privilégié de l’hôte, les chargements de ressources externes et le CSS global au document comme `@keyframes`, `@font-face`, `@property` et `@layer` sont rejetés au lieu d’être exécutés.
+
 Les processeurs nécessitent leur contribution d’enrichissement déclarée et renvoient des annotations/vues/journaux sans effet. Les observateurs métier nécessitent `events.subscribe` et reçoivent une enveloppe stable par livraison bornée, pas l’énumération Rust interne des événements ou des accès de transport arbitraires.
 
 ## Construire une page personnalisée isolée {#build-an-isolated-custom-page}

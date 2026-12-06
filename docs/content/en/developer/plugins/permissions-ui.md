@@ -22,6 +22,8 @@ Expose configuration and intentional host effects without importing plugin scrip
 
 Describe action fields/settings through manifest JSON schemas and UI hints. Simple declarative pages render trusted host components. `events.publish` gates event intents; host audio additionally requires the `audio.play` capability and `audio.output` permission. Check the canonical [manifest schema](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) and Rust parser rather than copying an exhaustive permission list into documentation.
 
+Declarative pages may ship `recipes.css`; the installer compiles those rules with the same utility pipeline and scopes every selector to the page subtree. Nodes are data and have no `class` attribute: give a node a stable `key` and target its rendered `[data-plugin-node="key"]` handle, composing utilities with `@apply`. Because this stylesheet enters the privileged host document, external resource loads and document-global CSS such as `@keyframes`, `@font-face`, `@property` and `@layer` are rejected rather than executed.
+
 Processors require their declared enrichment contribution and return side-effect-free annotations/views/logs. Domain observers require `events.subscribe` and receive a stable envelope through bounded delivery, not the internal Rust event enum or arbitrary transport handles.
 
 ## Build an isolated custom page {#build-an-isolated-custom-page}

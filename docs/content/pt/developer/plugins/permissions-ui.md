@@ -22,6 +22,8 @@ Exponha configuração e efeitos intencionais do host sem importar scripts de pl
 
 Descreva campos de ações/configurações por esquemas JSON e dicas de interface do manifesto. Páginas declarativas simples renderizam componentes confiáveis do host. `events.publish` condiciona intenções de eventos; áudio do host também exige a capacidade `audio.play` e a permissão `audio.output`. Confira o [esquema canônico do manifesto](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) e o analisador Rust em vez de copiar uma lista exaustiva de permissões para a documentação.
 
+Páginas declarativas podem incluir `recipes.css`; o instalador compila essas regras com o mesmo pipeline de utilitários e limita cada seletor à subárvore da página. Os nós são dados e não têm atributo `class`: atribua uma `key` estável ao nó e use o identificador renderizado `[data-plugin-node="key"]`, compondo utilitários com `@apply`. Como essa folha entra no documento privilegiado do host, cargas externas e CSS global do documento como `@keyframes`, `@font-face`, `@property` e `@layer` são rejeitados em vez de executados.
+
 Processadores exigem sua contribuição de enriquecimento declarada e retornam anotações/visualizações/registros sem efeitos. Observadores de domínio exigem `events.subscribe` e recebem um envelope estável por entrega limitada, não o enum interno de eventos Rust nem identificadores arbitrários de transporte.
 
 ## Crie uma página personalizada isolada {#build-an-isolated-custom-page}

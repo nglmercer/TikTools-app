@@ -3,7 +3,8 @@
 use super::TikToolsClient;
 use serde_json::Value;
 use tiktools_control_api::modules::system::{
-    DoctorReport, InputAccessResult, SaveFileParams, SaveFileResult, ShutdownResult,
+    DoctorReport, InputAccessResult, RevealFileParams, RevealFileResult, SaveFileParams,
+    SaveFileResult, ShutdownResult,
 };
 use tiktools_control_api::modules::Empty;
 use tiktools_control_api::modules::OkResult;
@@ -21,6 +22,7 @@ pub(crate) const METHODS: &[&str] = &[
     SYSTEM_PING,
     SYSTEM_REQUEST_INPUT_ACCESS,
     SYSTEM_SAVE_FILE,
+    SYSTEM_REVEAL_FILE,
 ];
 
 const SYSTEM_INFO: &str = "system.info";
@@ -31,6 +33,7 @@ const SYSTEM_SHUTDOWN: &str = "system.shutdown";
 const SYSTEM_PING: &str = "system.ping";
 const SYSTEM_REQUEST_INPUT_ACCESS: &str = "system.requestInputAccess";
 const SYSTEM_SAVE_FILE: &str = "system.saveFile";
+const SYSTEM_REVEAL_FILE: &str = "system.revealFile";
 
 impl TikToolsClient {
     /// Host info: version, features, paths, pid.
@@ -77,5 +80,14 @@ impl TikToolsClient {
         params: SaveFileParams,
     ) -> Result<SaveFileResult, ClientError> {
         self.call(SYSTEM_SAVE_FILE, params).await
+    }
+
+    /// Reveals one user-selected exported file in the platform file manager.
+    /// RPC method `system.revealFile`.
+    pub async fn system_reveal_file(
+        &self,
+        params: RevealFileParams,
+    ) -> Result<RevealFileResult, ClientError> {
+        self.call(SYSTEM_REVEAL_FILE, params).await
     }
 }

@@ -67,6 +67,13 @@ const childItems = computed<ChildItem[]>(() => {
   }
   return items;
 });
+
+function pluginNodeKey(value: unknown): string | undefined {
+  if (value === null || typeof value !== 'object' || !('key' in value)) return undefined;
+  const key = Reflect.get(value, 'key');
+  return typeof key === 'string' && key !== '' ? key : undefined;
+}
+
 const bound = computed<BindingValue | undefined>(() => ('bind' in props.node ? readBinding(props.context, props.node.bind) : undefined));
 
 const formSchema = computed(() => (props.node.type === 'form' ? (props.node.schema ?? props.context.settings.state?.schema) : undefined));
@@ -158,6 +165,7 @@ function actionLabel(node: PluginUiNode): string {
   <div
     v-if="node.type === 'stack'"
     class="ui-plugin-node-stack"
+    :data-plugin-node="node.key"
   >
     <template
       v-for="item in childItems"
@@ -175,6 +183,7 @@ function actionLabel(node: PluginUiNode): string {
             size="sm"
             :variant="entry.node.type === 'button' ? (entry.node.variant ?? 'default') : 'default'"
             :disabled="isActionDisabled(entry.node)"
+            :data-plugin-node="entry.node.key"
             @click="pressNode(entry.node)"
           >
             {{ actionLabel(entry.node) }}
@@ -198,17 +207,19 @@ function actionLabel(node: PluginUiNode): string {
   <BaseGroupBox
     v-else-if="node.type === 'card'"
     :title="title"
+    :data-plugin-node="node.key"
   >
     <!-- A card is a titled stack: draw its children through the stack branch instead of repeating it. -->
     <PluginUiNode
       :node="{ type: 'stack', children: node.children }"
       :context="context"
-      :node-key="nodeKey"
+      :node-key="`${nodeKey}/body`"
     />
   </BaseGroupBox>
   <section
     v-else-if="node.type === 'text'"
     class="ui-plugin-node-text"
+    :data-plugin-node="node.key"
   >
     <h3
       v-if="title"
@@ -223,16 +234,19 @@ function actionLabel(node: PluginUiNode): string {
     class="ui-plugin-node-status"
     :class="statusToneClass(node.tone)"
     role="status"
+    :data-plugin-node="node.key"
   >
     {{ localizedText(node.text) }}
   </p>
   <hr
     v-else-if="node.type === 'separator'"
     class="ui-plugin-node-separator"
+    :data-plugin-node="node.key"
   >
   <section
     v-else-if="node.type === 'form'"
     class="ui-plugin-node-form"
+    :data-plugin-node="node.key"
   >
     <h3
       v-if="title"
@@ -277,16 +291,19 @@ function actionLabel(node: PluginUiNode): string {
     @save="(_id, values) => context.settings.save(values)"
     @test="context.connection.test()"
     @import-token="(_id, options) => context.provisioning.importToken(options)"
+    :data-plugin-node="node.key"
     @provision="(_id, username, password) => context.provisioning.provision(username, password)"
   />
   <PluginActionStatus
     v-else-if="node.type === 'action-status'"
     :node="node"
     :context="context"
+    :data-plugin-node="node.key"
   />
   <section
     v-else-if="node.type === 'list'"
     class="ui-plugin-node-list"
+    :data-plugin-node="node.key"
   >
     <h3
       v-if="title"
@@ -332,6 +349,7 @@ function actionLabel(node: PluginUiNode): string {
   <div
     v-else-if="node.type === 'select'"
     class="ui-plugin-node-control"
+    :data-plugin-node="node.key"
   >
     <label
       v-if="label"
@@ -348,6 +366,7 @@ function actionLabel(node: PluginUiNode): string {
   <div
     v-else-if="node.type === 'range'"
     class="ui-plugin-node-control"
+    :data-plugin-node="node.key"
   >
     <label
       v-if="label"
@@ -366,6 +385,7 @@ function actionLabel(node: PluginUiNode): string {
   <BaseCheckbox
     v-else-if="node.type === 'checkbox'"
     :model-value="bound === true"
+    :data-plugin-node="node.key"
     @update:model-value="write($event)"
   >
     {{ label }}
@@ -373,6 +393,7 @@ function actionLabel(node: PluginUiNode): string {
   <div
     v-else-if="node.type === 'button'"
     class="ui-plugin-node-actions"
+    :data-plugin-node="node.key"
   >
     <BaseButton
       size="sm"
@@ -395,10 +416,12 @@ function actionLabel(node: PluginUiNode): string {
     :node="node"
     :context="context"
     :node-key="nodeKey"
+    :data-plugin-node="pluginNodeKey(node)"
   />
   <p
     v-else
     class="ui-plugin-node-muted"
+    :data-plugin-node="pluginNodeKey(node)"
   >
     {{ t('plugins.page.unsupported') }}
   </p>

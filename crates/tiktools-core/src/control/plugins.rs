@@ -96,6 +96,17 @@ pub struct PluginUiAssets {
     pub style_cache: std::path::PathBuf,
 }
 
+/// Compiled scoped stylesheet artifact for a host-rendered plugin page.
+/// `None` means no valid scoped artifact exists (for example because the
+/// package has no styles or the cache predates host-document scoping).
+#[derive(Debug, Clone, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "camelCase")]
+pub struct PluginUiStyles {
+    pub plugin_id: String,
+    pub css: Option<String>,
+    pub fingerprint: Option<String>,
+}
+
 impl AppCore {
     // ------------------------------------------------------------------
     // Plugins.
