@@ -420,6 +420,41 @@ fn pack_rejects_the_reserved_devcache_directory_tree_wide() {
 }
 
 #[test]
+fn pack_rejects_an_entry_nested_inside_the_reserved_cache_directory() {
+    // Regression: the walker validates entries inside a tree but the tree
+    // root comes from the ui entry's parent — `ui/.devcache/index.html`
+    // would ship components install-time scanning refuses to read.
+    let directory = TempDir::new("nestedcache");
+    let plugin = directory.arg("plugin");
+    run(args(&[
+        "new",
+        "acme.nestedcache",
+        "--template",
+        "webview-ui",
+        "--dir",
+        &plugin,
+    ]))
+    .unwrap();
+    let manifest = directory.join("plugin/plugin.json");
+    let manifest_json = fs::read_to_string(&manifest).unwrap();
+    fs::write(
+        &manifest,
+        manifest_json.replace("ui/index.html", "ui/.devcache/index.html"),
+    )
+    .unwrap();
+    fs::create_dir_all(directory.join("plugin/ui/.devcache")).unwrap();
+    fs::write(
+        directory.join("plugin/ui/.devcache/index.html"),
+        "<html></html>",
+    )
+    .unwrap();
+    let result = run(args(&["pack", &plugin]));
+    assert!(result.is_err(), "packing must reject the nested cache entry");
+    let err = result.unwrap_err().to_string();
+    assert!(err.contains("reserved"), "got: {err}");
+}
+
+#[test]
 fn legacy_pack_flags_still_work() {
     let directory = TempDir::new("legacy");
     fs::write(
