@@ -192,6 +192,7 @@ impl Installer {
         };
         let receipt = self.finalize(receipt)?;
         crate::styles::compile_installed_plugin_styles(&self.layout, plugin_id, &self.layout.package(plugin_id));
+        crate::sfc::compile_installed_plugin_sfcs(&self.layout, plugin_id, &self.layout.package(plugin_id));
         if let Some(expected) = expected_local_proof {
             self.record_local_proof(
                 &self.layout.package(plugin_id),

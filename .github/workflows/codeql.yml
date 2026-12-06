@@ -14,7 +14,7 @@ permissions:
   actions: read
 
 env:
-  RUSTUP_TOOLCHAIN: 1.99.1
+  RUSTUP_TOOLCHAIN: 1.100.1
 
 jobs:
   gate:

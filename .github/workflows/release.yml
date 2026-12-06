@@ -14,7 +14,7 @@ concurrency:
 
 env:
   BUN_VERSION: 1.4.4
-  RUSTUP_TOOLCHAIN: 1.99.1
+  RUSTUP_TOOLCHAIN: 1.100.1
 
 jobs:
   version:

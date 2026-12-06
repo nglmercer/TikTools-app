@@ -29,8 +29,8 @@ concurrency:
 
 env:
   BUN_VERSION: 1.4.4
-  RUSTUP_TOOLCHAIN: 1.99.1
-  MSRV_TOOLCHAIN: 1.95.0
+  RUSTUP_TOOLCHAIN: 1.100.1
+  MSRV_TOOLCHAIN: 1.100.0
   # CI does not reuse incremental compiler sessions. Line tables preserve
   # useful backtraces without storing full debug information in every cache.
   CARGO_INCREMENTAL: '0'
