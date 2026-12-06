@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
-translationRevision: "9be0754df48233220c33e62ea3ad9f0d77430f9bf2b3ea1396d0c933da736dfd"
+sourceRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
+translationRevision: "53495129ba23329449d38e0b6172dc430382302ed902e8cf4659d4dd01ce93e4"
 order: 270
 ---
 
@@ -26,7 +26,7 @@ order: 270
 
 ## 分離した独自ページを作る {#build-an-isolated-custom-page}
 
-`apiVersion:1`、`mode:"webview"` のマニフェスト `ui` はコンパイル済み `ui/dist/` を参照します。メインアプリは不透明オリジンのスクリプト有効フレームを保持し、任意の別ウィンドウは制限付きネイティブブローカーを使います。独自スクリプトはメイン Vue 内で実行しません。
+`apiVersion:1`、`mode:"webview"` のマニフェスト `ui` は `ui/` 以下の閉じた HTML エントリーを参照します。`webview-ui` テンプレートはインストール時にコンパイルされる Vue 単一ファイルコンポーネントを使い、JavaScript ビルド手順は不要です。メインアプリは不透明オリジンのスクリプト有効フレームを保持し、任意の別ウィンドウは制限付きネイティブブローカーを使います。独自スクリプトはメイン Vue 内で実行しません。
 
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';

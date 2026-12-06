@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
-translationRevision: "68a353e9948df5ac50725fab8ab915a0754864b92492989fc8f4dab32ef1e2d1"
+sourceRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
+translationRevision: "98b638ca443e3a0952326e8695643428682e52f1af69e922555e7f6e65523695"
 order: 270
 ---
 
@@ -26,7 +26,7 @@ Les processeurs nécessitent leur contribution d’enrichissement déclarée et 
 
 ## Construire une page personnalisée isolée {#build-an-isolated-custom-page}
 
-Un `ui` de manifeste avec `apiVersion:1` et `mode:"webview"` pointe vers les ressources compilées de `ui/dist/`. L’application principale héberge un cadre à origine opaque autorisant les scripts ; les fenêtres détachées facultatives utilisent un courtier natif restreint. Le script personnalisé ne s’exécute jamais dans le runtime Vue principal.
+Un `ui` de manifeste avec `apiVersion:1` et `mode:"webview"` pointe vers une entrée HTML confinée sous `ui/`. Le gabarit `webview-ui` utilise des composants Vue monofichier compilés à l’installation, sans étape de compilation JavaScript. L’application principale héberge un cadre à origine opaque autorisant les scripts ; les fenêtres détachées facultatives utilisent un courtier natif restreint. Le script personnalisé ne s’exécute jamais dans le runtime Vue principal.
 
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';

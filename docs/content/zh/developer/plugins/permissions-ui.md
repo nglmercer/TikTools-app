@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
-translationRevision: "d22ac72281c9302c3871f6dcb3601132d34ca6c2ea49f68540868f8e15b086e4"
+sourceRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
+translationRevision: "b24fbc1709f0fcd76b126a4501d8de4504f06c194d5a28b0609f9cef7adfeff8"
 order: 270
 ---
 
@@ -26,7 +26,7 @@ order: 270
 
 ## 构建隔离的自定义页面 {#build-an-isolated-custom-page}
 
-清单中带 `apiVersion:1` 和 `mode:"webview"` 的 `ui` 指向编译后的 `ui/dist/` 资源。主应用承载一个不透明来源、允许脚本的框架；可选弹出窗口使用受限原生代理。自定义脚本绝不在主 Vue 运行时中执行。
+清单中带 `apiVersion:1` 和 `mode:"webview"` 的 `ui` 指向 `ui/` 下受约束的 HTML 入口。`webview-ui` 模板使用安装时编译的 Vue 单文件组件，无需 JavaScript 构建步骤。主应用承载一个不透明来源、允许脚本的框架；可选弹出窗口使用受限原生代理。自定义脚本绝不在主 Vue 运行时中执行。
 
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';

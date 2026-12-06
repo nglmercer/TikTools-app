@@ -158,6 +158,7 @@ fn every_template_renders_a_publishable_manifest() {
     // compiled single-file components, host-served broker client.
     assert!(!webview["ui/index.html"].contains("importmap"));
     assert!(webview["ui/index.html"].contains("./__tiktools/style.css"));
+    assert!(webview["ui/index.html"].contains("./__tiktools/sfc.css"));
     assert!(webview["ui/main.js"].contains("./__tiktools/broker.js"));
     assert!(webview["ui/main.js"].contains("./__tiktools/sfc/ui/App.vue.js"));
     assert!(webview["ui/App.vue"].contains("<script setup>"));

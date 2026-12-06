@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
-translationRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
+sourceRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
+translationRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
 order: 270
 ---
 
@@ -26,7 +26,7 @@ Processors require their declared enrichment contribution and return side-effect
 
 ## Build an isolated custom page {#build-an-isolated-custom-page}
 
-A manifest `ui` with `apiVersion:1` and `mode:"webview"` points at compiled `ui/dist/` assets. The main application hosts an opaque-origin script-enabled frame; optional pop-out windows use a restricted native broker. Custom script never executes inside the main Vue runtime.
+A manifest `ui` with `apiVersion:1` and `mode:"webview"` points at a confined HTML entry under `ui/`. The `webview-ui` template uses Vue single-file components compiled at install time, without a JavaScript build step. The main application hosts an opaque-origin script-enabled frame; optional pop-out windows use a restricted native broker. Custom script never executes inside the main Vue runtime.
 
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';

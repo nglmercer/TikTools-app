@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
-translationRevision: "f4968cc3c59b2d37be40d2c3851a150a807c2d98cbe9770924db36d3f9ed2a10"
+sourceRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
+translationRevision: "905c9b0fbb0bc00627cf27e3a0f46f36a6ec7000392aff42624b6e60cf41fc79"
 order: 270
 ---
 
@@ -26,7 +26,7 @@ Processadores exigem sua contribuição de enriquecimento declarada e retornam a
 
 ## Crie uma página personalizada isolada {#build-an-isolated-custom-page}
 
-Um `ui` de manifesto com `apiVersion:1` e `mode:"webview"` aponta para recursos compilados em `ui/dist/`. O aplicativo principal hospeda um quadro de origem opaca com scripts habilitados; janelas destacadas opcionais usam um broker nativo restrito. Scripts personalizados nunca executam dentro do runtime Vue principal.
+Um `ui` de manifesto com `apiVersion:1` e `mode:"webview"` aponta para uma entrada HTML confinada em `ui/`. O modelo `webview-ui` usa componentes Vue de arquivo único compilados na instalação, sem etapa de build JavaScript. O aplicativo principal hospeda um quadro de origem opaca com scripts habilitados; janelas destacadas opcionais usam um broker nativo restrito. Scripts personalizados nunca executam dentro do runtime Vue principal.
 
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';

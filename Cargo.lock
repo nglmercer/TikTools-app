@@ -5965,6 +5965,7 @@ dependencies = [
  "flate2",
  "fs2",
  "libc",
+ "regex",
  "schemars",
  "semver",
  "serde",

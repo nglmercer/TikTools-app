@@ -18,13 +18,14 @@
     <!--
       Host-provided resources resolve through the asset protocol: the
       broker client and this plugin's install-time-compiled artifacts —
-      the utility stylesheet (style.css) and every .vue component under
-      sfc/. Compiled components import the vendored Vue runtime through an
-      absolute host URL the installer rewrites in, so no import map is
+      the utility stylesheet (style.css), every .vue component under sfc/,
+      and their aggregated component styles (sfc.css). Compiled components
+      import the vendored Vue runtime through an absolute host URL the installer rewrites in, so no import map is
       needed (inline import maps are blocked by this CSP anyway). Nothing
       here needs a build step: write .vue files, pack, install.
     -->
     <link rel="stylesheet" href="./__tiktools/style.css" />
+    <link rel="stylesheet" href="./__tiktools/sfc.css" />
     <style>
       :root { color-scheme: dark; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
       body { margin: 0; background: #101018; color: #f5f5f7; }
