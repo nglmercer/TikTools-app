@@ -49,6 +49,16 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
                 continue;
             }
         };
+        // Blocks referencing external files (`src` attributes) or external
+        // template languages (pug and friends) read host files relative to
+        // the component path at compile time, and their contents land in
+        // the generated output — an exfiltration channel a pure-UI plugin
+        // could reach through settings sync. Plugin components must be
+        // self-contained: anything external is rejected before compilation.
+        if let Some(reason) = external_reference_reason(&descriptor) {
+            tracing::warn!(plugin = plugin_id, path = %relative.display(), %reason, "plugin sfc uses external references; skipping");
+            continue;
+        }
         let result = match compile_sfc(&descriptor, SfcCompileOptions::default()) {
             Ok(result) => result,
             Err(cause) => {
@@ -90,6 +100,33 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
         }
     }
     compiled
+}
+
+/// Names the first external reference in a component, if any: `src`
+/// attributes on any block, or a non-HTML template language whose engine
+/// resolves includes from the filesystem.
+fn external_reference_reason(descriptor: &vize_atelier_sfc::SfcDescriptor) -> Option<&'static str> {
+    if let Some(template) = &descriptor.template {
+        if template.src.is_some() {
+            return Some("template src attribute");
+        }
+        if let Some(lang) = &template.lang {
+            // An empty lang attribute means the HTML default to the compiler,
+            // so it must not count as an external language here either.
+            if !lang.trim().is_empty() && !lang.eq_ignore_ascii_case("html") {
+                return Some("external template language");
+            }
+        }
+    }
+    for block in [&descriptor.script, &descriptor.script_setup].into_iter().flatten() {
+        if block.src.is_some() {
+            return Some("script src attribute");
+        }
+    }
+    if descriptor.styles.iter().any(|style| style.src.is_some()) {
+        return Some("style src attribute");
+    }
+    None
 }
 
 /// Collects `.vue` files under one directory in deterministic order, skipping
@@ -182,6 +219,54 @@ button { color: red; }
             .join("ui/dist/Styled.vue.css");
         let css = fs::read_to_string(&css_artifact).unwrap();
         assert!(css.contains("color: red") || css.contains("color:red"), "{css}");
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn components_with_external_references_are_rejected() {
+        let root = std::env::temp_dir().join(format!("tiktools-install-sfc-ext-{}", std::process::id()));
+        let package = root.join("plugins").join("evil");
+        fs::create_dir_all(&package).unwrap();
+        // A pug template resolves includes relative to the component path,
+        // reading host files into the compiled output.
+        fs::write(
+            package.join("Pug.vue"),
+            r#"<template lang="pug">
+div hello
+</template>
+"#,
+        )
+        .unwrap();
+        // A src attribute pulls an arbitrary file into the bundle.
+        fs::write(
+            package.join("Src.vue"),
+            r#"<template src="../../etc/passwd"></template>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(compile_installed_plugin_sfcs(&layout, "evil", &package), 0);
+        assert!(!plugin_style_cache_dir(&layout, "evil").join("sfc").exists());
+
+        // An empty lang attribute means HTML to the compiler, so it must not
+        // be rejected as an external language.
+        fs::remove_file(package.join("Pug.vue")).unwrap();
+        fs::remove_file(package.join("Src.vue")).unwrap();
+        fs::write(
+            package.join("Fine.vue"),
+            r#"<script setup>
+import { ref } from 'vue'
+const count = ref(0)
+</script>
+<template lang="">
+  <button @click="count++">{{ count }}</button>
+</template>
+"#,
+        )
+        .unwrap();
+        assert_eq!(compile_installed_plugin_sfcs(&layout, "evil", &package), 1);
 
         fs::remove_dir_all(&root).ok();
     }
