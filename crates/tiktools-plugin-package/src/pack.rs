@@ -123,6 +123,9 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
     if manifest.runtime == PluginRuntimeKind::NapiVm && !manifest.native_libs.is_empty() {
         loose_files.push(NATIVE_LIBS_LOCKFILE.to_owned());
     }
+    // Dynamic style recipes compile at install time; a package that authors them
+    // must ship them like its changelog.
+    loose_files.push("recipes.css".to_owned());
     if let Some(changelog) = &manifest.metadata.changelog {
         loose_files.push(changelog.clone());
     }
