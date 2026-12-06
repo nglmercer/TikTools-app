@@ -131,7 +131,7 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
     if let Ok(entries) = fs::read_dir(&package_directory) {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
-            if !name.ends_with(".css") || !entry.path().is_file() {
+            if name == "recipes.css" || !name.ends_with(".css") || !entry.path().is_file() {
                 continue;
             }
             // Case-insensitive filesystems extract colliding spellings to one path,

@@ -448,6 +448,37 @@ fn pack_records_unix_modes() {
     );
 }
 
+#[test]
+fn pack_includes_root_recipes_and_reference_stylesheets() {
+    let root = std::env::temp_dir().join(format!("tiktools-pack-recipes-{}", std::process::id()));
+    std::fs::create_dir_all(&root).unwrap();
+    std::fs::write(
+        root.join("plugin.json"),
+        serde_json::json!({
+            "schemaVersion": 3, "id": "recipes-demo", "name": "demo", "version": "1.0.0",
+            "runtime": "declarative", "entry": ""
+        }).to_string(),
+    )
+    .unwrap();
+    std::fs::write(root.join("recipes.css"), "@reference \"./base.css\";.card { @apply flex; }").unwrap();
+    std::fs::write(root.join("base.css"), ".base { color: red; }").unwrap();
+
+    let output = crate::pack(&crate::PackRequest {
+        manifest: root.join("plugin.json"),
+        entry: None,
+        output: root.join("recipes-demo.plugin"),
+        target: None,
+        runtime_files: Vec::new(),
+    })
+    .expect("packing with recipes.css succeeds");
+
+    let names = entry_names(&output.path);
+    assert!(names.iter().any(|name| name.ends_with("/recipes.css")), "{names:?}");
+    assert!(names.iter().any(|name| name.ends_with("/base.css")), "{names:?}");
+
+    std::fs::remove_dir_all(&root).ok();
+}
+
 #[cfg(unix)]
 #[test]
 fn pack_includes_runtime_file_bytes_and_checksums() {
