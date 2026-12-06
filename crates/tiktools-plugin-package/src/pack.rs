@@ -131,7 +131,10 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
     if let Ok(entries) = fs::read_dir(&package_directory) {
         for entry in entries.flatten() {
             let name = entry.file_name().to_string_lossy().into_owned();
-            if name != "recipes.css" && name.ends_with(".css") && entry.path().is_file() {
+            // Case-insensitive filesystems extract colliding spellings to one path, so
+            // the archive must never carry both `Recipes.css` and `recipes.css`.
+            let collision = loose_files.iter().any(|queued: &String| queued.eq_ignore_ascii_case(&name));
+            if !collision && name.ends_with(".css") && entry.path().is_file() {
                 loose_files.push(name);
             }
         }
@@ -164,7 +167,14 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
                 source.display()
             )));
         }
-        insert_file(&mut files, relative, fs::read(source)?)?;
+        let bytes = fs::read(source)?;
+        // A runtime file may target a path loose packing already shipped (root-level
+        // stylesheets ride along for @reference composition); identical content is
+        // idempotent, diverging content stays the duplicate-path error it always was.
+        if files.get(relative).is_some_and(|existing| existing == &bytes) {
+            continue;
+        }
+        insert_file(&mut files, relative, bytes)?;
     }
 
     let mut checksums = Checksums::default();
