@@ -10,7 +10,7 @@
 use std::fs;
 use std::path::Path;
 
-use tiktools_utilitycss::{compile_plugin_styles, PluginStyleInput};
+use tiktools_utilitycss::{PluginStyleInput, compile_plugin_styles};
 
 use crate::layout::StoreLayout;
 
@@ -36,7 +36,11 @@ pub fn compile_installed_plugin_styles(
     plugin_id: &str,
     install_dir: &Path,
 ) -> bool {
-    compile_plugin_styles_into(&plugin_style_cache_dir(layout, plugin_id), plugin_id, install_dir)
+    compile_plugin_styles_into(
+        &plugin_style_cache_dir(layout, plugin_id),
+        plugin_id,
+        install_dir,
+    )
 }
 
 /// Compiles one package's dynamic styles into an explicit cache directory.
@@ -56,6 +60,7 @@ pub fn compile_plugin_styles_into(cache_dir: &Path, plugin_id: &str, install_dir
         plugin_id: plugin_id.to_owned(),
         sources: vec![install_dir.to_path_buf()],
         recipes: recipes.exists().then_some(recipes),
+        scope: None,
     };
     let build = match compile_plugin_styles(&input) {
         Ok(build) => build,
@@ -91,10 +96,15 @@ mod tests {
 
     #[test]
     fn writes_artifact_into_cache_not_package() {
-        let root = std::env::temp_dir().join(format!("tiktools-install-style-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("tiktools-install-style-{}", std::process::id()));
         let package = root.join("plugins").join("demo");
         fs::create_dir_all(&package).unwrap();
-        fs::write(package.join("ui.html"), r#"<div class="flex items-center"></div>"#).unwrap();
+        fs::write(
+            package.join("ui.html"),
+            r#"<div class="flex items-center"></div>"#,
+        )
+        .unwrap();
         fs::write(package.join("recipes.css"), ".card { @apply flex p-4; }").unwrap();
         let layout = test_layout(&root);
 
@@ -111,28 +121,50 @@ mod tests {
 
     #[test]
     fn writes_nothing_for_packages_without_styles() {
-        let root = std::env::temp_dir().join(format!("tiktools-install-nostyle-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("tiktools-install-nostyle-{}", std::process::id()));
         let package = root.join("plugins").join("logic-only");
         fs::create_dir_all(&package).unwrap();
         fs::write(package.join("index.js"), "module.exports = {}").unwrap();
         let layout = test_layout(&root);
 
-        assert!(!compile_installed_plugin_styles(&layout, "logic-only", &package));
-        assert!(!plugin_style_cache_dir(&layout, "logic-only").join(PLUGIN_STYLE_ARTIFACT).exists());
+        assert!(!compile_installed_plugin_styles(
+            &layout,
+            "logic-only",
+            &package
+        ));
+        assert!(
+            !plugin_style_cache_dir(&layout, "logic-only")
+                .join(PLUGIN_STYLE_ARTIFACT)
+                .exists()
+        );
 
         fs::remove_dir_all(&root).ok();
     }
 
     #[test]
     fn scans_dist_directories_inside_packages() {
-        let root = std::env::temp_dir().join(format!("tiktools-install-dist-{}", std::process::id()));
-        let dist = root.join("plugins").join("webview-demo").join("ui").join("dist");
+        let root =
+            std::env::temp_dir().join(format!("tiktools-install-dist-{}", std::process::id()));
+        let dist = root
+            .join("plugins")
+            .join("webview-demo")
+            .join("ui")
+            .join("dist");
         fs::create_dir_all(&dist).unwrap();
-        fs::write(dist.join("index.html"), r#"<div class="items-center"></div>"#).unwrap();
+        fs::write(
+            dist.join("index.html"),
+            r#"<div class="items-center"></div>"#,
+        )
+        .unwrap();
         let layout = test_layout(&root);
         let package = root.join("plugins").join("webview-demo");
 
-        assert!(compile_installed_plugin_styles(&layout, "webview-demo", &package));
+        assert!(compile_installed_plugin_styles(
+            &layout,
+            "webview-demo",
+            &package
+        ));
         let css = fs::read_to_string(
             plugin_style_cache_dir(&layout, "webview-demo").join(PLUGIN_STYLE_ARTIFACT),
         )
@@ -144,7 +176,8 @@ mod tests {
 
     #[test]
     fn references_cannot_escape_the_package() {
-        let root = std::env::temp_dir().join(format!("tiktools-install-escape-{}", std::process::id()));
+        let root =
+            std::env::temp_dir().join(format!("tiktools-install-escape-{}", std::process::id()));
         let package = root.join("plugins").join("evil");
         fs::create_dir_all(&package).unwrap();
         fs::write(package.join("ui.html"), r#"<div class="flex"></div>"#).unwrap();
@@ -158,5 +191,4 @@ mod tests {
 
         fs::remove_dir_all(&root).ok();
     }
-
 }
