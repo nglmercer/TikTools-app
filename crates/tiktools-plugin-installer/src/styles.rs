@@ -36,6 +36,14 @@ pub fn compile_installed_plugin_styles(
     plugin_id: &str,
     install_dir: &Path,
 ) -> bool {
+    // Every activation recompiles from the live package: stale artifacts from a
+    // replaced version must never survive an update or a rollback.
+    let cache_dir = plugin_style_cache_dir(layout, plugin_id);
+    if cache_dir.exists() {
+        if let Err(cause) = fs::remove_dir_all(&cache_dir) {
+            tracing::warn!(plugin = plugin_id, %cause, "stale plugin style cache removal failed");
+        }
+    }
     let recipes = install_dir.join("recipes.css");
     let input = PluginStyleInput {
         plugin_id: plugin_id.to_owned(),
@@ -52,7 +60,6 @@ pub fn compile_installed_plugin_styles(
     if build.css.trim().is_empty() {
         return false;
     }
-    let cache_dir = plugin_style_cache_dir(layout, plugin_id);
     if let Err(cause) = fs::create_dir_all(&cache_dir) {
         tracing::warn!(plugin = plugin_id, %cause, "plugin style cache creation failed");
         return false;
