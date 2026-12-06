@@ -61,7 +61,11 @@ impl PluginUiWindows {
             )
             .map_err(|error| format!("could not create plugin window: {error}"))?;
 
-        let assets = PluginAssetServer::new(target.id.clone(), Arc::new(target.asset_root.clone()));
+        let assets = PluginAssetServer::new(
+            target.id.clone(),
+            Arc::new(target.asset_root.clone()),
+            Arc::new(target.style_cache.clone()),
+        );
         let navigation_plugin = target.id.clone();
         let ipc_plugin = target.id.clone();
         let ipc_page = target.page_id.clone();

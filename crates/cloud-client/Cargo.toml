@@ -42,7 +42,7 @@ dbus-secret-service-keyring-store = { version = "1", default-features = false, f
 
 [target.'cfg(target_os = "macos")'.dependencies]
 keyring-core = { version = "1", optional = true }
-apple-native-keyring-store = { version = "1", optional = true }
+apple-native-keyring-store = { version = "1", features = ["keychain"], optional = true }
 
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring-core = { version = "1", optional = true }
