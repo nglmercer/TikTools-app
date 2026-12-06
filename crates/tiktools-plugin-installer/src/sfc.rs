@@ -122,7 +122,7 @@ fn rewrite_vue_imports(code: &str, plugin_id: &str) -> String {
 /// Collects `.vue` files under one directory in deterministic order, skipping
 /// dependency and VCS directories.
 fn collect_vue_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    const IGNORED: &[&str] = &[".git", "node_modules", "target"];
+    const IGNORED: &[&str] = &[".devcache", ".git", "node_modules", "target"];
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(_) => return,

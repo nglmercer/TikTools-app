@@ -62,6 +62,18 @@ pub(crate) fn stage(
             fs::remove_dir_all(&destination)?;
         }
         fs::rename(&extracted.root, &destination)?;
+        // `.devcache` is generated output, never package content: compilation
+        // wipes and rewrites it, so a package shipping files inside it would
+        // silently lose them. Reject the stage instead of reporting success
+        // over a plugin the host cannot load.
+        let reserved = destination.join(DEV_CACHE_DIRECTORY);
+        if reserved.exists() && fs::read_dir(&reserved)?.next().is_some() {
+            fs::remove_dir_all(&destination)?;
+            return Err(format!(
+                "package ships files inside reserved directory `{DEV_CACHE_DIRECTORY}`;                  that directory is generated output and cannot be package content"
+            )
+            .into());
+        }
         // Development plugins never pass through the installer, so nothing
         // would compile their dynamic styles and .vue components — staged
         // artifacts must land in the same store cache the asset server reads,

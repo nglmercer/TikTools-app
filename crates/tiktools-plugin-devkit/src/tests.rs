@@ -394,6 +394,7 @@ fn dev_stage_compiles_artifacts_into_the_plugin_cache() {
     assert!(staged.join("sfc/ui/App.vue.js").is_file());
 }
 
+
 #[test]
 fn legacy_pack_flags_still_work() {
     let directory = TempDir::new("legacy");
