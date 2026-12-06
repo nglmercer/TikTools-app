@@ -31,6 +31,19 @@ pub const PLUGIN_ASSET_HOST: &str = "app";
 /// `http://{scheme}.{rest}`.
 pub const WINDOWS_PLUGIN_HOST: &str = "tiktools-plugin.app";
 
+/// URL prefix (first segment after the plugin id) reserved for
+/// host-provided resources: the vendored Vue runtime and the plugin's
+/// compiled dynamic artifacts (utility stylesheet, compiled Vue
+/// components). Colliding plugin files are unreachable, which is
+/// intentional — the prefix is part of the host contract.
+pub const HOST_RESOURCE_PREFIX: &str = "__tiktools";
+
+/// Vue runtime (`vue.esm-browser.prod.js`, MIT) embedded so compiled
+/// single-file components can resolve their bare `vue` imports through an
+/// import map without any network access. Vendored from the `vue`
+/// workspace dependency; bump deliberately with it.
+const VUE_RUNTIME_BYTES: &[u8] = include_bytes!("../../vendor/vue.esm-browser.prod.js");
+
 /// Strict plugin-page policy: no network, no subframes, no plugins. Page
 /// scripts and styles load from the served assets only; audio previews may
 /// stream from loopback (the plugin's local server); everything else the
@@ -119,11 +132,20 @@ fn is_plugin_origin(url: &url::Url) -> bool {
 pub struct PluginAssetServer {
     plugin_id: String,
     root: Arc<std::path::PathBuf>,
+    style_cache: Arc<std::path::PathBuf>,
 }
 
 impl PluginAssetServer {
-    pub fn new(plugin_id: String, root: Arc<std::path::PathBuf>) -> Self {
-        Self { plugin_id, root }
+    pub fn new(
+        plugin_id: String,
+        root: Arc<std::path::PathBuf>,
+        style_cache: Arc<std::path::PathBuf>,
+    ) -> Self {
+        Self {
+            plugin_id,
+            root,
+            style_cache,
+        }
     }
 
     pub fn respond(&self, request: Request<Vec<u8>>) -> Response<Cow<'static, [u8]>> {
@@ -134,6 +156,9 @@ impl PluginAssetServer {
                 return plugin_error_response(&self.plugin_id, &raw_path, status, message);
             }
         };
+        if let Some(response) = serve_host_resource(&self.plugin_id, &path, self.style_cache.as_path(), &raw_path) {
+            return response;
+        }
         serve_asset_file(&self.plugin_id, self.root.as_path(), &path, &raw_path)
     }
 }
@@ -191,6 +216,9 @@ impl SharedPluginAssetServer {
                 return plugin_error_response(owner, &raw_path, StatusCode::BAD_REQUEST, message);
             }
         };
+        if let Some(response) = serve_host_resource(owner, &path, &assets.style_cache, &raw_path) {
+            return response;
+        }
         serve_asset_file(owner, &assets.asset_root, &path, &raw_path)
     }
 }
@@ -244,6 +272,38 @@ fn plugin_error_response(
         .header(CONTENT_TYPE, "text/plain; charset=utf-8")
         .body(Cow::Owned(message.into_bytes()))
         .expect("plugin error response builder should accept static headers")
+}
+
+/// Serves host-provided resources under `__tiktools/`: the embedded Vue
+/// runtime plus the plugin's compiled dynamic artifacts from its install-time
+/// cache (outside the package tree, so package checksums stay exact). Returns
+/// `None` for ordinary asset paths, letting the caller fall through to the
+/// package-confined server.
+fn serve_host_resource(
+    plugin_id: &str,
+    path: &std::path::Path,
+    style_cache: &std::path::Path,
+    raw_path: &str,
+) -> Option<Response<Cow<'static, [u8]>>> {
+    let mut components = path.components();
+    if components.next() != Some(std::path::Component::Normal(HOST_RESOURCE_PREFIX.as_ref())) {
+        return None;
+    }
+    let relative: std::path::PathBuf = components.collect();
+    if relative.as_os_str() == "vue.js" {
+        return Some(
+            plugin_response_builder(StatusCode::OK)
+                .header(CONTENT_TYPE, "text/javascript; charset=utf-8")
+                .body(Cow::Borrowed(VUE_RUNTIME_BYTES))
+                .expect("vue runtime response builder should accept static headers"),
+        );
+    }
+    // Everything else resolves inside the plugin's compiled-artifact cache:
+    // `style.css` for the utility stylesheet, `sfc/**` for compiled Vue
+    // components and their extracted style blocks. The same canonicalize +
+    // containment discipline as package assets applies — the cache is not
+    // world-writable, but traversal rejection costs nothing.
+    Some(serve_asset_file(plugin_id, style_cache, &relative, raw_path))
 }
 
 /// Serves one validated relative path from a confined root: canonicalize,
@@ -377,6 +437,7 @@ mod tests {
         let server = PluginAssetServer::new(
             "owner".to_owned(),
             Arc::new(env::temp_dir().join("tiktools-plugin-assets-missing")),
+            Arc::new(env::temp_dir().join("tiktools-plugin-cache-missing")),
         );
         let response = server.respond(
             Request::builder()
@@ -405,7 +466,11 @@ mod tests {
         ));
         fs::create_dir_all(root.join("assets")).unwrap();
         fs::write(root.join("index.html"), "<html></html>").unwrap();
-        let server = PluginAssetServer::new("owner".to_owned(), Arc::new(root.clone()));
+        let server = PluginAssetServer::new(
+            "owner".to_owned(),
+            Arc::new(root.clone()),
+            Arc::new(root.join("cache")),
+        );
         let response = server.respond(
             Request::builder()
                 .uri("/owner/index.html")
@@ -548,7 +613,11 @@ mod tests {
         // Every served asset must answer `Access-Control-Allow-Origin: *`
         // with its correct content type and the strict plugin CSP.
         let root = asset_root("ok");
-        let server = PluginAssetServer::new("owner".to_owned(), Arc::new(root.clone()));
+        let server = PluginAssetServer::new(
+            "owner".to_owned(),
+            Arc::new(root.clone()),
+            Arc::new(root.join("cache")),
+        );
         for (uri, content_type) in [
             ("/owner/index.html", "text/html; charset=utf-8"),
             ("/owner/assets/app.js", "text/javascript; charset=utf-8"),
@@ -579,7 +648,11 @@ mod tests {
         // A missing or rejected asset must surface as its real HTTP
         // status, not hide behind a CORS failure in the frame console.
         let root = asset_root("errors");
-        let server = PluginAssetServer::new("owner".to_owned(), Arc::new(root.clone()));
+        let server = PluginAssetServer::new(
+            "owner".to_owned(),
+            Arc::new(root.clone()),
+            Arc::new(root.join("cache")),
+        );
         // Missing file -> 404 with CORS.
         let response = get_one(&server, "/owner/assets/missing.js");
         assert_eq!(response.status(), StatusCode::NOT_FOUND);
@@ -624,7 +697,11 @@ mod tests {
         #[cfg(windows)]
         std::os::windows::fs::symlink_file(&outside, root.join("assets").join("sneaky.js"))
             .unwrap();
-        let server = PluginAssetServer::new("owner".to_owned(), Arc::new(root.clone()));
+        let server = PluginAssetServer::new(
+            "owner".to_owned(),
+            Arc::new(root.clone()),
+            Arc::new(root.join("cache")),
+        );
         let response = get_one(&server, "/owner/assets/sneaky.js");
         assert_eq!(response.status(), StatusCode::FORBIDDEN);
         assert_eq!(cors_header(&response), Some("*"));
@@ -715,6 +792,65 @@ mod tests {
         let mut core = AppCore::new(Arc::new(NullEmitter));
         core.plugins = Arc::new(manager);
         Arc::new(core)
+    }
+
+
+    #[test]
+    fn host_resources_serve_the_vendored_vue_runtime() {
+        let root = asset_root("hostres");
+        let server = PluginAssetServer::new(
+            "owner".to_owned(),
+            Arc::new(root.clone()),
+            Arc::new(root.join("cache")),
+        );
+        let response = get_one(&server, "/owner/__tiktools/vue.js");
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(cors_header(&response), Some("*"));
+        assert!(
+            response.body().len() > 100_000,
+            "the vendored Vue runtime should be the full browser build"
+        );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn host_resources_serve_compiled_artifacts_from_the_cache() {
+        let root = asset_root("hostcache");
+        let cache = root.join("cache");
+        fs::create_dir_all(cache.join("sfc/ui/dist")).unwrap();
+        fs::write(cache.join("style.css"), ".flex{display:flex}").unwrap();
+        fs::write(cache.join("sfc/ui/dist/App.vue.js"), "export default {}").unwrap();
+        let server = PluginAssetServer::new(
+            "owner".to_owned(),
+            Arc::new(root.clone()),
+            Arc::new(cache.clone()),
+        );
+        for uri in [
+            "/owner/__tiktools/style.css",
+            "/owner/__tiktools/sfc/ui/dist/App.vue.js",
+        ] {
+            let response = get_one(&server, uri);
+            assert_eq!(response.status(), StatusCode::OK, "{uri}");
+            assert_eq!(cors_header(&response), Some("*"), "{uri}");
+        }
+        // Traversal out of the cache is rejected the same as package assets.
+        let response = get_one(&server, "/owner/__tiktools/%2e%2e/plugin.json");
+        assert_eq!(response.status(), StatusCode::BAD_REQUEST);
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn host_resource_prefix_does_not_shadow_package_assets() {
+        let root = asset_root("hostshadow");
+        let server = PluginAssetServer::new(
+            "owner".to_owned(),
+            Arc::new(root.clone()),
+            Arc::new(root.join("cache")),
+        );
+        // Ordinary assets still serve from the package root.
+        let response = get_one(&server, "/owner/assets/app.js");
+        assert_eq!(response.status(), StatusCode::OK);
+        let _ = fs::remove_dir_all(root);
     }
 
     fn get(server: &SharedPluginAssetServer, uri: &str) -> wry::http::Response<Cow<'static, [u8]>> {

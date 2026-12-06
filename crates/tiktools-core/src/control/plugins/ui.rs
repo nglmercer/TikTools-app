@@ -57,6 +57,7 @@ impl AppCore {
             asset_root: assets.asset_root,
             entry_file: assets.entry_file,
             page_id: page_id.to_owned(),
+            style_cache: assets.style_cache,
         })
     }
 
@@ -99,6 +100,13 @@ impl AppCore {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| "index.html".to_owned());
+        let style_cache = self
+            .db
+            .paths()
+            .plugin_store()
+            .join("cache")
+            .join("plugin-styles")
+            .join(&manifest.id);
         Ok(PluginUiAssets {
             id: manifest.id.clone(),
             name: manifest.name.clone(),
@@ -107,6 +115,7 @@ impl AppCore {
             entry: entry.to_owned(),
             entry_file,
             page_ids: ui.pages.iter().map(|page| page.id.clone()).collect(),
+            style_cache,
         })
     }
 }

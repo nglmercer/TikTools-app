@@ -77,6 +77,9 @@ pub struct PluginUiTarget {
     pub asset_root: std::path::PathBuf,
     pub entry_file: String,
     pub page_id: String,
+    /// Directory holding the plugin's compiled dynamic artifacts (utility
+    /// stylesheet and compiled Vue components), served under `__tiktools/`.
+    pub style_cache: std::path::PathBuf,
 }
 
 /// Page-independent UI assets for the shared (multi-plugin) asset server.
@@ -89,6 +92,8 @@ pub struct PluginUiAssets {
     pub entry: String,
     pub entry_file: String,
     pub page_ids: Vec<String>,
+    /// See [`PluginUiTarget::style_cache`].
+    pub style_cache: std::path::PathBuf,
 }
 
 impl AppCore {
