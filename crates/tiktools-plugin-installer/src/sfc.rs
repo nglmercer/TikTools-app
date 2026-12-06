@@ -1,0 +1,146 @@
+//! Post-installation Vue SFC compilation through the embedded vize compiler.
+//!
+//! Plugin packages author interfaces as `.vue` single-file components. At install
+//! time each compiles to plain JavaScript through the same vize toolchain the host
+//! uses for linting and type checking, so plugin runtime execution needs no compiler,
+//! no transpiler and no eval — the iframe loads static JavaScript. Compilation
+//! failures degrade exactly like style failures: the activation already committed,
+//! so the plugin installs without the broken component and the warning names the cause.
+
+use std::fs;
+use std::path::Path;
+
+use vize_atelier_sfc::{compile_sfc, parse_sfc, SfcCompileOptions, SfcParseOptions};
+
+use crate::layout::StoreLayout;
+use crate::styles::plugin_style_cache_dir;
+
+/// Compiles every `.vue` component of one installed package into the store cache.
+///
+/// Layout mirrors the package structure under `sfc/`: `ui/dist/App.vue` compiles to
+/// `sfc/ui/dist/App.vue.js`, so the renderer resolves components by their package
+/// path. Returns the number of components compiled.
+pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, install_dir: &Path) -> usize {
+    let mut sources = Vec::new();
+    collect_vue_files(install_dir, &mut sources);
+    let mut compiled = 0;
+    for source in sources {
+        let relative = match source.strip_prefix(install_dir) {
+            Ok(relative) => relative,
+            Err(_) => continue,
+        };
+        let content = match fs::read_to_string(&source) {
+            Ok(content) => content,
+            Err(cause) => {
+                tracing::warn!(plugin = plugin_id, path = %source.display(), %cause, "plugin sfc read failed");
+                continue;
+            }
+        };
+        let descriptor = match parse_sfc(&content, SfcParseOptions::default()) {
+            Ok(descriptor) => descriptor,
+            Err(cause) => {
+                tracing::warn!(plugin = plugin_id, path = %relative.display(), error = ?cause, "plugin sfc parse failed");
+                continue;
+            }
+        };
+        let result = match compile_sfc(&descriptor, SfcCompileOptions::default()) {
+            Ok(result) => result,
+            Err(cause) => {
+                tracing::warn!(plugin = plugin_id, path = %relative.display(), error = ?cause, "plugin sfc compile failed");
+                continue;
+            }
+        };
+        let target = plugin_style_cache_dir(layout, plugin_id)
+            .join("sfc")
+            .join(relative)
+            .with_extension("vue.js");
+        if let Some(parent) = target.parent() {
+            if let Err(cause) = fs::create_dir_all(parent) {
+                tracing::warn!(plugin = plugin_id, %cause, "plugin sfc cache creation failed");
+                continue;
+            }
+        }
+        match fs::write(&target, &result.code) {
+            Ok(()) => compiled += 1,
+            Err(cause) => {
+                tracing::warn!(plugin = plugin_id, path = %target.display(), %cause, "plugin sfc artifact write failed");
+            }
+        }
+    }
+    compiled
+}
+
+/// Collects `.vue` files under one directory in deterministic order, skipping
+/// dependency and VCS directories.
+fn collect_vue_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+    const IGNORED: &[&str] = &[".git", "node_modules", "target"];
+    let entries = match fs::read_dir(dir) {
+        Ok(entries) => entries,
+        Err(_) => return,
+    };
+    let mut entries: Vec<_> = entries.flatten().collect();
+    entries.sort_by_key(|entry| entry.file_name());
+    for entry in entries {
+        let path = entry.path();
+        if path.is_dir() {
+            if entry.file_name().to_str().is_some_and(|name| IGNORED.contains(&name)) {
+                continue;
+            }
+            collect_vue_files(&path, out);
+        } else if path.extension().and_then(|extension| extension.to_str()) == Some("vue") {
+            out.push(path);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_layout(root: &Path) -> StoreLayout {
+        StoreLayout::new(root.join("plugins"), root.join("store"))
+    }
+
+    #[test]
+    fn compiles_vue_components_into_the_cache() {
+        let root = std::env::temp_dir().join(format!("tiktools-install-sfc-{}", std::process::id()));
+        let package = root.join("plugins").join("vue-demo");
+        let ui = package.join("ui").join("dist");
+        fs::create_dir_all(&ui).unwrap();
+        fs::write(
+            ui.join("App.vue"),
+            r#"<script setup>
+import { ref } from 'vue'
+const count = ref(0)
+</script>
+<template>
+  <button class="flex p-4" @click="count++">{{ count }}</button>
+</template>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(compile_installed_plugin_sfcs(&layout, "vue-demo", &package), 1);
+        let artifact = plugin_style_cache_dir(&layout, "vue-demo")
+            .join("sfc")
+            .join("ui/dist/App.vue.js");
+        let js = fs::read_to_string(artifact).unwrap();
+        assert!(js.contains("createElementBlock"), "{js}");
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn packages_without_components_compile_nothing() {
+        let root = std::env::temp_dir().join(format!("tiktools-install-nosfc-{}", std::process::id()));
+        let package = root.join("plugins").join("logic-only");
+        fs::create_dir_all(&package).unwrap();
+        fs::write(package.join("index.js"), "module.exports = {}").unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(compile_installed_plugin_sfcs(&layout, "logic-only", &package), 0);
+
+        fs::remove_dir_all(&root).ok();
+    }
+}

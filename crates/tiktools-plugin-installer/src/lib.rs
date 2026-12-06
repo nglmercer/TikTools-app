@@ -6,6 +6,7 @@ mod locks;
 mod native_libs;
 mod preview;
 mod receipt;
+mod sfc;
 mod sources;
 mod styles;
 mod spec;
