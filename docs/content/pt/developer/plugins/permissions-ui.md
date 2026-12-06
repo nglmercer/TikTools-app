@@ -28,6 +28,8 @@ Processadores exigem sua contribuição de enriquecimento declarada e retornam a
 
 Um `ui` de manifesto com `apiVersion:1` e `mode:"webview"` aponta para uma entrada HTML confinada em `ui/`. O modelo `webview-ui` usa componentes Vue de arquivo único compilados na instalação, sem etapa de build JavaScript. O aplicativo principal hospeda um quadro de origem opaca com scripts habilitados; janelas destacadas opcionais usam um broker nativo restrito. Scripts personalizados nunca executam dentro do runtime Vue principal.
 
+Componentes de arquivo único podem importar helpers `.js` e `.ts` relativos dentro de `ui/`. O instalador copia helpers alcançáveis para `__tiktools/sfc/`, remove tipos TypeScript com o mesmo compilador e reescreve imports estáticos, reexports e imports dinâmicos. Arquivos sem extensão e módulos `index` são resolvidos; um especificador `.js` explícito também pode nomear um arquivo `.ts` irmão quando o `.js` não existe. Imports de pacotes, imports de recursos, sufixos de consulta/fragmento e arquivos fora de `ui/` estão fora do contrato sem build: um componente que os referencia é ignorado com um aviso de instalação em vez de ser armazenado como uma página quebrada.
+
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';
 

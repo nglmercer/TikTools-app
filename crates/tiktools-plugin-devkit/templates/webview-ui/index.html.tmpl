@@ -22,7 +22,10 @@
       and their aggregated component styles (sfc.css). Compiled components
       import the vendored Vue runtime through an absolute host URL the installer rewrites in, so no import map is
       needed (inline import maps are blocked by this CSP anyway). Nothing
-      here needs a build step: write .vue files, pack, install.
+      here needs a build step: write .vue files plus relative .js/.ts helpers
+      under ui/, pack, install. Reachable helpers compile into the same sfc/
+      mirror and their imports are rewritten; bare package and asset imports
+      are intentionally outside the no-build contract.
     -->
     <link rel="stylesheet" href="./__tiktools/style.css" />
     <link rel="stylesheet" href="./__tiktools/sfc.css" />

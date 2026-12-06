@@ -28,6 +28,8 @@ Los procesadores requieren su contribución de enriquecimiento y devuelven anota
 
 Un manifiesto `ui` con `apiVersion:1` y `mode:"webview"` apunta a una entrada HTML confinada dentro de `ui/`. La plantilla `webview-ui` usa componentes Vue de un solo archivo compilados durante la instalación, sin compilación JavaScript. La aplicación aloja un marco de origen opaco con scripts; las ventanas separadas opcionales utilizan un intermediario nativo restringido. El código personalizado nunca ejecuta dentro del runtime Vue principal.
 
+Los componentes de un solo archivo pueden importar ayudantes `.js` y `.ts` relativos dentro de `ui/`. El instalador copia los ayudantes accesibles en `__tiktools/sfc/`, elimina los tipos TypeScript con el mismo compilador y reescribe importaciones estáticas, reexportaciones e importaciones dinámicas. Se resuelven archivos sin extensión y módulos `index`; un especificador `.js` explícito también puede nombrar un archivo `.ts` hermano cuando no existe el `.js`. Los imports de paquetes, los imports de recursos, los sufijos de consulta/fragmento y los archivos fuera de `ui/` quedan fuera del contrato sin build: un componente que los referencia se omite con una advertencia de instalación en lugar de guardarse como una página rota.
+
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';
 

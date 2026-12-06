@@ -28,6 +28,8 @@ order: 270
 
 清单中带 `apiVersion:1` 和 `mode:"webview"` 的 `ui` 指向 `ui/` 下受约束的 HTML 入口。`webview-ui` 模板使用安装时编译的 Vue 单文件组件，无需 JavaScript 构建步骤。主应用承载一个不透明来源、允许脚本的框架；可选弹出窗口使用受限原生代理。自定义脚本绝不在主 Vue 运行时中执行。
 
+单文件组件可以导入 `ui/` 内相对的 `.js` 和 `.ts` 辅助模块。安装器会把可达辅助模块镜像到 `__tiktools/sfc/`，用同一个编译器移除 TypeScript 类型，并重写静态导入、再导出和动态导入。无扩展名文件与 `index` 模块会被解析；当不存在 `.js` 文件时，显式 `.js` 指定符也可以指向同级 `.ts` 文件。裸包导入、资源导入、查询/片段后缀以及 `ui/` 之外的文件不属于免构建契约：引用它们的组件会带着安装警告被跳过，而不是作为损坏页面写入缓存。
+
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';
 

@@ -162,6 +162,8 @@ fn every_template_renders_a_publishable_manifest() {
     assert!(webview["ui/main.js"].contains("./__tiktools/broker.js"));
     assert!(webview["ui/main.js"].contains("./__tiktools/sfc/ui/App.vue.js"));
     assert!(webview["ui/App.vue"].contains("<script setup>"));
+    assert!(webview["ui/App.vue"].contains("./helpers/settings"));
+    assert!(webview["ui/helpers/settings.ts"].contains("serverUrl?: unknown"));
     assert!(webview["recipes.css"].contains("@apply"));
     let ui = manifest.ui.unwrap();
     assert_eq!(ui.entry.as_deref(), Some("ui/index.html"));
@@ -393,6 +395,7 @@ fn dev_stage_compiles_artifacts_into_the_plugin_cache() {
     let staged = directory.join("dev-plugins/acme.devcache/.devcache");
     assert!(staged.join("style.css").is_file());
     assert!(staged.join("sfc/ui/App.vue.js").is_file());
+    assert!(staged.join("sfc/ui/helpers/settings.js").is_file());
 }
 
 

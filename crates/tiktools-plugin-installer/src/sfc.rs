@@ -7,13 +7,16 @@
 //! failures degrade exactly like style failures: the activation already committed,
 //! so the plugin installs without the broken component and the warning names the cause.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
 use regex::Regex;
-use vize_atelier_sfc::{SfcCompileOptions, SfcParseOptions, compile_sfc, parse_sfc};
+use vize_atelier_sfc::compile_script::typescript::{
+    is_plain_javascript, transform_typescript_to_js,
+};
+use vize_atelier_sfc::{compile_sfc, parse_sfc, SfcCompileOptions, SfcParseOptions};
 
 use crate::layout::StoreLayout;
 use crate::styles::plugin_style_cache_dir;
@@ -40,7 +43,7 @@ pub fn compile_installed_plugin_sfcs(
 /// staging can target a cache that travels with the plugin directory.
 pub fn compile_plugin_sfcs_into(cache_dir: &Path, plugin_id: &str, install_dir: &Path) -> usize {
     let mut sources = Vec::new();
-    collect_vue_files(install_dir, &mut sources);
+    collect_module_files(install_dir, install_dir, &mut sources);
     // This module owns the `sfc/` mirror and its aggregate stylesheet. Clean
     // only those artifacts: `style.css` in the same cache belongs to the
     // utility pipeline, which runs first and must survive recompilation.
@@ -57,55 +60,64 @@ pub fn compile_plugin_sfcs_into(cache_dir: &Path, plugin_id: &str, install_dir: 
         }
     }
     let mut relatives = Vec::new();
-    let mut vue_paths = BTreeSet::new();
     for source in sources {
         let Ok(relative) = source.strip_prefix(install_dir) else {
             continue;
         };
         let relative = relative.to_path_buf();
-        vue_paths.insert(relative.clone());
         relatives.push((source, relative));
     }
-    let has_components = !relatives.is_empty();
-    let mut component_styles = String::new();
-    let mut compiled = 0;
+    let had_components = relatives
+        .iter()
+        .any(|(_, relative)| module_kind(relative) == Some(ModuleKind::Component));
+
+    // Compile first, write later. A component or helper that references a
+    // missing or invalid module must not leave a runtime-broken artifact in
+    // the cache, and pruning can cascade through the graph (a component whose
+    // child failed is itself unavailable).
+    let mut catalog = ModuleCatalog::default();
     for (source, relative) in relatives {
-        let content = match fs::read_to_string(&source) {
-            Ok(content) => content,
-            Err(cause) => {
-                tracing::warn!(plugin = plugin_id, path = %source.display(), %cause, "plugin sfc read failed");
-                continue;
+        match module_kind(&relative) {
+            Some(ModuleKind::Component) => {
+                if let Some(component) = compile_component(&source, &relative, plugin_id) {
+                    catalog.components.insert(relative, component);
+                }
             }
-        };
-        // The real file path matters: macro type resolution (`defineProps` with types
-        // imported from sibling files) resolves against it.
-        let options = SfcParseOptions {
-            filename: source.display().to_string().into(),
-            ..SfcParseOptions::default()
-        };
-        let descriptor = match parse_sfc(&content, options) {
-            Ok(descriptor) => descriptor,
-            Err(cause) => {
-                tracing::warn!(plugin = plugin_id, path = %relative.display(), error = ?cause, "plugin sfc parse failed");
-                continue;
+            Some(ModuleKind::JavaScript | ModuleKind::TypeScript) => {
+                if let Some(code) = prepare_helper_module(&source, &relative, plugin_id) {
+                    catalog.helpers.insert(relative, code);
+                }
             }
+            None => {}
+        }
+    }
+    retain_reachable_modules(&mut catalog);
+    remove_artifact_collisions(&mut catalog, plugin_id);
+    prune_unresolved_modules(&mut catalog, plugin_id);
+    retain_reachable_modules(&mut catalog);
+
+    for (relative, code) in &catalog.helpers {
+        let Some(artifact_relative) = artifact_module_path(relative) else {
+            continue;
         };
-        // Blocks referencing external files (`src` attributes) or external
-        // template languages (pug and friends) read host files relative to
-        // the component path at compile time, and their contents land in
-        // the generated output — an exfiltration channel a pure-UI plugin
-        // could reach through settings sync. Plugin components must be
-        // self-contained: anything external is rejected before compilation.
-        if let Some(reason) = external_reference_reason(&descriptor) {
-            tracing::warn!(plugin = plugin_id, path = %relative.display(), %reason, "plugin sfc uses external references; skipping");
+        let (code, unresolved) = rewrite_module_imports(code, plugin_id, relative, &catalog);
+        if !unresolved.is_empty() {
+            tracing::warn!(
+                plugin = plugin_id,
+                path = %relative.display(),
+                imports = ?unresolved,
+                "plugin helper references unavailable modules; skipping"
+            );
             continue;
         }
-        let result = match compile_sfc(&descriptor, SfcCompileOptions::default()) {
-            Ok(result) => result,
-            Err(cause) => {
-                tracing::warn!(plugin = plugin_id, path = %relative.display(), error = ?cause, "plugin sfc compile failed");
-                continue;
-            }
+        write_module_artifact(cache_dir, &artifact_relative, &code, plugin_id);
+    }
+
+    let mut component_styles = String::new();
+    let mut compiled = 0;
+    for (relative, component) in &catalog.components {
+        let Some(artifact_relative) = artifact_module_path(relative) else {
+            continue;
         };
         // The import map is unavailable inside the strict plugin CSP (inline
         // scripts are blocked), so compiled artifacts cannot resolve the bare
@@ -113,47 +125,30 @@ pub fn compile_plugin_sfcs_into(cache_dir: &Path, plugin_id: &str, install_dir: 
         // URL — resolution is a build-time concern and the installer is the
         // build system for these artifacts. Both quote styles appear: vize
         // emits double quotes while re-emitted user code may keep single ones.
-        let (code, unresolved_imports) =
-            rewrite_module_imports(&result.code, plugin_id, &relative, &vue_paths);
-        if !unresolved_imports.is_empty() {
+        let (code, unresolved) =
+            rewrite_module_imports(&component.code, plugin_id, relative, &catalog);
+        if !unresolved.is_empty() {
             tracing::warn!(
                 plugin = plugin_id,
                 path = %relative.display(),
-                imports = ?unresolved_imports,
-                "plugin sfc references unavailable components; skipping"
+                imports = ?unresolved,
+                "plugin sfc references unavailable modules; skipping"
             );
             continue;
         }
-        // compile_sfc can return partial output alongside error diagnostics (a broken
-        // template yields script-only code with no render function); treat diagnostics
-        // as failure rather than caching a hollow component.
-        if !result.errors.is_empty() {
-            tracing::warn!(plugin = plugin_id, path = %relative.display(), errors = ?result.errors, "plugin sfc compile failed");
-            continue;
-        }
-        let target = cache_dir
-            .join("sfc")
-            .join(relative)
-            .with_extension("vue.js");
-        if let Some(parent) = target.parent() {
-            if let Err(cause) = fs::create_dir_all(parent) {
-                tracing::warn!(plugin = plugin_id, %cause, "plugin sfc cache creation failed");
-                continue;
-            }
-        }
-        match fs::write(&target, &code) {
-            Ok(()) => compiled += 1,
-            Err(cause) => {
-                tracing::warn!(plugin = plugin_id, path = %target.display(), %cause, "plugin sfc artifact write failed");
-            }
+        if write_module_artifact(cache_dir, &artifact_relative, &code, plugin_id) {
+            compiled += 1;
         }
         // `<style>` blocks do not ride inside the JavaScript payload — vize hands
         // them back separately, so they need their own artifact or the component
         // renders unstyled.
-        if let Some(css) = &result.css {
+        if let Some(css) = &component.css {
             component_styles.push_str(css.trim_end());
             component_styles.push('\n');
-            let css_target = target.with_extension("css");
+            let css_target = cache_dir
+                .join("sfc")
+                .join(&artifact_relative)
+                .with_extension("css");
             if let Err(cause) = fs::write(&css_target, css) {
                 tracing::warn!(plugin = plugin_id, path = %css_target.display(), %cause, "plugin sfc style artifact write failed");
             }
@@ -163,7 +158,7 @@ pub fn compile_plugin_sfcs_into(cache_dir: &Path, plugin_id: &str, install_dir: 
     // strict CSP forbids the runtime insertion vize's browser build would use
     // in a bundler-less setup. The installer therefore aggregates every block
     // into one deterministic artifact the page can link once.
-    if has_components {
+    if had_components {
         if let Err(cause) = fs::create_dir_all(cache_dir) {
             tracing::warn!(plugin = plugin_id, %cause, "plugin sfc cache creation failed");
             return compiled;
@@ -173,6 +168,148 @@ pub fn compile_plugin_sfcs_into(cache_dir: &Path, plugin_id: &str, install_dir: 
         }
     }
     compiled
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+enum ModuleKind {
+    Component,
+    JavaScript,
+    TypeScript,
+}
+
+fn module_kind(path: &Path) -> Option<ModuleKind> {
+    match path.extension().and_then(|extension| extension.to_str()) {
+        Some("vue") => Some(ModuleKind::Component),
+        Some("js") => Some(ModuleKind::JavaScript),
+        Some("ts") => Some(ModuleKind::TypeScript),
+        _ => None,
+    }
+}
+
+struct CompiledComponent {
+    code: String,
+    css: Option<String>,
+}
+
+#[derive(Default)]
+struct ModuleCatalog {
+    components: BTreeMap<PathBuf, CompiledComponent>,
+    helpers: BTreeMap<PathBuf, String>,
+}
+
+impl ModuleCatalog {
+    fn contains(&self, path: &Path) -> bool {
+        self.components.contains_key(path) || self.helpers.contains_key(path)
+    }
+
+    fn paths(&self) -> impl Iterator<Item = &PathBuf> {
+        self.components.keys().chain(self.helpers.keys())
+    }
+
+    fn code(&self, path: &Path) -> Option<&str> {
+        if let Some(component) = self.components.get(path) {
+            return Some(&component.code);
+        }
+        self.helpers.get(path).map(String::as_str)
+    }
+
+    fn remove(&mut self, path: &Path) {
+        self.components.remove(path);
+        self.helpers.remove(path);
+    }
+}
+
+fn compile_component(source: &Path, relative: &Path, plugin_id: &str) -> Option<CompiledComponent> {
+    let content = match fs::read_to_string(source) {
+        Ok(content) => content,
+        Err(cause) => {
+            tracing::warn!(plugin = plugin_id, path = %source.display(), %cause, "plugin sfc read failed");
+            return None;
+        }
+    };
+    // The real file path matters: macro type resolution (`defineProps` with types
+    // imported from sibling files) resolves against it.
+    let options = SfcParseOptions {
+        filename: source.display().to_string().into(),
+        ..SfcParseOptions::default()
+    };
+    let descriptor = match parse_sfc(&content, options) {
+        Ok(descriptor) => descriptor,
+        Err(cause) => {
+            tracing::warn!(plugin = plugin_id, path = %relative.display(), error = ?cause, "plugin sfc parse failed");
+            return None;
+        }
+    };
+    // Blocks referencing external files (`src` attributes) or external
+    // template languages (pug and friends) read host files relative to
+    // the component path at compile time, and their contents land in
+    // the generated output — an exfiltration channel a pure-UI plugin
+    // could reach through settings sync. Plugin components must be
+    // self-contained: anything external is rejected before compilation.
+    if let Some(reason) = external_reference_reason(&descriptor) {
+        tracing::warn!(plugin = plugin_id, path = %relative.display(), %reason, "plugin sfc uses external references; skipping");
+        return None;
+    }
+    let result = match compile_sfc(&descriptor, SfcCompileOptions::default()) {
+        Ok(result) => result,
+        Err(cause) => {
+            tracing::warn!(plugin = plugin_id, path = %relative.display(), error = ?cause, "plugin sfc compile failed");
+            return None;
+        }
+    };
+    // compile_sfc can return partial output alongside error diagnostics (a broken
+    // template yields script-only code with no render function); treat diagnostics
+    // as failure rather than caching a hollow component.
+    if !result.errors.is_empty() {
+        tracing::warn!(plugin = plugin_id, path = %relative.display(), errors = ?result.errors, "plugin sfc compile failed");
+        return None;
+    }
+    Some(CompiledComponent {
+        code: result.code.to_string(),
+        css: result.css.map(|css| css.to_string()),
+    })
+}
+
+fn prepare_helper_module(source: &Path, relative: &Path, plugin_id: &str) -> Option<String> {
+    let content = match fs::read_to_string(source) {
+        Ok(content) => content,
+        Err(cause) => {
+            tracing::warn!(plugin = plugin_id, path = %source.display(), %cause, "plugin helper read failed");
+            return None;
+        }
+    };
+    let code = if module_kind(relative) == Some(ModuleKind::TypeScript) {
+        transform_typescript_to_js(&content).to_string()
+    } else {
+        content
+    };
+    if !is_plain_javascript(&code) {
+        tracing::warn!(plugin = plugin_id, path = %relative.display(), "plugin helper does not compile to plain JavaScript; skipping");
+        return None;
+    }
+    Some(code)
+}
+
+fn write_module_artifact(
+    cache_dir: &Path,
+    artifact_relative: &Path,
+    code: &str,
+    plugin_id: &str,
+) -> bool {
+    let target = cache_dir.join("sfc").join(artifact_relative);
+    if let Some(parent) = target.parent() {
+        if let Err(cause) = fs::create_dir_all(parent) {
+            tracing::warn!(plugin = plugin_id, %cause, "plugin sfc cache creation failed");
+            return false;
+        }
+    }
+    match fs::write(&target, code) {
+        Ok(()) => true,
+        Err(cause) => {
+            tracing::warn!(plugin = plugin_id, path = %target.display(), %cause, "plugin sfc artifact write failed");
+            false
+        }
+    }
 }
 
 /// Aggregate stylesheet artifact carrying every component `<style>` block.
@@ -188,24 +325,23 @@ static RELATIVE_MODULE_SPECIFIER: LazyLock<Regex> = LazyLock::new(|| {
 });
 
 /// Rewrites runtime module specifiers in one compiled artifact. Bare `vue`
-/// resolves to the vendored host runtime, while relative `.vue` imports
-/// resolve to the mirrored `.vue.js` artifacts produced by this compilation.
-/// Returns specifiers that unambiguously name unavailable Vue components.
+/// resolves to the vendored host runtime, while relative component/helper
+/// imports resolve to the mirrored artifacts produced by this compilation.
+/// Every unresolved relative static import is reported: leaving it unchanged
+/// would cache a module the browser cannot execute.
 fn rewrite_module_imports(
     code: &str,
     plugin_id: &str,
     importer: &Path,
-    vue_paths: &BTreeSet<PathBuf>,
+    catalog: &ModuleCatalog,
 ) -> (String, Vec<String>) {
     let code = rewrite_vue_imports(code, plugin_id);
     let mut unresolved = BTreeSet::new();
     let rewritten = RELATIVE_MODULE_SPECIFIER
         .replace_all(&code, |captures: &regex::Captures<'_>| {
             let specifier = captures.name("spec").expect("spec capture").as_str();
-            let Some(target) = resolve_vue_specifier(specifier, importer, vue_paths) else {
-                if names_vue_file(specifier) {
-                    unresolved.insert(specifier.to_owned());
-                }
+            let Some(target) = resolve_module_specifier(specifier, importer, catalog) else {
+                unresolved.insert(specifier.to_owned());
                 return captures.get(0).expect("full capture").as_str().to_owned();
             };
             let Some(artifact) = artifact_module_specifier(importer, &target) else {
@@ -223,43 +359,156 @@ fn rewrite_module_imports(
     (rewritten, unresolved.into_iter().collect())
 }
 
-/// Whether a module specifier explicitly names a `.vue` file. Extensionless
-/// specifiers stay quiet when no component matches because they may just as
-/// well name ordinary JavaScript modules.
-fn names_vue_file(specifier: &str) -> bool {
-    specifier
-        .split(['?', '#'])
-        .next()
-        .is_some_and(|path| path.ends_with(".vue"))
+fn relative_module_specifiers(code: &str) -> Vec<String> {
+    RELATIVE_MODULE_SPECIFIER
+        .captures_iter(code)
+        .filter_map(|captures| captures.name("spec"))
+        .map(|specifier| specifier.as_str().to_owned())
+        .collect()
 }
 
-/// Resolves a relative module specifier against the package-relative Vue
-/// sources collected before compilation. Both direct `.vue` files and the
-/// ordinary extensionless/`index.vue` component forms are supported. Query
-/// and fragment suffixes are bundler concepts and are intentionally dropped.
-fn resolve_vue_specifier(
+/// Keeps only helpers reachable from compiled components. Standalone scripts
+/// such as a page's `main.js` are already served from the package tree and are
+/// not SFC helper modules merely because they live under `ui/`; copying them
+/// into the compiler cache would also make their `__tiktools` artifact URLs
+/// look like unresolved source imports.
+fn retain_reachable_modules(catalog: &mut ModuleCatalog) {
+    let mut reachable: BTreeSet<PathBuf> = catalog.components.keys().cloned().collect();
+    let mut pending: Vec<PathBuf> = reachable.iter().cloned().collect();
+    while let Some(source) = pending.pop() {
+        let Some(code) = catalog.code(&source) else {
+            continue;
+        };
+        for specifier in relative_module_specifiers(code) {
+            if let Some(target) = resolve_module_specifier(&specifier, &source, catalog) {
+                if reachable.insert(target.clone()) {
+                    pending.push(target);
+                }
+            }
+        }
+    }
+    catalog.helpers.retain(|path, _| reachable.contains(path));
+}
+
+/// Removes modules whose mirrored artifact names collide. The common case is
+/// `foo.js` next to `foo.ts` (both emit `foo.js`); choosing one silently
+/// would make the other import the wrong implementation, so neither enters
+/// the module graph. A helper named `foo.vue.js` likewise collides with the
+/// artifact of `foo.vue`.
+fn remove_artifact_collisions(catalog: &mut ModuleCatalog, plugin_id: &str) {
+    let mut artifacts: BTreeMap<PathBuf, Vec<PathBuf>> = BTreeMap::new();
+    for source in catalog.paths() {
+        if let Some(artifact) = artifact_module_path(source) {
+            artifacts.entry(artifact).or_default().push(source.clone());
+        }
+    }
+    for (artifact, sources) in artifacts {
+        if sources.len() == 1 {
+            continue;
+        }
+        tracing::warn!(
+            plugin = plugin_id,
+            artifact = %artifact.display(),
+            sources = ?sources.iter().map(|path| path.display().to_string()).collect::<Vec<_>>(),
+            "plugin module artifact collision; skipping colliding modules"
+        );
+        for source in sources {
+            catalog.remove(&source);
+        }
+    }
+}
+
+/// Removes modules with unresolved relative imports until the graph is
+/// stable. Iteration matters because removing one invalid module can make its
+/// importers invalid in turn, while valid cyclic imports remain supported.
+fn prune_unresolved_modules(catalog: &mut ModuleCatalog, plugin_id: &str) {
+    loop {
+        let mut invalid = Vec::new();
+        for source in catalog.paths() {
+            let Some(code) = catalog.code(source) else {
+                continue;
+            };
+            let unresolved: Vec<String> = relative_module_specifiers(code)
+                .into_iter()
+                .filter(|specifier| resolve_module_specifier(specifier, source, catalog).is_none())
+                .collect();
+            if !unresolved.is_empty() {
+                invalid.push((source.clone(), unresolved));
+            }
+        }
+        if invalid.is_empty() {
+            return;
+        }
+        for (source, unresolved) in invalid {
+            tracing::warn!(
+                plugin = plugin_id,
+                path = %source.display(),
+                imports = ?unresolved,
+                "plugin module references unavailable modules; skipping"
+            );
+            catalog.remove(&source);
+        }
+    }
+}
+
+/// The cache-relative JavaScript artifact for one source module. TypeScript
+/// helpers emit `.js`; Vue components gain `.js` after their `.vue` suffix;
+/// JavaScript helpers keep their authored path.
+fn artifact_module_path(source: &Path) -> Option<PathBuf> {
+    match module_kind(source) {
+        Some(ModuleKind::Component) => Some(source.with_extension("vue.js")),
+        Some(ModuleKind::JavaScript) => Some(source.to_path_buf()),
+        Some(ModuleKind::TypeScript) => Some(source.with_extension("js")),
+        None => None,
+    }
+}
+
+/// Resolves a relative module specifier against the catalog of successfully
+/// prepared package modules. Explicit `.vue`, `.js`, and `.ts` files are
+/// supported, plus extensionless files and directory indexes in that order.
+/// An explicit `.js` specifier can also satisfy a TypeScript sibling, matching
+/// TypeScript's emitted-module convention. Query/fragment suffixes and other
+/// asset types are bundler features outside the no-build contract.
+fn resolve_module_specifier(
     specifier: &str,
     importer: &Path,
-    vue_paths: &BTreeSet<PathBuf>,
+    catalog: &ModuleCatalog,
 ) -> Option<PathBuf> {
     if !specifier.starts_with("./") && !specifier.starts_with("../") {
         return None;
     }
-    let raw_path = specifier
-        .split(['?', '#'])
-        .next()?;
-    let base = importer.parent().unwrap_or_else(|| Path::new(""));
-    let resolved = normalize_relative(&base.join(raw_path))?;
-    if raw_path.ends_with(".vue") {
-        return vue_paths.contains(&resolved).then_some(resolved);
+    if specifier.contains(['?', '#']) || specifier.contains('\\') || specifier.contains('\0') {
+        return None;
     }
-    if resolved.extension().is_none() {
-        let file = resolved.with_extension("vue");
-        if vue_paths.contains(&file) {
+    let base = importer.parent().unwrap_or_else(|| Path::new(""));
+    let resolved = normalize_relative(&base.join(specifier))?;
+    if let Some(extension) = resolved
+        .extension()
+        .and_then(|extension| extension.to_str())
+    {
+        return match extension {
+            "vue" if catalog.components.contains_key(&resolved) => Some(resolved),
+            "js" if catalog.helpers.contains_key(&resolved) => Some(resolved),
+            "ts" if catalog.helpers.contains_key(&resolved) => Some(resolved),
+            "js" => {
+                let typescript = resolved.with_extension("ts");
+                catalog
+                    .helpers
+                    .contains_key(&typescript)
+                    .then_some(typescript)
+            }
+            _ => None,
+        };
+    }
+    for extension in ["vue", "js", "ts"] {
+        let file = resolved.with_extension(extension);
+        if catalog.contains(&file) {
             return Some(file);
         }
-        let index = resolved.join("index.vue");
-        if vue_paths.contains(&index) {
+    }
+    for extension in ["vue", "js", "ts"] {
+        let index = resolved.join(format!("index.{extension}"));
+        if catalog.contains(&index) {
             return Some(index);
         }
     }
@@ -287,10 +536,10 @@ fn normalize_relative(path: &Path) -> Option<PathBuf> {
 }
 
 /// Builds the relative specifier from one compiled artifact to another.
-/// Because the cache mirrors the package layout and every target only gains a
-/// final `.js`, the source-tree relationship is preserved exactly.
+/// Because the cache mirrors the package layout, the source-tree relationship
+/// is preserved exactly apart from the target artifact's final extension.
 fn artifact_module_specifier(importer: &Path, target: &Path) -> Option<String> {
-    let target = target.with_extension("vue.js");
+    let target = artifact_module_path(target)?;
     let importer_dir: Vec<String> = importer
         .parent()
         .unwrap_or_else(|| Path::new(""))
@@ -369,9 +618,12 @@ fn external_reference_reason(descriptor: &vize_atelier_sfc::SfcDescriptor) -> Op
     None
 }
 
-/// Collects `.vue` files under one directory in deterministic order, skipping
-/// dependency and VCS directories.
-fn collect_vue_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
+/// Collects module sources under one directory in deterministic order,
+/// skipping dependency and VCS directories. `.vue` components are collected
+/// anywhere in the package; plain helpers are part of the no-build contract
+/// only inside the confined `ui/` tree. Symlinks are not followed: copying a
+/// helper verbatim must never become a host-file read primitive.
+fn collect_module_files(root: &Path, dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     const IGNORED: &[&str] = &[".devcache", ".git", "node_modules", "target"];
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
@@ -381,7 +633,10 @@ fn collect_vue_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
     entries.sort_by_key(|entry| entry.file_name());
     for entry in entries {
         let path = entry.path();
-        if path.is_dir() {
+        let Ok(file_type) = entry.file_type() else {
+            continue;
+        };
+        if file_type.is_dir() {
             if entry
                 .file_name()
                 .to_str()
@@ -389,11 +644,29 @@ fn collect_vue_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
             {
                 continue;
             }
-            collect_vue_files(&path, out);
-        } else if path.extension().and_then(|extension| extension.to_str()) == Some("vue") {
-            out.push(path);
+            collect_module_files(root, &path, out);
+        } else if file_type.is_file() {
+            match module_kind(&path) {
+                Some(ModuleKind::Component) => out.push(path),
+                Some(ModuleKind::JavaScript | ModuleKind::TypeScript)
+                    if inside_ui_tree(root, &path) =>
+                {
+                    out.push(path);
+                }
+                _ => {}
+            }
         }
     }
+}
+
+fn inside_ui_tree(root: &Path, path: &Path) -> bool {
+    let Ok(relative) = path.strip_prefix(root) else {
+        return false;
+    };
+    matches!(
+        relative.components().next(),
+        Some(Component::Normal(first)) if first == std::ffi::OsStr::new("ui")
+    )
 }
 
 #[cfg(test)]
@@ -615,12 +888,10 @@ import Extensionless from './components/Extensionless'
         let js = fs::read_to_string(artifact).unwrap();
         assert!(js.contains("./components/Direct.vue.js"), "{js}");
         assert!(js.contains("./components/Extensionless.vue.js"), "{js}");
-        assert!(
-            plugin_style_cache_dir(&layout, "vue-graph")
-                .join("sfc")
-                .join("ui/components/Direct.vue.js")
-                .is_file()
-        );
+        assert!(plugin_style_cache_dir(&layout, "vue-graph")
+            .join("sfc")
+            .join("ui/components/Direct.vue.js")
+            .is_file());
 
         fs::remove_dir_all(&root).ok();
     }
@@ -648,23 +919,42 @@ import Missing from './Missing.vue'
             compile_installed_plugin_sfcs(&layout, "vue-missing", &package),
             0
         );
-        assert!(
-            !plugin_style_cache_dir(&layout, "vue-missing")
-                .join("sfc")
-                .join("ui/App.vue.js")
-                .exists()
-        );
+        assert!(!plugin_style_cache_dir(&layout, "vue-missing")
+            .join("sfc")
+            .join("ui/App.vue.js")
+            .exists());
 
         fs::remove_dir_all(&root).ok();
     }
 
     #[test]
     fn module_rewrite_covers_static_export_and_dynamic_component_imports() {
-        let vue_paths = BTreeSet::from([
-            PathBuf::from("ui/App.vue"),
-            PathBuf::from("ui/components/Child.vue"),
-            PathBuf::from("ui/components/Async.vue"),
-        ]);
+        let catalog = ModuleCatalog {
+            components: BTreeMap::from([
+                (
+                    PathBuf::from("ui/App.vue"),
+                    CompiledComponent {
+                        code: String::new(),
+                        css: None,
+                    },
+                ),
+                (
+                    PathBuf::from("ui/components/Child.vue"),
+                    CompiledComponent {
+                        code: String::new(),
+                        css: None,
+                    },
+                ),
+                (
+                    PathBuf::from("ui/components/Async.vue"),
+                    CompiledComponent {
+                        code: String::new(),
+                        css: None,
+                    },
+                ),
+            ]),
+            helpers: BTreeMap::new(),
+        };
         let source = concat!(
             "import Child from './components/Child.vue';\n",
             "export { default as Reexported } from './components/Child.vue';\n",
@@ -672,12 +962,192 @@ import Missing from './Missing.vue'
         );
 
         let (code, unresolved) =
-            rewrite_module_imports(source, "vue-graph", Path::new("ui/App.vue"), &vue_paths);
+            rewrite_module_imports(source, "vue-graph", Path::new("ui/App.vue"), &catalog);
 
         assert!(unresolved.is_empty(), "{unresolved:?}");
         assert!(code.contains("./components/Child.vue.js"), "{code}");
         assert!(code.contains("./components/Async.vue.js"), "{code}");
         assert!(!code.contains("./components/Child.vue'"), "{code}");
+    }
+
+    #[test]
+    fn javascript_and_typescript_helpers_join_the_cached_module_graph() {
+        let root = std::env::temp_dir().join(format!(
+            "tiktools-install-sfc-helpers-{}",
+            std::process::id()
+        ));
+        let package = root.join("plugins").join("vue-helpers");
+        let helpers = package.join("ui").join("helpers");
+        fs::create_dir_all(&helpers).unwrap();
+        fs::write(
+            helpers.join("value.ts"),
+            "export const answer: number = 42\n",
+        )
+        .unwrap();
+        fs::write(
+            helpers.join("format.js"),
+            "import { answer } from './value.js'\nexport const label = `answer: ${answer}`\n",
+        )
+        .unwrap();
+        fs::write(
+            package.join("ui").join("App.vue"),
+            r#"<script setup>
+import { label } from './helpers/format.js'
+</script>
+<template><span>{{ label }}</span></template>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(
+            compile_installed_plugin_sfcs(&layout, "vue-helpers", &package),
+            1
+        );
+        let cache = plugin_style_cache_dir(&layout, "vue-helpers").join("sfc");
+        let app = fs::read_to_string(cache.join("ui/App.vue.js")).unwrap();
+        assert!(app.contains("./helpers/format.js"), "{app}");
+        let format = fs::read_to_string(cache.join("ui/helpers/format.js")).unwrap();
+        assert!(format.contains("./value.js"), "{format}");
+        let value = fs::read_to_string(cache.join("ui/helpers/value.js")).unwrap();
+        assert!(value.contains("answer = 42"), "{value}");
+        assert!(!value.contains(": number"), "{value}");
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn a_component_that_fails_compilation_is_unavailable_to_its_importer() {
+        let root = std::env::temp_dir().join(format!(
+            "tiktools-install-sfc-child-invalid-{}",
+            std::process::id()
+        ));
+        let package = root.join("plugins").join("vue-child-invalid");
+        fs::create_dir_all(package.join("ui")).unwrap();
+        fs::write(
+            package.join("ui").join("Child.vue"),
+            r#"<template lang="pug">div unsupported</template>"#,
+        )
+        .unwrap();
+        fs::write(
+            package.join("ui").join("App.vue"),
+            r#"<script setup>
+import Child from './Child.vue'
+</script>
+<template><Child /></template>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(
+            compile_installed_plugin_sfcs(&layout, "vue-child-invalid", &package),
+            0
+        );
+        assert!(!plugin_style_cache_dir(&layout, "vue-child-invalid")
+            .join("sfc")
+            .join("ui/App.vue.js")
+            .exists());
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn missing_or_unsupported_helper_imports_skip_the_component() {
+        let root = std::env::temp_dir().join(format!(
+            "tiktools-install-sfc-helper-missing-{}",
+            std::process::id()
+        ));
+        let package = root.join("plugins").join("vue-helper-missing");
+        fs::create_dir_all(package.join("ui")).unwrap();
+        fs::write(
+            package.join("ui").join("App.vue"),
+            r#"<script setup>
+import { missing } from './missing.js'
+import './missing.css'
+</script>
+<template><span>{{ missing }}</span></template>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(
+            compile_installed_plugin_sfcs(&layout, "vue-helper-missing", &package),
+            0
+        );
+        assert!(!plugin_style_cache_dir(&layout, "vue-helper-missing")
+            .join("sfc")
+            .join("ui/App.vue.js")
+            .exists());
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn helpers_outside_the_ui_tree_do_not_satisfy_imports() {
+        let root = std::env::temp_dir().join(format!(
+            "tiktools-install-sfc-helper-outside-{}",
+            std::process::id()
+        ));
+        let package = root.join("plugins").join("vue-helper-outside");
+        fs::create_dir_all(package.join("ui")).unwrap();
+        fs::write(package.join("shared.js"), "export const shared = true\n").unwrap();
+        fs::write(
+            package.join("ui").join("App.vue"),
+            r#"<script setup>
+import { shared } from '../shared.js'
+</script>
+<template><span>{{ shared }}</span></template>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(
+            compile_installed_plugin_sfcs(&layout, "vue-helper-outside", &package),
+            0
+        );
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn colliding_javascript_and_typescript_helpers_are_not_guessed() {
+        let root = std::env::temp_dir().join(format!(
+            "tiktools-install-sfc-helper-collision-{}",
+            std::process::id()
+        ));
+        let package = root.join("plugins").join("vue-helper-collision");
+        fs::create_dir_all(package.join("ui")).unwrap();
+        fs::write(
+            package.join("ui").join("value.js"),
+            "export const value = 'js'\n",
+        )
+        .unwrap();
+        fs::write(
+            package.join("ui").join("value.ts"),
+            "export const value: string = 'ts'\n",
+        )
+        .unwrap();
+        fs::write(
+            package.join("ui").join("App.vue"),
+            r#"<script setup>
+import { value as jsValue } from './value.js'
+import { value as tsValue } from './value.ts'
+</script>
+<template><span>{{ jsValue }}{{ tsValue }}</span></template>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(
+            compile_installed_plugin_sfcs(&layout, "vue-helper-collision", &package),
+            0
+        );
+
+        fs::remove_dir_all(&root).ok();
     }
 
     #[test]
