@@ -44,6 +44,13 @@ pub const HOST_RESOURCE_PREFIX: &str = "__tiktools";
 /// workspace dependency; bump deliberately with it.
 const VUE_RUNTIME_BYTES: &[u8] = include_bytes!("../../vendor/vue.esm-browser.prod.js");
 
+/// Broker client (`@tiktools/plugin-ui` broker module, MIT) compiled to a
+/// single ES module so no-build plugins can talk to the host without
+/// bundling. Rebuild with the plugin-ui package when the broker protocol
+/// changes: `tsc packages/plugin-ui/src/broker.ts --outDir <tmp> --module
+/// es2022 --target es2022` and copy `broker.js` here.
+const BROKER_CLIENT_BYTES: &[u8] = include_bytes!("../../vendor/broker.js");
+
 /// Strict plugin-page policy: no network, no subframes, no plugins. Page
 /// scripts and styles load from the served assets only; audio previews may
 /// stream from loopback (the plugin's local server); everything else the
@@ -296,6 +303,14 @@ fn serve_host_resource(
                 .header(CONTENT_TYPE, "text/javascript; charset=utf-8")
                 .body(Cow::Borrowed(VUE_RUNTIME_BYTES))
                 .expect("vue runtime response builder should accept static headers"),
+        );
+    }
+    if relative.as_os_str() == "broker.js" {
+        return Some(
+            plugin_response_builder(StatusCode::OK)
+                .header(CONTENT_TYPE, "text/javascript; charset=utf-8")
+                .body(Cow::Borrowed(BROKER_CLIENT_BYTES))
+                .expect("broker client response builder should accept static headers"),
         );
     }
     // Everything else resolves inside the plugin's compiled-artifact cache:

@@ -29,12 +29,13 @@ const NAPI_PACKAGE: &str = include_str!("../templates/napi-vm-ts/package.json.tm
 const NAPI_TSCONFIG: &str = include_str!("../templates/napi-vm-ts/tsconfig.json.tmpl");
 const NAPI_INDEX: &str = include_str!("../templates/napi-vm-ts/index.ts.tmpl");
 const DECLARATIVE_MANIFEST: &str = include_str!("../templates/declarative/plugin.json.tmpl");
-const WEBVIEW_PACKAGE: &str = include_str!("../templates/webview-ui/package.json.tmpl");
 const WEBVIEW_INDEX: &str = include_str!("../templates/webview-ui/index.html.tmpl");
-const WEBVIEW_MAIN: &str = include_str!("../templates/webview-ui/main.ts.tmpl");
+const WEBVIEW_MAIN: &str = include_str!("../templates/webview-ui/main.js.tmpl");
+const WEBVIEW_APP: &str = include_str!("../templates/webview-ui/App.vue.tmpl");
+const WEBVIEW_RECIPES: &str = include_str!("../templates/webview-ui/recipes.css.tmpl");
 
 const PROCESS_ATTRIBUTES: &str = "#![forbid(unsafe_code)]\n#![cfg_attr(\n    all(target_os = \"windows\", not(debug_assertions)),\n    windows_subsystem = \"windows\"\n)]\n\n";
-const WEBVIEW_UI: &str = "\n  \"ui\": {\n    \"apiVersion\": 1,\n    \"mode\": \"webview\",\n    \"entry\": \"ui/dist/index.html\",\n    \"pages\": [{ \"id\": \"main\", \"title\": { \"default\": \"{{name}}\" } }]\n  },";
+const WEBVIEW_UI: &str = "\n  \"ui\": {\n    \"apiVersion\": 1,\n    \"mode\": \"webview\",\n    \"entry\": \"ui/index.html\",\n    \"pages\": [{ \"id\": \"main\", \"title\": { \"default\": \"{{name}}\" } }]\n  },";
 const DECLARATIVE_UI: &str = "\n  \"ui\": {\n    \"apiVersion\": 1,\n    \"mode\": \"declarative\",\n    \"pages\": [{\n      \"id\": \"main\",\n      \"title\": { \"default\": \"{{name}}\" },\n      \"body\": {\n        \"type\": \"stack\",\n        \"children\": [\n          {\n            \"type\": \"card\",\n            \"title\": { \"default\": \"Connection\" },\n            \"children\": [\n              {\n                \"type\": \"text\",\n                \"text\": { \"default\": \"Configure the local server, save the settings, then send a test notification.\" }\n              },\n              { \"type\": \"form\", \"key\": \"settingsForm\" },\n              {\n                \"type\": \"button\",\n                \"key\": \"saveSettings\",\n                \"title\": { \"default\": \"Save settings\" },\n                \"variant\": \"primary\",\n                \"action\": { \"type\": \"save-settings\" }\n              },\n              {\n                \"type\": \"button\",\n                \"key\": \"notify\",\n                \"title\": { \"default\": \"Send test notification\" },\n                \"action\": {\n                  \"type\": \"plugin-action\",\n                  \"actionType\": \"{{id}}.notify\",\n                  \"config\": { \"text\": \"Hello from TikTools\" }\n                }\n              }\n            ]\n          }\n        ]\n      }\n    }]\n  },";
 
 const SDK_GIT: &str =
@@ -193,9 +194,10 @@ pub(crate) fn render_template(
         "webview-ui" => {
             values.insert("category", "overlays".to_owned());
             values.insert("ui", WEBVIEW_UI.to_owned());
-            files.insert("package.json".to_owned(), WEBVIEW_PACKAGE);
             files.insert("ui/index.html".to_owned(), WEBVIEW_INDEX);
-            files.insert("ui/src/main.ts".to_owned(), WEBVIEW_MAIN);
+            files.insert("ui/main.js".to_owned(), WEBVIEW_MAIN);
+            files.insert("ui/App.vue".to_owned(), WEBVIEW_APP);
+            files.insert("recipes.css".to_owned(), WEBVIEW_RECIPES);
             files.insert("plugin.json".to_owned(), DECLARATIVE_MANIFEST);
         }
         _ => {
@@ -239,10 +241,13 @@ fn next_steps(template: &str, directory: &Path) -> Vec<String> {
     let mut steps = vec![format!("cd {directory}")];
     match template {
         "process-rust" | "native-rust" => steps.push("tiktools-plugin build".to_owned()),
-        "napi-vm-ts" | "webview-ui" => {
+        "napi-vm-ts" => {
             steps.push("bun install".to_owned());
             steps.push("tiktools-plugin build".to_owned());
         }
+        // webview-ui needs no build: .vue components compile at install
+        // time and the host serves the Vue runtime plus broker client.
+        "webview-ui" => steps.push("tiktools-plugin pack".to_owned()),
         _ => steps.push("tiktools-plugin pack".to_owned()),
     }
     steps.push("tiktools-plugin validate --publish".to_owned());

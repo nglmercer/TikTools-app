@@ -154,13 +154,16 @@ fn every_template_renders_a_publishable_manifest() {
     let webview = render_template("webview-ui", "acme.demo", "acme", None, "{}");
     let manifest = PluginManifest::from_json_str(&webview["plugin.json"]).unwrap();
     assert!(manifest.ui.is_some());
-    assert!(webview["ui/src/main.ts"].contains("@tiktools/plugin-ui/tour"));
-    assert!(webview["ui/src/main.ts"].contains("@tiktools/plugin-ui/kit"));
-    assert!(webview["ui/src/main.ts"].contains("renderPluginUi(app, definition"));
-    assert!(webview["ui/src/main.ts"].contains("registerPluginGuide"));
-    assert!(webview["ui/src/main.ts"].contains("#modal-token"));
-    assert!(webview["ui/src/main.ts"].contains("completion: { type: 'select', value: 'quality' }"));
-    assert!(webview["ui/src/main.ts"].contains("navigate: '#advanced'"));
+    // The no-build template: import-mapped Vue runtime, install-time
+    // compiled single-file components, host-served broker client.
+    assert!(webview["ui/index.html"].contains("\"vue\": \"./__tiktools/vue.js\""));
+    assert!(webview["ui/index.html"].contains("./__tiktools/style.css"));
+    assert!(webview["ui/main.js"].contains("./__tiktools/broker.js"));
+    assert!(webview["ui/main.js"].contains("./__tiktools/sfc/ui/App.vue.js"));
+    assert!(webview["ui/App.vue"].contains("<script setup>"));
+    assert!(webview["recipes.css"].contains("@apply"));
+    let ui = manifest.ui.unwrap();
+    assert_eq!(ui.entry.as_deref(), Some("ui/index.html"));
 }
 
 #[test]
