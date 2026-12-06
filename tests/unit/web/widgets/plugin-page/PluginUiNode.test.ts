@@ -75,6 +75,7 @@ describe('PluginUiNode', () => {
   test('renders a settings form inside cards and groups consecutive actions', () => {
     const node: PluginUiNodeContract = {
       type: 'card',
+      key: 'channelCard',
       title: { default: 'Twitch Live', i18key: '' },
       children: [
         { type: 'form', key: 'channelForm' },
@@ -101,6 +102,7 @@ describe('PluginUiNode', () => {
       props: { node, context: context(), nodeKey: 's0' },
     });
 
+    expect(wrapper.attributes('data-plugin-node')).toBe('channelCard');
     const input = wrapper.get('input');
     expect(input.attributes('placeholder')).toBe('shroud');
     expect(wrapper.text()).toContain('Twitch channel');

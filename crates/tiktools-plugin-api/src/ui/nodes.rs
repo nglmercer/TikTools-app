@@ -107,8 +107,9 @@ pub struct PluginUiNode {
     /// Which kind of node this is (serialized as `type`).
     #[serde(rename = "type")]
     pub node_type: PluginUiNodeType,
-    /// Stable node key: a letter followed by letters, digits, `_` or `-`, at
-    /// most 64 bytes.
+    /// Stable node key exposed as `data-plugin-node` for host-scoped plugin
+    /// styles and per-node state: a letter followed by letters, digits, `_` or
+    /// `-`, at most 64 bytes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub key: Option<String>,
     /// Caption for the control.

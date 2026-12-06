@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
-translationRevision: "68a353e9948df5ac50725fab8ab915a0754864b92492989fc8f4dab32ef1e2d1"
+sourceRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
+translationRevision: "98b638ca443e3a0952326e8695643428682e52f1af69e922555e7f6e65523695"
 order: 270
 ---
 
@@ -22,11 +22,15 @@ Exposer la configuration et des effets hôte intentionnels sans importer le scri
 
 Décrivez les champs d’action/paramètres par des schémas JSON et indications d’interface dans le manifeste. Les pages déclaratives simples affichent des composants hôte de confiance. `events.publish` conditionne les intentions d’événements ; l’audio hôte nécessite en plus la capacité `audio.play` et la permission `audio.output`. Consultez le [schéma canonique du manifeste](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) et l’analyseur Rust plutôt que de copier une liste exhaustive de permissions dans la documentation.
 
+Les pages déclaratives peuvent contenir `recipes.css` ; l’installateur compile ces règles avec le même pipeline d’utilitaires et limite chaque sélecteur au sous-arbre de la page. Les nœuds sont des données et n’ont pas d’attribut `class` : donnez au nœud une `key` stable et ciblez le repère rendu `[data-plugin-node="key"]`, en composant les utilitaires avec `@apply`. Comme cette feuille entre dans le document privilégié de l’hôte, les chargements de ressources externes et le CSS global au document comme `@keyframes`, `@font-face`, `@property` et `@layer` sont rejetés au lieu d’être exécutés.
+
 Les processeurs nécessitent leur contribution d’enrichissement déclarée et renvoient des annotations/vues/journaux sans effet. Les observateurs métier nécessitent `events.subscribe` et reçoivent une enveloppe stable par livraison bornée, pas l’énumération Rust interne des événements ou des accès de transport arbitraires.
 
 ## Construire une page personnalisée isolée {#build-an-isolated-custom-page}
 
-Un `ui` de manifeste avec `apiVersion:1` et `mode:"webview"` pointe vers les ressources compilées de `ui/dist/`. L’application principale héberge un cadre à origine opaque autorisant les scripts ; les fenêtres détachées facultatives utilisent un courtier natif restreint. Le script personnalisé ne s’exécute jamais dans le runtime Vue principal.
+Un `ui` de manifeste avec `apiVersion:1` et `mode:"webview"` pointe vers une entrée HTML confinée sous `ui/`. Le gabarit `webview-ui` utilise des composants Vue monofichier compilés à l’installation, sans étape de compilation JavaScript. L’application principale héberge un cadre à origine opaque autorisant les scripts ; les fenêtres détachées facultatives utilisent un courtier natif restreint. Le script personnalisé ne s’exécute jamais dans le runtime Vue principal.
+
+Les composants monofichier peuvent importer des helpers `.js` et `.ts` relatifs dans `ui/`. L’installateur copie les helpers accessibles sous `__tiktools/sfc/`, supprime les types TypeScript avec le même compilateur et réécrit les imports statiques, les réexports et les imports dynamiques. Les fichiers sans extension et les modules `index` sont résolus ; un spécificateur `.js` explicite peut aussi désigner un voisin `.ts` lorsque le `.js` n’existe pas. Les imports de paquets, les imports de ressources, les suffixes de requête/fragment et les fichiers hors de `ui/` ne font pas partie du contrat sans build : un composant qui les référence est ignoré avec un avertissement d’installation au lieu d’être mis en cache comme page cassée.
 
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';

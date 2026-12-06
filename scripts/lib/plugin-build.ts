@@ -52,5 +52,9 @@ export async function buildPluginUi(options: {
   if (!(await fileExists(join(options.directory, entry)))) {
     throw new Error(`${options.manifestPath} declares ui entry ${entry}, but it is missing; install the plugin checkout's dependencies and build its UI`);
   }
-  return { source: join(options.directory, 'ui', 'dist'), entry };
+  // Vite-built entries stage their `ui/dist` output, while the no-build Vue
+  // flow declares an entry directly under `ui/` and must stage the source
+  // directory itself (including sibling components and helpers).
+  const source = entry.startsWith('ui/dist/') ? join(options.directory, 'ui', 'dist') : join(options.directory, 'ui');
+  return { source, entry };
 }

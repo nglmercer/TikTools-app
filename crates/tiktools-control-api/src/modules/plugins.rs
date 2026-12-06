@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 pub use tiktools_core::control::{
     PluginActionOutcome, PluginConnectionResult, PluginInstallResult, PluginProvisionResult,
-    PluginRescanResult, TokenImportResult,
+    PluginRescanResult, PluginUiStyles, TokenImportResult,
 };
 use tiktools_core::AppCore;
 
@@ -157,6 +157,18 @@ pub fn register(router: &mut ControlRouter) {
                 })
             })
             .await?
+        },
+    );
+    router.register_typed::<PluginIdParams, PluginUiStyles, _, _>(
+        "plugins.ui.styles",
+        "Validated scoped stylesheet artifact for a host-rendered declarative plugin page",
+        false,
+        |core: Arc<AppCore>, params: PluginIdParams| async move {
+            crate::modules::blocking_task("plugins.ui.styles", move || {
+                core.plugin_ui_styles(&params.plugin_id)
+            })
+            .await?
+            .map_err(|error| ApiError::from(error).scoped_not_found("plugin_not_found"))
         },
     );
     router.register_typed::<Empty, PluginListResult, _, _>(

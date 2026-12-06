@@ -1,5 +1,6 @@
 <script setup>
 import { inject, onMounted, ref } from 'vue';
+import { enabledFrom, serverUrlFrom } from './helpers/settings';
 
 const broker = inject('broker');
 const serverUrl = ref('');
@@ -9,8 +10,8 @@ const status = ref('Loading settings…');
 onMounted(async () => {
   try {
     const settings = await broker.getSettings();
-    serverUrl.value = settings?.serverUrl ?? '';
-    enabled.value = settings?.enabled ?? true;
+    serverUrl.value = serverUrlFrom(settings);
+    enabled.value = enabledFrom(settings);
     status.value = '';
   } catch {
     status.value = 'Settings unavailable — running with defaults.';

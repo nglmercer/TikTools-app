@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
-translationRevision: "f4968cc3c59b2d37be40d2c3851a150a807c2d98cbe9770924db36d3f9ed2a10"
+sourceRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
+translationRevision: "905c9b0fbb0bc00627cf27e3a0f46f36a6ec7000392aff42624b6e60cf41fc79"
 order: 270
 ---
 
@@ -22,11 +22,15 @@ Exponha configuração e efeitos intencionais do host sem importar scripts de pl
 
 Descreva campos de ações/configurações por esquemas JSON e dicas de interface do manifesto. Páginas declarativas simples renderizam componentes confiáveis do host. `events.publish` condiciona intenções de eventos; áudio do host também exige a capacidade `audio.play` e a permissão `audio.output`. Confira o [esquema canônico do manifesto](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) e o analisador Rust em vez de copiar uma lista exaustiva de permissões para a documentação.
 
+Páginas declarativas podem incluir `recipes.css`; o instalador compila essas regras com o mesmo pipeline de utilitários e limita cada seletor à subárvore da página. Os nós são dados e não têm atributo `class`: atribua uma `key` estável ao nó e use o identificador renderizado `[data-plugin-node="key"]`, compondo utilitários com `@apply`. Como essa folha entra no documento privilegiado do host, cargas externas e CSS global do documento como `@keyframes`, `@font-face`, `@property` e `@layer` são rejeitados em vez de executados.
+
 Processadores exigem sua contribuição de enriquecimento declarada e retornam anotações/visualizações/registros sem efeitos. Observadores de domínio exigem `events.subscribe` e recebem um envelope estável por entrega limitada, não o enum interno de eventos Rust nem identificadores arbitrários de transporte.
 
 ## Crie uma página personalizada isolada {#build-an-isolated-custom-page}
 
-Um `ui` de manifesto com `apiVersion:1` e `mode:"webview"` aponta para recursos compilados em `ui/dist/`. O aplicativo principal hospeda um quadro de origem opaca com scripts habilitados; janelas destacadas opcionais usam um broker nativo restrito. Scripts personalizados nunca executam dentro do runtime Vue principal.
+Um `ui` de manifesto com `apiVersion:1` e `mode:"webview"` aponta para uma entrada HTML confinada em `ui/`. O modelo `webview-ui` usa componentes Vue de arquivo único compilados na instalação, sem etapa de build JavaScript. O aplicativo principal hospeda um quadro de origem opaca com scripts habilitados; janelas destacadas opcionais usam um broker nativo restrito. Scripts personalizados nunca executam dentro do runtime Vue principal.
+
+Componentes de arquivo único podem importar helpers `.js` e `.ts` relativos dentro de `ui/`. O instalador copia helpers alcançáveis para `__tiktools/sfc/`, remove tipos TypeScript com o mesmo compilador e reescreve imports estáticos, reexports e imports dinâmicos. Arquivos sem extensão e módulos `index` são resolvidos; um especificador `.js` explícito também pode nomear um arquivo `.ts` irmão quando o `.js` não existe. Imports de pacotes, imports de recursos, sufixos de consulta/fragmento e arquivos fora de `ui/` estão fora do contrato sem build: um componente que os referencia é ignorado com um aviso de instalação em vez de ser armazenado como uma página quebrada.
 
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';

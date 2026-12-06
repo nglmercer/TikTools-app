@@ -32,6 +32,7 @@ const DECLARATIVE_MANIFEST: &str = include_str!("../templates/declarative/plugin
 const WEBVIEW_INDEX: &str = include_str!("../templates/webview-ui/index.html.tmpl");
 const WEBVIEW_MAIN: &str = include_str!("../templates/webview-ui/main.js.tmpl");
 const WEBVIEW_APP: &str = include_str!("../templates/webview-ui/App.vue.tmpl");
+const WEBVIEW_SETTINGS: &str = include_str!("../templates/webview-ui/settings.ts.tmpl");
 const WEBVIEW_RECIPES: &str = include_str!("../templates/webview-ui/recipes.css.tmpl");
 
 const PROCESS_ATTRIBUTES: &str = "#![forbid(unsafe_code)]\n#![cfg_attr(\n    all(target_os = \"windows\", not(debug_assertions)),\n    windows_subsystem = \"windows\"\n)]\n\n";
@@ -197,6 +198,7 @@ pub(crate) fn render_template(
             files.insert("ui/index.html".to_owned(), WEBVIEW_INDEX);
             files.insert("ui/main.js".to_owned(), WEBVIEW_MAIN);
             files.insert("ui/App.vue".to_owned(), WEBVIEW_APP);
+            files.insert("ui/helpers/settings.ts".to_owned(), WEBVIEW_SETTINGS);
             files.insert("recipes.css".to_owned(), WEBVIEW_RECIPES);
             files.insert("plugin.json".to_owned(), DECLARATIVE_MANIFEST);
         }

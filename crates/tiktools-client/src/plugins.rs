@@ -6,7 +6,8 @@ use tiktools_control_api::modules::plugins::{
     PluginActionOutcome, PluginActionParams, PluginConnectionResult, PluginIdParams,
     PluginInstallParams, PluginInstallResult, PluginInstallSetParams, PluginListResult,
     PluginOptionsParams, PluginOptionsResult, PluginProvisionParams, PluginProvisionResult,
-    PluginRescanResult, PluginResult, PluginTokenImportParams, PluginUninstallParams,
+    PluginRescanResult, PluginResult, PluginTokenImportParams, PluginUiStyles,
+    PluginUninstallParams,
 };
 use tiktools_control_api::modules::Empty;
 use tiktools_control_api::modules::OkResult;
@@ -17,6 +18,7 @@ use tiktools_control_api::ClientError;
 /// cannot drift apart; the parity test pins the list to the registry.
 pub(crate) const METHODS: &[&str] = &[
     PLUGINS_UI_ASSETS,
+    PLUGINS_UI_STYLES,
     PLUGINS_UI_CHANGED,
     PLUGINS_LIST,
     PLUGINS_GET,
@@ -38,6 +40,7 @@ pub(crate) const METHODS: &[&str] = &[
 ];
 
 const PLUGINS_UI_ASSETS: &str = "plugins.ui.assets";
+const PLUGINS_UI_STYLES: &str = "plugins.ui.styles";
 const PLUGINS_UI_CHANGED: &str = "plugins.ui-changed";
 const PLUGINS_LIST: &str = "plugins.list";
 const PLUGINS_GET: &str = "plugins.get";
@@ -63,6 +66,15 @@ impl TikToolsClient {
         params: PluginIdParams,
     ) -> Result<tiktools_control_api::modules::plugins::PluginUiAssetsResult, ClientError> {
         self.call(PLUGINS_UI_ASSETS, params).await
+    }
+
+    /// Reads the validated scoped stylesheet for a host-rendered declarative page.
+    /// RPC method `plugins.ui.styles`.
+    pub async fn plugins_ui_styles(
+        &self,
+        params: PluginIdParams,
+    ) -> Result<PluginUiStyles, ClientError> {
+        self.call(PLUGINS_UI_STYLES, params).await
     }
 
     /// Publishes the dev-loop notification that one plugin's UI assets changed.

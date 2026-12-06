@@ -1,6 +1,6 @@
 {
-  "controlMethods": 311,
-  "controlSha256": "0fdb4e3f5c859c9a4c46d5aea4752b8d5a5a4407929745b1734980d91d015e42",
+  "controlMethods": 312,
+  "controlSha256": "cca0f1e24c50212e1c4fd3d8fbf676d1eecc4ab8ea842a1a26207f9ef2527d26",
   "eventDefinitions": [
     "ActionStatus",
     "AutomationCreator",

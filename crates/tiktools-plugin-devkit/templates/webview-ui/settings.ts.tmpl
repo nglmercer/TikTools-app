@@ -1,0 +1,7 @@
+export function serverUrlFrom(settings: { serverUrl?: unknown } | null | undefined): string {
+  return typeof settings?.serverUrl === 'string' ? settings.serverUrl : '';
+}
+
+export function enabledFrom(settings: { enabled?: unknown } | null | undefined): boolean {
+  return typeof settings?.enabled === 'boolean' ? settings.enabled : true;
+}

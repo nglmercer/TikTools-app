@@ -20,6 +20,25 @@ describe('external plugin builds', () => {
     }
   });
 
+  test('stages the source directory for the no-build webview UI flow', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'plugin-ui-source-'));
+    try {
+      const directory = join(root, 'plugins', 'speech');
+      await mkdir(join(directory, 'ui'), { recursive: true });
+      await writeFile(join(directory, 'ui', 'index.html'), '<div id="app"></div>');
+      await writeFile(join(directory, 'ui', 'App.vue'), '<template />');
+      const result = await buildPluginUi({
+        directory,
+        manifestPath: join(directory, 'plugin.json'),
+        manifest: { ui: { entry: 'ui/index.html' } },
+        exec: () => { throw new Error('no-build entries must not invoke vite'); },
+      });
+      expect(result?.source).toBe(join(directory, 'ui'));
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  });
+
   test('rebuilds a UI even when an old committed bundle exists', async () => {
     const root = await mkdtemp(join(tmpdir(), 'plugin-ui-'));
     try {

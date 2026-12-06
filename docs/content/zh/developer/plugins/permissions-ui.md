@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
-translationRevision: "d22ac72281c9302c3871f6dcb3601132d34ca6c2ea49f68540868f8e15b086e4"
+sourceRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
+translationRevision: "b24fbc1709f0fcd76b126a4501d8de4504f06c194d5a28b0609f9cef7adfeff8"
 order: 270
 ---
 
@@ -22,11 +22,15 @@ order: 270
 
 通过清单 JSON schema 和 UI 提示描述操作字段/设置。简单声明式页面渲染可信的宿主组件。`events.publish` 控制事件意图；宿主音频还要求 `audio.play` 能力及 `audio.output` 权限。请查阅规范的[清单 schema](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json)和 Rust 解析器，不要在文档中复制完整权限列表。
 
+声明式页面可以随附 `recipes.css`；安装器会使用同一个 utility 管线编译这些规则，并将每个选择器限制在页面子树内。节点是数据，因此没有 `class` 属性：请为节点提供稳定的 `key`，并以渲染后的 `[data-plugin-node="key"]` 句柄为目标，用 `@apply` 组合 utility。由于该样式表会进入拥有特权的宿主文档，外部资源加载以及 `@keyframes`、`@font-face`、`@property`、`@layer` 等文档级全局 CSS 会被拒绝而不是执行。
+
 处理器需要声明其增强贡献，并返回无副作用的注释/视图/日志。领域观察者需要 `events.subscribe`，通过有界投递接收稳定封装，而非内部 Rust 事件枚举或任意传输句柄。
 
 ## 构建隔离的自定义页面 {#build-an-isolated-custom-page}
 
-清单中带 `apiVersion:1` 和 `mode:"webview"` 的 `ui` 指向编译后的 `ui/dist/` 资源。主应用承载一个不透明来源、允许脚本的框架；可选弹出窗口使用受限原生代理。自定义脚本绝不在主 Vue 运行时中执行。
+清单中带 `apiVersion:1` 和 `mode:"webview"` 的 `ui` 指向 `ui/` 下受约束的 HTML 入口。`webview-ui` 模板使用安装时编译的 Vue 单文件组件，无需 JavaScript 构建步骤。主应用承载一个不透明来源、允许脚本的框架；可选弹出窗口使用受限原生代理。自定义脚本绝不在主 Vue 运行时中执行。
+
+单文件组件可以导入 `ui/` 内相对的 `.js` 和 `.ts` 辅助模块。安装器会把可达辅助模块镜像到 `__tiktools/sfc/`，用同一个编译器移除 TypeScript 类型，并重写静态导入、再导出和动态导入。无扩展名文件与 `index` 模块会被解析；当不存在 `.js` 文件时，显式 `.js` 指定符也可以指向同级 `.ts` 文件。裸包导入、资源导入、查询/片段后缀以及 `ui/` 之外的文件不属于免构建契约：引用它们的组件会带着安装警告被跳过，而不是作为损坏页面写入缓存。
 
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';

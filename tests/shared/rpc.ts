@@ -54,6 +54,7 @@ export const RPC = {
   syncV2VariablesApply: 'sync.v2.variables.apply',
   automationLibrarySnapshot: 'automation.library.snapshot',
   pluginsSettingsGet: 'plugins.settings.get',
+  pluginUiStyles: 'plugins.ui.styles',
   competitionsCreate: 'competitions.create',
   eventsSubscribe: 'events.subscribe',
   automationEnable: 'automation.enable',

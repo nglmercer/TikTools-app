@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "242fa6e3226048605cb3a00d1d61156eb59db9d09479a7ea9a8af8dc5fc1168e"
-translationRevision: "9be0754df48233220c33e62ea3ad9f0d77430f9bf2b3ea1396d0c933da736dfd"
+sourceRevision: "873804d591d906ceedecf16ce8844946b342dfd67eaf66cdd47c0c73bfa962ae"
+translationRevision: "53495129ba23329449d38e0b6172dc430382302ed902e8cf4659d4dd01ce93e4"
 order: 270
 ---
 
@@ -22,11 +22,15 @@ order: 270
 
 アクションのフィールドと設定は JSON スキーマと UI ヒントで記述します。単純な宣言ページは信頼済みのホスト部品を描画します。イベント要求には `events.publish`、ホスト音声には追加で `audio.play` 機能と `audio.output` 権限が必要です。網羅的な権限一覧を文書に複製せず、正規の[マニフェストスキーマ](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) と Rust パーサーを確認します。
 
+宣言ページは `recipes.css` を同梱できます。インストーラーは同じユーティリティパイプラインでその規則をコンパイルし、すべてのセレクターをページ部分木にスコープします。ノードはデータなので `class` 属性はありません。ノードに安定した `key` を付け、レンダリング後の `[data-plugin-node="key"]` ハンドルを対象にして、`@apply` でユーティリティを組み立てます。このスタイルシートは特権を持つホスト文書へ入るため、外部リソースの読み込みと、`@keyframes`、`@font-face`、`@property`、`@layer` のような文書グローバルな CSS は実行されず拒否されます。
+
 プロセッサーは宣言済みの情報付加機能を必要とし、副作用のない注釈・表示・ログを返します。ドメインオブザーバーは `events.subscribe` が必要です。上限付き配信で安定した包みを受け取り、Rust 内部列挙型や任意の通信ハンドルは受け取りません。
 
 ## 分離した独自ページを作る {#build-an-isolated-custom-page}
 
-`apiVersion:1`、`mode:"webview"` のマニフェスト `ui` はコンパイル済み `ui/dist/` を参照します。メインアプリは不透明オリジンのスクリプト有効フレームを保持し、任意の別ウィンドウは制限付きネイティブブローカーを使います。独自スクリプトはメイン Vue 内で実行しません。
+`apiVersion:1`、`mode:"webview"` のマニフェスト `ui` は `ui/` 以下の閉じた HTML エントリーを参照します。`webview-ui` テンプレートはインストール時にコンパイルされる Vue 単一ファイルコンポーネントを使い、JavaScript ビルド手順は不要です。メインアプリは不透明オリジンのスクリプト有効フレームを保持し、任意の別ウィンドウは制限付きネイティブブローカーを使います。独自スクリプトはメイン Vue 内で実行しません。
+
+単一ファイルコンポーネントは `ui/` 内の相対 `.js` / `.ts` ヘルパーをインポートできます。インストーラーは到達可能なヘルパーを `__tiktools/sfc/` にミラーし、同じコンパイラーで TypeScript の型を取り除き、静的インポート、再エクスポート、動的インポートを書き換えます。拡張子なしファイルと `index` モジュールも解決され、`.js` を明示した指定子は `.js` がない場合に兄弟 `.ts` を指せます。ベアパッケージインポート、アセットインポート、クエリ/フラグメント接尾辞、`ui/` の外側のファイルは no-build 契約の対象外です。それらを参照するコンポーネントは壊れたページとしてキャッシュされず、インストール警告付きでスキップされます。
 
 ```ts
 import { createBrokerClient } from '@tiktools/plugin-ui';

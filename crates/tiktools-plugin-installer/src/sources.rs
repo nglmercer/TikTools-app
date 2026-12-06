@@ -425,6 +425,7 @@ mod fixed_source_tests {
 
     #[tokio::test]
     async fn fixed_source_refuses_unfenced_registry_or_downloader() {
+        tiktools_tls::ensure_default_crypto_provider();
         let root = tempfile::tempdir().unwrap();
         let registry = RegistryClient::new_fixed(
             root.path().join("registries"),
