@@ -26,6 +26,8 @@ pub use jobs::{
     JobStatus, NoopReporter,
 };
 pub use layout::{StoreLayout, STAGING_DIRECTORY};
+pub use sfc::compile_installed_plugin_sfcs;
+pub use styles::compile_installed_plugin_styles;
 pub use preview::{ChangeKind, PackagePreview, PermissionDiff, SecurityModel};
 pub use receipt::{
     CloudArtifactIdentity, InstallReceipt, PackageOrigin, ReceiptStore, RetainedVersion,

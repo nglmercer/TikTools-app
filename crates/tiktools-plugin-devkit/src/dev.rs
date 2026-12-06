@@ -62,6 +62,11 @@ pub(crate) fn stage(
             fs::remove_dir_all(&destination)?;
         }
         fs::rename(&extracted.root, &destination)?;
+        // Development plugins never pass through the installer, so nothing
+        // would compile their dynamic styles and .vue components — staged
+        // artifacts must land in the same store cache the asset server reads,
+        // or the staged UI imports modules that do not exist.
+        compile_dev_artifacts(&plugin.id, &destination);
         Ok(destination)
     });
     let _ = fs::remove_dir_all(&scratch);
@@ -167,4 +172,53 @@ fn unique() -> u128 {
         .duration_since(UNIX_EPOCH)
         .map(|duration| duration.as_nanos())
         .unwrap_or_default()
+}
+
+/// Compiles a staged plugin's dynamic artifacts into the store cache using
+/// the same resolution as the running app (`paths.rs`): the store override
+/// wins, then the home override, then the platform data root. Compilation
+/// failures degrade to warnings exactly like install-time compilation — the
+/// staged plugin still loads, only its dynamic artifacts are missing.
+fn compile_dev_artifacts(plugin_id: &str, directory: &Path) {
+    use tiktools_plugin_installer::{
+        compile_installed_plugin_sfcs, compile_installed_plugin_styles, StoreLayout,
+    };
+    let store = dev_store_dir();
+    let layout = StoreLayout::new(store.join("plugins-placeholder"), store);
+    compile_installed_plugin_styles(&layout, plugin_id, directory);
+    compile_installed_plugin_sfcs(&layout, plugin_id, directory);
+}
+
+fn dev_store_dir() -> PathBuf {
+    if let Some(store) = std::env::var_os("TIKTOOLS_PLUGIN_STORE_DIR") {
+        return PathBuf::from(store);
+    }
+    dev_root().join("plugin-store")
+}
+
+fn dev_root() -> PathBuf {
+    if let Some(home) = std::env::var_os("TIKTOOLS_HOME") {
+        return PathBuf::from(home);
+    }
+    dev_data_root().join("TikTools")
+}
+
+fn dev_data_root() -> PathBuf {
+    let home = || {
+        std::env::var_os("HOME")
+            .or_else(|| std::env::var_os("USERPROFILE"))
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from("."))
+    };
+    if cfg!(target_os = "windows") {
+        std::env::var_os("LOCALAPPDATA")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home().join("AppData").join("Local"))
+    } else if cfg!(target_os = "macos") {
+        home().join("Library").join("Application Support")
+    } else {
+        std::env::var_os("XDG_DATA_HOME")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| home().join(".local").join("share"))
+    }
 }
