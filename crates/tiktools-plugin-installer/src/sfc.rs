@@ -111,7 +111,9 @@ fn external_reference_reason(descriptor: &vize_atelier_sfc::SfcDescriptor) -> Op
             return Some("template src attribute");
         }
         if let Some(lang) = &template.lang {
-            if !lang.eq_ignore_ascii_case("html") {
+            // An empty lang attribute means the HTML default to the compiler,
+            // so it must not count as an external language here either.
+            if !lang.trim().is_empty() && !lang.eq_ignore_ascii_case("html") {
                 return Some("external template language");
             }
         }
@@ -247,6 +249,24 @@ div hello
 
         assert_eq!(compile_installed_plugin_sfcs(&layout, "evil", &package), 0);
         assert!(!plugin_style_cache_dir(&layout, "evil").join("sfc").exists());
+
+        // An empty lang attribute means HTML to the compiler, so it must not
+        // be rejected as an external language.
+        fs::remove_file(package.join("Pug.vue")).unwrap();
+        fs::remove_file(package.join("Src.vue")).unwrap();
+        fs::write(
+            package.join("Fine.vue"),
+            r#"<script setup>
+import { ref } from 'vue'
+const count = ref(0)
+</script>
+<template lang="">
+  <button @click="count++">{{ count }}</button>
+</template>
+"#,
+        )
+        .unwrap();
+        assert_eq!(compile_installed_plugin_sfcs(&layout, "evil", &package), 1);
 
         fs::remove_dir_all(&root).ok();
     }
