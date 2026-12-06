@@ -21,6 +21,9 @@ use utilitycss_stylesheet::{
 
 const SOURCE_EXTENSIONS: &[&str] = &["html", "htm", "js", "jsx", "ts", "tsx", "vue", "svelte"];
 const IGNORED_DIRECTORIES: &[&str] = &[".git", "dist", "node_modules", "target"];
+/// Ignore list for plugin package compilation: packaged interfaces ship their compiled
+/// UI under `ui/dist`, so `dist` must scan. The rest stay ignored.
+const PLUGIN_IGNORED_DIRECTORIES: &[&str] = &[".git", "node_modules", "target"];
 const SEMANTIC_RECIPE_PREFIX: &str = "ui-";
 
 /// One formatted compiler diagnostic, already source-qualified when possible.
@@ -110,7 +113,7 @@ fn supported_source(path: &Path) -> bool {
         .is_some_and(|extension| SOURCE_EXTENSIONS.contains(&extension))
 }
 
-fn discover_input(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), UtilityCssError> {
+fn discover_input(path: &Path, ignored: &[&str], files: &mut Vec<PathBuf>) -> Result<(), UtilityCssError> {
     if path.is_file() {
         if supported_source(path) {
             files.push(path.to_path_buf());
@@ -144,20 +147,30 @@ fn discover_input(path: &Path, files: &mut Vec<PathBuf>) -> Result<(), UtilityCs
             && child
                 .file_name()
                 .and_then(|name| name.to_str())
-                .is_some_and(|name| IGNORED_DIRECTORIES.contains(&name))
+                .is_some_and(|name| ignored.contains(&name))
         {
             continue;
         }
-        discover_input(&child, files)?;
+        discover_input(&child, ignored, files)?;
     }
     Ok(())
 }
 
 /// Discovers supported source files under every input path in deterministic order.
 pub fn discover_sources(inputs: &[PathBuf]) -> Result<Vec<PathBuf>, UtilityCssError> {
+    discover_sources_with_ignores(inputs, IGNORED_DIRECTORIES)
+}
+
+/// Discovery with an explicit ignore list: plugin packages ship their compiled UI under
+/// `ui/dist`, so plugin compilation passes a list without `dist`, while host development
+/// scanning keeps ignoring build outputs.
+pub fn discover_sources_with_ignores(
+    inputs: &[PathBuf],
+    ignored: &[&str],
+) -> Result<Vec<PathBuf>, UtilityCssError> {
     let mut files = Vec::new();
     for input in inputs {
-        discover_input(input, &mut files)?;
+        discover_input(input, ignored, &mut files)?;
     }
     files.sort();
     files.dedup();
@@ -754,8 +767,18 @@ pub fn compile_plugin_styles(input: &PluginStyleInput) -> Result<PluginStyleBuil
             )));
         }
     }
-    let build = compile_inputs_with_stylesheet(&input.sources, input.recipes.as_deref())
-        .map_err(|cause| error(format!("plugin {}: {cause}", input.plugin_id)))?;
+    let boundary = input
+        .sources
+        .first()
+        .map(|path| path.as_path());
+    let build = compile_pipeline(
+        &input.sources,
+        input.recipes.as_deref(),
+        &[],
+        boundary,
+        PLUGIN_IGNORED_DIRECTORIES,
+    )
+    .map_err(|cause| error(format!("plugin {}: {cause}", input.plugin_id)))?;
     let errors: Vec<String> = build
         .diagnostics
         .iter()
@@ -784,7 +807,7 @@ fn plugin_style_fingerprint(input: &PluginStyleInput) -> Result<String, UtilityC
             hash = hash.wrapping_mul(0x0000_0100_0000_01b3);
         }
     };
-    let mut files = discover_sources(&input.sources)?;
+    let mut files = discover_sources_with_ignores(&input.sources, PLUGIN_IGNORED_DIRECTORIES)?;
     files.sort();
     for file in files {
         let content = fs::read(&file)
@@ -813,11 +836,15 @@ fn strip_leading_bom(css: &str) -> &str {
 /// Paths resolve relative to the referring file. Cycles, chains deeper than 32, and missing
 /// files are hard errors: silently ignoring any of them would compile a stylesheet missing
 /// the composition inputs its author declared.
+/// Reference resolution with an optional confinement boundary: every resolved path must
+/// canonicalize inside `boundary`. Plugin packages are untrusted input, so compilation for
+/// them always passes one; host recipes resolve repository-wide and pass none.
 fn resolve_references(
     path: &std::path::Path,
     content: &str,
     visiting: &mut Vec<std::path::PathBuf>,
     resolved: &mut std::collections::BTreeSet<std::path::PathBuf>,
+    boundary: Option<&std::path::Path>,
 ) -> Result<Vec<ReferenceStylesheet>, UtilityCssError> {
     const MAX_REFERENCE_DEPTH: usize = 32;
     if visiting.len() >= MAX_REFERENCE_DEPTH {
@@ -836,6 +863,15 @@ fn resolve_references(
         let resolved_path = std::fs::canonicalize(&candidate).map_err(|cause| {
             error(format!("{}: cannot resolve @reference {reference}: {cause}", path.display()))
         })?;
+        if let Some(boundary) = boundary {
+            let confined = std::fs::canonicalize(boundary).unwrap_or_else(|_| boundary.to_path_buf());
+            if !resolved_path.starts_with(&confined) {
+                return Err(error(format!(
+                    "{}: @reference {reference} escapes the compilation boundary",
+                    path.display()
+                )));
+            }
+        }
         if visiting.contains(&resolved_path) {
             return Err(error(format!(
                 "{}: circular @reference chain through {reference}",
@@ -849,7 +885,7 @@ fn resolve_references(
             error(format!("{}: cannot read @reference {reference}: {cause}", path.display()))
         })?;
         visiting.push(resolved_path.clone());
-        let nested = resolve_references(&resolved_path, &reference_content, visiting, resolved)?;
+        let nested = resolve_references(&resolved_path, &reference_content, visiting, resolved, boundary)?;
         visiting.pop();
         references.extend(nested);
         references.push(ReferenceStylesheet {
@@ -864,11 +900,12 @@ fn resolve_references(
 fn stylesheet_input_with_references(
     path: &std::path::Path,
     content: String,
+    boundary: Option<&std::path::Path>,
 ) -> Result<StylesheetInput, UtilityCssError> {
     let id = path.to_string_lossy().into_owned();
     let mut visiting = vec![std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())];
     let mut resolved = std::collections::BTreeSet::new();
-    let references = resolve_references(path, &content, &mut visiting, &mut resolved)?;
+    let references = resolve_references(path, &content, &mut visiting, &mut resolved, boundary)?;
     Ok(StylesheetInput::new(SourceId::new(id.clone()), content)
         .with_path(id)
         .with_references(references))
@@ -902,7 +939,21 @@ pub fn compile_inputs_with_stylesheets(
     stylesheet: Option<&Path>,
     post_stylesheets: &[PathBuf],
 ) -> Result<UtilityBuild, UtilityCssError> {
-    let files = discover_sources(inputs)?;
+    compile_pipeline(inputs, stylesheet, post_stylesheets, None, IGNORED_DIRECTORIES)
+}
+
+/// Full compilation pipeline behind every public entry point: `boundary` confines
+/// `@reference` resolution (plugin packages pass their install root; host compilation
+/// passes none), and `ignored` selects the directory ignore list (plugins keep `dist`
+/// because packaged webview interfaces live in `ui/dist`).
+fn compile_pipeline(
+    inputs: &[PathBuf],
+    stylesheet: Option<&Path>,
+    post_stylesheets: &[PathBuf],
+    boundary: Option<&Path>,
+    ignored: &[&str],
+) -> Result<UtilityBuild, UtilityCssError> {
+    let files = discover_sources_with_ignores(inputs, ignored)?;
     let stylesheet_content = stylesheet
         .map(|path| {
             fs::read_to_string(path)
@@ -952,7 +1003,7 @@ pub fn compile_inputs_with_stylesheets(
 
     let mut css = output.css().to_owned();
     if let Some((path, content)) = stylesheet.zip(stylesheet_content) {
-        let input = stylesheet_input_with_references(path, content)?;
+        let input = stylesheet_input_with_references(path, content, boundary)?;
         let transformed = transform_stylesheet(&mut compiler, input);
         collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
         if errors.is_empty() {
@@ -960,7 +1011,7 @@ pub fn compile_inputs_with_stylesheets(
         }
     }
     for (path, content) in post_contents {
-        let input = stylesheet_input_with_references(path, content)?;
+        let input = stylesheet_input_with_references(path, content, boundary)?;
         let transformed = transform_stylesheet(&mut compiler, input);
         collect_diagnostics(transformed.diagnostics(), &mut diagnostics, &mut errors);
         if errors.is_empty() {
