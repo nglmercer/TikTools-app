@@ -98,6 +98,10 @@ fn mutation(operation: OwnerLibraryOperation) -> OwnerLibraryMutation {
         OwnerLibraryOperation::DeleteProfile => {
             OwnerLibraryMutation::DeleteProfile { id: "stage".into() }
         }
+        OwnerLibraryOperation::RenameProfile => OwnerLibraryMutation::RenameProfile {
+            id: "stage".into(),
+            name: "Renamed Stage".into(),
+        },
         OwnerLibraryOperation::ApplyTemplate => OwnerLibraryMutation::ApplyTemplate {
             entry: entry("created-a", "created-e"),
             profile_id: "stage".into(),
@@ -151,6 +155,7 @@ fn every_library_operation_has_fresh_metadata_only_proof_and_retained_history() 
         OwnerLibraryOperation::ApplyTemplate,
         OwnerLibraryOperation::ImportProfile,
         OwnerLibraryOperation::SwitchProfile,
+        OwnerLibraryOperation::RenameProfile,
         OwnerLibraryOperation::SaveRecord,
         OwnerLibraryOperation::DeleteRecord,
         OwnerLibraryOperation::AssignRecord,
@@ -198,7 +203,7 @@ fn every_library_operation_has_fresh_metadata_only_proof_and_retained_history() 
     }
     f.reopen();
     let state = f.core().owner_library_resolve().unwrap();
-    assert_eq!(state.recent.len(), 11);
+    assert_eq!(state.recent.len(), ids.len());
     assert_eq!(
         state
             .recent

@@ -520,6 +520,7 @@ mod tests {
             entry: Some(entry),
             output: archive.clone(),
             target: None,
+            runtime_files: Vec::new(),
         })
         .unwrap();
         let config = InstallerConfig {

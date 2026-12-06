@@ -540,6 +540,7 @@ mod tests {
             entry: Some(entry),
             output: output.clone(),
             target: None,
+            runtime_files: Vec::new(),
         })
         .unwrap();
         output

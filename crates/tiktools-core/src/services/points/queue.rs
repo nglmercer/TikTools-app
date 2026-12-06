@@ -1,4 +1,4 @@
-#[cfg(test)]
+#[cfg(all(test, feature = "persistence"))]
 use super::recover_mutex;
 #[cfg(feature = "persistence")]
 use super::{

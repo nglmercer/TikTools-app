@@ -1,5 +1,4 @@
 use super::*;
-use crate::control::test_support::{pair_client, PairedClient};
 use crate::{AppCore, HostEmitter, NoopMediaHost};
 use serde_json::json;
 use std::{
@@ -263,6 +262,7 @@ fn nested_plugin_and_internal_event_builders_use_private_depth_and_keep_denied_c
 #[tokio::test]
 async fn a_real_saved_subject_survives_payload_replacement_and_cannot_publish_as_owner() {
     use crate::collaboration::*;
+    use crate::control::test_support::{pair_client, PairedClient};
     let f = Fixture::new();
     let core = f.core();
     let service = core.collaboration().unwrap();

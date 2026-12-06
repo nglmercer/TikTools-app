@@ -155,7 +155,7 @@ pub fn pair_service(
 /// The accessors every owner journal test fixture shares. The fixture has
 /// `core: Option<Arc<AppCore>>` and `paths: AppPaths` fields; `reopen` drops
 /// the core and opens a new one over the same data, as after a restart.
-#[cfg(test)]
+#[cfg(all(test, feature = "persistence"))]
 macro_rules! owner_fixture_core_methods {
     () => {
         fn core(&self) -> &std::sync::Arc<crate::AppCore> {
@@ -170,7 +170,7 @@ macro_rules! owner_fixture_core_methods {
         }
     };
 }
-#[cfg(test)]
+#[cfg(all(test, feature = "persistence"))]
 pub(crate) use owner_fixture_core_methods;
 
 /// One parsed HTTP request: request line parts and the body as text.
@@ -260,7 +260,7 @@ fixed_token_store!(TestTokenStore, "test-token");
 /// `revision` and `count` accessors the adoption and approval fixtures share:
 /// the current revision of an automation record, and a table's row count in
 /// the automation database.
-#[cfg(test)]
+#[cfg(all(test, feature = "persistence"))]
 macro_rules! owner_fixture_ledger_methods {
     () => {
         fn revision(&self, kind: AutomationKind, id: &str) -> String {
@@ -278,7 +278,7 @@ macro_rules! owner_fixture_ledger_methods {
         }
     };
 }
-#[cfg(test)]
+#[cfg(all(test, feature = "persistence"))]
 pub(crate) use owner_fixture_ledger_methods;
 
 /// Row counts of the three control-command tables, in the order

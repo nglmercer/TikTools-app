@@ -429,15 +429,13 @@ fn record_allowed(index: &BehaviorIndex, record: &Value) -> bool {
         )
 }
 fn matched_record_authorized(index: &BehaviorIndex, record: &MatchedRecord) -> bool {
-    if record_authorized(index, &record.definition) {
-        return true;
-    }
     #[cfg(feature = "persistence")]
-    return record.approval.as_ref().is_some_and(|candidate| {
-        candidate.is_reusable() && super::approval::candidate_current(index, candidate)
-    });
+    return record_authorized(index, &record.definition)
+        || record.approval.as_ref().is_some_and(|candidate| {
+            candidate.is_reusable() && super::approval::candidate_current(index, candidate)
+        });
     #[cfg(not(feature = "persistence"))]
-    false
+    record_authorized(index, &record.definition)
 }
 fn matched_record_allowed(index: &BehaviorIndex, record: &MatchedRecord) -> bool {
     matched_record_authorized(index, record)
@@ -461,18 +459,16 @@ fn record_approval_current(index: &BehaviorIndex, record: &MatchedRecord) -> boo
     }
 }
 fn record_authorized(index: &BehaviorIndex, record: &Value) -> bool {
-    if owner_record_allowed(index, record) {
-        return true;
-    }
     #[cfg(feature = "persistence")]
-    return super::approval::candidate_for_primary(
-        index,
-        crate::collaboration::AutomationFamily::Event,
-        record,
-    )
-    .is_some();
+    return owner_record_allowed(index, record)
+        || super::approval::candidate_for_primary(
+            index,
+            crate::collaboration::AutomationFamily::Event,
+            record,
+        )
+        .is_some();
     #[cfg(not(feature = "persistence"))]
-    false
+    owner_record_allowed(index, record)
 }
 #[cfg(feature = "persistence")]
 fn record_approval(

@@ -42,6 +42,7 @@ impl Fixture {
             entry: None,
             output: archive.clone(),
             target: None,
+            runtime_files: Vec::new(),
         })
         .unwrap();
         let core = Arc::new(AppCore::with_paths(
@@ -84,6 +85,7 @@ impl Fixture {
             entry: None,
             output: archive.clone(),
             target: None,
+            runtime_files: Vec::new(),
         })
         .unwrap();
         archive

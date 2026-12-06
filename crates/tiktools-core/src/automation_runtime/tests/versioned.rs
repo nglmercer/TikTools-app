@@ -1,5 +1,4 @@
 use super::*;
-use crate::control::test_support::{pair_client, PairedClient};
 use crate::{
     control::AutomationKind,
     services::{AwardOptions, PointAction},
@@ -392,6 +391,7 @@ async fn exhausted_or_panicked_definition_writers_reject_admission_and_further_m
 #[cfg(feature = "persistence")]
 fn remote_event_auth(core: &AppCore) -> crate::collaboration::Authorization {
     use crate::collaboration::*;
+    use crate::control::test_support::{pair_client, PairedClient};
     let s = core.collaboration().unwrap();
     let mut config = s.configuration().unwrap();
     config.enabled = true;
