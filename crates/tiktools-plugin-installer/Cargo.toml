@@ -16,7 +16,7 @@ tiktools-plugin-api = { path = "../tiktools-plugin-api", version = "4.5.4" }
 tiktools-plugin-package = { path = "../tiktools-plugin-package", version = "4.5.4" }
 tiktools-plugin-registry = { path = "../tiktools-plugin-registry", version = "4.5.4" }
 tiktools-utilitycss = { path = "../tiktools-utilitycss" }
-vize_atelier_sfc = { git = "https://github.com/nglmercer/vize", rev = "f530cbff7b6ced94e4124b6ff521bc637f763971" }
+vize_atelier_sfc = { git = "https://github.com/nglmercer/vize", rev = "4aba98b990c1ccd32b82ee1c1971fabb2616f897" }
 tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk", version = "4.5.4", optional = true }
 serde.workspace = true
 serde_json.workspace = true
