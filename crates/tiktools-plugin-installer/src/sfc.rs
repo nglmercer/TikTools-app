@@ -79,6 +79,15 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
                 tracing::warn!(plugin = plugin_id, path = %target.display(), %cause, "plugin sfc artifact write failed");
             }
         }
+        // `<style>` blocks do not ride inside the JavaScript payload — vize hands
+        // them back separately, so they need their own artifact or the component
+        // renders unstyled.
+        if let Some(css) = &result.css {
+            let css_target = target.with_extension("css");
+            if let Err(cause) = fs::write(&css_target, css) {
+                tracing::warn!(plugin = plugin_id, path = %css_target.display(), %cause, "plugin sfc style artifact write failed");
+            }
+        }
     }
     compiled
 }
@@ -140,6 +149,39 @@ const count = ref(0)
             .join("ui/dist/App.vue.js");
         let js = fs::read_to_string(artifact).unwrap();
         assert!(js.contains("createElementBlock"), "{js}");
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn writes_component_style_blocks_as_sibling_artifacts() {
+        let root = std::env::temp_dir().join(format!("tiktools-install-sfc-css-{}", std::process::id()));
+        let package = root.join("plugins").join("styled-demo");
+        let ui = package.join("ui").join("dist");
+        fs::create_dir_all(&ui).unwrap();
+        fs::write(
+            ui.join("Styled.vue"),
+            r#"<script setup>
+import { ref } from 'vue'
+const count = ref(0)
+</script>
+<template>
+  <button class="flex p-4" @click="count++">{{ count }}</button>
+</template>
+<style scoped>
+button { color: red; }
+</style>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(compile_installed_plugin_sfcs(&layout, "styled-demo", &package), 1);
+        let css_artifact = plugin_style_cache_dir(&layout, "styled-demo")
+            .join("sfc")
+            .join("ui/dist/Styled.vue.css");
+        let css = fs::read_to_string(&css_artifact).unwrap();
+        assert!(css.contains("color: red") || css.contains("color:red"), "{css}");
 
         fs::remove_dir_all(&root).ok();
     }
