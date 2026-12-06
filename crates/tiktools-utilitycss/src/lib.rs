@@ -16,7 +16,7 @@ use utilitycss_compiler::{CandidateInput, Compiler, CompilerConfig, SourceInput}
 use utilitycss_diagnostics::Severity;
 use utilitycss_span::SourceId;
 use utilitycss_stylesheet::{
-    extract_build_directives, transform_stylesheet, ReferenceStylesheet, StylesheetInput,
+    ReferenceStylesheet, StylesheetInput, extract_build_directives, transform_stylesheet,
 };
 
 const SOURCE_EXTENSIONS: &[&str] = &["html", "htm", "js", "jsx", "ts", "tsx", "vue", "svelte"];
@@ -113,7 +113,11 @@ fn supported_source(path: &Path) -> bool {
         .is_some_and(|extension| SOURCE_EXTENSIONS.contains(&extension))
 }
 
-fn discover_input(path: &Path, ignored: &[&str], files: &mut Vec<PathBuf>) -> Result<(), UtilityCssError> {
+fn discover_input(
+    path: &Path,
+    ignored: &[&str],
+    files: &mut Vec<PathBuf>,
+) -> Result<(), UtilityCssError> {
     if path.is_file() {
         if supported_source(path) {
             files.push(path.to_path_buf());
@@ -731,6 +735,11 @@ pub struct PluginStyleInput {
     pub sources: Vec<PathBuf>,
     /// Optional authored recipe stylesheet supporting `@apply` and `@reference`.
     pub recipes: Option<PathBuf>,
+    /// Optional selector scope confining every emitted rule to the plugin's own
+    /// subtree, for surfaces rendered in the host document instead of an isolated
+    /// iframe. Iframe-isolated plugins leave this unset: the isolation boundary
+    /// already prevents collisions.
+    pub scope: Option<String>,
 }
 
 /// Result of compiling one plugin's dynamic styles.
@@ -751,7 +760,9 @@ pub struct PluginStyleBuild {
 /// isolation boundary already prevents collisions. Compilation covers the plugin's declared
 /// sources plus its optional recipe stylesheet, layered over the same utility registry the
 /// host uses, so plugin-authored classes behave exactly like host recipes.
-pub fn compile_plugin_styles(input: &PluginStyleInput) -> Result<PluginStyleBuild, UtilityCssError> {
+pub fn compile_plugin_styles(
+    input: &PluginStyleInput,
+) -> Result<PluginStyleBuild, UtilityCssError> {
     if input.sources.is_empty() {
         return Err(error(format!(
             "plugin {} declares no style extraction sources",
@@ -767,16 +778,14 @@ pub fn compile_plugin_styles(input: &PluginStyleInput) -> Result<PluginStyleBuil
             )));
         }
     }
-    let boundary = input
-        .sources
-        .first()
-        .map(|path| path.as_path());
+    let boundary = input.sources.first().map(|path| path.as_path());
     let build = compile_pipeline(
         &input.sources,
         input.recipes.as_deref(),
         &[],
         boundary,
         PLUGIN_IGNORED_DIRECTORIES,
+        input.scope.as_deref(),
     )
     .map_err(|cause| error(format!("plugin {}: {cause}", input.plugin_id)))?;
     let errors: Vec<String> = build
@@ -786,8 +795,14 @@ pub fn compile_plugin_styles(input: &PluginStyleInput) -> Result<PluginStyleBuil
         .map(|diagnostic| diagnostic.text.clone())
         .collect();
     if !errors.is_empty() {
-        return Err(error(format!("plugin {}: {}", input.plugin_id, errors.join("
-"))));
+        return Err(error(format!(
+            "plugin {}: {}",
+            input.plugin_id,
+            errors.join(
+                "
+"
+            )
+        )));
     }
     Ok(PluginStyleBuild {
         css: build.css,
@@ -810,8 +825,8 @@ fn plugin_style_fingerprint(input: &PluginStyleInput) -> Result<String, UtilityC
     let mut files = discover_sources_with_ignores(&input.sources, PLUGIN_IGNORED_DIRECTORIES)?;
     files.sort();
     for file in files {
-        let content = fs::read(&file)
-            .map_err(|io| error(format!("cannot read {}: {io}", file.display())))?;
+        let content =
+            fs::read(&file).map_err(|io| error(format!("cannot read {}: {io}", file.display())))?;
         fold(file.to_string_lossy().as_bytes());
         fold(&content);
     }
@@ -821,6 +836,7 @@ fn plugin_style_fingerprint(input: &PluginStyleInput) -> Result<String, UtilityC
         fold(recipes.to_string_lossy().as_bytes());
         fold(&content);
     }
+    fold(input.scope.as_deref().unwrap_or("").as_bytes());
     Ok(format!("{hash:016x}"))
 }
 
@@ -855,16 +871,26 @@ fn resolve_references(
     }
     let mut references = Vec::new();
     // An invalid directive must not silently drop the valid ones: surface the error.
-    let directives = extract_build_directives(content)
-        .map_err(|cause| error(format!("{}: invalid build directive: {cause}", path.display())))?;
-    let base = path.parent().map_or_else(|| std::path::Path::new("."), |parent| parent);
+    let directives = extract_build_directives(content).map_err(|cause| {
+        error(format!(
+            "{}: invalid build directive: {cause}",
+            path.display()
+        ))
+    })?;
+    let base = path
+        .parent()
+        .map_or_else(|| std::path::Path::new("."), |parent| parent);
     for reference in directives.references {
         let candidate = base.join(&reference);
         let resolved_path = std::fs::canonicalize(&candidate).map_err(|cause| {
-            error(format!("{}: cannot resolve @reference {reference}: {cause}", path.display()))
+            error(format!(
+                "{}: cannot resolve @reference {reference}: {cause}",
+                path.display()
+            ))
         })?;
         if let Some(boundary) = boundary {
-            let confined = std::fs::canonicalize(boundary).unwrap_or_else(|_| boundary.to_path_buf());
+            let confined =
+                std::fs::canonicalize(boundary).unwrap_or_else(|_| boundary.to_path_buf());
             if !resolved_path.starts_with(&confined) {
                 return Err(error(format!(
                     "{}: @reference {reference} escapes the compilation boundary",
@@ -882,10 +908,19 @@ fn resolve_references(
             continue;
         }
         let reference_content = std::fs::read_to_string(&resolved_path).map_err(|cause| {
-            error(format!("{}: cannot read @reference {reference}: {cause}", path.display()))
+            error(format!(
+                "{}: cannot read @reference {reference}: {cause}",
+                path.display()
+            ))
         })?;
         visiting.push(resolved_path.clone());
-        let nested = resolve_references(&resolved_path, &reference_content, visiting, resolved, boundary)?;
+        let nested = resolve_references(
+            &resolved_path,
+            &reference_content,
+            visiting,
+            resolved,
+            boundary,
+        )?;
         visiting.pop();
         references.extend(nested);
         references.push(ReferenceStylesheet {
@@ -910,7 +945,6 @@ fn stylesheet_input_with_references(
         .with_path(id)
         .with_references(references))
 }
-
 
 pub fn compile_inputs(inputs: &[PathBuf]) -> Result<UtilityBuild, UtilityCssError> {
     compile_inputs_with_stylesheet(inputs, None)
@@ -939,7 +973,14 @@ pub fn compile_inputs_with_stylesheets(
     stylesheet: Option<&Path>,
     post_stylesheets: &[PathBuf],
 ) -> Result<UtilityBuild, UtilityCssError> {
-    compile_pipeline(inputs, stylesheet, post_stylesheets, None, IGNORED_DIRECTORIES)
+    compile_pipeline(
+        inputs,
+        stylesheet,
+        post_stylesheets,
+        None,
+        IGNORED_DIRECTORIES,
+        None,
+    )
 }
 
 /// Full compilation pipeline behind every public entry point: `boundary` confines
@@ -952,6 +993,7 @@ fn compile_pipeline(
     post_stylesheets: &[PathBuf],
     boundary: Option<&Path>,
     ignored: &[&str],
+    scope: Option<&str>,
 ) -> Result<UtilityBuild, UtilityCssError> {
     let files = discover_sources_with_ignores(inputs, ignored)?;
     let stylesheet_content = stylesheet
@@ -978,7 +1020,11 @@ fn compile_pipeline(
         .as_deref()
         .map(semantic_recipe_classes)
         .unwrap_or_default();
-    let mut compiler = Compiler::new(CompilerConfig::new());
+    let config = match scope {
+        Some(scope) => CompilerConfig::new().with_scope(scope),
+        None => CompilerConfig::new(),
+    };
+    let mut compiler = Compiler::new(config);
     for file in &files {
         let content = fs::read_to_string(file)
             .map_err(|io| error(format!("cannot read {}: {io}", file.display())))?;
@@ -1040,21 +1086,79 @@ mod tests {
         let root =
             std::env::temp_dir().join(format!("tiktools-plugin-styles-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
-        fs::write(root.join("ui.html"), r#"<div class="flex items-center plugin-card"></div>"#)
-            .unwrap();
-        fs::write(root.join("recipes.css"), ".plugin-card { @apply flex p-4; }").unwrap();
+        fs::write(
+            root.join("ui.html"),
+            r#"<div class="flex items-center plugin-card"></div>"#,
+        )
+        .unwrap();
+        fs::write(
+            root.join("recipes.css"),
+            ".plugin-card { @apply flex p-4; }",
+        )
+        .unwrap();
 
         let input = PluginStyleInput {
             plugin_id: "demo".to_owned(),
             sources: vec![root.clone()],
             recipes: Some(root.join("recipes.css")),
+            scope: None,
         };
         let build = compile_plugin_styles(&input).expect("plugin styles compile");
 
-        assert!(build.css.contains(".plugin-card{display:flex;"), "{}", build.css);
+        assert!(
+            build.css.contains(".plugin-card{display:flex;"),
+            "{}",
+            build.css
+        );
         assert!(!build.fingerprint.is_empty());
         // the fingerprint is stable across recomputation
         assert_eq!(build.fingerprint, plugin_style_fingerprint(&input).unwrap());
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn scoped_plugin_styles_confine_rules_to_the_plugin_subtree() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-plugin-scoped-{}", std::process::id()));
+        fs::create_dir_all(&root).unwrap();
+        fs::write(
+            root.join("ui.html"),
+            r#"<div class="flex plugin-card"></div>"#,
+        )
+        .unwrap();
+        fs::write(root.join("recipes.css"), ".plugin-card { @apply p-4; }").unwrap();
+
+        let input = PluginStyleInput {
+            plugin_id: "demo".to_owned(),
+            sources: vec![root.clone()],
+            recipes: Some(root.join("recipes.css")),
+            scope: Some("[data-plugin-scope=\"demo\"]".to_owned()),
+        };
+        let build = compile_plugin_styles(&input).expect("scoped plugin styles compile");
+
+        assert!(
+            build.css.contains("[data-plugin-scope=\"demo\"] .flex"),
+            "{}",
+            build.css
+        );
+        assert!(
+            build
+                .css
+                .contains("[data-plugin-scope=\"demo\"] .plugin-card"),
+            "{}",
+            build.css
+        );
+
+        // the scope participates in the cache fingerprint
+        let unscoped = PluginStyleInput {
+            scope: None,
+            ..input.clone()
+        };
+        assert_ne!(
+            build.fingerprint,
+            plugin_style_fingerprint(&unscoped).unwrap()
+        );
 
         fs::remove_dir_all(&root).ok();
     }
@@ -1065,6 +1169,7 @@ mod tests {
             plugin_id: "missing".to_owned(),
             sources: vec![PathBuf::from("/nonexistent-plugin-source")],
             recipes: None,
+            scope: None,
         };
 
         assert!(compile_plugin_styles(&input).is_err());
@@ -1072,14 +1177,14 @@ mod tests {
 
     #[test]
     fn plugin_style_fingerprint_changes_with_content() {
-        let root =
-            std::env::temp_dir().join(format!("tiktools-plugin-fp-{}", std::process::id()));
+        let root = std::env::temp_dir().join(format!("tiktools-plugin-fp-{}", std::process::id()));
         fs::create_dir_all(&root).unwrap();
         fs::write(root.join("ui.html"), r#"<div class="flex"></div>"#).unwrap();
         let input = PluginStyleInput {
             plugin_id: "fp".to_owned(),
             sources: vec![root.clone()],
             recipes: None,
+            scope: None,
         };
         let before = plugin_style_fingerprint(&input).unwrap();
         fs::write(root.join("ui.html"), r#"<div class="flex p-4"></div>"#).unwrap();
