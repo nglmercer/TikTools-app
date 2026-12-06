@@ -21,6 +21,13 @@ use crate::styles::plugin_style_cache_dir;
 /// `sfc/ui/dist/App.vue.js`, so the renderer resolves components by their package
 /// path. Returns the number of components compiled.
 pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, install_dir: &Path) -> usize {
+    compile_plugin_sfcs_into(&plugin_style_cache_dir(layout, plugin_id), plugin_id, install_dir)
+}
+
+/// Compiles every `.vue` component under `install_dir` into `cache_dir`'s
+/// `sfc/` mirror. Split from the installed-plugin wrapper so development
+/// staging can target a cache that travels with the plugin directory.
+pub fn compile_plugin_sfcs_into(cache_dir: &Path, plugin_id: &str, install_dir: &Path) -> usize {
     let mut sources = Vec::new();
     collect_vue_files(install_dir, &mut sources);
     let mut compiled = 0;
@@ -70,7 +77,7 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
             tracing::warn!(plugin = plugin_id, path = %relative.display(), errors = ?result.errors, "plugin sfc compile failed");
             continue;
         }
-        let target = plugin_style_cache_dir(layout, plugin_id)
+        let target = cache_dir
             .join("sfc")
             .join(relative)
             .with_extension("vue.js");

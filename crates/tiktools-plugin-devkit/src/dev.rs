@@ -174,51 +174,26 @@ fn unique() -> u128 {
         .unwrap_or_default()
 }
 
+/// Directory inside a staged development plugin holding its compiled
+/// dynamic artifacts. Mirrors what the host reads for development plugins.
+pub(crate) const DEV_CACHE_DIRECTORY: &str = ".devcache";
+
 /// Compiles a staged plugin's dynamic artifacts into the store cache using
 /// the same resolution as the running app (`paths.rs`): the store override
 /// wins, then the home override, then the platform data root. Compilation
 /// failures degrade to warnings exactly like install-time compilation — the
 /// staged plugin still loads, only its dynamic artifacts are missing.
 fn compile_dev_artifacts(plugin_id: &str, directory: &Path) {
-    use tiktools_plugin_installer::{
-        compile_installed_plugin_sfcs, compile_installed_plugin_styles, StoreLayout,
-    };
-    let store = dev_store_dir();
-    let layout = StoreLayout::new(store.join("plugins-placeholder"), store);
-    compile_installed_plugin_styles(&layout, plugin_id, directory);
-    compile_installed_plugin_sfcs(&layout, plugin_id, directory);
+    use tiktools_plugin_installer::{compile_plugin_sfcs_into, compile_plugin_styles_into};
+    // Development artifacts live inside the plugin directory itself: they
+    // must travel with the package regardless of how the host resolves its
+    // store (TIKTOOLS_HOME differs between the dev CLI and the app), and
+    // they must never collide with the installed plugin's store cache when
+    // both copies share the id.
+    let cache = directory.join(DEV_CACHE_DIRECTORY);
+    compile_plugin_styles_into(&cache, plugin_id, directory);
+    compile_plugin_sfcs_into(&cache, plugin_id, directory);
 }
 
-fn dev_store_dir() -> PathBuf {
-    if let Some(store) = std::env::var_os("TIKTOOLS_PLUGIN_STORE_DIR") {
-        return PathBuf::from(store);
-    }
-    dev_root().join("plugin-store")
-}
 
-fn dev_root() -> PathBuf {
-    if let Some(home) = std::env::var_os("TIKTOOLS_HOME") {
-        return PathBuf::from(home);
-    }
-    dev_data_root().join("TikTools")
-}
 
-fn dev_data_root() -> PathBuf {
-    let home = || {
-        std::env::var_os("HOME")
-            .or_else(|| std::env::var_os("USERPROFILE"))
-            .map(PathBuf::from)
-            .unwrap_or_else(|| PathBuf::from("."))
-    };
-    if cfg!(target_os = "windows") {
-        std::env::var_os("LOCALAPPDATA")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home().join("AppData").join("Local"))
-    } else if cfg!(target_os = "macos") {
-        home().join("Library").join("Application Support")
-    } else {
-        std::env::var_os("XDG_DATA_HOME")
-            .map(PathBuf::from)
-            .unwrap_or_else(|| home().join(".local").join("share"))
-    }
-}

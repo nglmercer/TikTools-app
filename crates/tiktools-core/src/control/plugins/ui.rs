@@ -100,13 +100,21 @@ impl AppCore {
             .file_name()
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| "index.html".to_owned());
-        let style_cache = self
-            .db
-            .paths()
-            .plugin_store()
-            .join("cache")
-            .join("plugin-styles")
-            .join(&manifest.id);
+        // Development plugins read their artifacts from a cache inside the
+        // plugin directory itself: the dev CLI is a separate process whose
+        // store resolution may not match the host's, and the directory cache
+        // can never collide with an installed copy sharing the id. Installed
+        // plugins keep the store cache, which install and rollback rewrite.
+        let style_cache = if plugin.source == tiktools_plugin_loader::PluginSource::Development {
+            plugin.directory.join(".devcache")
+        } else {
+            self.db
+                .paths()
+                .plugin_store()
+                .join("cache")
+                .join("plugin-styles")
+                .join(&manifest.id)
+        };
         Ok(PluginUiAssets {
             id: manifest.id.clone(),
             name: manifest.name.clone(),

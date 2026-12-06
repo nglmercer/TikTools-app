@@ -371,6 +371,30 @@ fn dev_stage_copies_a_validated_package() {
 }
 
 #[test]
+fn dev_stage_compiles_artifacts_into_the_plugin_cache() {
+    // Regression: development artifacts must live inside the plugin
+    // directory itself. The dev CLI and the host may resolve different
+    // stores, and a staged copy must never wipe the installed plugin's
+    // artifacts when both share the id.
+    let directory = TempDir::new("devcache");
+    let plugin = directory.arg("plugin");
+    run(args(&[
+        "new",
+        "acme.devcache",
+        "--template",
+        "webview-ui",
+        "--dir",
+        &plugin,
+    ]))
+    .unwrap();
+    let into = directory.arg("dev-plugins");
+    run(args(&["dev", "stage", &plugin, "--into", &into])).unwrap();
+    let staged = directory.join("dev-plugins/acme.devcache/.devcache");
+    assert!(staged.join("style.css").is_file());
+    assert!(staged.join("sfc/ui/App.vue.js").is_file());
+}
+
+#[test]
 fn legacy_pack_flags_still_work() {
     let directory = TempDir::new("legacy");
     fs::write(

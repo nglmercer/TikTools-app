@@ -36,9 +36,16 @@ pub fn compile_installed_plugin_styles(
     plugin_id: &str,
     install_dir: &Path,
 ) -> bool {
+    compile_plugin_styles_into(&plugin_style_cache_dir(layout, plugin_id), plugin_id, install_dir)
+}
+
+/// Compiles one package's dynamic styles into an explicit cache directory.
+/// Split from the installed-plugin wrapper so development staging can target
+/// a cache that travels with the plugin directory.
+pub fn compile_plugin_styles_into(cache_dir: &Path, plugin_id: &str, install_dir: &Path) -> bool {
     // Every activation recompiles from the live package: stale artifacts from a
     // replaced version must never survive an update or a rollback.
-    let cache_dir = plugin_style_cache_dir(layout, plugin_id);
+    let cache_dir = cache_dir.to_path_buf();
     if cache_dir.exists() {
         if let Err(cause) = fs::remove_dir_all(&cache_dir) {
             tracing::warn!(plugin = plugin_id, %cause, "stale plugin style cache removal failed");
