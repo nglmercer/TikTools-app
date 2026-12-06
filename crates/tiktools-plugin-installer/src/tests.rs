@@ -2177,6 +2177,7 @@ fn signed_package(root: &TempDir, key: &SigningKey, id: &str, version: &str) -> 
         entry: Some(source.join("demo-host")),
         output: root.join(&format!("signed/{id}-{version}.plugin")),
         target: None,
+        runtime_files: Vec::new(),
     })
     .unwrap();
     sign_archive(&output.path, key).unwrap();

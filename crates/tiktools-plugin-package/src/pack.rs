@@ -123,6 +123,29 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
     if manifest.runtime == PluginRuntimeKind::NapiVm && !manifest.native_libs.is_empty() {
         loose_files.push(NATIVE_LIBS_LOCKFILE.to_owned());
     }
+    // Dynamic style recipes compile at install time; a package that authors them
+    // must ship them like its changelog. Root-level stylesheets ride along because
+    // `@reference` composition may pull any of them, and the compilation boundary
+    // keeps them inside the package.
+    loose_files.push("recipes.css".to_owned());
+    if let Ok(entries) = fs::read_dir(&package_directory) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name == "recipes.css" || !name.ends_with(".css") || !entry.path().is_file() {
+                continue;
+            }
+            // Case-insensitive filesystems extract colliding spellings to one path,
+            // and silently dropping one breaks `@reference` composition on Linux:
+            // a collision is unportable either way, so packing fails loudly and the
+            // author renames the file.
+            if loose_files.iter().any(|queued: &String| queued.eq_ignore_ascii_case(&name)) {
+                return Err(PackageError::invalid(format!(
+                    "stylesheet {name} collides with another packed stylesheet on case-insensitive filesystems; rename one"
+                )));
+            }
+            loose_files.push(name);
+        }
+    }
     if let Some(changelog) = &manifest.metadata.changelog {
         loose_files.push(changelog.clone());
     }
@@ -151,7 +174,14 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
                 source.display()
             )));
         }
-        insert_file(&mut files, relative, fs::read(source)?)?;
+        let bytes = fs::read(source)?;
+        // A runtime file may target a path loose packing already shipped (root-level
+        // stylesheets ride along for @reference composition); identical content is
+        // idempotent, diverging content stays the duplicate-path error it always was.
+        if files.get(relative).is_some_and(|existing| existing == &bytes) {
+            continue;
+        }
+        insert_file(&mut files, relative, bytes)?;
     }
 
     let mut checksums = Checksums::default();
