@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, vi } from 'vitest';
-import type { Config, DriveStep, Driver } from 'driver.js';
+import type { Config, DriveStep, Driver } from '../../../../../../src/web/features/guided-help/model/tour-driver.ts';
 import { createTourCoordinator } from '../../../../../../src/web/features/guided-help/model/coordinator.ts';
 import { rectList } from '../../../../support/dom.ts';
 import { removeGuideFixtures } from './dom.ts';
@@ -10,13 +10,18 @@ export interface StepCopy {
   description: string;
 }
 
-/** A fake driver.js engine: records calls and lets a test press the popover buttons (`next`, `close`, `done`). */
+/** A fake shared tour engine: records calls and lets a test press the popover buttons (`next`, `close`, `done`). */
 export function driverFixture() {
   let config: Config = {};
   let steps: DriveStep[] = [];
   let index = 0;
   // Driver steps may name their element by selector or factory; the fixtures always pass the element itself.
-  const elementOf = (step: DriveStep | undefined): Element | undefined => (step?.element instanceof Element ? step.element : undefined);
+  const elementOf = (step: DriveStep | undefined): Element | undefined => {
+    const element = step?.element;
+    if (element instanceof Element) return element;
+    if (typeof element === 'function') return element();
+    return undefined;
+  };
   const invoke = (hook: Config['onHighlighted']) =>
     hook?.(elementOf(steps[index]), steps[index] ?? {}, { driver: engine, config, state: {}, index });
   const drive = vi.fn((next = 0) => {

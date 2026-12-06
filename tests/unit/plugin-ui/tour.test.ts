@@ -59,6 +59,40 @@ test('waits for an asynchronous tab target without rerunning prepare on relayout
   tour.stop();
 });
 
+
+test('lets a controlled caller recover when a target misses its deadline', async () => {
+  // Arrange: the target is absent long enough to miss its short deadline.
+  document.body.innerHTML = '<button id="late-target" type="button" hidden>Late</button>';
+  const missing: number[] = [];
+  const tour = startTour([
+    {
+      selector: '#late-target',
+      title: 'Late target',
+      body: 'The caller decides how to recover.',
+      timeoutMs: 5,
+    },
+  ], labels, {
+    onTargetMissing: (_step, index) => {
+      missing.push(index);
+      return false;
+    },
+  });
+
+  // Assert: the engine stays alive but invisible while the caller owns recovery.
+  await vi.waitFor(() => expect(missing).toEqual([0]));
+  expect(tour.active()).toBe(true);
+  expect(document.querySelector('.ui-tour-overlay')).not.toBeNull();
+
+  // Act: reveal the target and restart the same step, as an external coordinator would.
+  const target = expectElement(document.body, '#late-target', HTMLButtonElement);
+  target.hidden = false;
+  tour.moveTo(0);
+
+  // Assert: the same tour can still render instead of having closed as a failure.
+  await vi.waitFor(() => expect(popover().textContent).toContain('Late target'));
+  tour.stop();
+});
+
 test('hash redirection and prepare run again in reverse for backward navigation', async () => {
   // Arrange: two hash-routed tab panels with idempotent tab activation.
   document.body.innerHTML = `

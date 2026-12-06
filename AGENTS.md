@@ -190,9 +190,9 @@
   (editor header buttons), `AnalyticsSlotChart` (hourly and weekday charts), `useEventDisplay` (feed card and row),
   `BaseBackButton`, and the `.popup-list` surface in `app/styles/popup.css`.
 
-## Guided tours (driver.js)
+## Guided tours (shared engine)
 
-- Tours live in `src/web/features/guided-help/tours/` (one module each) and run through `model/coordinator.ts`. A step's
+- Tours live in `src/web/features/guided-help/tours/` (one module each) and run through `model/coordinator.ts` on the shared dependency-free engine in `packages/plugin-ui/src/tour.ts`. A step's
   zone (`toolbar`, `tabs`, `list`, `editor`, ...) comes from `model/guide-targets.ts`.
 - When a step lands in another zone, or its prepare action changed what is on screen, the popover opens with a
   `.tiktools-guide__note` ("Now in: Editor", "Back to: List"). The copy is in `controlCopy` (`model/define-tour.ts`), six locales.

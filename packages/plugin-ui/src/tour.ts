@@ -3,12 +3,13 @@ import { ensurePluginUiUtilityStyles } from './styles.ts';
 /** Dependency-free interactive guide engine for plugin webviews. It supports
  * asynchronous SPA transitions, hash redirects, modal targets, keyboard control,
  * interactive form steps and automatic input/select demonstrations while staying
- * inside the sandboxed document: the host driver.js instance cannot cross that
+ * inside the sandboxed document: the host application cannot cross that
  * boundary. */
 
 const OVERLAY_CLASSES = 'ui-tour-overlay';
 const HOLE_CLASSES = 'ui-tour-hole';
 const POP_CLASSES = 'ui-tour-popover';
+const ACTIVE_CLASSES = 'ui-tour-active-element';
 const PROGRESS_CLASSES = 'ui-tour-progress';
 const TITLE_CLASSES = 'ui-tour-title';
 const BODY_CLASSES = 'ui-tour-body';
@@ -26,6 +27,7 @@ function ensureTourStyles(): void {
 export type TourDirection = 'forward' | 'backward';
 export type TourTarget = string | (() => Element | null);
 export type TourPlacement = 'auto' | 'top' | 'bottom' | 'left' | 'right';
+export type TourAlign = 'start' | 'center' | 'end';
 
 export interface TourStepContext {
   direction: TourDirection;
@@ -71,6 +73,14 @@ export interface TourStep {
   onMissing?: 'skip' | 'stop';
   /** Preferred popover side. `auto` tries bottom, top, right and left. */
   placement?: TourPlacement;
+  /** Alignment along the chosen side. Defaults to `center`. */
+  align?: TourAlign;
+  /** Preformatted progress label for externally controlled guides. */
+  progressText?: string;
+  /** Trusted HTML used by the host after it has escaped user/catalog copy.
+   * Plain `title`/`body` remain text-only; plugin callers should not pass these fields. */
+  titleHtml?: string;
+  bodyHtml?: string;
   /** Focus behavior after rendering. Defaults to `target` for interactive form
    * steps and `popover` otherwise. */
   focus?: 'target' | 'popover' | 'none';
@@ -105,6 +115,35 @@ export interface TourOptions {
   onFinish?: (completed: boolean) => void;
   /** Called for prepare/navigation/runtime errors. Without it errors are logged. */
   onError?: (error: unknown) => void;
+  /** Called after a target misses its deadline. Return false when the caller
+   * owns recovery; otherwise the step's `onMissing` policy applies. */
+  onTargetMissing?: (step: TourStep, index: number) => boolean | void;
+  /** Inject the plugin UI utility stylesheet. Host documents compile the same
+   * recipes into their own stylesheet and pass false. Defaults to true. */
+  injectStyles?: boolean;
+  /** Start on step zero immediately. Externally controlled guides pass false
+   * and choose the first step with `moveTo`. Defaults to true. */
+  autoStart?: boolean;
+  /** Let the caller own navigation. Popover controls invoke the callbacks
+   * below instead of moving directly. */
+  controlled?: boolean;
+  /** Show a close button in the popover header. */
+  showClose?: boolean;
+  /** Accessible label and tooltip for the close button. */
+  closeText?: string;
+  /** Show/hide footer navigation controls. Both default to true. */
+  showNext?: boolean;
+  showBack?: boolean;
+  /** Additional classes for the popover element. */
+  popoverClass?: string;
+  /** Animate overlay movement. Defaults to true. */
+  animated?: boolean;
+  /** Smoothly scroll targets into view. Defaults to true. */
+  smoothScroll?: boolean;
+  onNextClick?: () => void;
+  onBackClick?: () => void;
+  onDoneClick?: () => void;
+  onCloseClick?: () => void;
 }
 
 export interface TourHandle {
@@ -115,6 +154,12 @@ export interface TourHandle {
   back(): void;
   /** Resolves true when the last step completes, false when skipped/stopped. */
   finished: Promise<boolean>;
+  /** Jump directly to a zero-based step index in externally controlled guides. */
+  moveTo(index: number): void;
+  /** Re-measure the active target and reposition the overlay. */
+  refresh(): void;
+  /** Current highlighted element, if a step is rendered. */
+  element(): Element | null;
 }
 
 function isTextControl(element: Element): element is HTMLInputElement | HTMLTextAreaElement {
@@ -237,7 +282,7 @@ export function startTour(
   let currentStep: TourStep | null = null;
   const listeners: Array<{ element: Element; type: string; listener: EventListener }> = [];
 
-  ensureTourStyles();
+  if (options.injectStyles !== false) ensureTourStyles();
   const overlay = document.createElement('div');
   overlay.className = OVERLAY_CLASSES;
   overlay.style.margin = '0';
@@ -248,12 +293,14 @@ export function startTour(
   overlay.style.maxWidth = 'none';
   overlay.style.maxHeight = 'none';
   overlay.style.width = '100vw';
+  overlay.style.visibility = 'hidden';
   overlay.style.height = '100vh';
   const hole = document.createElement('div');
   hole.className = HOLE_CLASSES;
+  if (options.animated === false) hole.style.transition = 'none';
   hole.setAttribute('aria-hidden', 'true');
   const pop = document.createElement('div');
-  pop.className = POP_CLASSES;
+  pop.className = `${POP_CLASSES}${options.popoverClass ? ` ${options.popoverClass}` : ''}`;
   pop.setAttribute('role', 'dialog');
   pop.setAttribute('aria-live', 'polite');
   overlay.append(hole, pop);
@@ -282,6 +329,7 @@ export function startTour(
     resizeObserver?.disconnect();
     resizeObserver = null;
     removeListenerRegistrations();
+    currentElement?.classList.remove(ACTIVE_CLASSES);
     interactionAdvanced = false;
   }
 
@@ -349,6 +397,7 @@ export function startTour(
         return;
       }
 
+      if (options.onTargetMissing?.(step, index) === false) return;
       if (step.onMissing === 'stop') {
         close(false);
         return;
@@ -406,26 +455,42 @@ export function startTour(
 
   function render(element: Element, step: TourStep): void {
     if (closed) return;
+    currentElement?.classList.remove(ACTIVE_CLASSES);
     currentElement = element;
     currentStep = step;
+    element.classList.add(ACTIVE_CLASSES);
     syncOverlayHost(element);
-    element.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    overlay.style.visibility = 'visible';
+    element.scrollIntoView({ block: 'nearest', behavior: options.smoothScroll === false ? 'auto' : 'smooth' });
 
     pop.innerHTML = '';
     const titleId = `tiktools-tour-title-${tourId}-${index}`;
-    if (options.progress !== false) {
+    if (options.showClose === true) {
+      const closeButton = document.createElement('button');
+      closeButton.type = 'button';
+      closeButton.className = 'ui-tour-close';
+      closeButton.textContent = '×';
+      closeButton.setAttribute('aria-label', options.closeText ?? labels.skip);
+      closeButton.title = options.closeText ?? labels.skip;
+      closeButton.onclick = () => requestClose();
+      pop.append(closeButton);
+    }
+    const progressText = step.progressText ?? options.formatProgress?.(index, steps.length) ?? `${index + 1} / ${steps.length}`;
+    if (options.progress !== false && progressText) {
       const progress = document.createElement('span');
       progress.className = PROGRESS_CLASSES;
-      progress.textContent = options.formatProgress?.(index, steps.length) ?? `${index + 1} / ${steps.length}`;
+      progress.textContent = progressText;
       pop.append(progress);
     }
     const title = document.createElement('strong');
     title.id = titleId;
     title.className = TITLE_CLASSES;
-    title.textContent = step.title;
-    const body = document.createElement('p');
+    if (step.titleHtml !== undefined) title.innerHTML = step.titleHtml;
+    else title.textContent = step.title;
+    const body = document.createElement('div');
     body.className = BODY_CLASSES;
-    body.textContent = step.body;
+    if (step.bodyHtml !== undefined) body.innerHTML = step.bodyHtml;
+    else body.textContent = step.body;
     pop.setAttribute('aria-labelledby', titleId);
 
     const row = document.createElement('div');
@@ -437,21 +502,22 @@ export function startTour(
     skip.onclick = () => stop();
     const back = document.createElement('button');
     back.type = 'button';
-    back.className = BUTTON_CLASSES;
+    back.className = `${BUTTON_CLASSES} ui-tour-back`;
     back.textContent = labels.back;
     back.disabled = index === 0;
-    back.onclick = () => go(-1);
-    row.append(skip, back);
+    back.onclick = () => backward();
+    if (!options.controlled) row.append(skip);
+    if (options.showBack !== false) row.append(back);
 
     const handsOff = blocksManualAdvance(step);
     overlay.style.pointerEvents = handsOff ? 'none' : 'auto';
     pop.style.pointerEvents = 'auto';
-    if (!handsOff) {
+    if (!handsOff && options.showNext !== false) {
       const next = document.createElement('button');
       next.type = 'button';
-      next.className = PRIMARY_BUTTON_CLASSES;
+      next.className = `${PRIMARY_BUTTON_CLASSES} ui-tour-next`;
       next.textContent = index === steps.length - 1 ? labels.done : labels.next;
-      next.onclick = () => go(1);
+      next.onclick = () => forward();
       row.append(next);
     }
 
@@ -476,17 +542,14 @@ export function startTour(
     rect: DOMRect,
     width: number,
     height: number,
+    align: TourAlign,
   ): { left: number; top: number } {
-    if (placement === 'top') {
-      return { left: rect.left + rect.width / 2 - width / 2, top: rect.top - height - 10 };
-    }
-    if (placement === 'left') {
-      return { left: rect.left - width - 10, top: rect.top + rect.height / 2 - height / 2 };
-    }
-    if (placement === 'right') {
-      return { left: rect.right + 10, top: rect.top + rect.height / 2 - height / 2 };
-    }
-    return { left: rect.left + rect.width / 2 - width / 2, top: rect.bottom + 10 };
+    const horizontal = align === 'start' ? rect.left : align === 'end' ? rect.right - width : rect.left + rect.width / 2 - width / 2;
+    const vertical = align === 'start' ? rect.top : align === 'end' ? rect.bottom - height : rect.top + rect.height / 2 - height / 2;
+    if (placement === 'top') return { left: horizontal, top: rect.top - height - 10 };
+    if (placement === 'left') return { left: rect.left - width - 10, top: vertical };
+    if (placement === 'right') return { left: rect.right + 10, top: vertical };
+    return { left: horizontal, top: rect.bottom + 10 };
   }
 
   function clampPopoverPosition(
@@ -539,7 +602,7 @@ export function startTour(
       : [preferred];
     let best: { left: number; top: number; overlap: number } | null = null;
     for (const placement of placements) {
-      const raw = popoverCoordinates(placement, rect, width, height);
+      const raw = popoverCoordinates(placement, rect, width, height, currentStep.align ?? 'center');
       const coordinates = clampPopoverPosition(raw.left, raw.top, width, height);
       const overlap = targetOverlapArea(coordinates, rect, width, height);
       if (overlap === 0) {
@@ -551,6 +614,42 @@ export function startTour(
     const coordinates = best ?? clampPopoverPosition(0, rect.bottom + 10, width, height);
     pop.style.left = `${coordinates.left}px`;
     pop.style.top = `${coordinates.top}px`;
+  }
+
+  function forward(): void {
+    if (!options.controlled) {
+      go(1);
+      return;
+    }
+    if (index === steps.length - 1) (options.onDoneClick ?? options.onNextClick)?.();
+    else options.onNextClick?.();
+  }
+
+  function backward(): void {
+    if (!options.controlled) {
+      go(-1);
+      return;
+    }
+    options.onBackClick?.();
+  }
+
+  function requestClose(): void {
+    if (!options.controlled) {
+      stop();
+      return;
+    }
+    if (options.onCloseClick) options.onCloseClick();
+    else stop();
+  }
+
+  function moveTo(nextIndex: number): void {
+    if (moving || closed || nextIndex < 0 || nextIndex >= steps.length) return;
+    const direction: TourDirection = nextIndex < index ? 'backward' : 'forward';
+    moving = true;
+    index = nextIndex;
+    void showStep(direction).finally(() => {
+      moving = false;
+    });
   }
 
   function go(delta: number): void {
@@ -567,17 +666,17 @@ export function startTour(
     if (closed) return;
     if (event.key === 'Escape') {
       event.preventDefault();
-      stop();
+      requestClose();
       return;
     }
     if (options.keyboard === false || editableTarget(event.target)) return;
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
-      go(-1);
+      backward();
     }
     if (event.key === 'ArrowRight' && (!currentStep || !blocksManualAdvance(currentStep))) {
       event.preventDefault();
-      go(1);
+      forward();
     }
   }
 
@@ -622,23 +721,28 @@ export function startTour(
   }
 
   overlay.addEventListener('click', (event) => {
-    if (options.closeOnOverlayClick !== false && event.target === overlay) stop();
+    if (options.closeOnOverlayClick !== false && event.target === overlay) requestClose();
   });
   window.addEventListener('resize', layout);
   window.addEventListener('scroll', layout, true);
   window.addEventListener('keydown', keyboard, true);
 
-  moving = true;
-  void showStep('forward').finally(() => {
-    moving = false;
-  });
+  if (options.autoStart !== false) {
+    moving = true;
+    void showStep('forward').finally(() => {
+      moving = false;
+    });
+  }
 
   return {
     stop,
     active: () => !closed,
     current: () => index,
-    next: () => go(1),
-    back: () => go(-1),
+    next: forward,
+    back: backward,
     finished,
+    moveTo,
+    refresh: layout,
+    element: () => currentElement,
   };
 }

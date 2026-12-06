@@ -118,9 +118,9 @@ host catalog requests its id, and owns cleanup. Guide execution still uses
 
 ## Sandboxed tours and utility CSS
 
-`@tiktools/plugin-ui/tour` is the dependency-free, driver.js-style guide engine
+`@tiktools/plugin-ui/tour` is the dependency-free guide engine
 for webview plugins. It runs inside the plugin document because the host's
-driver.js instance cannot cross the sandboxed iframe boundary. `startTour`
+host application cannot cross the sandboxed iframe boundary. `startTour`
 shares the same generated utility stylesheet as the kit and injects it once per
 document when needed; no network or host access is required, so the strict
 plugin CSP remains unchanged.
