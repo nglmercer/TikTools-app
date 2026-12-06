@@ -23,7 +23,7 @@ const SOURCE_EXTENSIONS: &[&str] = &["html", "htm", "js", "jsx", "ts", "tsx", "v
 const IGNORED_DIRECTORIES: &[&str] = &[".git", "dist", "node_modules", "target"];
 /// Ignore list for plugin package compilation: packaged interfaces ship their compiled
 /// UI under `ui/dist`, so `dist` must scan. The rest stay ignored.
-const PLUGIN_IGNORED_DIRECTORIES: &[&str] = &[".git", "node_modules", "target"];
+const PLUGIN_IGNORED_DIRECTORIES: &[&str] = &[".devcache", ".git", "node_modules", "target"];
 const SEMANTIC_RECIPE_PREFIX: &str = "ui-";
 
 /// One formatted compiler diagnostic, already source-qualified when possible.

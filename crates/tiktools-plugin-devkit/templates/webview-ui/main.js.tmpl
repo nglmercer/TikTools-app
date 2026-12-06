@@ -1,0 +1,12 @@
+// Host resources resolve through the asset protocol; bare specifiers only
+// resolve inside compiled .vue artifacts (the installer rewrites those).
+import { createApp } from './__tiktools/vue.js';
+import { createBrokerClient } from './__tiktools/broker.js';
+// Single-file components compile at install time into the plugin cache;
+// the artifact path mirrors the source layout inside the package.
+import App from './__tiktools/sfc/ui/App.vue.js';
+
+const broker = createBrokerClient();
+const app = createApp(App);
+app.provide('broker', broker);
+app.mount(document.getElementById('app'));

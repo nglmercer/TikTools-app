@@ -21,6 +21,13 @@ use crate::styles::plugin_style_cache_dir;
 /// `sfc/ui/dist/App.vue.js`, so the renderer resolves components by their package
 /// path. Returns the number of components compiled.
 pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, install_dir: &Path) -> usize {
+    compile_plugin_sfcs_into(&plugin_style_cache_dir(layout, plugin_id), plugin_id, install_dir)
+}
+
+/// Compiles every `.vue` component under `install_dir` into `cache_dir`'s
+/// `sfc/` mirror. Split from the installed-plugin wrapper so development
+/// staging can target a cache that travels with the plugin directory.
+pub fn compile_plugin_sfcs_into(cache_dir: &Path, plugin_id: &str, install_dir: &Path) -> usize {
     let mut sources = Vec::new();
     collect_vue_files(install_dir, &mut sources);
     let mut compiled = 0;
@@ -66,6 +73,13 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
                 continue;
             }
         };
+        // The import map is unavailable inside the strict plugin CSP (inline
+        // scripts are blocked), so compiled artifacts cannot resolve the bare
+        // `vue` specifier at runtime. Rewrite it to the absolute host-resource
+        // URL — resolution is a build-time concern and the installer is the
+        // build system for these artifacts. Both quote styles appear: vize
+        // emits double quotes while re-emitted user code may keep single ones.
+        let code = rewrite_vue_imports(&result.code, plugin_id);
         // compile_sfc can return partial output alongside error diagnostics (a broken
         // template yields script-only code with no render function); treat diagnostics
         // as failure rather than caching a hollow component.
@@ -73,7 +87,7 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
             tracing::warn!(plugin = plugin_id, path = %relative.display(), errors = ?result.errors, "plugin sfc compile failed");
             continue;
         }
-        let target = plugin_style_cache_dir(layout, plugin_id)
+        let target = cache_dir
             .join("sfc")
             .join(relative)
             .with_extension("vue.js");
@@ -83,7 +97,7 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
                 continue;
             }
         }
-        match fs::write(&target, &result.code) {
+        match fs::write(&target, &code) {
             Ok(()) => compiled += 1,
             Err(cause) => {
                 tracing::warn!(plugin = plugin_id, path = %target.display(), %cause, "plugin sfc artifact write failed");
@@ -100,6 +114,19 @@ pub fn compile_installed_plugin_sfcs(layout: &StoreLayout, plugin_id: &str, inst
         }
     }
     compiled
+}
+
+/// Rewrites bare `vue` module specifiers to the absolute host-resource URL
+/// serving the vendored runtime. Absolute paths survive the Windows WebView2
+/// protocol rewrite unchanged (only scheme and host differ there).
+fn rewrite_vue_imports(code: &str, plugin_id: &str) -> String {
+    let target = format!("/{plugin_id}/__tiktools/vue.js");
+    code.replace("from \"vue\"", &format!("from \"{target}\""))
+        .replace("from 'vue'", &format!("from '{target}'"))
+        .replace("import\"vue\"", &format!("import\"{target}\""))
+        .replace("import'vue'", &format!("import'{target}'"))
+        .replace("import \"vue\"", &format!("import \"{target}\""))
+        .replace("import 'vue'", &format!("import '{target}'"))
 }
 
 /// Names the first external reference in a component, if any: `src`
@@ -132,7 +159,7 @@ fn external_reference_reason(descriptor: &vize_atelier_sfc::SfcDescriptor) -> Op
 /// Collects `.vue` files under one directory in deterministic order, skipping
 /// dependency and VCS directories.
 fn collect_vue_files(dir: &Path, out: &mut Vec<std::path::PathBuf>) {
-    const IGNORED: &[&str] = &[".git", "node_modules", "target"];
+    const IGNORED: &[&str] = &[".devcache", ".git", "node_modules", "target"];
     let entries = match fs::read_dir(dir) {
         Ok(entries) => entries,
         Err(_) => return,
@@ -219,6 +246,40 @@ button { color: red; }
             .join("ui/dist/Styled.vue.css");
         let css = fs::read_to_string(&css_artifact).unwrap();
         assert!(css.contains("color: red") || css.contains("color:red"), "{css}");
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn compiled_artifacts_resolve_vue_through_the_host_resource() {
+        let root = std::env::temp_dir().join(format!("tiktools-install-sfc-vue-{}", std::process::id()));
+        let package = root.join("plugins").join("vue-resolve");
+        let ui = package.join("ui").join("dist");
+        fs::create_dir_all(&ui).unwrap();
+        fs::write(
+            ui.join("App.vue"),
+            r#"<script setup>
+import { ref } from 'vue'
+const count = ref(0)
+</script>
+<template>
+  <button @click="count++">{{ count }}</button>
+</template>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(compile_installed_plugin_sfcs(&layout, "vue-resolve", &package), 1);
+        let artifact = plugin_style_cache_dir(&layout, "vue-resolve")
+            .join("sfc")
+            .join("ui/dist/App.vue.js");
+        let js = fs::read_to_string(artifact).unwrap();
+        // The bare specifier cannot resolve at runtime (no import map is
+        // possible under the plugin CSP), so the installer rewrites it to
+        // the absolute host-resource URL of the vendored runtime.
+        assert!(js.contains("/vue-resolve/__tiktools/vue.js"), "{js}");
+        assert!(!js.contains("from \"vue\""), "{js}");
 
         fs::remove_dir_all(&root).ok();
     }

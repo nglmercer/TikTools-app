@@ -1,0 +1,56 @@
+<script setup>
+import { inject, onMounted, ref } from 'vue';
+
+const broker = inject('broker');
+const serverUrl = ref('');
+const enabled = ref(true);
+const status = ref('Loading settings…');
+
+onMounted(async () => {
+  try {
+    const settings = await broker.getSettings();
+    serverUrl.value = settings?.serverUrl ?? '';
+    enabled.value = settings?.enabled ?? true;
+    status.value = '';
+  } catch {
+    status.value = 'Settings unavailable — running with defaults.';
+  }
+});
+
+async function save() {
+  try {
+    await broker.setSettings({ serverUrl: serverUrl.value, enabled: enabled.value });
+    status.value = 'Settings saved.';
+  } catch {
+    status.value = 'Could not save settings.';
+  }
+}
+</script>
+
+<template>
+  <main class="flex flex-col gap-4 p-4 max-w-xl mx-auto">
+    <h1 class="text-xl font-bold">{{name}}</h1>
+    <p class="text-sm opacity-70">Configure the local server connection.</p>
+    <label class="flex flex-col gap-1">
+      <span class="text-sm font-medium">Server URL</span>
+      <input
+        v-model="serverUrl"
+        type="url"
+        placeholder="http://127.0.0.1:8080"
+        class="rounded border border-white/20 bg-white/5 px-3 py-2"
+      />
+    </label>
+    <label class="flex items-center gap-2">
+      <input v-model="enabled" type="checkbox" />
+      <span class="text-sm">Enable automation</span>
+    </label>
+    <button
+      type="button"
+      class="rounded bg-[#2563eb] px-4 py-2 font-medium hover:bg-[#3b82f6]"
+      @click="save"
+    >
+      Save settings
+    </button>
+    <p v-if="status" class="text-sm opacity-70">{{ status }}</p>
+  </main>
+</template>

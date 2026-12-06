@@ -154,13 +154,16 @@ fn every_template_renders_a_publishable_manifest() {
     let webview = render_template("webview-ui", "acme.demo", "acme", None, "{}");
     let manifest = PluginManifest::from_json_str(&webview["plugin.json"]).unwrap();
     assert!(manifest.ui.is_some());
-    assert!(webview["ui/src/main.ts"].contains("@tiktools/plugin-ui/tour"));
-    assert!(webview["ui/src/main.ts"].contains("@tiktools/plugin-ui/kit"));
-    assert!(webview["ui/src/main.ts"].contains("renderPluginUi(app, definition"));
-    assert!(webview["ui/src/main.ts"].contains("registerPluginGuide"));
-    assert!(webview["ui/src/main.ts"].contains("#modal-token"));
-    assert!(webview["ui/src/main.ts"].contains("completion: { type: 'select', value: 'quality' }"));
-    assert!(webview["ui/src/main.ts"].contains("navigate: '#advanced'"));
+    // The no-build template: import-mapped Vue runtime, install-time
+    // compiled single-file components, host-served broker client.
+    assert!(!webview["ui/index.html"].contains("importmap"));
+    assert!(webview["ui/index.html"].contains("./__tiktools/style.css"));
+    assert!(webview["ui/main.js"].contains("./__tiktools/broker.js"));
+    assert!(webview["ui/main.js"].contains("./__tiktools/sfc/ui/App.vue.js"));
+    assert!(webview["ui/App.vue"].contains("<script setup>"));
+    assert!(webview["recipes.css"].contains("@apply"));
+    let ui = manifest.ui.unwrap();
+    assert_eq!(ui.entry.as_deref(), Some("ui/index.html"));
 }
 
 #[test]
@@ -365,6 +368,90 @@ fn dev_stage_copies_a_validated_package() {
         fs::read_dir(directory.join("dev-plugins")).unwrap().count(),
         1
     );
+}
+
+#[test]
+fn dev_stage_compiles_artifacts_into_the_plugin_cache() {
+    // Regression: development artifacts must live inside the plugin
+    // directory itself. The dev CLI and the host may resolve different
+    // stores, and a staged copy must never wipe the installed plugin's
+    // artifacts when both share the id.
+    let directory = TempDir::new("devcache");
+    let plugin = directory.arg("plugin");
+    run(args(&[
+        "new",
+        "acme.devcache",
+        "--template",
+        "webview-ui",
+        "--dir",
+        &plugin,
+    ]))
+    .unwrap();
+    let into = directory.arg("dev-plugins");
+    run(args(&["dev", "stage", &plugin, "--into", &into])).unwrap();
+    let staged = directory.join("dev-plugins/acme.devcache/.devcache");
+    assert!(staged.join("style.css").is_file());
+    assert!(staged.join("sfc/ui/App.vue.js").is_file());
+}
+
+
+#[test]
+fn pack_rejects_the_reserved_devcache_directory_tree_wide() {
+    // Regression: `.devcache` holds generated artifacts that recompilation
+    // wipes — no legitimate package content may live under that name at any
+    // depth, or install-time compilation silently skips or destroys it.
+    let directory = TempDir::new("cachepack");
+    let plugin = directory.arg("plugin");
+    run(args(&[
+        "new",
+        "acme.cachepack",
+        "--template",
+        "webview-ui",
+        "--dir",
+        &plugin,
+    ]))
+    .unwrap();
+    fs::create_dir_all(directory.join("plugin/ui/.devcache")).unwrap();
+    fs::write(directory.join("plugin/ui/.devcache/evil.js"), "// x").unwrap();
+    let result = run(args(&["pack", &plugin]));
+    assert!(result.is_err(), "packing must reject reserved cache content");
+    let err = result.unwrap_err().to_string();
+    assert!(err.contains("reserved directory"), "got: {err}");
+}
+
+#[test]
+fn pack_rejects_an_entry_nested_inside_the_reserved_cache_directory() {
+    // Regression: the walker validates entries inside a tree but the tree
+    // root comes from the ui entry's parent — `ui/.devcache/index.html`
+    // would ship components install-time scanning refuses to read.
+    let directory = TempDir::new("nestedcache");
+    let plugin = directory.arg("plugin");
+    run(args(&[
+        "new",
+        "acme.nestedcache",
+        "--template",
+        "webview-ui",
+        "--dir",
+        &plugin,
+    ]))
+    .unwrap();
+    let manifest = directory.join("plugin/plugin.json");
+    let manifest_json = fs::read_to_string(&manifest).unwrap();
+    fs::write(
+        &manifest,
+        manifest_json.replace("ui/index.html", "ui/.devcache/index.html"),
+    )
+    .unwrap();
+    fs::create_dir_all(directory.join("plugin/ui/.devcache")).unwrap();
+    fs::write(
+        directory.join("plugin/ui/.devcache/index.html"),
+        "<html></html>",
+    )
+    .unwrap();
+    let result = run(args(&["pack", &plugin]));
+    assert!(result.is_err(), "packing must reject the nested cache entry");
+    let err = result.unwrap_err().to_string();
+    assert!(err.contains("reserved"), "got: {err}");
 }
 
 #[test]

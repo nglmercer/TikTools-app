@@ -114,6 +114,15 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
     insert_file(&mut files, MANIFEST_FILE, manifest_bytes)?;
 
     for directory in included_directories(&manifest) {
+        // The walker rejects `.devcache` entries inside a tree, but the tree
+        // root itself comes from the ui entry's parent — an entry like
+        // `ui/.devcache/index.html` would otherwise ship a package whose
+        // components install-time scanning refuses to read.
+        if directory.split('/').any(|segment| segment == ".devcache") {
+            return Err(PackageError::invalid(format!(
+                "ui entry directory `{directory}` uses the reserved name `.devcache`;                  that name is generated output and cannot be package content"
+            )));
+        }
         let source = package_directory.join(&directory);
         if source.is_dir() {
             collect_directory(&source, &directory, staged_entry.as_deref(), &mut files)?;
@@ -346,6 +355,18 @@ fn collect_directory(
 ) -> Result<(), PackageError> {
     for entry in fs::read_dir(directory)? {
         let path = entry?.path();
+        // `.devcache` is reserved tree-wide: development staging compiles
+        // generated artifacts into it and recompilation wipes it, so no
+        // legitimate package content may ever live under that name —
+        // otherwise install-time compilation and scanning would silently
+        // skip or destroy it. Rejecting at pack time covers both the
+        // install path and `dev stage`, which share this walker.
+        if path.file_name().is_some_and(|name| name == ".devcache") {
+            return Err(PackageError::invalid(format!(
+                "asset tree uses the reserved directory `.devcache` ({});                  that name is generated output and cannot be package content",
+                path.display()
+            )));
+        }
         let metadata = fs::symlink_metadata(&path)?;
         let relative = path
             .strip_prefix(directory)

@@ -62,6 +62,23 @@ pub(crate) fn stage(
             fs::remove_dir_all(&destination)?;
         }
         fs::rename(&extracted.root, &destination)?;
+        // `.devcache` is generated output, never package content: compilation
+        // wipes and rewrites it, so a package shipping files inside it would
+        // silently lose them. Reject the stage instead of reporting success
+        // over a plugin the host cannot load.
+        let reserved = destination.join(DEV_CACHE_DIRECTORY);
+        if reserved.exists() && fs::read_dir(&reserved)?.next().is_some() {
+            fs::remove_dir_all(&destination)?;
+            return Err(format!(
+                "package ships files inside reserved directory `{DEV_CACHE_DIRECTORY}`;                  that directory is generated output and cannot be package content"
+            )
+            .into());
+        }
+        // Development plugins never pass through the installer, so nothing
+        // would compile their dynamic styles and .vue components — staged
+        // artifacts must land in the same store cache the asset server reads,
+        // or the staged UI imports modules that do not exist.
+        compile_dev_artifacts(&plugin.id, &destination);
         Ok(destination)
     });
     let _ = fs::remove_dir_all(&scratch);
@@ -168,3 +185,27 @@ fn unique() -> u128 {
         .map(|duration| duration.as_nanos())
         .unwrap_or_default()
 }
+
+/// Directory inside a staged development plugin holding its compiled
+/// dynamic artifacts. Mirrors what the host reads for development plugins.
+pub(crate) const DEV_CACHE_DIRECTORY: &str = ".devcache";
+
+/// Compiles a staged plugin's dynamic artifacts into the store cache using
+/// the same resolution as the running app (`paths.rs`): the store override
+/// wins, then the home override, then the platform data root. Compilation
+/// failures degrade to warnings exactly like install-time compilation — the
+/// staged plugin still loads, only its dynamic artifacts are missing.
+fn compile_dev_artifacts(plugin_id: &str, directory: &Path) {
+    use tiktools_plugin_installer::{compile_plugin_sfcs_into, compile_plugin_styles_into};
+    // Development artifacts live inside the plugin directory itself: they
+    // must travel with the package regardless of how the host resolves its
+    // store (TIKTOOLS_HOME differs between the dev CLI and the app), and
+    // they must never collide with the installed plugin's store cache when
+    // both copies share the id.
+    let cache = directory.join(DEV_CACHE_DIRECTORY);
+    compile_plugin_styles_into(&cache, plugin_id, directory);
+    compile_plugin_sfcs_into(&cache, plugin_id, directory);
+}
+
+
+
