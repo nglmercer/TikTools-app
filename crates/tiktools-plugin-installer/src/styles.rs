@@ -1,30 +1,41 @@
 //! Post-installation dynamic style compilation.
 //!
-//! After a package swaps in, its declared extraction sources plus its optional
-//! `recipes.css` compile through the same utility pipeline the host uses. The
-//! artifact lands beside the package content so the iframe renderer can inject
-//! it without touching the compiler at load time. Compilation failures never
-//! fail the install: the activation already committed, so the plugin installs
-//! without dynamic styles and the warning names the cause.
+//! After a package swaps in, its extraction sources plus its optional `recipes.css`
+//! compile through the same utility pipeline the host uses. Artifacts land in the
+//! store cache — never inside the package tree, whose exact checksum inventory must
+//! stay untouched for rollback proofs. Compilation failures never fail the install:
+//! activation already committed, so the plugin installs without dynamic styles and
+//! the warning names the cause.
 
 use std::fs;
 use std::path::Path;
 
 use tiktools_utilitycss::{compile_plugin_styles, PluginStyleInput};
 
-/// Artifact file carrying the compiled plugin stylesheet inside the install directory.
-pub const PLUGIN_STYLE_ARTIFACT: &str = ".tiktools-style.css";
-/// Sidecar file carrying the content fingerprint for cache validation.
-pub const PLUGIN_STYLE_FINGERPRINT: &str = ".tiktools-style.fingerprint";
+use crate::layout::StoreLayout;
 
-/// Compiles one installed package's dynamic styles into its install directory.
+/// Artifact file name inside the plugin's style cache directory.
+pub const PLUGIN_STYLE_ARTIFACT: &str = "style.css";
+/// Sidecar file carrying the content fingerprint for cache validation.
+pub const PLUGIN_STYLE_FINGERPRINT: &str = "style.fingerprint";
+
+/// The cache directory holding one plugin's compiled style artifacts.
+pub fn plugin_style_cache_dir(layout: &StoreLayout, plugin_id: &str) -> std::path::PathBuf {
+    layout.cache().join("plugin-styles").join(plugin_id)
+}
+
+/// Compiles one installed package's dynamic styles into the store cache.
 ///
 /// Returns `true` when an artifact was written. Packages without extractable
 /// style candidates and without a `recipes.css` produce no artifact at all, so
 /// logic-only plugins never pay for an empty stylesheet. Compilation errors are
 /// logged and swallowed: activation already committed and a missing artifact
 /// degrades the plugin's appearance, never its installation.
-pub fn compile_installed_plugin_styles(plugin_id: &str, install_dir: &Path) -> bool {
+pub fn compile_installed_plugin_styles(
+    layout: &StoreLayout,
+    plugin_id: &str,
+    install_dir: &Path,
+) -> bool {
     let recipes = install_dir.join("recipes.css");
     let input = PluginStyleInput {
         plugin_id: plugin_id.to_owned(),
@@ -41,12 +52,16 @@ pub fn compile_installed_plugin_styles(plugin_id: &str, install_dir: &Path) -> b
     if build.css.trim().is_empty() {
         return false;
     }
-    let artifact = install_dir.join(PLUGIN_STYLE_ARTIFACT);
-    if let Err(cause) = fs::write(&artifact, &build.css) {
+    let cache_dir = plugin_style_cache_dir(layout, plugin_id);
+    if let Err(cause) = fs::create_dir_all(&cache_dir) {
+        tracing::warn!(plugin = plugin_id, %cause, "plugin style cache creation failed");
+        return false;
+    }
+    if let Err(cause) = fs::write(cache_dir.join(PLUGIN_STYLE_ARTIFACT), &build.css) {
         tracing::warn!(plugin = plugin_id, %cause, "plugin style artifact write failed");
         return false;
     }
-    if let Err(cause) = fs::write(install_dir.join(PLUGIN_STYLE_FINGERPRINT), &build.fingerprint) {
+    if let Err(cause) = fs::write(cache_dir.join(PLUGIN_STYLE_FINGERPRINT), &build.fingerprint) {
         tracing::warn!(plugin = plugin_id, %cause, "plugin style fingerprint write failed");
     }
     true
@@ -56,17 +71,26 @@ pub fn compile_installed_plugin_styles(plugin_id: &str, install_dir: &Path) -> b
 mod tests {
     use super::*;
 
-    #[test]
-    fn writes_artifact_for_packages_with_style_sources() {
-        let root = std::env::temp_dir().join(format!("tiktools-install-style-{}", std::process::id()));
-        fs::create_dir_all(&root).unwrap();
-        fs::write(root.join("ui.html"), r#"<div class="flex items-center"></div>"#).unwrap();
-        fs::write(root.join("recipes.css"), ".card { @apply flex p-4; }").unwrap();
+    fn test_layout(root: &Path) -> StoreLayout {
+        StoreLayout::new(root.join("plugins"), root.join("store"))
+    }
 
-        assert!(compile_installed_plugin_styles("demo", &root));
-        let css = fs::read_to_string(root.join(PLUGIN_STYLE_ARTIFACT)).unwrap();
+    #[test]
+    fn writes_artifact_into_cache_not_package() {
+        let root = std::env::temp_dir().join(format!("tiktools-install-style-{}", std::process::id()));
+        let package = root.join("plugins").join("demo");
+        fs::create_dir_all(&package).unwrap();
+        fs::write(package.join("ui.html"), r#"<div class="flex items-center"></div>"#).unwrap();
+        fs::write(package.join("recipes.css"), ".card { @apply flex p-4; }").unwrap();
+        let layout = test_layout(&root);
+
+        assert!(compile_installed_plugin_styles(&layout, "demo", &package));
+        let cache = plugin_style_cache_dir(&layout, "demo");
+        let css = fs::read_to_string(cache.join(PLUGIN_STYLE_ARTIFACT)).unwrap();
         assert!(css.contains(".card{"), "{css}");
-        assert!(!fs::read_to_string(root.join(PLUGIN_STYLE_FINGERPRINT)).unwrap().is_empty());
+        // the package tree stays exactly as packed: no generated files inside
+        assert!(!package.join(PLUGIN_STYLE_ARTIFACT).exists());
+        assert!(!package.join(".tiktools-style.css").exists());
 
         fs::remove_dir_all(&root).ok();
     }
@@ -74,12 +98,51 @@ mod tests {
     #[test]
     fn writes_nothing_for_packages_without_styles() {
         let root = std::env::temp_dir().join(format!("tiktools-install-nostyle-{}", std::process::id()));
-        fs::create_dir_all(&root).unwrap();
-        fs::write(root.join("index.js"), "module.exports = {}").unwrap();
+        let package = root.join("plugins").join("logic-only");
+        fs::create_dir_all(&package).unwrap();
+        fs::write(package.join("index.js"), "module.exports = {}").unwrap();
+        let layout = test_layout(&root);
 
-        assert!(!compile_installed_plugin_styles("logic-only", &root));
-        assert!(!root.join(PLUGIN_STYLE_ARTIFACT).exists());
+        assert!(!compile_installed_plugin_styles(&layout, "logic-only", &package));
+        assert!(!plugin_style_cache_dir(&layout, "logic-only").join(PLUGIN_STYLE_ARTIFACT).exists());
 
         fs::remove_dir_all(&root).ok();
     }
+
+    #[test]
+    fn scans_dist_directories_inside_packages() {
+        let root = std::env::temp_dir().join(format!("tiktools-install-dist-{}", std::process::id()));
+        let dist = root.join("plugins").join("webview-demo").join("ui").join("dist");
+        fs::create_dir_all(&dist).unwrap();
+        fs::write(dist.join("index.html"), r#"<div class="items-center"></div>"#).unwrap();
+        let layout = test_layout(&root);
+        let package = root.join("plugins").join("webview-demo");
+
+        assert!(compile_installed_plugin_styles(&layout, "webview-demo", &package));
+        let css = fs::read_to_string(
+            plugin_style_cache_dir(&layout, "webview-demo").join(PLUGIN_STYLE_ARTIFACT),
+        )
+        .unwrap();
+        assert!(css.contains("align-items:center"), "{css}");
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
+    fn references_cannot_escape_the_package() {
+        let root = std::env::temp_dir().join(format!("tiktools-install-escape-{}", std::process::id()));
+        let package = root.join("plugins").join("evil");
+        fs::create_dir_all(&package).unwrap();
+        fs::write(package.join("ui.html"), r#"<div class="flex"></div>"#).unwrap();
+        let recipes = "@reference \"../../../../outside.css\";\n.card { @apply flex; }";
+        fs::write(package.join("recipes.css"), recipes).unwrap();
+        fs::write(root.join("outside.css"), ".leak { color: red; }").unwrap();
+        let layout = test_layout(&root);
+
+        // compilation fails confined, degrading to no artifact instead of reading host files
+        assert!(!compile_installed_plugin_styles(&layout, "evil", &package));
+
+        fs::remove_dir_all(&root).ok();
+    }
+
 }
