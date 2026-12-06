@@ -396,6 +396,30 @@ fn dev_stage_compiles_artifacts_into_the_plugin_cache() {
 
 
 #[test]
+fn pack_rejects_the_reserved_devcache_directory_tree_wide() {
+    // Regression: `.devcache` holds generated artifacts that recompilation
+    // wipes — no legitimate package content may live under that name at any
+    // depth, or install-time compilation silently skips or destroys it.
+    let directory = TempDir::new("cachepack");
+    let plugin = directory.arg("plugin");
+    run(args(&[
+        "new",
+        "acme.cachepack",
+        "--template",
+        "webview-ui",
+        "--dir",
+        &plugin,
+    ]))
+    .unwrap();
+    fs::create_dir_all(directory.join("plugin/ui/.devcache")).unwrap();
+    fs::write(directory.join("plugin/ui/.devcache/evil.js"), "// x").unwrap();
+    let result = run(args(&["pack", &plugin]));
+    assert!(result.is_err(), "packing must reject reserved cache content");
+    let err = result.unwrap_err().to_string();
+    assert!(err.contains("reserved directory"), "got: {err}");
+}
+
+#[test]
 fn legacy_pack_flags_still_work() {
     let directory = TempDir::new("legacy");
     fs::write(

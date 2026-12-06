@@ -346,6 +346,18 @@ fn collect_directory(
 ) -> Result<(), PackageError> {
     for entry in fs::read_dir(directory)? {
         let path = entry?.path();
+        // `.devcache` is reserved tree-wide: development staging compiles
+        // generated artifacts into it and recompilation wipes it, so no
+        // legitimate package content may ever live under that name —
+        // otherwise install-time compilation and scanning would silently
+        // skip or destroy it. Rejecting at pack time covers both the
+        // install path and `dev stage`, which share this walker.
+        if path.file_name().is_some_and(|name| name == ".devcache") {
+            return Err(PackageError::invalid(format!(
+                "asset tree uses the reserved directory `.devcache` ({});                  that name is generated output and cannot be package content",
+                path.display()
+            )));
+        }
         let metadata = fs::symlink_metadata(&path)?;
         let relative = path
             .strip_prefix(directory)
