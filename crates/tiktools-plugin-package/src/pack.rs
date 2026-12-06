@@ -124,8 +124,18 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
         loose_files.push(NATIVE_LIBS_LOCKFILE.to_owned());
     }
     // Dynamic style recipes compile at install time; a package that authors them
-    // must ship them like its changelog.
+    // must ship them like its changelog. Root-level stylesheets ride along because
+    // `@reference` composition may pull any of them, and the compilation boundary
+    // keeps them inside the package.
     loose_files.push("recipes.css".to_owned());
+    if let Ok(entries) = fs::read_dir(&package_directory) {
+        for entry in entries.flatten() {
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name != "recipes.css" && name.ends_with(".css") && entry.path().is_file() {
+                loose_files.push(name);
+            }
+        }
+    }
     if let Some(changelog) = &manifest.metadata.changelog {
         loose_files.push(changelog.clone());
     }
