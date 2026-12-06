@@ -84,6 +84,19 @@ export function typedDeclarativePageState(): E2EHostState {
   return withSonicboom([], [sonicboomDeclarativeUi()]);
 }
 
+/** Typed declarative page with an installer-shaped scoped utility artifact. */
+export function scopedDeclarativePageState(): E2EHostState {
+  const state = typedDeclarativePageState();
+  state.pluginUiStyles[SONICBOOM_ID] = {
+    css: [
+      `[data-plugin-scope="${SONICBOOM_ID}"] .ui-plugin-node-copy{color:rgb(1, 2, 3);}`,
+      `[data-plugin-scope="${SONICBOOM_ID}"] body{background-color:rgb(4, 5, 6);}`,
+    ].join('\n'),
+    fingerprint: 'e2e-scoped-v1',
+  };
+  return state;
+}
+
 export function listPageState(): E2EHostState {
   return withSonicboom([listPage()]);
 }

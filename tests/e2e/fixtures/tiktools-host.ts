@@ -86,6 +86,14 @@ export interface E2EHostState {
       selected?: string | null
     }
   >;
+  /** Scoped host-rendered plugin styles served by `plugins.ui.styles`, keyed by plugin id. */
+  pluginUiStyles: Record<
+    string,
+    {
+      css: string | null;
+      fingerprint: string | null
+    }
+  >;
   /** `plugins.health` results, keyed by plugin id. */
   pluginHealth: Record<
     string,
@@ -194,6 +202,7 @@ export function baseHostState(overrides: Partial<E2EHostState> = {}): E2EHostSta
     processors: [],
     pluginSettings: {},
     pluginOptions: {},
+    pluginUiStyles: {},
     pluginHealth: {},
     actionOutcomes: {},
     appState: {},

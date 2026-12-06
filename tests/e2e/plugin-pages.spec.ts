@@ -8,6 +8,7 @@ import {
   formPageState,
   listPageState,
   optionFailureState,
+  scopedDeclarativePageState,
   textPageState,
   typedDeclarativePageState,
 } from './fixtures/states.ts';
@@ -78,6 +79,41 @@ test('typed declarative ui page creates its own tab and renders its body', async
 
   await expect(page.getByRole('heading', { name: 'Twitch chat' }).first()).toBeVisible();
   await expect(page.getByText('Public Twitch chat is ready.')).toBeVisible();
+
+  await assertNoUnhandledCalls(page);
+  consoleCapture.assertClean();
+});
+
+test('scoped declarative styles stay inside the plugin document boundary', async ({ page }) => {
+  const consoleCapture = await installFakeHost(page, scopedDeclarativePageState());
+  await openApp(page);
+  await openPluginTab(page, 'Twitch chat');
+
+  const copy = page.locator('.ui-plugin-node-copy').first();
+  await expect(copy).toBeVisible();
+  await expect
+    .poll(async () => copy.evaluate((element) => getComputedStyle(element).color))
+    .toBe('rgb(1, 2, 3)');
+
+  const scopeBoundary = page.locator('[data-plugin-scope]');
+  await expect(scopeBoundary).toHaveCount(1);
+  const outsideCopy = await page.evaluate((pluginId) => {
+    const outside = document.createElement('p');
+    outside.className = 'ui-plugin-node-copy';
+    outside.textContent = 'outside plugin scope';
+    const otherScope = document.createElement('div');
+    otherScope.dataset['pluginScope'] = 'other.plugin';
+    otherScope.append(outside);
+    document.body.append(otherScope);
+    return {
+      outside: getComputedStyle(outside).color,
+      body: getComputedStyle(document.body).backgroundColor,
+      pluginId,
+    };
+  }, SONICBOOM_ID);
+
+  expect(outsideCopy.outside).not.toBe('rgb(1, 2, 3)');
+  expect(outsideCopy.body).not.toBe('rgb(4, 5, 6)');
 
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();

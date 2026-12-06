@@ -341,6 +341,14 @@
       if (!stored) throw new Error('unknown option source: ' + params.source);
       return { source: params.source, options: stored.options, selected: stored.selected ?? null };
     },
+    'plugins.ui.styles': (params) => {
+      const stored = state.pluginUiStyles?.[params.pluginId];
+      return {
+        pluginId: params.pluginId,
+        css: stored?.css ?? null,
+        fingerprint: stored?.fingerprint ?? null,
+      };
+    },
     'plugins.health': (params) => {
       const stored = state.pluginHealth[params.pluginId];
       if (!stored) return { pluginId: params.pluginId, ok: false, latencyMs: 0, error: 'no fake health' };
