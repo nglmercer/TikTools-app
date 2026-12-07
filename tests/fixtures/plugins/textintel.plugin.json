@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "textintel",
   "name": "Text Intelligence",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "tiktools",
   "license": "MIT",
   "engines": {
@@ -13,8 +13,8 @@
     "chat"
   ],
   "repository": "https://github.com/nglmercer/plugins-example-tiktools",
-  "description": "Reference evidence processor: extracts deterministic local text intelligence for host decision rules.",
-  "longDescription": "Reference evidence processor: extracts deterministic local text intelligence for host decision rules.\n\n- Annotations merge under `event.intel`; raw fields are never modified\n- TextIntel emits evidence only; moderation decisions and enforcement belong to host `core.decision` rules\n- Failures fail open and pass the original event through",
+  "description": "Local text intelligence for chat: evidence extraction plus a narrow repetition filter for TTS.",
+  "longDescription": "Extracts deterministic local text intelligence under `event.intel` and provides one narrow decision-stage repetition filter.\n\n- Annotations merge under `event.intel`; raw fields are never modified\n- Repetition evidence covers repeated comments in a bounded chat window and repetitive flooding patterns inside one comment\n- The only moderation proposal is TTS suppression for that repetition evidence; broader spam and bad-word policy remains host-owned\n- The host validates and enforces every decision centrally; failures fail open and pass the original event through",
   "icon": "format",
   "tags": [
     "text",
@@ -26,7 +26,8 @@
   "entry": "tiktools-textintel",
   "protocolVersion": 1,
   "capabilities": [
-    "events.enrich"
+    "events.enrich",
+    "events.decide"
   ],
   "processorTypes": [
     {
@@ -57,6 +58,21 @@
           "role": "unique-id"
         }
       ]
+    },
+    {
+      "id": "textintel.repetition-decision",
+      "title": {
+        "default": "Repetition TTS filter"
+      },
+      "description": {
+        "default": "Proposes TTS suppression only when a comment repeats in the recent chat window or the comment itself is a repetitive flooding pattern."
+      },
+      "eventTypes": [
+        "tiktok.chat"
+      ],
+      "stage": "decision",
+      "timeoutMs": 50,
+      "failureMode": "pass-through"
     }
   ],
   "autocomplete": [
@@ -75,52 +91,122 @@
         "analyzeComments": {
           "type": "boolean",
           "default": true,
-          "description": "Analyze chat comments."
+          "description": {
+            "default": "Analyze chat comments.",
+            "i18key": "textintel.settings.analyzeComments.hint"
+          },
+          "title": {
+            "default": "Analyze comments",
+            "i18key": "textintel.settings.analyzeComments.title"
+          }
         },
         "analyzeNicknames": {
           "type": "boolean",
           "default": true,
-          "description": "Analyze viewer display names for TTS pronunciation."
+          "description": {
+            "default": "Analyze viewer display names for TTS pronunciation.",
+            "i18key": "textintel.settings.analyzeNicknames.hint"
+          },
+          "title": {
+            "default": "Analyze nicknames",
+            "i18key": "textintel.settings.analyzeNicknames.title"
+          }
         },
         "analyzeUsernames": {
           "type": "boolean",
           "default": false,
-          "description": "Also analyze stable handles (language/composition only, never spoken)."
+          "description": {
+            "default": "Also analyze stable handles (language/composition only, never spoken).",
+            "i18key": "textintel.settings.analyzeUsernames.hint"
+          },
+          "title": {
+            "default": "Analyze usernames",
+            "i18key": "textintel.settings.analyzeUsernames.title"
+          }
         },
         "unicodeNormalization": {
           "type": "boolean",
           "default": true,
-          "description": "Expose normalized/nfc/nfkc/casefolded views."
+          "description": {
+            "default": "normalized/nfc/nfkc/casefolded views for downstream matching.",
+            "i18key": "textintel.settings.unicodeNormalization.hint"
+          },
+          "title": {
+            "default": "Unicode normalization",
+            "i18key": "textintel.settings.unicodeNormalization.title"
+          }
         },
         "languageDetection": {
           "type": "boolean",
           "default": true,
-          "description": "Detect language with confidence evidence."
+          "description": {
+            "default": "Language of each message with calibrated confidence.",
+            "i18key": "textintel.settings.languageDetection.hint"
+          },
+          "title": {
+            "default": "Language detection",
+            "i18key": "textintel.settings.languageDetection.title"
+          }
         },
         "rebus": {
           "type": "boolean",
           "default": true,
-          "description": "Expose rebus decoding candidates."
+          "description": {
+            "default": "Rebus-decoded candidates for obfuscated slurs and spellings.",
+            "i18key": "textintel.settings.rebus.hint"
+          },
+          "title": {
+            "default": "Rebus decoding",
+            "i18key": "textintel.settings.rebus.title"
+          }
         },
         "obfuscation": {
           "type": "boolean",
           "default": true,
-          "description": "Expose obfuscation evidence (leet, repetition, confusables)."
+          "description": {
+            "default": "Leet, repetition and confusable characters, per message.",
+            "i18key": "textintel.settings.obfuscation.hint"
+          },
+          "title": {
+            "default": "Obfuscation evidence",
+            "i18key": "textintel.settings.obfuscation.title"
+          }
         },
         "spam": {
           "type": "boolean",
           "default": true,
-          "description": "Expose calibrated spam evidence. Thresholds and actions belong to host decision rules."
+          "description": {
+            "default": "Calibrated spam score; thresholds and actions belong to host decision rules.",
+            "i18key": "textintel.settings.spam.hint"
+          },
+          "title": {
+            "default": "Spam evidence",
+            "i18key": "textintel.settings.spam.title"
+          }
         },
         "phonetic": {
           "type": "boolean",
           "default": true,
-          "description": "Expose phonetic/IPA evidence for nicknames."
+          "description": {
+            "default": "Phonetic/IPA form used for nickname pronunciation.",
+            "i18key": "textintel.settings.phonetic.hint"
+          },
+          "title": {
+            "default": "Phonetic evidence",
+            "i18key": "textintel.settings.phonetic.title"
+          }
         },
         "ttsCandidate": {
           "type": "boolean",
           "default": true,
-          "description": "Resolve spoken TTS candidates with confidence."
+          "description": {
+            "default": "Spoken candidates with confidence, consumed by the TTS pipeline.",
+            "i18key": "textintel.settings.ttsCandidate.hint"
+          },
+          "title": {
+            "default": "TTS candidates",
+            "i18key": "textintel.settings.ttsCandidate.title"
+          }
         },
         "engineMode": {
           "type": "string",
@@ -130,7 +216,14 @@
             "production-local"
           ],
           "default": "production-local-lite",
-          "description": "Textintel engine preset (offline only). Lite is default: default mode is much slower on long input."
+          "description": {
+            "default": "Textintel engine preset (offline only). Lite is default: default mode is much slower on long input.",
+            "i18key": "textintel.settings.engineMode.hint"
+          },
+          "title": {
+            "default": "Engine mode",
+            "i18key": "textintel.settings.engineMode.title"
+          }
         },
         "minimumTtsConfidence": {
           "type": "number",
@@ -138,7 +231,14 @@
           "maximum": 1,
           "multipleOf": 0.05,
           "default": 0.7,
-          "description": "Minimum spoken-candidate confidence before falling back to raw text."
+          "description": {
+            "default": "Minimum spoken-candidate confidence before falling back to raw text.",
+            "i18key": "textintel.settings.minimumTtsConfidence.hint"
+          },
+          "title": {
+            "default": "Minimum TTS confidence",
+            "i18key": "textintel.settings.minimumTtsConfidence.title"
+          }
         },
         "minimumRebusConfidence": {
           "type": "number",
@@ -146,14 +246,28 @@
           "maximum": 1,
           "multipleOf": 0.05,
           "default": 0.5,
-          "description": "Minimum rebus score before exposing a candidate."
+          "description": {
+            "default": "Minimum rebus score before exposing a candidate.",
+            "i18key": "textintel.settings.minimumRebusConfidence.hint"
+          },
+          "title": {
+            "default": "Minimum rebus confidence",
+            "i18key": "textintel.settings.minimumRebusConfidence.title"
+          }
         },
         "maxInputChars": {
           "type": "integer",
           "minimum": 1,
           "maximum": 4000,
           "default": 500,
-          "description": "Truncate analyzed text to this many characters."
+          "description": {
+            "default": "Truncate analyzed text to this many characters.",
+            "i18key": "textintel.settings.maxInputChars.hint"
+          },
+          "title": {
+            "default": "Maximum input characters",
+            "i18key": "textintel.settings.maxInputChars.title"
+          }
         },
         "emojiMode": {
           "type": "string",
@@ -164,19 +278,455 @@
             "skip-message-if-emoji-only"
           ],
           "default": "keep",
-          "description": "Emoji policy for the spoken TTS text."
+          "description": {
+            "default": "Emoji policy for the spoken TTS text.",
+            "i18key": "textintel.settings.emojiMode.hint"
+          },
+          "title": {
+            "default": "Emoji policy",
+            "i18key": "textintel.settings.emojiMode.title"
+          }
+        },
+        "repetitionFilter": {
+          "type": "boolean",
+          "default": true,
+          "description": {
+            "default": "Suppress TTS for repeated comments and repetitive flooding patterns. Feed, points and other targets are not filtered.",
+            "i18key": "textintel.settings.repetitionFilter.hint"
+          },
+          "title": {
+            "default": "Repetition filter",
+            "i18key": "textintel.settings.repetitionFilter.title"
+          }
+        },
+        "repetitionWindowSeconds": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 3600,
+          "default": 120,
+          "description": {
+            "default": "How long repeated comments remain relevant.",
+            "i18key": "textintel.settings.repetitionWindowSeconds.hint"
+          },
+          "title": {
+            "default": "Repetition window (seconds)",
+            "i18key": "textintel.settings.repetitionWindowSeconds.title"
+          }
+        },
+        "repetitionMinCount": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 20,
+          "default": 2,
+          "description": {
+            "default": "Number of sightings of the same normalized comment in the window before it counts as repeated.",
+            "i18key": "textintel.settings.repetitionMinCount.hint"
+          },
+          "title": {
+            "default": "Repetition minimum count",
+            "i18key": "textintel.settings.repetitionMinCount.title"
+          }
         }
       }
     },
     "uiHints": {
+      "groups": [
+        {
+          "id": "analysis",
+          "label": {
+            "default": "Analysis",
+            "i18key": "textintel.settings.groups.analysis.label"
+          },
+          "hint": {
+            "default": "Which inputs get analyzed.",
+            "i18key": "textintel.settings.groups.analysis.hint"
+          },
+          "fields": [
+            "analyzeComments",
+            "analyzeNicknames",
+            "analyzeUsernames"
+          ]
+        },
+        {
+          "id": "evidence",
+          "label": {
+            "default": "Evidence",
+            "i18key": "textintel.settings.groups.evidence.label"
+          },
+          "hint": {
+            "default": "Which evidence is published on events for automations.",
+            "i18key": "textintel.settings.groups.evidence.hint"
+          },
+          "fields": [
+            "languageDetection",
+            "unicodeNormalization",
+            "obfuscation",
+            "rebus",
+            "phonetic",
+            "spam",
+            "ttsCandidate"
+          ],
+          "advanced": true
+        },
+        {
+          "id": "repetition",
+          "label": {
+            "default": "Repetition",
+            "i18key": "textintel.settings.groups.repetition.label"
+          },
+          "hint": {
+            "default": "Suppression of repeated comments in TTS.",
+            "i18key": "textintel.settings.groups.repetition.hint"
+          },
+          "fields": [
+            "repetitionFilter",
+            "repetitionWindowSeconds",
+            "repetitionMinCount"
+          ]
+        },
+        {
+          "id": "tuning",
+          "label": {
+            "default": "Engine tuning",
+            "i18key": "textintel.settings.groups.tuning.label"
+          },
+          "advanced": true,
+          "fields": [
+            "engineMode",
+            "emojiMode",
+            "maxInputChars",
+            "minimumTtsConfidence",
+            "minimumRebusConfidence"
+          ]
+        }
+      ],
       "fields": {
         "minimumTtsConfidence": {
           "kind": "range"
         },
         "minimumRebusConfidence": {
           "kind": "range"
+        },
+        "engineMode": {
+          "options": [
+            {
+              "value": "default",
+              "label": {
+                "default": "Default",
+                "i18key": "textintel.settings.options.engine.default"
+              }
+            },
+            {
+              "value": "production-local-lite",
+              "label": {
+                "default": "Local lite (recommended)",
+                "i18key": "textintel.settings.options.engine.production-local-lite"
+              }
+            },
+            {
+              "value": "production-local",
+              "label": {
+                "default": "Full local",
+                "i18key": "textintel.settings.options.engine.production-local"
+              }
+            }
+          ]
+        },
+        "emojiMode": {
+          "options": [
+            {
+              "value": "keep",
+              "label": {
+                "default": "Keep",
+                "i18key": "textintel.settings.options.emoji.keep"
+              }
+            },
+            {
+              "value": "describe",
+              "label": {
+                "default": "Describe",
+                "i18key": "textintel.settings.options.emoji.describe"
+              }
+            },
+            {
+              "value": "remove",
+              "label": {
+                "default": "Remove",
+                "i18key": "textintel.settings.options.emoji.remove"
+              }
+            },
+            {
+              "value": "skip-message-if-emoji-only",
+              "label": {
+                "default": "Skip if emoji-only",
+                "i18key": "textintel.settings.options.emoji.skip-message-if-emoji-only"
+              }
+            }
+          ]
         }
       }
+    }
+  },
+  "translations": {
+    "es": {
+      "textintel.settings.analyzeComments.title": "Analizar comentarios",
+      "textintel.settings.analyzeComments.hint": "Analiza los comentarios del chat.",
+      "textintel.settings.analyzeNicknames.title": "Analizar apodos",
+      "textintel.settings.analyzeNicknames.hint": "Analiza los nombres visibles de los espectadores para la pronunciación TTS.",
+      "textintel.settings.analyzeUsernames.title": "Analizar usuarios",
+      "textintel.settings.analyzeUsernames.hint": "También analiza los handles estables (solo lenguaje/composición, nunca hablados).",
+      "textintel.settings.unicodeNormalization.title": "Normalización unicode",
+      "textintel.settings.unicodeNormalization.hint": "Vistas normalized/nfc/nfkc/casefolded para las reglas.",
+      "textintel.settings.languageDetection.title": "Detección de idioma",
+      "textintel.settings.languageDetection.hint": "Idioma de cada mensaje con confianza calibrada.",
+      "textintel.settings.rebus.title": "Decodificación rebus",
+      "textintel.settings.rebus.hint": "Candidatos decodificados de insultos y deletreos ofuscados.",
+      "textintel.settings.obfuscation.title": "Evidencia de ofuscación",
+      "textintel.settings.obfuscation.hint": "Leet, repeticiones y caracteres confusos, por mensaje.",
+      "textintel.settings.spam.title": "Evidencia de spam",
+      "textintel.settings.spam.hint": "Puntuación calibrada; los umbrales y acciones son de las reglas del host.",
+      "textintel.settings.phonetic.title": "Evidencia fonética",
+      "textintel.settings.phonetic.hint": "Forma fonética/IPA usada para pronunciar apodos.",
+      "textintel.settings.ttsCandidate.title": "Candidatos TTS",
+      "textintel.settings.ttsCandidate.hint": "Candidatos hablados con confianza que consume el pipeline TTS.",
+      "textintel.settings.engineMode.title": "Modo del motor",
+      "textintel.settings.engineMode.hint": "Preset del motor textintel (solo offline). Lite es el default: el modo default es mucho más lento con entradas largas.",
+      "textintel.settings.minimumTtsConfidence.title": "Confianza mínima TTS",
+      "textintel.settings.minimumTtsConfidence.hint": "Confianza mínima del candidato hablado antes de volver al texto crudo.",
+      "textintel.settings.minimumRebusConfidence.title": "Confianza mínima rebus",
+      "textintel.settings.minimumRebusConfidence.hint": "Puntuación rebus mínima antes de exponer un candidato.",
+      "textintel.settings.maxInputChars.title": "Máximo de caracteres",
+      "textintel.settings.maxInputChars.hint": "Trunca el texto analizado a este número de caracteres.",
+      "textintel.settings.emojiMode.title": "Política de emoji",
+      "textintel.settings.emojiMode.hint": "Política de emoji para el texto hablado del TTS.",
+      "textintel.settings.repetitionFilter.title": "Filtro de repetición",
+      "textintel.settings.repetitionFilter.hint": "Suprime del TTS los comentarios repetidos y los patrones de flooding. El feed, puntos y otros usos no se filtran.",
+      "textintel.settings.repetitionWindowSeconds.title": "Ventana de repetición (segundos)",
+      "textintel.settings.repetitionWindowSeconds.hint": "Cuánto tiempo los comentarios repetidos siguen siendo relevantes.",
+      "textintel.settings.repetitionMinCount.title": "Conteo mínimo de repetición",
+      "textintel.settings.repetitionMinCount.hint": "Número de avistamientos del mismo comentario normalizado en la ventana antes de contarlo como repetido.",
+      "textintel.settings.groups.analysis.label": "Análisis",
+      "textintel.settings.groups.analysis.hint": "Qué entradas se analizan.",
+      "textintel.settings.groups.evidence.label": "Evidencia",
+      "textintel.settings.groups.evidence.hint": "Qué evidencia se publica en los eventos para las automatizaciones.",
+      "textintel.settings.groups.repetition.label": "Repetición",
+      "textintel.settings.groups.repetition.hint": "Supresión de comentarios repetidos en el TTS.",
+      "textintel.settings.groups.tuning.label": "Ajuste del motor",
+      "textintel.settings.options.engine.production-local-lite": "Lite local (recomendado)",
+      "textintel.settings.options.engine.production-local": "Local completo",
+      "textintel.settings.options.emoji.keep": "Conservar",
+      "textintel.settings.options.emoji.describe": "Describir",
+      "textintel.settings.options.engine.default": "Default",
+      "textintel.settings.options.emoji.remove": "Eliminar",
+      "textintel.settings.options.emoji.skip-message-if-emoji-only": "Omitir si solo hay emoji"
+    },
+    "fr": {
+      "textintel.settings.analyzeComments.title": "Analyser les commentaires",
+      "textintel.settings.analyzeComments.hint": "Analyse les commentaires du chat.",
+      "textintel.settings.analyzeNicknames.title": "Analyser les pseudos",
+      "textintel.settings.analyzeNicknames.hint": "Analyse les noms affichés des spectateurs pour la prononciation TTS.",
+      "textintel.settings.analyzeUsernames.title": "Analyser les identifiants",
+      "textintel.settings.analyzeUsernames.hint": "Analyse aussi les identifiants stables (langue/composition seulement, jamais lus).",
+      "textintel.settings.unicodeNormalization.title": "Normalisation unicode",
+      "textintel.settings.unicodeNormalization.hint": "Expose les vues normalisées/nfc/nfkc/casefolded.",
+      "textintel.settings.languageDetection.title": "Détection de la langue",
+      "textintel.settings.languageDetection.hint": "Détecte la langue avec preuve de confiance.",
+      "textintel.settings.rebus.title": "Décodage rebus",
+      "textintel.settings.rebus.hint": "Expose les candidats de décodage rebus.",
+      "textintel.settings.obfuscation.title": "Preuve d'obfuscation",
+      "textintel.settings.obfuscation.hint": "Expose les preuves d'obfuscation (leet, répétition, confusables).",
+      "textintel.settings.spam.title": "Preuve de spam",
+      "textintel.settings.spam.hint": "Expose les preuves de spam calibrées. Les seuils et actions appartiennent aux règles de décision.",
+      "textintel.settings.phonetic.title": "Preuve phonétique",
+      "textintel.settings.phonetic.hint": "Expose les preuves phonétiques/IPA pour les pseudos.",
+      "textintel.settings.ttsCandidate.title": "Candidats TTS",
+      "textintel.settings.ttsCandidate.hint": "Résout les candidats parlés pour le TTS avec confiance.",
+      "textintel.settings.engineMode.title": "Mode du moteur",
+      "textintel.settings.engineMode.hint": "Preset du moteur textintel (offline uniquement). Lite est le défaut : le mode défaut est bien plus lent sur les longs textes.",
+      "textintel.settings.minimumTtsConfidence.title": "Confiance TTS minimale",
+      "textintel.settings.minimumTtsConfidence.hint": "Confiance minimale du candidat parlé avant de revenir au texte brut.",
+      "textintel.settings.minimumRebusConfidence.title": "Confiance rebus minimale",
+      "textintel.settings.minimumRebusConfidence.hint": "Score rebus minimal avant exposition du candidat.",
+      "textintel.settings.maxInputChars.title": "Caractères maximum",
+      "textintel.settings.maxInputChars.hint": "Tronque le texte analysé à ce nombre de caractères.",
+      "textintel.settings.emojiMode.title": "Politique emoji",
+      "textintel.settings.emojiMode.hint": "Politique emoji pour le texte parlé du TTS.",
+      "textintel.settings.repetitionFilter.title": "Filtre de répétition",
+      "textintel.settings.repetitionFilter.hint": "Supprime du TTS les commentaires répétés et le flooding. Le feed, les points et autres usages ne sont pas filtrés.",
+      "textintel.settings.repetitionWindowSeconds.title": "Fenêtre de répétition (secondes)",
+      "textintel.settings.repetitionWindowSeconds.hint": "Durée pendant laquelle les commentaires répétés restent pertinents.",
+      "textintel.settings.repetitionMinCount.title": "Compte minimal de répétition",
+      "textintel.settings.repetitionMinCount.hint": "Nombre d'apparitions du même commentaire normalisé dans la fenêtre avant de le compter répété.",
+      "textintel.settings.groups.analysis.label": "Analyse",
+      "textintel.settings.groups.analysis.hint": "Quelles entrées sont analysées.",
+      "textintel.settings.groups.evidence.label": "Preuves",
+      "textintel.settings.groups.evidence.hint": "Quelles preuves sont publiées dans les événements pour les automatisations.",
+      "textintel.settings.groups.repetition.label": "Répétition",
+      "textintel.settings.groups.repetition.hint": "Suppression des commentaires répétés dans le TTS.",
+      "textintel.settings.groups.tuning.label": "Réglage du moteur",
+      "textintel.settings.options.engine.production-local-lite": "Lite local (recommandé)",
+      "textintel.settings.options.engine.production-local": "Local complet",
+      "textintel.settings.options.emoji.keep": "Conserver",
+      "textintel.settings.options.emoji.describe": "Décrire",
+      "textintel.settings.options.engine.default": "Défaut",
+      "textintel.settings.options.emoji.remove": "Supprimer",
+      "textintel.settings.options.emoji.skip-message-if-emoji-only": "Ignorer si uniquement des emoji"
+    },
+    "pt": {
+      "textintel.settings.analyzeComments.title": "Analisar comentários",
+      "textintel.settings.analyzeComments.hint": "Analisa os comentários do chat.",
+      "textintel.settings.analyzeNicknames.title": "Analisar apelidos",
+      "textintel.settings.analyzeNicknames.hint": "Analisa os nomes visíveis dos espectadores para a pronúncia TTS.",
+      "textintel.settings.analyzeUsernames.title": "Analisar usuários",
+      "textintel.settings.analyzeUsernames.hint": "Também analisa os handles estáveis (apenas idioma/composição, nunca falados).",
+      "textintel.settings.unicodeNormalization.title": "Normalização unicode",
+      "textintel.settings.unicodeNormalization.hint": "Expõe as visões normalizadas/nfc/nfkc/casefolded.",
+      "textintel.settings.languageDetection.title": "Detecção de idioma",
+      "textintel.settings.languageDetection.hint": "Detecta o idioma com evidência de confiança.",
+      "textintel.settings.rebus.title": "Decodificação rebus",
+      "textintel.settings.rebus.hint": "Expõe candidatos de decodificação rebus.",
+      "textintel.settings.obfuscation.title": "Evidência de ofuscação",
+      "textintel.settings.obfuscation.hint": "Expõe evidência de ofuscação (leet, repetição, confusáveis).",
+      "textintel.settings.spam.title": "Evidência de spam",
+      "textintel.settings.spam.hint": "Expõe evidência calibrada de spam. Limites e ações pertencem às regras de decisão.",
+      "textintel.settings.phonetic.title": "Evidência fonética",
+      "textintel.settings.phonetic.hint": "Expõe evidência fonética/IPA para os apelidos.",
+      "textintel.settings.ttsCandidate.title": "Candidatos TTS",
+      "textintel.settings.ttsCandidate.hint": "Resolve candidatos falados para TTS com confiança.",
+      "textintel.settings.engineMode.title": "Modo do motor",
+      "textintel.settings.engineMode.hint": "Preset do motor textintel (somente offline). Lite é o padrão: o modo padrão é bem mais lento em textos longos.",
+      "textintel.settings.minimumTtsConfidence.title": "Confiança mínima TTS",
+      "textintel.settings.minimumTtsConfidence.hint": "Confiança mínima do candidato falado antes de voltar ao texto bruto.",
+      "textintel.settings.minimumRebusConfidence.title": "Confiança mínima rebus",
+      "textintel.settings.minimumRebusConfidence.hint": "Pontuação rebus mínima antes de expor um candidato.",
+      "textintel.settings.maxInputChars.title": "Máximo de caracteres",
+      "textintel.settings.maxInputChars.hint": "Trunca o texto analisado neste número de caracteres.",
+      "textintel.settings.emojiMode.title": "Política de emoji",
+      "textintel.settings.emojiMode.hint": "Política de emoji para o texto falado do TTS.",
+      "textintel.settings.repetitionFilter.title": "Filtro de repetição",
+      "textintel.settings.repetitionFilter.hint": "Suprime do TTS comentários repetidos e padrões de flooding. O feed, pontos e outros usos não são filtrados.",
+      "textintel.settings.repetitionWindowSeconds.title": "Janela de repetição (segundos)",
+      "textintel.settings.repetitionWindowSeconds.hint": "Quanto tempo os comentários repetidos continuam relevantes.",
+      "textintel.settings.repetitionMinCount.title": "Contagem mínima de repetição",
+      "textintel.settings.repetitionMinCount.hint": "Número de aparições do mesmo comentário normalizado na janela antes de contar como repetido.",
+      "textintel.settings.groups.analysis.label": "Análise",
+      "textintel.settings.groups.analysis.hint": "Quais entradas são analisadas.",
+      "textintel.settings.groups.evidence.label": "Evidências",
+      "textintel.settings.groups.evidence.hint": "Quais evidências são publicadas nos eventos para as automações.",
+      "textintel.settings.groups.repetition.label": "Repetição",
+      "textintel.settings.groups.repetition.hint": "Supressão de comentários repetidos no TTS.",
+      "textintel.settings.groups.tuning.label": "Ajuste do motor",
+      "textintel.settings.options.engine.production-local-lite": "Lite local (recomendado)",
+      "textintel.settings.options.engine.production-local": "Local completo",
+      "textintel.settings.options.emoji.keep": "Manter",
+      "textintel.settings.options.emoji.describe": "Descrever",
+      "textintel.settings.options.engine.default": "Padrão",
+      "textintel.settings.options.emoji.remove": "Remover",
+      "textintel.settings.options.emoji.skip-message-if-emoji-only": "Ignorar se só houver emoji"
+    },
+    "ja": {
+      "textintel.settings.analyzeComments.title": "コメントを分析",
+      "textintel.settings.analyzeComments.hint": "チャットコメントを分析します。",
+      "textintel.settings.analyzeNicknames.title": "ニックネームを分析",
+      "textintel.settings.analyzeNicknames.hint": "TTS発音のため視聴者の表示名を分析します。",
+      "textintel.settings.analyzeUsernames.title": "ユーザー名を分析",
+      "textintel.settings.analyzeUsernames.hint": "安定したハンドルも分析します (言語/構成のみ、読み上げません)。",
+      "textintel.settings.unicodeNormalization.title": "Unicode正規化",
+      "textintel.settings.unicodeNormalization.hint": "正規化/nfc/nfkc/casefoldedビューを公開します。",
+      "textintel.settings.languageDetection.title": "言語検出",
+      "textintel.settings.languageDetection.hint": "信頼度の証拠付きで言語を検出します。",
+      "textintel.settings.rebus.title": "rebusデコード",
+      "textintel.settings.rebus.hint": "rebusデコード候補を公開します。",
+      "textintel.settings.obfuscation.title": "難読化の証拠",
+      "textintel.settings.obfuscation.hint": "難読化の証拠を公開します (leet、繰り返し、紛らわしい文字)。",
+      "textintel.settings.spam.title": "スパムの証拠",
+      "textintel.settings.spam.hint": "較正済みスパム証拠を公開します。しきい値とアクションは決定ルールに属します。",
+      "textintel.settings.phonetic.title": "音韻の証拠",
+      "textintel.settings.phonetic.hint": "ニックネームの音韻/IPA証拠を公開します。",
+      "textintel.settings.ttsCandidate.title": "TTS候補",
+      "textintel.settings.ttsCandidate.hint": "信頼度付きでTTS読み上げ候補を解決します。",
+      "textintel.settings.engineMode.title": "エンジンモード",
+      "textintel.settings.engineMode.hint": "textintelエンジンプリセット (オフラインのみ)。Liteがデフォルト: defaultモードは長文で大幅に遅くなります。",
+      "textintel.settings.minimumTtsConfidence.title": "最小TTS信頼度",
+      "textintel.settings.minimumTtsConfidence.hint": "生テキストに戻る前の読み上げ候補の最小信頼度。",
+      "textintel.settings.minimumRebusConfidence.title": "最小rebus信頼度",
+      "textintel.settings.minimumRebusConfidence.hint": "候補を公開する前の最小rebusスコア。",
+      "textintel.settings.maxInputChars.title": "最大文字数",
+      "textintel.settings.maxInputChars.hint": "分析テキストをこの文字数に切り詰めます。",
+      "textintel.settings.emojiMode.title": "絵文字ポリシー",
+      "textintel.settings.emojiMode.hint": "TTS読み上げテキストの絵文字ポリシー。",
+      "textintel.settings.repetitionFilter.title": "繰り返しフィルター",
+      "textintel.settings.repetitionFilter.hint": "繰り返しコメントとフラッディングをTTSから抑制します。フィードやポイント等はフィルターされません。",
+      "textintel.settings.repetitionWindowSeconds.title": "繰り返しウィンドウ (秒)",
+      "textintel.settings.repetitionWindowSeconds.hint": "繰り返しコメントが関連であり続ける時間。",
+      "textintel.settings.repetitionMinCount.title": "繰り返し最小回数",
+      "textintel.settings.repetitionMinCount.hint": "ウィンドウ内で同じ正規化コメントが繰り返しと数えられるまでの出現回数。",
+      "textintel.settings.groups.analysis.label": "分析",
+      "textintel.settings.groups.analysis.hint": "どの入力を分析するか。",
+      "textintel.settings.groups.evidence.label": "証拠",
+      "textintel.settings.groups.evidence.hint": "自動化のためにイベントへ公開する証拠。",
+      "textintel.settings.groups.repetition.label": "繰り返し",
+      "textintel.settings.groups.repetition.hint": "TTSでの繰り返しコメントの抑制。",
+      "textintel.settings.groups.tuning.label": "エンジン調整",
+      "textintel.settings.options.engine.production-local-lite": "ローカルLite (推奨)",
+      "textintel.settings.options.engine.production-local": "ローカル完全",
+      "textintel.settings.options.emoji.keep": "保持",
+      "textintel.settings.options.emoji.describe": "説明",
+      "textintel.settings.options.engine.default": "デフォルト",
+      "textintel.settings.options.emoji.remove": "削除",
+      "textintel.settings.options.emoji.skip-message-if-emoji-only": "絵文字のみならスキップ"
+    },
+    "zh": {
+      "textintel.settings.analyzeComments.title": "分析评论",
+      "textintel.settings.analyzeComments.hint": "分析聊天评论。",
+      "textintel.settings.analyzeNicknames.title": "分析昵称",
+      "textintel.settings.analyzeNicknames.hint": "分析观众显示名称以用于 TTS 发音。",
+      "textintel.settings.analyzeUsernames.title": "分析用户名",
+      "textintel.settings.analyzeUsernames.hint": "同时分析稳定的用户名（仅语言/组成，永不朗读）。",
+      "textintel.settings.unicodeNormalization.title": "Unicode 规范化",
+      "textintel.settings.unicodeNormalization.hint": "公开 normalized/nfc/nfkc/casefolded 视图。",
+      "textintel.settings.languageDetection.title": "语言检测",
+      "textintel.settings.languageDetection.hint": "带置信度证据地检测语言。",
+      "textintel.settings.rebus.title": "rebus 解码",
+      "textintel.settings.rebus.hint": "公开 rebus 解码候选。",
+      "textintel.settings.obfuscation.title": "混淆证据",
+      "textintel.settings.obfuscation.hint": "公开混淆证据（leet、重复、易混淆字符）。",
+      "textintel.settings.spam.title": "垃圾信息证据",
+      "textintel.settings.spam.hint": "公开校准的垃圾信息证据。阈值和操作属于决策规则。",
+      "textintel.settings.phonetic.title": "语音证据",
+      "textintel.settings.phonetic.hint": "公开昵称的语音/IPA 证据。",
+      "textintel.settings.ttsCandidate.title": "TTS 候选",
+      "textintel.settings.ttsCandidate.hint": "带置信度地解析 TTS 朗读候选。",
+      "textintel.settings.engineMode.title": "引擎模式",
+      "textintel.settings.engineMode.hint": "textintel 引擎预设（仅离线）。Lite 为默认：default 模式在长文本上慢得多。",
+      "textintel.settings.minimumTtsConfidence.title": "最低 TTS 置信度",
+      "textintel.settings.minimumTtsConfidence.hint": "回退到原始文本前朗读候选的最低置信度。",
+      "textintel.settings.minimumRebusConfidence.title": "最低 rebus 置信度",
+      "textintel.settings.minimumRebusConfidence.hint": "公开候选前的最低 rebus 分数。",
+      "textintel.settings.maxInputChars.title": "最大字符数",
+      "textintel.settings.maxInputChars.hint": "分析文本将被截断到此字符数。",
+      "textintel.settings.emojiMode.title": "表情符号策略",
+      "textintel.settings.emojiMode.hint": "TTS 朗读文本的表情符号策略。",
+      "textintel.settings.repetitionFilter.title": "重复过滤",
+      "textintel.settings.repetitionFilter.hint": "从 TTS 抑制重复评论和刷屏模式。feed、积分和其他用途不受影响。",
+      "textintel.settings.repetitionWindowSeconds.title": "重复窗口（秒）",
+      "textintel.settings.repetitionWindowSeconds.hint": "重复评论保持相关的时间。",
+      "textintel.settings.repetitionMinCount.title": "重复最小次数",
+      "textintel.settings.repetitionMinCount.hint": "窗口内同一规范化评论被计为重复所需的出現次数。",
+      "textintel.settings.groups.analysis.label": "分析",
+      "textintel.settings.groups.analysis.hint": "分析哪些输入。",
+      "textintel.settings.groups.evidence.label": "证据",
+      "textintel.settings.groups.evidence.hint": "为自动化在事件中公开哪些证据。",
+      "textintel.settings.groups.repetition.label": "重复",
+      "textintel.settings.groups.repetition.hint": "TTS 中重复评论的抑制。",
+      "textintel.settings.groups.tuning.label": "引擎调优",
+      "textintel.settings.options.engine.production-local-lite": "本地 Lite（推荐）",
+      "textintel.settings.options.engine.production-local": "本地完整",
+      "textintel.settings.options.emoji.keep": "保留",
+      "textintel.settings.options.emoji.describe": "描述",
+      "textintel.settings.options.engine.default": "默认",
+      "textintel.settings.options.emoji.remove": "移除",
+      "textintel.settings.options.emoji.skip-message-if-emoji-only": "纯表情时跳过"
     }
   }
 }

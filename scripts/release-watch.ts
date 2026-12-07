@@ -103,7 +103,27 @@ const startGlobal = Date.now();
 const actionsRepo = await repoOf(process.env.TIKTOOLS_ACTIONS_REMOTE ?? 'fork');
 const releaseRepo = await repoOf(process.env.TIKTOOLS_RELEASE_REMOTE ?? 'nglmercer');
 
-let runId = process.argv.slice(2).find((arg) => !arg.startsWith('-'));
+const cliArgs = process.argv.slice(2);
+const refIndex = cliArgs.indexOf('--ref');
+const expectedRef = refIndex >= 0 ? cliArgs[refIndex + 1] : undefined;
+if (refIndex >= 0 && !expectedRef) fail('--ref requires a tag name');
+const optionValues = new Set(refIndex >= 0 ? [refIndex + 1] : []);
+let runId = cliArgs.find((arg, index) => !arg.startsWith('-') && !optionValues.has(index));
+if (!runId && expectedRef) {
+  // A tag push can take several seconds to appear in the Actions index. Do not
+  // attach to the previous release merely because it is still the newest row.
+  const deadline = Date.now() + 120_000;
+  for (;;) {
+    const runs = JSON.parse(await gh(['run', 'list', '-R', actionsRepo, '--workflow', 'release.yml', '--limit', '10', '--json', 'databaseId,headBranch'])) as Array<{ databaseId: number; headBranch: string }>;
+    const match = runs.find((run) => run.headBranch === expectedRef);
+    if (match) {
+      runId = String(match.databaseId);
+      break;
+    }
+    if (Date.now() > deadline) fail(`no release workflow run appeared for ${expectedRef}`);
+    await Bun.sleep(5_000);
+  }
+}
 if (!runId) {
   runId = await gh(['run', 'list', '-R', actionsRepo, '--workflow', 'release.yml', '--limit', '1', '--json', 'databaseId', '--jq', '.[0].databaseId']);
   if (!runId) fail('no release workflow runs found');
@@ -117,7 +137,8 @@ await watchRun(runId, actionsRepo, 'build + publish', 45);
 // The publish job waits for the feed internally, but this confirms what users
 // and the updater actually see, not what the workflow believes.
 console.log('\n== update feed (timeout 10m)');
-const feedUrl = `https://${releaseRepo.split('/')[0]}.github.io/${releaseRepo.split('/')[1]}/updates/stable.json`;
+const channel = version.includes('-') ? 'beta' : 'stable';
+const feedUrl = `https://${releaseRepo.split('/')[0]}.github.io/${releaseRepo.split('/')[1]}/updates/${channel}.json`;
 const feedDeadline = Date.now() + 10 * 60_000;
 for (;;) {
   const response = await fetch(feedUrl).catch(() => null);

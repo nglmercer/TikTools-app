@@ -160,12 +160,19 @@ install -m 0755 "$xkb_libdir/libxkbcommon-x11.so.0" "$xkb_library"
 shopt -s nullglob
 appindicator_candidates=(/usr/lib/libayatana-appindicator3.so.1.0.0 /usr/lib/*/libayatana-appindicator3.so.1.0.0)
 shopt -u nullglob
-if [ "${#appindicator_candidates[@]}" -eq 0 ]; then
+appindicator_source=""
+for candidate in "${appindicator_candidates[@]}"; do
+  if [ -f "$candidate" ]; then
+    appindicator_source="$candidate"
+    break
+  fi
+done
+if [ -z "$appindicator_source" ]; then
   echo "linuxdeploy-plugin-tiktoolswebkit: missing libayatana-appindicator3.so.1.0.0; install libayatana-appindicator3-1" >&2
   exit 1
 fi
 appindicator_library="$APPDIR/usr/lib/libayatana-appindicator3.so.1"
-install -m 0755 "${appindicator_candidates[0]}" "$appindicator_library"
+install -m 0755 "$appindicator_source" "$appindicator_library"
 ln -sf "libayatana-appindicator3.so.1" "$APPDIR/usr/lib/libappindicator3.so.1"
 
 # Deploy XKB and codec dependencies without flattening the plugin directory. This child

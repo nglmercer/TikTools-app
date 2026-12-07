@@ -52,24 +52,15 @@ test('normalizes a nested declarative page', () => {
 });
 
 
-test('normalizes the Twitch reference page with settings input, sections, and video icon', () => {
+test('normalizes the Twitch reference webview entry and page metadata', () => {
   const manifest: PluginManifest = JSON.parse(readFileSync(join(process.cwd(), 'examples/plugin-twitch/plugin.json'), 'utf8'));
   const ui = normalizeUiDescriptor({ ...manifest.ui, pluginId: manifest.id });
-  expect(ui?.mode).toBe('declarative');
+  expect(ui?.mode).toBe('webview');
+  expect(ui?.entry).toBe('ui/index.html');
   const page = ui?.pages[0];
+  expect(page?.id).toBe('main');
   expect(page?.icon).toBe('video');
-  const body = page?.body;
-  if (body?.type !== 'stack') throw new Error('expected stack body');
-  const cards = body.children.filter((node) => node.type === 'card');
-  expect(cards.length).toBeGreaterThanOrEqual(3);
-  const serialized = JSON.stringify(body);
-  expect(serialized).toContain('"type":"form"');
-  expect(serialized).toContain('"type":"action-status"');
-  expect(serialized).toContain('"pollMs":2000');
-  expect(serialized).toContain('"stateKey":"connectionPhase"');
-  expect(serialized).toContain('"disabledWhen"');
-  expect(serialized).toContain('anonymous read-only IRC');
-  expect(serialized).toContain('No OAuth token required');
+  expect(page?.body).toBeUndefined();
 });
 
 test('rejects unknown node types, bad bindings, and over-deep trees', () => {

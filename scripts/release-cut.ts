@@ -85,4 +85,4 @@ await run(['git', 'push', ACTIONS_REMOTE, tag]);
 
 console.log(`Release ${tag} cutting: the release workflow is running on ${ACTIONS_REMOTE}.`);
 console.log('Following the pipeline — Ctrl+C detaches safely at any time, CI continues.\n');
-await run(['bun', 'scripts/release-watch.ts']);
+await run(['bun', 'scripts/release-watch.ts', '--ref', tag]);
