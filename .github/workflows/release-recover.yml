@@ -211,12 +211,14 @@ jobs:
           path: |
             D:/c/registry
             D:/c/git
+            D:/c/bin/cargo-packager.exe
             target
           # A container build must never restore target/ objects linked on the
           # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
-          key: cargo-release-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}
+          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            cargo-release-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
+            cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
       - name: Cache Cargo dependencies and build output
         if: runner.os == 'Linux'
@@ -225,18 +227,20 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
+            ~/.cargo/bin/cargo-packager
             target
           # A container build must never restore target/ objects linked on the
           # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
-          key: cargo-release-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}
+          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            cargo-release-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
+            cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
       - name: Build release desktop binary
         run: node scripts/cargo-with-linker.mjs build -p tiktools-desktop --release --locked
 
       - name: Install pinned cargo-packager
-        run: cargo install cargo-packager --version 0.11.8 --locked
+        run: node scripts/ensure-cargo-packager.mjs
 
       - name: Validate compiled desktop version before packaging
         env:

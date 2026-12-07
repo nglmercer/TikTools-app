@@ -241,9 +241,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-v2-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('crates/**', 'src/automation/**', 'src/shared/**') }}
+          key: cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            cargo-v2-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+            cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Checkout example plugins repository for fixture drift check
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -354,9 +355,10 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-v2-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('crates/**', 'src/automation/**', 'src/shared/**') }}
+          key: cargo-v3-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            cargo-v2-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-
+            cargo-v3-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-v3-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-
 
       - name: Check workspace on MSRV
         run: node scripts/cargo-with-linker.mjs +${{ env.MSRV_TOOLCHAIN }} check --workspace --locked
@@ -415,9 +417,10 @@ jobs:
             D:/c/registry
             D:/c/git
             target
-          key: cargo-v2-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('crates/**') }}
+          key: cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            cargo-v2-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+            cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Cache plugin runtime build output
         if: runner.os == 'Linux'
@@ -540,9 +543,10 @@ jobs:
             D:/c/registry
             D:/c/git
             target
-          key: cargo-v2-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('crates/**', 'src/automation/**', 'src/shared/**') }}
+          key: cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            cargo-v2-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+            cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-
+            cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Cache Cargo dependencies and build output
         if: runner.os == 'Linux'
