@@ -384,6 +384,15 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
+      - name: Use a short Cargo home on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
+        # C:\Users\runneradmin\.cargo directory. D:\c keeps every checkout below it.
+        run: |
+          "CARGO_HOME=D:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "D:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
       - name: Install current Rust
         run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
 
@@ -398,7 +407,20 @@ jobs:
         with:
           arch: x64
 
+      - name: Cache plugin runtime build output (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            D:/c/registry
+            D:/c/git
+            target
+          key: cargo-v2-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('crates/**') }}
+          restore-keys: |
+            cargo-v2-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+
       - name: Cache plugin runtime build output
+        if: runner.os == 'Linux'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -475,6 +497,15 @@ jobs:
           sudo cp -n /var/cache/apt/archives/*.deb "$RUNNER_TEMP/apt-archives/" 2>/dev/null || true
           sudo chown -R "$(id -u):$(id -g)" "$RUNNER_TEMP/apt-archives"
 
+      - name: Use a short Cargo home on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
+        # C:\Users\runneradmin\.cargo directory. D:\c keeps every checkout below it.
+        run: |
+          "CARGO_HOME=D:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "D:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
       - name: Install current Rust
         run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
 
@@ -501,7 +532,20 @@ jobs:
           TIKTOOLS_TEST_WINDOWS_PERL: '1'
         run: node --test tests/bun/scripts/cargo-with-linker.test.mjs
 
+      - name: Cache Cargo dependencies and build output (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            D:/c/registry
+            D:/c/git
+            target
+          key: cargo-v2-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('crates/**', 'src/automation/**', 'src/shared/**') }}
+          restore-keys: |
+            cargo-v2-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+
       - name: Cache Cargo dependencies and build output
+        if: runner.os == 'Linux'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |

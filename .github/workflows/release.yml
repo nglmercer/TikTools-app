@@ -156,6 +156,15 @@ jobs:
             pkg-config
           echo "::endgroup::"
 
+      - name: Use a short Cargo home on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        # Vize snapshot fixture paths exceed Windows MAX_PATH below the default
+        # C:\Users\runneradmin\.cargo directory. D:\c keeps every checkout below it.
+        run: |
+          "CARGO_HOME=D:\c" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "D:\c\bin" | Out-File -FilePath $env:GITHUB_PATH -Append -Encoding utf8
+
       - name: Install current Rust in the container
         if: runner.os == 'Linux'
         shell: bash
@@ -180,7 +189,22 @@ jobs:
         if: runner.os == 'Windows'
         run: choco install strawberryperl --no-progress -y
 
+      - name: Cache Cargo dependencies and build output (Windows)
+        if: runner.os == 'Windows'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            D:/c/registry
+            D:/c/git
+            target
+          # A container build must never restore target/ objects linked on the
+          # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
+          key: cargo-release-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: |
+            cargo-release-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
+
       - name: Cache Cargo dependencies and build output
+        if: runner.os == 'Linux'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
