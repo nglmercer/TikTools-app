@@ -8,8 +8,8 @@
  *   plugin; a burst of saves collapses into one build.
  * - The watcher never throws: a broken build is logged and the loop lives
  *   on, because the dev server must survive broken intermediate states.
- * - Editing the vendored `@tiktools/plugin-ui` kit rebuilds every webview
- *   UI, since any of them may consume it.
+ * - Plugin `recipes.css` files are watched as first-class inputs because they
+ *   feed the same install-time utility compilation as Vue and HTML sources.
  */
 import { copyFile, cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
@@ -20,7 +20,6 @@ import { compilePluginArtifacts } from './devkit.ts';
 import { callDevControl } from './dev-control.ts';
 
 const DEBOUNCE_MS = 400;
-const KIT_PREFIX = 'vendor/tiktools-plugin-ui';
 
 type ManifestShape = {
   id?: unknown;
@@ -157,16 +156,6 @@ export async function startDevUiWatch(
     const recipesWatcher = watch(join(plugin.packageDirectory, 'recipes.css'), { ignoreInitial: true });
     recipesWatcher.on('all', () => enqueue(plugin));
     watchers.push(recipesWatcher);
-  }
-
-  // The vendored kit is shared input for every webview UI.
-  const kitDirectory = pluginsRepository ? join(pluginsRepository, KIT_PREFIX, 'src') : null;
-  if (kitDirectory && await exists(kitDirectory)) {
-    const kitWatcher = watch(kitDirectory, { ignoreInitial: true, depth: 4 });
-    kitWatcher.on('all', () => {
-      for (const plugin of plugins) enqueue(plugin);
-    });
-    watchers.push(kitWatcher);
   }
 
   console.log(`[ui-watch] watching ${plugins.length} plugin UI${plugins.length === 1 ? '' : 's'} for changes.`);
