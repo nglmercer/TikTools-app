@@ -4,7 +4,7 @@ import { PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, resolvePluginsRepository } from '.
 import { developmentPluginSources, type DevelopmentPluginSource } from './lib/dev-plugin-sources.ts';
 import { compilePluginArtifacts } from './lib/devkit.ts';
 import { compileNapiVmGuest, prepareNativeAddons, siblingSourceDirectory } from './lib/napi-vm.ts';
-import { assertPluginId } from './lib/plugin-id.ts';
+import { readExamplePluginManifest, requiredManifestString, type ExamplePluginManifest } from './lib/plugin-manifest.ts';
 import { GATEWAY_PLUGIN_ID, stageGatewayWidgets } from './lib/gateway-widgets.ts';
 import { detectHostTarget } from './lib/plugin-targets.ts';
 import { buildPluginUi, executableName, pluginCargoManifest, processBinaryName } from './lib/plugin-build.ts';
@@ -16,13 +16,8 @@ const cargoWrapper = join(repositoryRoot, 'scripts', 'cargo-with-linker.mjs');
 // focused on what actually changed. Errors and warnings are unaffected.
 const quietCargoEnvironment = { TIKTOOLS_CARGO_WRAPPER_QUIET: '1' };
 const developmentPluginRoot = join(repositoryRoot, '.dev-plugins');
+type PluginManifest = ExamplePluginManifest;
 
-type PluginManifest = {
-  id?: unknown;
-  entry?: unknown;
-  runtime?: unknown;
-  [key: string]: unknown;
-};
 
 function run(command: string, args: string[], cwd = repositoryRoot, environment: Record<string, string> = {}): void {
   const result = Bun.spawnSync({
@@ -35,13 +30,6 @@ function run(command: string, args: string[], cwd = repositoryRoot, environment:
   if (!result.success) {
     throw new Error(`${command} ${args.join(' ')} exited with code ${result.exitCode}`);
   }
-}
-
-function requiredString(value: unknown, field: string, file: string): string {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new Error(`${file} has no valid ${field}`);
-  }
-  return value;
 }
 
 async function exists(path: string): Promise<boolean> {
@@ -92,9 +80,7 @@ async function prepareOrtCopyDylibsDirectories(targetDirectory: string): Promise
 async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
   const packageDirectory = source.packageDirectory;
   const manifestPath = join(packageDirectory, 'plugin.json');
-  const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as PluginManifest;
-  const id = assertPluginId(manifest.id, manifestPath);
-  const runtime = requiredString(manifest.runtime, 'runtime', manifestPath);
+  const { manifest, id, runtime } = await readExamplePluginManifest(manifestPath);
   const stagedDirectory = join(developmentPluginRoot, id);
   if (runtime === 'napi-vm') {
     return await stageNapiVm(packageDirectory, manifestPath, manifest, id, stagedDirectory);
@@ -113,7 +99,7 @@ async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
     if (!cargoManifestPath) {
       throw new Error(`${manifestPath} is a process plugin without Cargo.toml or backend/Cargo.toml`);
     }
-    const binaryName = await processBinaryName(cargoManifestPath, requiredString(manifest.entry, 'entry', manifestPath));
+    const binaryName = await processBinaryName(cargoManifestPath, requiredManifestString(manifest.entry, 'entry', manifestPath));
     targetDirectory = source.cargoTargetDirectory;
     console.log(`Building development plugin ${id}...`);
     await prepareOrtCopyDylibsDirectories(targetDirectory);
@@ -122,7 +108,7 @@ async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
     if (!(await exists(builtEntryPath))) {
       throw new Error(`Cargo built ${id}, but its binary was not found at ${builtEntryPath}`);
     }
-    entry = stagedEntryName(requiredString(manifest.entry, 'entry', manifestPath).replaceAll('\\', '/'));
+    entry = stagedEntryName(requiredManifestString(manifest.entry, 'entry', manifestPath).replaceAll('\\', '/'));
     stagedManifest = { ...manifest, entry };
   }
 

@@ -1,13 +1,12 @@
-import { prepareDevelopmentPlugins, repositoryRoot } from './dev-plugins.ts';
+import { repositoryRoot } from './dev-plugins.ts';
+import { developmentPluginRoot as stageDevelopmentPluginRoot, ensureNoStaleHost, spawnOwned } from './lib/dev-orchestrator.ts';
 import { resolvePluginsRepository } from './lib/external-plugins.ts';
 import { startDevUiWatch } from './lib/dev-ui-watch.ts';
 import {
-  DEV_HOST_STOP_TIMEOUT_MS,
   allocateFreePort,
   devUrl,
   findDesktopOwners,
   isControlHostRunning,
-  waitForControlHostToStop,
   waitForHttp,
 } from './lib/dev-launch.ts';
 
@@ -26,17 +25,10 @@ function refuseStaleOwners(context: string): void {
   }
 }
 
-const devOwnerActive = async (): Promise<boolean> =>
-  (await isControlHostRunning()) || findDesktopOwners().length > 0;
-if (await devOwnerActive()) {
-  console.log(`A TikTools desktop/control host is still stopping; waiting up to ${DEV_HOST_STOP_TIMEOUT_MS / 1000}s...`);
-  if (!await waitForControlHostToStop(DEV_HOST_STOP_TIMEOUT_MS, devOwnerActive)) {
-    fail(
-      'a TikTools desktop/control host is still running after the shutdown wait. ' +
-        'Close the existing desktop (or stop the standalone host) before starting dev, ' +
-        'so the new Vite server is never mixed with an old desktop or stale control IPC host.',
-    );
-  }
+try {
+  await ensureNoStaleHost({ includeDesktopOwners: true });
+} catch (error) {
+  fail(`${error instanceof Error ? error.message : String(error)}. Close the existing desktop before starting dev.`);
 }
 refuseStaleOwners('on this machine');
 
@@ -46,10 +38,7 @@ refuseStaleOwners('on this machine');
 const webPort = await allocateFreePort();
 const actualDevUrl = devUrl(webPort);
 
-let developmentPluginRoot = process.env.TIKTOOLS_DEV_PLUGINS_DIR;
-if (!developmentPluginRoot && process.env.TIKTOOLS_SKIP_DEV_PLUGINS !== '1') {
-  developmentPluginRoot = await prepareDevelopmentPlugins();
-}
+const developmentPluginRoot = await stageDevelopmentPluginRoot();
 
 // UI watching is dev-loop only: rebuild + restage + frame-reload notify on
 // plugin UI source edits. Best-effort — a broken watcher never blocks startup.
@@ -64,12 +53,9 @@ if (developmentPluginRoot && process.env.TIKTOOLS_DEV_UI_WATCH !== '0') {
 }
 
 console.log(`Starting owned Vite dev server (${actualDevUrl})...`);
-const vite = Bun.spawn({
-  cmd: [process.execPath, 'scripts/task.ts', 'serve'],
+const vite = spawnOwned([process.execPath, 'scripts/task.ts', 'serve'], {
   cwd: repositoryRoot,
   env: { ...process.env, TIKTOOLS_WEB_PORT: String(webPort) },
-  stdout: 'inherit',
-  stderr: 'inherit',
 });
 
 const viteAlive = (): boolean => vite.exitCode === null;
@@ -124,17 +110,13 @@ if (developmentPluginRoot) {
   environment.TIKTOOLS_DEV_PLUGINS_DIR = developmentPluginRoot;
 }
 
-const host = Bun.spawn({
-  cmd: [
-    'node', 'scripts/cargo-with-linker.mjs', 'run', '-p', 'tiktools-desktop',
-    '--no-default-features', '--features',
-    'persistence,plugin-install,http,devtools,cloud-auth,os-keychain,tls-aws-lc',
-  ],
+const host = spawnOwned([
+  'node', 'scripts/cargo-with-linker.mjs', 'run', '-p', 'tiktools-desktop',
+  '--no-default-features', '--features',
+  'persistence,plugin-install,http,devtools,cloud-auth,os-keychain,tls-aws-lc',
+], {
   cwd: repositoryRoot,
   env: environment,
-  stdin: 'inherit',
-  stdout: 'inherit',
-  stderr: 'inherit',
 });
 
 try {

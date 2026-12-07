@@ -9,10 +9,11 @@
 // Env:   TT_BIN           tiktools CLI (default: target/debug/tiktools[.exe])
 //        TT_CLOUD_ORIGIN  backend origin (default: http://127.0.0.1:3000)
 //        TT_DEV_PLUGINS   development plugins dir (default: .dev-plugins)
-import { mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { completeCloudHandoff, signInAccount, signUpAccount } from '../lib/cloud-e2e.ts';
 
 const root = resolve(import.meta.dir, '..', '..');
 const exe = process.platform === 'win32' ? 'tiktools.exe' : 'tiktools';
@@ -71,40 +72,19 @@ async function startWorkspace(label: string, base: string): Promise<Workspace> {
   fail(`workspace ${label} did not start`);
 }
 
-async function signIn(email: string, password: string): Promise<string> {
-  const response = await fetch(`${origin}/api/auth/sign-in/email`, {
-    method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  if (response.status !== 200) fail(`sign-in failed with HTTP ${response.status}`);
-  return response.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(';')[0])
-    .join('; ');
-}
-
 async function cloudLogin(ws: Workspace, email: string, password: string): Promise<void> {
-  ws.cookie = await signIn(email, password);
-  const begun = await json(ws, 'api', 'call', 'cloud.login.begin');
-  const url = new URL(begun.browserUrl);
-  const handoff = await fetch(`${origin}/api/v1/desktop/handoff`, {
-    method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: ws.cookie },
-    body: JSON.stringify({
-      redirectUri: url.searchParams.get('redirectUri'),
-      codeChallenge: url.searchParams.get('codeChallenge'),
-      state: url.searchParams.get('state'),
-    }),
-  });
-  if (handoff.status !== 200) fail(`handoff failed with HTTP ${handoff.status}`);
-  const { callbackUrl } = (await handoff.json()) as { callbackUrl: string };
-  const completing = cli(ws, 'api', 'call', 'cloud.login.complete');
-  await Bun.sleep(500);
-  const delivered = await fetch(callbackUrl);
-  if (!delivered.ok) fail(`callback delivery failed with HTTP ${delivered.status}`);
-  const completed = await completing;
-  if (completed.code !== 0) fail(`login completion failed: ${completed.err || completed.out}`);
+  try {
+    ws.cookie = await signInAccount(origin, { email, password });
+    const begun = await json(ws, 'api', 'call', 'cloud.login.begin');
+    await completeCloudHandoff({
+      origin,
+      cookie: ws.cookie,
+      browserUrl: begun.browserUrl,
+      completeLogin: () => cli(ws, 'api', 'call', 'cloud.login.complete'),
+    });
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
+  }
   const status = await json(ws, 'api', 'call', 'cloud.status');
   if (status.state !== 'signed-in') fail(`workspace ${ws.name} is not signed in`);
 }
@@ -121,12 +101,7 @@ const email = `e2e-${Date.now()}-${randomBytes(3).toString('hex')}@example.test`
 const password = `E2e-${randomBytes(12).toString('hex')}!`;
 
 try {
-  const signup = await fetch(`${origin}/api/auth/sign-up/email`, {
-    method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'E2E test', email, password }),
-  });
-  if (signup.status !== 200) fail(`sign-up failed with HTTP ${signup.status}; is the backend running at ${origin}?`);
+  await signUpAccount(origin, { email, password }).catch((error) => fail(error instanceof Error ? error.message : String(error)));
   console.log(`created temporary account ${email}`);
 
   const a = await startWorkspace('a', base);

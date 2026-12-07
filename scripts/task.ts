@@ -363,7 +363,7 @@ try {
       break;
     case 'prepare-plugins':
       needNoArgs('prepare-plugins', args);
-      await script('prepare-dev-plugins.ts');
+      await (await import('./dev-plugins.ts')).prepareDevelopmentPlugins();
       break;
     case 'sync-web':
       if (args.length > 1) throw new Error('`sync-web` takes at most one target directory');

@@ -1,5 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { join, normalize } from 'node:path';
+import { join } from 'node:path';
+import { serveStaticFiles } from './lib/static-server.ts';
+import vue from '@vitejs/plugin-vue';
 import { build } from 'vite';
 
 const root = join(import.meta.dir, '..');
@@ -75,17 +77,7 @@ function hostSource(): string {
 `;
 }
 
-function contentType(path: string): string {
-  if (path.endsWith('.html')) return 'text/html; charset=utf-8';
-  if (path.endsWith('.js')) return 'text/javascript; charset=utf-8';
-  if (path.endsWith('.css')) return 'text/css; charset=utf-8';
-  if (path.endsWith('.png')) return 'image/png';
-  if (path.endsWith('.svg')) return 'image/svg+xml';
-  return 'application/octet-stream';
-}
-
 async function writeInputs(): Promise<void> {
-  const main = await readFile(join(templateDir, 'main.ts.tmpl'), 'utf8');
   let frame = await readFile(join(templateDir, 'index.html.tmpl'), 'utf8');
   frame = frame.replaceAll('{{name}}', 'Plugin guide testbed');
   for (const directive of ['script-src', 'style-src', 'img-src', 'font-src', 'media-src']) {
@@ -95,9 +87,12 @@ async function writeInputs(): Promise<void> {
     '<script type="module" src="./main.js"></script>',
     '<script type="module" src="/reporter.js"></script>\n    <script type="module" src="/src/main.ts"></script>',
   );
-  await mkdir(join(workRoot, 'src'), { recursive: true });
+  await mkdir(join(workRoot, 'src/helpers'), { recursive: true });
   await mkdir(distDir, { recursive: true });
-  await writeFile(join(workRoot, 'src/main.ts'), main);
+  await writeFile(join(workRoot, 'src/main.ts'), "import { createApp } from 'vue';\nimport App from './App.vue';\ncreateApp(App).mount(document.getElementById('app'));\n");
+  const component = (await readFile(join(templateDir, 'App.vue.tmpl'), 'utf8')).replaceAll('{{name}}', 'Plugin guide testbed');
+  await writeFile(join(workRoot, 'src/App.vue'), component);
+  await writeFile(join(workRoot, 'src/helpers/settings.ts'), await readFile(join(templateDir, 'settings.ts.tmpl'), 'utf8'));
   await writeFile(join(workRoot, 'frame.html'), frame);
   await writeFile(join(workRoot, 'reporter.js'), reporterSource());
 }
@@ -108,6 +103,7 @@ async function buildHarness(): Promise<void> {
     root: workRoot,
     publicDir: false,
     logLevel: 'warn',
+    plugins: [vue()],
     resolve: {
       alias: [
         { find: '@tiktools/plugin-ui/guides', replacement: join(root, 'packages/plugin-ui/src/guides.ts') },
@@ -127,28 +123,15 @@ async function buildHarness(): Promise<void> {
   await writeFile(join(distDir, 'reporter.js'), reporterSource());
 }
 
-async function staticResponse(path: string): Promise<Response> {
-  const requested = path === '/' || path === '/host.html' ? 'host.html' : path.slice(1).split('?')[0] ?? '';
-  const filePath = normalize(join(distDir, requested));
-  if (!filePath.startsWith(normalize(distDir))) return new Response('not found', { status: 404 });
-  const file = Bun.file(filePath);
-  if (!(await file.exists()) && requested === 'favicon.ico') return new Response(null, { status: 204 });
-  return new Response(file, {
-    headers: {
-      'access-control-allow-origin': '*',
-      'content-type': contentType(filePath),
-    },
-  });
-}
-
 await buildHarness();
 if (buildOnly) {
   console.log(`plugin tour testbed built at ${distDir}`);
 } else {
-  Bun.serve({
-    hostname: '127.0.0.1',
+  await serveStaticFiles({
+    root: distDir,
     port,
-    fetch: (request) => staticResponse(new URL(request.url).pathname),
+    rootIndex: 'host.html',
+    headers: { 'access-control-allow-origin': '*' },
   });
   console.log(`plugin tour testbed: ${origin}/host.html`);
 }

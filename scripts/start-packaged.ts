@@ -1,40 +1,22 @@
-import { prepareDevelopmentPlugins, repositoryRoot } from './dev-plugins';
+import { repositoryRoot } from './dev-plugins';
+import { developmentPluginRoot, runInherited, spawnOwned } from './lib/dev-orchestrator.ts';
 
 // Packaged-asset startup path: builds dist/web, serves it through the
 // tiktools://app custom protocol, and launches the desktop host without
 // TIKTOOLS_DEV_URL. Use this to validate release-like frontend loading;
 // normal development (`bun run start`) uses the Vite dev server instead.
-function run(command: string, args: string[]): void {
-  const result = Bun.spawnSync({
-    cmd: [command, ...args],
-    cwd: repositoryRoot,
-    stdout: 'inherit',
-    stderr: 'inherit',
-  });
-  if (!result.success) {
-    throw new Error(`${command} ${args.join(' ')} exited with code ${result.exitCode}`);
-  }
-}
+await runInherited([process.execPath, 'scripts/task.ts', 'frontend-build'], { cwd: repositoryRoot });
 
-run(process.execPath, ['scripts/task.ts', 'frontend-build']);
-
-let developmentPluginRoot = process.env.TIKTOOLS_DEV_PLUGINS_DIR;
-if (!developmentPluginRoot && process.env.TIKTOOLS_SKIP_DEV_PLUGINS !== '1') {
-  developmentPluginRoot = await prepareDevelopmentPlugins();
-}
+const stagedPluginRoot = await developmentPluginRoot();
 
 const environment = { ...process.env };
-if (developmentPluginRoot) {
-  environment.TIKTOOLS_DEV_PLUGINS_DIR = developmentPluginRoot;
+if (stagedPluginRoot) {
+  environment.TIKTOOLS_DEV_PLUGINS_DIR = stagedPluginRoot;
 }
 
-const host = Bun.spawn({
-  cmd: ['node', 'scripts/cargo-with-linker.mjs', 'run', '-p', 'tiktools-desktop'],
+const host = spawnOwned(['node', 'scripts/cargo-with-linker.mjs', 'run', '-p', 'tiktools-desktop'], {
   cwd: repositoryRoot,
   env: environment,
-  stdin: 'inherit',
-  stdout: 'inherit',
-  stderr: 'inherit',
 });
 
 process.exitCode = await host.exited;

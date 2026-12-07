@@ -1,5 +1,5 @@
-import { cp, mkdir, rm, stat } from 'node:fs/promises';
-import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { isAbsolute, join, resolve } from 'node:path';
+import { isFile as artifactIsFile, replaceDirectory } from './lib/fs-artifacts.ts';
 
 /**
  * Replace the `web/` directory a packaged desktop host reads with a fresh
@@ -27,26 +27,10 @@ function fail(message: string): never {
   throw new Error(`sync-web-assets failed: ${message}`);
 }
 
-async function isFile(path: string): Promise<boolean> {
-  return stat(path).then((info) => info.isFile(), () => false);
-}
-
-if (!(await isFile(join(source, 'index.html')))) {
+if (!(await artifactIsFile(join(source, 'index.html')))) {
   fail(`${source}/index.html is missing; run \`bun scripts/task.ts frontend-build\` first`);
 }
 
-// Never delete the source or one of its parents. The default target lives
-// under target/, but an arbitrary argument must not be able to wipe dist/.
-const sourceWithinTarget = relative(target, source);
-if (
-  sourceWithinTarget === '' ||
-  (!sourceWithinTarget.startsWith('..') && !isAbsolute(sourceWithinTarget))
-) {
-  fail(`refusing to replace ${target}: it contains the frontend build at ${source}`);
-}
-
-await rm(target, { recursive: true, force: true });
-await mkdir(dirname(target), { recursive: true });
-await cp(source, target, { recursive: true });
+await replaceDirectory(source, target);
 
 console.log(`Synced ${source} -> ${target}`);

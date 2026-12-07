@@ -9,7 +9,7 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { randomBytes } from 'node:crypto';
+import { completeCloudHandoff, signInAccount, signUpAccount, temporaryCredentials } from '../lib/cloud-e2e.ts';
 
 const root = resolve(import.meta.dir, '..', '..');
 const exe = process.platform === 'win32' ? 'tiktools.exe' : 'tiktools';
@@ -64,17 +64,13 @@ async function cliJson(cliArgs: string[]): Promise<any> {
 }
 
 async function ensureAccount(): Promise<{ email: string; password: string }> {
-  const email = flag('--email') ?? `e2e-${Date.now()}-${randomBytes(3).toString('hex')}@example.test`;
-  const password = flag('--password') ?? `E2e-${randomBytes(12).toString('hex')}!`;
-  if (flag('--email') === undefined) {
-    const signup = await fetch(`${origin}/api/auth/sign-up/email`, {
-      method: 'POST',
-      headers: { Origin: origin, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: 'E2E test', email, password }),
-    });
-    if (signup.status !== 200) fail(`sign-up failed with HTTP ${signup.status}; is the backend running at ${origin}?`);
-  }
-  return { email, password };
+  const existing = flag('--email');
+  const generated = temporaryCredentials();
+  const credentials = existing
+    ? { email: existing, password: flag('--password') ?? generated.password }
+    : generated;
+  if (!existing) await signUpAccount(origin, credentials).catch((error) => fail(error instanceof Error ? error.message : String(error)));
+  return credentials;
 }
 
 async function startHeadless(): Promise<void> {
@@ -94,37 +90,18 @@ async function startHeadless(): Promise<void> {
 }
 
 async function login(email: string, password: string): Promise<void> {
-  const signin = await fetch(`${origin}/api/auth/sign-in/email`, {
-    method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password }),
-  });
-  if (signin.status !== 200) fail(`sign-in failed with HTTP ${signin.status}`);
-  const cookie = signin.headers.getSetCookie().map((c) => c.split(';')[0]).join('; ');
-
+  const cookie = await signInAccount(origin, { email, password }).catch((error) => fail(error instanceof Error ? error.message : String(error)));
   const begun = await cliJson(['api', 'call', 'cloud.login.begin']);
-  const url = new URL(begun.browserUrl);
-  const handoff = await fetch(`${origin}/api/v1/desktop/handoff`, {
-    method: 'POST',
-    headers: { Origin: origin, 'Content-Type': 'application/json', Cookie: cookie },
-    body: JSON.stringify({
-      redirectUri: url.searchParams.get('redirectUri'),
-      codeChallenge: url.searchParams.get('codeChallenge'),
-      state: url.searchParams.get('state'),
-    }),
-  });
-  if (handoff.status !== 200) fail(`handoff failed with HTTP ${handoff.status}`);
-  const { callbackUrl } = (await handoff.json()) as { callbackUrl: string };
-
-  const completing = cli(['api', 'call', 'cloud.login.complete']);
-  await Bun.sleep(500);
-  await fetch(callbackUrl);
-  const completed = await completing;
-  if (completed.code !== 0) fail(`login completion failed: ${completed.err || completed.out}`);
+  await completeCloudHandoff({
+    origin,
+    cookie,
+    browserUrl: begun.browserUrl,
+    completeLogin: () => cli(['api', 'call', 'cloud.login.complete']),
+  }).catch((error) => fail(error instanceof Error ? error.message : String(error)));
 }
 
 const { email, password } = await ensureAccount();
-if (startHeadless && target === 'headless' && args.includes('--start-host')) await startHeadless();
+if (target === 'headless' && args.includes('--start-host')) await startHeadless();
 await login(email, password);
 const status = await cliJson(['api', 'call', 'cloud.status']);
 if (status.state !== 'signed-in') fail(`${target} is not signed in: ${JSON.stringify(status)}`);

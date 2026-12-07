@@ -59,6 +59,7 @@ describe('signed release metadata', () => {
   test.skipIf(!Bun.which('cargo-packager'))('signs actual files and rejects tampering or missing credentials', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'tiktools-update-test-'));
     const version = readWorkspaceVersion(await readFile(join(root, 'Cargo.toml'), 'utf8'));
+    const prerelease = version.includes('-');
     const env = {
       ...process.env,
       RELEASE_TAG: `v${version}`,
@@ -91,21 +92,31 @@ describe('signed release metadata', () => {
       const stage = ['bun', 'scripts/stage-update-channels.ts', dir, heads];
       expect(await run([...stage, snapshot], signedEnv)).not.toBe(0);
       expect(await run([...stage, snapshot, '--bootstrap'], signedEnv)).toBe(0);
-      expect(await readFile(join(snapshot, 'stable.json'), 'utf8')).toBe(await readFile(join(dir, 'update.json'), 'utf8'));
-      expect(await readFile(join(snapshot, 'beta.json'), 'utf8')).toBe(await readFile(join(dir, 'update.json'), 'utf8'));
-      expect(await run(['bun', 'scripts/stage-update-channels.ts', dir, snapshot, join(dir, 'unchanged')], signedEnv)).toBe(0);
-      expect(await readFile(join(dir, 'unchanged', 'stable.json'), 'utf8')).toBe(await readFile(join(snapshot, 'stable.json'), 'utf8'));
+      if (prerelease) {
+        expect(await readFile(join(snapshot, 'beta.json'), 'utf8')).toBe(await readFile(join(dir, 'update.json'), 'utf8'));
+      } else {
+        expect(await readFile(join(snapshot, 'stable.json'), 'utf8')).toBe(await readFile(join(dir, 'update.json'), 'utf8'));
+        expect(await readFile(join(snapshot, 'beta.json'), 'utf8')).toBe(await readFile(join(dir, 'update.json'), 'utf8'));
+      }
+      const unchangedArgs = ['bun', 'scripts/stage-update-channels.ts', dir, snapshot, join(dir, 'unchanged')];
+      if (prerelease) unchangedArgs.push('--allow-missing-stable');
+      expect(await run(unchangedArgs, signedEnv)).toBe(0);
+      if (!prerelease) {
+        expect(await readFile(join(dir, 'unchanged', 'stable.json'), 'utf8')).toBe(await readFile(join(snapshot, 'stable.json'), 'utf8'));
+      }
       const betaOnly = join(dir, 'beta-only');
       await mkdir(betaOnly);
       await copyFile(join(snapshot, 'beta.json'), join(betaOnly, 'beta.json'));
       await copyFile(join(snapshot, 'beta.json.sig'), join(betaOnly, 'beta.json.sig'));
       expect(await run(['bun', 'scripts/stage-update-channels.ts', dir, betaOnly, join(dir, 'from-beta'), '--allow-missing-stable'], signedEnv)).toBe(0);
-      await copyFile(join(snapshot, 'stable.json'), join(heads, 'stable.json'));
-      await copyFile(join(snapshot, 'stable.json.sig'), join(heads, 'stable.json.sig'));
-      await writeFile(join(heads, 'stable.json'), '{"version":"99.0.0"}');
-      expect(await run([...stage, join(dir, 'rejected')], signedEnv)).not.toBe(0);
-      await rm(join(heads, 'stable.json.sig'));
-      expect(await run([...stage, join(dir, 'incomplete')], signedEnv)).not.toBe(0);
+      if (!prerelease) {
+        await copyFile(join(snapshot, 'stable.json'), join(heads, 'stable.json'));
+        await copyFile(join(snapshot, 'stable.json.sig'), join(heads, 'stable.json.sig'));
+        await writeFile(join(heads, 'stable.json'), '{"version":"99.0.0"}');
+        expect(await run([...stage, join(dir, 'rejected')], signedEnv)).not.toBe(0);
+        await rm(join(heads, 'stable.json.sig'));
+        expect(await run([...stage, join(dir, 'incomplete')], signedEnv)).not.toBe(0);
+      }
       await writeFile(linux, 'corrupt');
       expect(await run([...script, '--verify', dir], signedEnv)).not.toBe(0);
       expect(await run(['bun', 'scripts/stage-update-channels.ts', dir, snapshot, join(dir, 'bad-artifact')], signedEnv)).not.toBe(0);

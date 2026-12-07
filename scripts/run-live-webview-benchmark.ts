@@ -10,6 +10,7 @@ import { closeSync, copyFileSync, openSync, readdirSync, readFileSync, statSync,
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, sep } from 'node:path';
+import { enumOption, integerOption, parseCliArgs, requiredOption } from './lib/cli-args.ts';
 import {
   IS_WINDOWS,
   belongsToParentDefault,
@@ -19,7 +20,7 @@ import {
   sha256Hex,
   windowsProcessesDefault,
   windowsSnapshot,
-} from './profile-live-memory.ts';
+} from './lib/process-memory.ts';
 
 const ROOT = join(import.meta.dir, '..');
 const CASES = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'J'] as const;
@@ -44,12 +45,7 @@ function fail(message: string): never {
 }
 
 function parseArgs(argv: string[]): BenchmarkOptions {
-  const get = (flag: string): string | undefined => {
-    const index = argv.indexOf(flag);
-    return index >= 0 ? argv[index + 1] : undefined;
-  };
-  const has = (flag: string): boolean => argv.includes(flag);
-  if (has('--help') || has('-h')) {
+  if (argv.includes('--help') || argv.includes('-h')) {
     console.log(
       'Run one isolated actual Wry/Vue synthetic case and record host/child memory.\n' +
         'Build: VITE_TIKTOOLS_DIAGNOSTICS=1 bun scripts/task.ts frontend-build; ' +
@@ -61,48 +57,39 @@ function parseArgs(argv: string[]): BenchmarkOptions {
     );
     process.exit(0);
   }
-  const binary = get('--binary');
-  const benchCase = get('--case');
-  const output = get('--output');
-  if (!binary) fail('--binary <test executable> is required');
-  if (!benchCase || !(CASES as readonly string[]).includes(benchCase)) {
-    fail('--case must be one of ABCDEFGHJ');
+  let parsed = parseCliArgs([], { values: [] });
+  try {
+    parsed = parseCliArgs(argv, {
+      values: ['--binary', '--case', '--output', '--warmup', '--load', '--cleanup', '--rate', '--row-limit', '--lifecycle'],
+      flags: ['--disable-row-blur', '--help', '-h'],
+    });
+    const binary = requiredOption(parsed, '--binary');
+    const benchCase = requiredOption(parsed, '--case') as BenchmarkOptions['benchCase'];
+    const output = requiredOption(parsed, '--output');
+    if (!(CASES as readonly string[]).includes(benchCase)) fail('--case must be one of ABCDEFGHJ');
+    const warmup = integerOption(parsed, '--warmup', 30, { min: 1, max: 600 });
+    const load = integerOption(parsed, '--load', 600, { min: 1, max: 1800 });
+    const cleanup = integerOption(parsed, '--cleanup', 120, { min: 1, max: 600 });
+    const rate = integerOption(parsed, '--rate', 1000, { min: 10, max: 10000 });
+    const rowLimit = integerOption(parsed, '--row-limit', 0, { min: 0, max: 300 });
+    const lifecycle = enumOption(parsed, '--lifecycle', 'root', ['root', 'reload'] as const);
+    if (rate % 10 !== 0) fail('rate must be a multiple of 10 between 10 and 10000');
+    if (!(ROW_LIMITS as readonly number[]).includes(rowLimit)) fail('--row-limit must be 0, 50, 100, or 300');
+    return {
+      binary,
+      benchCase,
+      output,
+      warmup,
+      load,
+      cleanup,
+      rate,
+      rowLimit: rowLimit as BenchmarkOptions['rowLimit'],
+      lifecycle,
+      disableRowBlur: parsed.flags.has('--disable-row-blur'),
+    };
+  } catch (error) {
+    fail(error instanceof Error ? error.message : String(error));
   }
-  if (!output) fail('--output <directory> is required');
-  const warmup = Number(get('--warmup') ?? '30');
-  const load = Number(get('--load') ?? '600');
-  const cleanup = Number(get('--cleanup') ?? '120');
-  const rate = Number(get('--rate') ?? '1000');
-  const rowLimit = Number(get('--row-limit') ?? '0');
-  const lifecycle = (get('--lifecycle') ?? 'root') as BenchmarkOptions['lifecycle'];
-  if (
-    ![warmup, load, cleanup].every((value) => Number.isInteger(value)) ||
-    warmup < 1 ||
-    warmup > 600 ||
-    load < 1 ||
-    load > 1800 ||
-    cleanup < 1 ||
-    cleanup > 600
-  ) {
-    fail('phase durations must be positive and bounded');
-  }
-  if (!Number.isInteger(rate) || rate < 10 || rate > 10000 || rate % 10 !== 0) {
-    fail('rate must be a multiple of 10 between 10 and 10000');
-  }
-  if (!(ROW_LIMITS as readonly number[]).includes(rowLimit)) fail('--row-limit must be 0, 50, 100, or 300');
-  if (lifecycle !== 'root' && lifecycle !== 'reload') fail('--lifecycle must be root or reload');
-  return {
-    binary: binary as string,
-    benchCase: benchCase as BenchmarkOptions['benchCase'],
-    output: output as string,
-    warmup,
-    load,
-    cleanup,
-    rate,
-    rowLimit: rowLimit as BenchmarkOptions['rowLimit'],
-    lifecycle,
-    disableRowBlur: has('--disable-row-blur'),
-  };
 }
 
 function gitOutput(args: string[]): string {

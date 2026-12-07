@@ -1,29 +1,21 @@
 import { join } from 'node:path';
-import { prepareDevelopmentPlugins, repositoryRoot } from './dev-plugins.ts';
+import { repositoryRoot } from './dev-plugins.ts';
+import { developmentPluginRoot, ensureNoStaleHost, runInherited, spawnOwned, terminateChildren } from './lib/dev-orchestrator.ts';
 import {
-  DEV_HOST_STOP_TIMEOUT_MS,
   allocateFreePort,
   devUrl,
   isControlHostRunning,
-  waitForControlHostToStop,
   waitForHttp,
 } from './lib/dev-launch.ts';
 
-if (await isControlHostRunning()) {
-  console.log(`A TikTools control host is still stopping; waiting up to ${DEV_HOST_STOP_TIMEOUT_MS / 1000}s...`);
-  if (!await waitForControlHostToStop()) {
-    throw new Error('A TikTools desktop or control host is still running after the shutdown wait. Stop it before starting headless development.');
-  }
+try {
+  await ensureNoStaleHost();
+} catch (error) {
+  throw new Error(`${error instanceof Error ? error.message : String(error)}. Stop it before starting headless development.`);
 }
 
-async function run(command: string[]): Promise<void> {
-  const process = Bun.spawn({ cmd: command, cwd: repositoryRoot, stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' });
-  if (await process.exited !== 0) throw new Error(`${command.join(' ')} failed`);
-}
-
-let pluginRoot = process.env.TIKTOOLS_DEV_PLUGINS_DIR;
-if (!pluginRoot && process.env.TIKTOOLS_SKIP_DEV_PLUGINS !== '1') pluginRoot = await prepareDevelopmentPlugins();
-await run(['node', 'scripts/cargo-with-linker.mjs', 'build', '-p', 'tiktools-cli', '--no-default-features', '--features', 'local-web,cloud-auth,tls-aws-lc', '--locked']);
+const pluginRoot = await developmentPluginRoot();
+await runInherited(['node', 'scripts/cargo-with-linker.mjs', 'build', '-p', 'tiktools-cli', '--no-default-features', '--features', 'local-web,cloud-auth,tls-aws-lc', '--locked'], { cwd: repositoryRoot });
 if (await isControlHostRunning()) throw new Error('A TikTools control host started during the build. Stop it and retry.');
 
 const binary = join(repositoryRoot, 'target', 'debug', process.platform === 'win32' ? 'tiktools.exe' : 'tiktools');
@@ -33,11 +25,11 @@ const adapterUrl = devUrl(adapterPort);
 const webUrl = devUrl(webPort);
 const children: ReturnType<typeof Bun.spawn>[] = [];
 function spawn(cmd: string[], env = process.env) {
-  const child = Bun.spawn({ cmd, cwd: repositoryRoot, env, stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' });
+  const child = spawnOwned(cmd, { cwd: repositoryRoot, env });
   children.push(child);
   return child;
 }
-function cleanup(): void { for (const child of children) { try { child.kill(); } catch { /* already stopped */ } } }
+function cleanup(): void { terminateChildren(children); }
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => { cleanup(); process.exitCode = signal === 'SIGINT' ? 130 : 143; });
 
 try {

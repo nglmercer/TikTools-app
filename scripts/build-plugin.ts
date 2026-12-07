@@ -3,6 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, externalPluginDirectories, resolvePluginsRepository } from './lib/external-plugins.ts';
 import { compileNapiVmGuest, prepareNativeAddons } from './lib/napi-vm.ts';
 import { assertPluginId } from './lib/plugin-id.ts';
+import { type ExamplePluginManifest } from './lib/plugin-manifest.ts';
 import { buildPluginUi, executableName, pluginCargoManifest, processBinaryName } from './lib/plugin-build.ts';
 import { GATEWAY_PLUGIN_ID, GATEWAY_WIDGET_KINDS, stageGatewayWidgets } from './lib/gateway-widgets.ts';
 import {
@@ -16,15 +17,9 @@ import {
 
 const repositoryRoot = resolve(import.meta.dir, '..');
 const cargoWrapper = join(repositoryRoot, 'scripts', 'cargo-with-linker.mjs');
+type ExampleManifest = ExamplePluginManifest;
 const defaultOutDirectory = join(repositoryRoot, 'dist', 'plugins');
 
-type ExampleManifest = {
-  id?: unknown;
-  entry?: unknown;
-  runtime?: unknown;
-  version?: unknown;
-  [key: string]: unknown;
-};
 
 function fail(message: string): never {
   throw new Error(`Plugin packaging failed: ${message}`);

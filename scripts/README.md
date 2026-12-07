@@ -49,7 +49,6 @@ which also exposes the `package.json` scripts `start`, `dev`, `build`, `lint`, `
 | `record-intro.ts` | Bun | Records the demo showcase into the intro video, animation and poster |
 | `build-plugin.ts` | Bun | Builds and packs a plugin for a target (`.plugin` archive) |
 | `dev-plugins.ts` | Bun | Stages development plugins into `.dev-plugins` |
-| `prepare-dev-plugins.ts` | Bun | Entry point that runs development plugin staging |
 | `sync-plugin-fixtures.ts` | Bun | Syncs `tests/fixtures/plugins` from the external plugins checkout |
 | `collaboration-lab.ts` | Bun | Prepares an isolated host for manual two-PC HTTPS/WSS acceptance |
 | `profile-live-memory.ts` | Bun | Opt-in process-tree RSS sampler for LIVE memory profiling |
@@ -64,16 +63,24 @@ Helpers imported by the scripts above (never run directly).
 | `appimage-process.ts` | Starts and owns an AppImage wrapper process and its WebKit descendants |
 | `appimage-smoke.ts` | Argument parsing and launch modes for the AppImage smoke test |
 | `build-provenance.ts` | Git-derived provenance (commit, dirty state) for docs and demo builds |
+| `cli-args.ts` | Strict shared option/flag parsing for script entrypoints |
+| `cloud-e2e.ts` | Browserless cloud signup, sign-in and desktop-handoff helpers |
 | `dev-launch.ts` | Dev host constants, free-port allocation and readiness waits |
+| `dev-orchestrator.ts` | Shared development startup ownership, plugin staging and child-process cleanup |
 | `external-plugins.ts` | Locates the optional `plugins-example-tiktools` checkout |
+| `fs-artifacts.ts` | Artifact walking, hashing, checked writes and scoped temporary directories |
+| `git-tools.ts` | Shared Git revision, dirty-state and GitHub remote helpers |
 | `gateway-widgets.ts` | Event Gateway widget kinds, staging and bundle assertions |
 | `host-message-contract.ts` | Reads native display keys for tests without duplicating schemas |
 | `napi-vm.ts` | Shared napi-vm steps: compile the guest and prepare native addons |
 | `plugin-build.ts` | Plugin crate and UI build helpers |
+| `plugin-manifest.ts` | Shared plugin manifest validation and typed reads |
 | `plugin-id.ts` | The plugin id contract shared with the host and the plugin schema |
 | `plugin-targets.ts` | Plugin build target detection and mapping |
+| `process-memory.ts` | Cross-platform process-tree memory and activity probing |
 | `process-runner.ts` | Child process execution with cancellation and signal forwarding |
 | `site-config.ts` | Site base path normalization shared by docs, demo and previews |
+| `static-server.ts` | Traversal-safe loopback static artifact server |
 | `site-tasks.ts` | Site, docs and demo task definitions |
 | `task-registry.ts` | Task registry, including plugin-contributed `cliCommands` tasks |
 | `test-runner.ts` | Targeted test selection for `bun run test` |

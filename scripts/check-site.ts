@@ -1,12 +1,12 @@
-import { readdir, readFile, access } from 'node:fs/promises';
+import { readFile, access } from 'node:fs/promises';
 import { relative, resolve } from 'node:path';
 import { docLocales } from '../docs/locales.ts';
+import { walkFiles } from './lib/fs-artifacts.ts';
 import { siteConfig } from './lib/site-config.ts';
 import { parseDemoOptions, validDemoRoute } from '../src/web/demo/scenarios.ts';
 const root = resolve(import.meta.dirname, '../dist/site');
 const site = siteConfig();
-async function files(path: string): Promise<string[]> { return (await Promise.all((await readdir(path, { withFileTypes: true })).map((entry) => entry.isDirectory() ? files(resolve(path, entry.name)) : [resolve(path, entry.name)]))).flat(); }
-const html = new Map(await Promise.all((await files(root)).filter((path) => path.endsWith('.html')).map(async (path) => [path, await readFile(path, 'utf8')] as const)));
+const html = new Map(await Promise.all((await walkFiles(root)).filter((path) => path.endsWith('.html')).map(async (path) => [path, await readFile(path, 'utf8')] as const)));
 const errors: string[] = [];
 let links = 0;
 for (const [path, source] of html) {

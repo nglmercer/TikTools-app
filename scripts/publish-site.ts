@@ -1,15 +1,15 @@
-import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { lstat, mkdtemp, readFile, readdir, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { sha256Bytes } from './lib/fs-artifacts.ts';
 import { normalizeSiteBase, siteConfig } from './lib/site-config.ts';
 import { normalizeVersion } from './bump-version.ts';
 
 export const SITE_MANIFEST = 'site-manifest.json';
 const PAGES_BRANCH = 'gh-pages';
 const MAX_MANIFEST_BYTES = 8 * 1024 * 1024;
-const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+const sha256 = sha256Bytes;
 
 export interface SiteManifest {
   version: 1;
