@@ -213,6 +213,7 @@ pub(crate) fn package(
         entry: Some(source.join("tts")),
         output: directory.join(&format!("out/{id}-{version}.plugin")),
         target: None,
+        runtime_files: Vec::new(),
     })
     .unwrap();
     if let Some(key) = key {

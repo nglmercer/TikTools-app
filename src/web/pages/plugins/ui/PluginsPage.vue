@@ -23,6 +23,7 @@ import PluginPreferences from '@/widgets/plugin-preferences/ui/PluginPreferences
 import ProcessorDetails from '@/widgets/plugin-processors/ui/ProcessorDetails.vue';
 import ProcessorsPanel from '@/widgets/plugin-processors/ui/ProcessorsPanel.vue';
 import RemotePluginDetails from '@/widgets/plugin-remote-details/ui/RemotePluginDetails.vue';
+import { PLUGINS_PAGE_CLASSES } from './plugins-page-classes.ts';
 
 type PluginsView = 'plugins' | 'processors';
 
@@ -221,7 +222,7 @@ watch(activeView, () => { processorSelected.value = null; });
 <template>
   <div
     ref="guideScope"
-    class="ui-plugins-page-shell"
+    :class="PLUGINS_PAGE_CLASSES.shell"
     data-guide-scope="plugins"
   >
     <p

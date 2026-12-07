@@ -3,6 +3,7 @@ import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
 import { assertNoUnhandledCalls, emitTopic, installFakeHost, legacyMessagesOf, openApp, readHostState } from './fixtures/tiktools-host.ts';
+import { PLUGIN_NODE_CLASSES } from '../../src/web/widgets/plugin-page/ui/plugin-node-classes.ts';
 import { SONICBOOM_ID, SPEAK_ACTION } from './fixtures/plugins.ts';
 import { installPluginUiOverride, routePluginFixture } from './fixtures/plugin-frame.ts';
 import { ttsPageState, webviewPageState } from './fixtures/states.ts';
@@ -27,7 +28,7 @@ test('legacy TTS section degrades to a status note without plugin UI', async ({ 
   await openApp(page);
   await openTts(page);
 
-  await expect(page.locator('.plugin-node__status')).toBeVisible();
+  await expect(page.locator(`.${PLUGIN_NODE_CLASSES.status}`)).toBeVisible();
   await expect(page.getByLabel('Default voice')).toHaveCount(0);
   await expect(page.getByLabel('Voice', { exact: true })).toHaveCount(0);
   await expect(page.getByLabel('Text', { exact: true })).toHaveCount(0);

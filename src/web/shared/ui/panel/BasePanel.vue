@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useId } from 'vue';
+import { BASE_PANEL_CLASSES } from './base-panel-classes.ts';
 
 defineProps<{
   title: string;
@@ -43,8 +44,7 @@ const titleId = useId();
       </span>
     </header>
     <div
-      class="base-panel__body"
-      :class="{ 'base-panel__body--flush': flush }"
+      :class="[BASE_PANEL_CLASSES.body, { 'base-panel__body--flush': flush }]"
     >
       <slot />
     </div>

@@ -6,6 +6,7 @@
 
 import { FIXTURE_ID } from '../../shared/index.ts';
 import { baseHostState, type E2EHostState } from './tiktools-host.ts';
+import { PLUGIN_NODE_CLASSES } from '../../../src/web/widgets/plugin-page/ui/plugin-node-classes.ts';
 import {
   OUTPUT_ACTION,
   SONICBOOM_ID,
@@ -89,7 +90,7 @@ export function scopedDeclarativePageState(): E2EHostState {
   const state = typedDeclarativePageState();
   state.pluginUiStyles[SONICBOOM_ID] = {
     css: [
-      `[data-plugin-scope="${SONICBOOM_ID}"] .ui-plugin-node-copy{color:rgb(1, 2, 3);}`,
+      `[data-plugin-scope="${SONICBOOM_ID}"] .${PLUGIN_NODE_CLASSES.copy}{color:rgb(1, 2, 3);}`,
       `[data-plugin-scope="${SONICBOOM_ID}"] body{background-color:rgb(4, 5, 6);}`,
     ].join('\n'),
     fingerprint: 'e2e-scoped-v1',

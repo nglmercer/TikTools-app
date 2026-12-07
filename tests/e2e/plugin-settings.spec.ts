@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test';
 import { assertNoUnhandledCalls, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
 import { SONICBOOM_ID, sonicboomSettings } from './fixtures/plugins.ts';
 import { sonicboomConnectedState } from './fixtures/states.ts';
+import { PLUGIN_SETTINGS_CLASSES } from '../../src/web/features/configure-plugin-settings/ui/plugin-settings-classes.ts';
 import { ROUTE } from '../shared/index.ts';
 
 const t = translator();
@@ -53,11 +54,11 @@ test('settings presets apply their values in one click and save together', async
   await page.getByRole('button', { name: /SonicBoom Server/ }).first().click();
   await page.getByRole('tab', { name: t('plugins.details.tabs.settings') }).click();
 
-  // Both presets render as buttons with their hints; nothing is dirty yet.
-  const strict = page.getByRole('button', { name: 'Strict', exact: true });
-  await expect(page.getByRole('button', { name: 'Lenient', exact: true })).toBeVisible();
+  // Both presets render as posture choices with their hints; nothing is dirty yet.
+  const strict = page.getByRole('radio', { name: /Strict/ });
+  await expect(page.getByRole('radio', { name: /Lenient/ })).toBeVisible();
   await expect(strict).toBeVisible();
-  await expect(strict).toHaveAttribute('title', 'Medium and high severity are both suppressed everywhere.');
+  await expect(strict).toContainText('Medium and high severity are both suppressed everywhere.');
   const save = page.getByRole('button', { name: t('plugins.settings.save'), exact: true });
   await expect(save).toBeDisabled();
 
@@ -92,7 +93,7 @@ test('a plugin without presets renders no preset buttons', async ({ page }) => {
   await page.getByRole('button', { name: /SonicBoom Server/ }).first().click();
   await page.getByRole('tab', { name: t('plugins.details.tabs.settings') }).click();
 
-  await expect(page.locator('.plugin-settings__presets')).toHaveCount(0);
+  await expect(page.locator(`.${PLUGIN_SETTINGS_CLASSES.presets}`)).toHaveCount(0);
   await expect(page.getByRole('button', { name: t('plugins.settings.save'), exact: true })).toBeVisible();
 
   await assertNoUnhandledCalls(page);

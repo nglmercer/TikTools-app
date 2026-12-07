@@ -32,6 +32,7 @@ import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import PluginInlineFrame from '@/widgets/plugin-page/ui/PluginInlineFrame.vue';
 import PluginUiNode from '@/widgets/plugin-page/ui/PluginUiNode.vue';
+import { PLUGIN_PAGE_CLASSES } from './plugin-page-classes.ts';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -271,10 +272,10 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
 </script>
 
 <template>
-  <div class="ui-plugin-page-shell">
+  <div :class="PLUGIN_PAGE_CLASSES.shell">
     <BasePanel
       v-if="page"
-      class="ui-plugin-panel-fill"
+      :class="PLUGIN_PAGE_CLASSES.panelFill"
       :title="title"
       :subtitle="pluginName"
       :flush="Boolean(frameSrc)"
@@ -340,7 +341,7 @@ watch(() => context.value.settings.state?.uiHints, requestSources);
       </BaseEmptyState>
       <div
         v-else-if="declarative"
-        class="ui-plugin-page-body"
+        :class="PLUGIN_PAGE_CLASSES.body"
         :data-plugin-scope="pluginId"
       >
         <PluginUiNode

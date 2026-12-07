@@ -3,6 +3,8 @@ import { translator } from '../../src/web/shared/i18n/test-message.ts';
 import { expect, test } from '@playwright/test';
 
 import { assertNoUnhandledCalls, installFakeHost, openApp, readHostState } from './fixtures/tiktools-host.ts';
+import { PLUGIN_PAGE_CLASSES } from '../../src/web/pages/plugin-page/ui/plugin-page-classes.ts';
+import { PLUGIN_NODE_CLASSES } from '../../src/web/widgets/plugin-page/ui/plugin-node-classes.ts';
 import { SONICBOOM_ID, VOICES_SOURCE } from './fixtures/plugins.ts';
 import {
   formPageState,
@@ -89,7 +91,7 @@ test('scoped declarative styles stay inside the plugin document boundary', async
   await openApp(page);
   await openPluginTab(page, 'Twitch chat');
 
-  const copy = page.locator('.ui-plugin-node-copy').first();
+  const copy = page.locator(`.${PLUGIN_NODE_CLASSES.copy}`).first();
   await expect(copy).toBeVisible();
   await expect
     .poll(async () => copy.evaluate((element) => getComputedStyle(element).color))
@@ -97,9 +99,9 @@ test('scoped declarative styles stay inside the plugin document boundary', async
 
   const scopeBoundary = page.locator('[data-plugin-scope]');
   await expect(scopeBoundary).toHaveCount(1);
-  const outsideCopy = await page.evaluate((pluginId) => {
+  const outsideCopy = await page.evaluate(({ copyClass, pluginId }) => {
     const outside = document.createElement('p');
-    outside.className = 'ui-plugin-node-copy';
+    outside.className = copyClass;
     outside.textContent = 'outside plugin scope';
     const otherScope = document.createElement('div');
     otherScope.dataset['pluginScope'] = 'other.plugin';
@@ -110,7 +112,7 @@ test('scoped declarative styles stay inside the plugin document boundary', async
       body: getComputedStyle(document.body).backgroundColor,
       pluginId,
     };
-  }, SONICBOOM_ID);
+  }, { copyClass: PLUGIN_NODE_CLASSES.copy, pluginId: SONICBOOM_ID });
 
   expect(outsideCopy.outside).not.toBe('rgb(1, 2, 3)');
   expect(outsideCopy.body).not.toBe('rgb(4, 5, 6)');
@@ -124,8 +126,8 @@ test('text page renders manifest copy as plain text', async ({ page }) => {
   await openApp(page);
   await openPluginTab(page, 'About');
 
-  await expect(page.locator('.plugin-page__panel')).toBeVisible();
-  await expect(page.locator('.plugin-node__text')).toBeVisible();
+  await expect(page.locator(`.${PLUGIN_PAGE_CLASSES.panelFill}`)).toBeVisible();
+  await expect(page.locator(`.${PLUGIN_NODE_CLASSES.text}`)).toBeVisible();
 
   await assertNoUnhandledCalls(page);
   consoleCapture.assertClean();

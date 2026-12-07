@@ -1,3 +1,5 @@
+import { PLUGINS_PAGE_CLASSES } from '../../../src/web/pages/plugins/ui/plugins-page-classes.ts';
+
 /** CSS selectors the app e2e specs share, grouped by area. Page-side code cannot import these. */
 export const SEL = {
   eventCard: '.event-card',
@@ -8,7 +10,7 @@ export const SEL = {
   feedStream: '.live-feed__stream',
   feedSearch: '.live-feed__search input',
   pluginFrame: '.plugin-frame',
-  pluginsPage: '.plugins-page',
+  pluginsPage: `.${PLUGINS_PAGE_CLASSES.shell}`,
   pluginServerInput: '.plugin-servers__detail input',
   pluginServerPassword: '.plugin-servers__detail input[type="password"]',
   widgetHost: '.widget-host',

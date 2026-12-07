@@ -10,6 +10,7 @@ import { fieldOptionsFor, optionSources } from '@/entities/plugin/lib/plugin-opt
 import { pluginIcon } from '@/shared/ui/icon/plugin-icon-registry.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseSchemaForm from '@/shared/ui/schema-form/BaseSchemaForm.vue';
+import { PLUGIN_SETTINGS_CLASSES } from './plugin-settings-classes.ts';
 import { withSchemaDefaults } from '@/shared/ui/schema-form/lib/schema-fields.ts';
 import type { PluginSettingsState } from '@/types.ts';
 
@@ -138,7 +139,7 @@ onMounted(() => {
       />
       <fieldset
         v-if="presets.length > 0"
-        class="plugin-settings__presets"
+        :class="PLUGIN_SETTINGS_CLASSES.presets"
       >
         <legend class="plugin-settings__presets-label">
           {{ t('plugins.settings.presets') }}

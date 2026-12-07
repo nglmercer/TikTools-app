@@ -10,6 +10,7 @@ import type { PluginUiContext } from '@/entities/plugin/model/plugin-ui-context.
 import type { PluginActionOutcome } from '@/entities/plugin/model/plugins-state.ts';
 import PluginConnectionEditor from '@/features/configure-plugin-connection/ui/PluginConnectionEditor.vue';
 import PluginActionStatus from './PluginActionStatus.vue';
+import { PLUGIN_NODE_CLASSES } from './plugin-node-classes.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
@@ -150,8 +151,8 @@ function feedbackText(node: PluginUiNode): string {
 }
 
 function statusToneClass(tone: string | undefined): string {
-  if (tone === 'ok') return 'ui-plugin-node-status-ok';
-  if (tone === 'error') return 'ui-plugin-node-status-error';
+  if (tone === 'ok') return PLUGIN_NODE_CLASSES.statusOk;
+  if (tone === 'error') return PLUGIN_NODE_CLASSES.statusError;
   return '';
 }
 
@@ -218,7 +219,7 @@ function actionLabel(node: PluginUiNode): string {
   </BaseGroupBox>
   <section
     v-else-if="node.type === 'text'"
-    class="ui-plugin-node-text"
+    :class="PLUGIN_NODE_CLASSES.text"
     :data-plugin-node="node.key"
   >
     <h3
@@ -227,12 +228,11 @@ function actionLabel(node: PluginUiNode): string {
     >
       {{ title }}
     </h3>
-    <p class="ui-plugin-node-copy">{{ localizedText(node.text) }}</p>
+    <p :class="PLUGIN_NODE_CLASSES.copy">{{ localizedText(node.text) }}</p>
   </section>
   <p
     v-else-if="node.type === 'status'"
-    class="ui-plugin-node-status"
-    :class="statusToneClass(node.tone)"
+    :class="[PLUGIN_NODE_CLASSES.status, statusToneClass(node.tone)]"
     role="status"
     :data-plugin-node="node.key"
   >
@@ -313,7 +313,7 @@ function actionLabel(node: PluginUiNode): string {
     </h3>
     <p
       v-if="listError"
-      class="ui-plugin-node-status ui-plugin-node-status-error"
+      :class="[PLUGIN_NODE_CLASSES.status, PLUGIN_NODE_CLASSES.statusError]"
       role="status"
     >
       {{ listError }}

@@ -25,6 +25,8 @@ import {
   routeExternalAssetFixture,
 } from './fixtures/plugin-frame.ts';
 import { webviewPageState } from './fixtures/states.ts';
+import { PLUGIN_PAGE_CLASSES } from '../../src/web/pages/plugin-page/ui/plugin-page-classes.ts';
+import { BASE_PANEL_CLASSES } from '../../src/web/shared/ui/panel/base-panel-classes.ts';
 import { SEL, PLUGIN_TITLE } from './support/selectors.ts';
 import { WAIT_MS } from './support/timeouts.ts';
 
@@ -171,7 +173,7 @@ async function expectScrollableInlineUi(
 
   // The iframe keeps a usable height and still fills the tab area.
   const frameBox = await page.locator(SEL.pluginFrame).boundingBox();
-  const scrollBox = await page.locator('.plugin-page__panel .base-panel__body').boundingBox();
+  const scrollBox = await page.locator(`.${PLUGIN_PAGE_CLASSES.panelFill} .${BASE_PANEL_CLASSES.body}`).boundingBox();
   expect(frameBox?.height).toBeGreaterThan(options.minFrameHeight ?? 0);
   expect(Math.abs((frameBox?.height ?? 0) - (scrollBox?.height ?? 0))).toBeLessThan(40);
 
