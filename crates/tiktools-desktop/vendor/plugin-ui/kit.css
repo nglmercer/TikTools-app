@@ -1,1 +1,38 @@
-/* Deprecated empty compatibility entrypoint. Component styles are Rust-generated utilities injected by the kit/runtime. */
+/* Static plugin-kit controls for hand-written no-build Vue interfaces. The
+   rich declarative DOM kit injects generated utilities itself; this sheet is
+   the small stable surface plugin documents can link directly. */
+:root {
+  --tk-focus: 0 0 0 2px color-mix(in srgb, var(--tk-accent, #6366f1) 62%, transparent);
+}
+.tk-select,
+select.input,
+.tts-select {
+  appearance: none;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 32px 4px 10px;
+  border: 1px solid var(--tk-border, #2b3247);
+  border-radius: 8px;
+  background-color: var(--tk-field, #121622);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%239aa3b8' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  color: var(--tk-text, #e8ebf3);
+  font: inherit;
+  line-height: 1.3;
+}
+.tk-select:hover:not(:disabled),
+select.input:hover:not(:disabled),
+.tts-select:hover:not(:disabled) { border-color: var(--tk-accent, #6366f1); }
+.tk-select:focus-visible,
+select.input:focus-visible,
+.tts-select:focus-visible { outline: none; box-shadow: var(--tk-focus); border-color: var(--tk-accent, #6366f1); }
+.tk-select:disabled,
+select.input:disabled,
+.tts-select:disabled { cursor: not-allowed; opacity: .58; }
+.tk-select option,
+select.input option,
+.tts-select option { background: var(--tk-field, #121622); color: var(--tk-text, #e8ebf3); }
+.tk-select--compact { min-height: 28px; padding-block: 3px; font-size: 12px; }

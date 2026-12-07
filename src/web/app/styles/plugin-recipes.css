@@ -18,7 +18,7 @@
 }
 
 .ui-plugin-page-body {
-  @apply flex w-full max-w-[920px] flex-col gap-[var(--space-5)];
+  @apply grid w-full max-w-[1280px] grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] items-start gap-[var(--space-5)];
 }
 
 .ui-plugin-banner {
