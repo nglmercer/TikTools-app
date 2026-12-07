@@ -154,6 +154,8 @@ async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
       if (detectHostTarget().os !== 'windows') await chmod(stagedEntryPath, 0o755);
     }
     await copyContent(packageDirectory, stagedDirectory, ['assets', 'dist', 'locales']);
+    const recipes = join(packageDirectory, 'recipes.css');
+    if (await exists(recipes)) await copyFile(recipes, join(stagedDirectory, 'recipes.css'));
     await stagePluginUi(packageDirectory, manifestPath, manifest, stagedDirectory);
     if (id === GATEWAY_PLUGIN_ID) {
       // Widget bundles are mandatory gateway content and TikTools-owned.

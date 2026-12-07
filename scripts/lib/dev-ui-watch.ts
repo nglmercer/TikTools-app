@@ -11,7 +11,7 @@
  * - Editing the vendored `@tiktools/plugin-ui` kit rebuilds every webview
  *   UI, since any of them may consume it.
  */
-import { cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
+import { copyFile, cp, mkdir, readFile, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { watch, type FSWatcher } from 'chokidar';
 import { buildPluginUi } from './plugin-build.ts';
@@ -100,6 +100,8 @@ async function rebuildAndRestageUi(repositoryRoot: string, plugin: WatchedPlugin
   await rm(target, { recursive: true, force: true });
   await mkdir(dirname(target), { recursive: true });
   await cp(ui.source, target, { recursive: true });
+  const recipes = join(plugin.packageDirectory, 'recipes.css');
+  if (await exists(recipes)) await copyFile(recipes, join(plugin.stagedDirectory, 'recipes.css'));
   // No-build Vue sources are only half of the runtime contract: regenerate
   // their `.devcache` modules/styles before notifying open frames.
   await compilePluginArtifacts(repositoryRoot, plugin.packageDirectory, plugin.stagedDirectory);
@@ -152,6 +154,9 @@ export async function startDevUiWatch(
     });
     watcher.on('all', () => enqueue(plugin));
     watchers.push(watcher);
+    const recipesWatcher = watch(join(plugin.packageDirectory, 'recipes.css'), { ignoreInitial: true });
+    recipesWatcher.on('all', () => enqueue(plugin));
+    watchers.push(recipesWatcher);
   }
 
   // The vendored kit is shared input for every webview UI.
