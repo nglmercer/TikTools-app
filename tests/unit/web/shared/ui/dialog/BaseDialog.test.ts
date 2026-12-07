@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { nextTick } from 'vue';
@@ -63,5 +64,12 @@ describe('BaseDialog', () => {
     wrapper.get('dialog').element.dispatchEvent(cancel);
     expect(cancel.defaultPrevented).toBe(true);
     expect(wrapper.find('button[aria-label="Close"]').exists()).toBe(false);
+  });
+
+  it('lets the body contribute its content size while remaining scrollable', () => {
+    const styles = readFileSync('src/web/app/styles/app-recipes.css', 'utf8');
+    expect(styles).toMatch(/\.base-dialog__body\s*\{[^}]*flex:\s*1 1 auto/);
+    expect(styles).toMatch(/\.base-dialog__body\s*\{[^}]*min-height:\s*0/);
+    expect(styles).toMatch(/\.base-dialog__body\s*\{[^}]*overflow:\s*auto/);
   });
 });
