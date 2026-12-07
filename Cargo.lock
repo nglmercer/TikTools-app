@@ -5658,7 +5658,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-aggregation"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "getrandom 0.4.3",
  "schemars",
@@ -5667,7 +5667,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-app-update"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "base64",
  "minisign-verify",
@@ -5684,7 +5684,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-cli"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "axum",
  "futures-util",
@@ -5710,7 +5710,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-client"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "fs2",
  "futures-util",
@@ -5741,7 +5741,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-cloud-auth"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "cloud-client",
  "getrandom 0.4.3",
@@ -5761,7 +5761,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-cloud-sync"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "cloud-client",
  "fs2",
@@ -5782,7 +5782,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-collaboration"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "fs2",
  "getrandom 0.4.3",
@@ -5801,7 +5801,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-competitions"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "getrandom 0.4.3",
  "schemars",
@@ -5811,7 +5811,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-contracts"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "schemars",
  "serde",
@@ -5825,7 +5825,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-control-api"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "libc",
  "reqwest",
@@ -5848,7 +5848,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-core"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "arboard",
  "base64",
@@ -5900,7 +5900,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-desktop"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "gtk",
  "muda",
@@ -5934,7 +5934,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-live"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "schemars",
  "serde",
@@ -5944,7 +5944,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-api"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "schemars",
  "semver",
@@ -5957,7 +5957,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-devkit"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "libc",
  "semver",
@@ -5974,7 +5974,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-installer"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "base64",
  "flate2",
@@ -6004,7 +6004,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-loader"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "getrandom 0.4.3",
  "libloading 0.9.1",
@@ -6022,11 +6022,11 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-macros"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 
 [[package]]
 name = "tiktools-plugin-package"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "base64",
  "ring",
@@ -6040,7 +6040,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-registry"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "reqwest",
  "schemars",
@@ -6058,7 +6058,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-sdk"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "base64",
  "flate2",
@@ -6077,7 +6077,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-store"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -6086,7 +6086,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-route-stub"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "tokio",
  "url",
@@ -6094,7 +6094,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-tiktok"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "base64",
  "fastrand",
@@ -6126,14 +6126,14 @@ dependencies = [
 
 [[package]]
 name = "tiktools-tls"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "rustls",
 ]
 
 [[package]]
 name = "tiktools-utilitycss"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "utilitycss-compiler",
  "utilitycss-diagnostics",
