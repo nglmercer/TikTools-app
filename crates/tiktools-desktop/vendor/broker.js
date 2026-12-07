@@ -19,6 +19,23 @@ function nativeApi() {
     }
     return candidate;
 }
+const PACKAGED_HOST_ORIGINS = new Set([
+    'tiktools://app',
+    'http://tiktools.app',
+    'http://tiktools.localhost',
+]);
+function isLoopbackHostOrigin(origin) {
+    try {
+        const url = new URL(origin);
+        return url.protocol === 'http:' && (url.hostname === '127.0.0.1' || url.hostname === 'localhost');
+    }
+    catch {
+        return false;
+    }
+}
+function isFirstPartyHostOrigin(origin) {
+    return PACKAGED_HOST_ORIGINS.has(origin) || isLoopbackHostOrigin(origin);
+}
 export class PluginBroker {
     native;
     embedded;
@@ -26,15 +43,17 @@ export class PluginBroker {
     pending = new Map();
     listeners = new Map();
     onMessage = (event) => {
-        // The broker accepts only the parent window, and only when the sender's
-        // origin is the first-party frame origin. `location.origin` itself is
-        // `null` inside a sandboxed frame, but `location.href` still names the
-        // first-party frame URL whose origin the parent must have here.
+        // The broker accepts only the parent window. The sender must either share
+        // the frame URL's origin (legacy/same-origin embeddings) or be one of the
+        // first-party shell origins allowed to frame plugin pages: packaged shell
+        // origins and loopback desktop dev servers. Sandboxed plugin frames have
+        // an opaque origin themselves, so comparing only with the frame origin
+        // rejects every response from a loopback dev host.
         if (event.source !== window.parent)
             return;
         const frameUrl = window.location?.href;
         const frameOrigin = frameUrl ? new URL(frameUrl).origin : 'null';
-        if (event.origin !== frameOrigin)
+        if (event.origin !== frameOrigin && !isFirstPartyHostOrigin(event.origin))
             return;
         this.handleMessage(event.data);
     };

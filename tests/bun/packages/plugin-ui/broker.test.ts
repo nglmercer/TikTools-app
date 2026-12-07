@@ -13,6 +13,7 @@ type BrokerMessageListener = (event: BrokerMessageEvent) => void;
 type FakeWindow = {
   parent: unknown;
   tiktools?: unknown;
+  location?: { href: string };
   addEventListener: (type: string, listener: BrokerMessageListener) => void;
   removeEventListener: (type: string, listener: (event: { data: unknown }) => void) => void;
   postToParent?: (message: unknown) => void;
@@ -136,6 +137,57 @@ test('iframe broker ignores messages from another origin or source', async () =>
   listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: { voice: 'F3' } }, origin: 'null', source: parent });
   expect(await pending).toEqual({ voice: 'F3' });
   broker.dispose();
+});
+
+test('iframe broker accepts a loopback desktop dev host response', async () => {
+  const posted: Array<Record<string, unknown>> = [];
+  const parent = { postMessage: (message: Record<string, unknown>) => posted.push(message) };
+  const fake: FakeWindow = {
+    parent,
+    location: { href: 'tiktools-plugin://app/tts/index.html' },
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  };
+  const listeners = listenersOf(fake);
+  installWindow(fake);
+
+  const broker = new PluginBroker();
+  const pending = broker.getSettings();
+  const id = posted[0]?.id;
+  if (typeof id !== 'string') throw new Error('broker request has no string id');
+  listeners[0]?.({
+    data: { apiVersion: 1, id, ok: true, result: { voice: 'M1' } },
+    origin: 'http://127.0.0.1:39083',
+    source: parent,
+  });
+  expect(await pending).toEqual({ voice: 'M1' });
+  broker.dispose();
+});
+
+test('iframe broker accepts packaged shell host responses', async () => {
+  for (const origin of ['tiktools://app', 'http://tiktools.app', 'http://tiktools.localhost']) {
+    const posted: Array<Record<string, unknown>> = [];
+    const parent = { postMessage: (message: Record<string, unknown>) => posted.push(message) };
+    const fake: FakeWindow = {
+      parent,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    };
+    const listeners = listenersOf(fake);
+    installWindow(fake);
+
+    const broker = new PluginBroker();
+    const pending = broker.getSettings();
+    const id = posted[0]?.id;
+    if (typeof id !== 'string') throw new Error('broker request has no string id');
+    listeners[0]?.({
+      data: { apiVersion: 1, id, ok: true, result: { voice: origin } },
+      origin,
+      source: parent,
+    });
+    expect(await pending).toEqual({ voice: origin });
+    broker.dispose();
+  }
 });
 
 test('top-level page with no native host fails explicitly and never self-posts', async () => {
