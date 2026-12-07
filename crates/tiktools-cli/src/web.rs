@@ -45,8 +45,6 @@ use axum::{
 };
 use rand::RngExt;
 use serde_json::{json, Value};
-#[cfg(unix)]
-use std::os::unix::fs::OpenOptionsExt;
 use std::{
     path::{Path, PathBuf},
     sync::{Arc, Mutex},

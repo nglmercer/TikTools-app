@@ -614,12 +614,9 @@ fn rewrite_plugin_ui_imports(code: &str, plugin_id: &str) -> String {
                 "@tiktools/plugin-ui/jsx-runtime" => "jsx-runtime.js",
                 _ => unreachable!("regex only captures supported plugin-ui modules"),
             };
-            format!(
-                "{}{}{}",
-                captures.name("prefix").expect("prefix capture").as_str(),
-                format!("/{plugin_id}/__tiktools/plugin-ui/{module}"),
-                captures.name("suffix").expect("suffix capture").as_str()
-            )
+            let prefix = captures.name("prefix").expect("prefix capture").as_str();
+            let suffix = captures.name("suffix").expect("suffix capture").as_str();
+            format!("{prefix}/{plugin_id}/__tiktools/plugin-ui/{module}{suffix}")
         })
         .into_owned()
 }

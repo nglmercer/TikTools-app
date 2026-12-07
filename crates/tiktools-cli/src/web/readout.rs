@@ -1,6 +1,4 @@
-use super::{
-    Duration, OpenOptionsExt, PairingSnapshot, Path, PathBuf, ResetSnapshot, PAIRING_TTL_SECS,
-};
+use super::{Duration, PairingSnapshot, Path, PathBuf, ResetSnapshot, PAIRING_TTL_SECS};
 
 pub(super) fn pairing_file(port: u16) -> PathBuf {
     tiktools_core::paths::AppPaths::from_environment()
@@ -29,7 +27,10 @@ fn write_private_json<T: serde::Serialize>(path: &Path, value: &T) -> std::io::R
     let mut options = std::fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
     #[cfg(unix)]
-    options.mode(0o600);
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
     let result = (|| -> std::io::Result<()> {
         use std::io::Write;
         let mut file = options.open(&tmp)?;
