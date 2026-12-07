@@ -200,9 +200,10 @@ jobs:
             target
           # A container build must never restore target/ objects linked on the
           # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
-          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          # Keep this key stable across source-only commits; Cargo decides which
+          # restored artifacts are stale, while exact hits avoid duplicate uploads.
+          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}-
             cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
       - name: Cache Cargo dependencies and build output
@@ -216,9 +217,10 @@ jobs:
             target
           # A container build must never restore target/ objects linked on the
           # newer host userland: they would still carry GLIBC_2.38/2.39 symbols.
-          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          # Keep this key stable across source-only commits; Cargo decides which
+          # restored artifacts are stale, while exact hits avoid duplicate uploads.
+          key: cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-${{ hashFiles('Cargo.lock') }}-
             cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
       - name: Build release desktop binary
@@ -340,25 +342,16 @@ jobs:
         if: env.UPDATE_FEED == '1'
         run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
 
-      - name: Cache Cargo dependencies and build output
+      - name: Cache pinned cargo-packager
         if: env.UPDATE_FEED == '1'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/cargo-packager
-            target
-          key: cargo-update-feed-${{ runner.os }}-${{ hashFiles('Cargo.lock') }}
-          restore-keys: |
-            cargo-update-feed-${{ runner.os }}-
+          path: ~/.cargo/bin/cargo-packager
+          key: cargo-packager-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('scripts/ensure-cargo-packager.mjs') }}
 
       - name: Install pinned cargo-packager
         if: env.UPDATE_FEED == '1'
-        run: |
-          if [ "$(cargo packager --version 2>/dev/null)" != "cargo-packager 0.11.8" ]; then
-            cargo install cargo-packager --version 0.11.8 --locked --force
-          fi
+        run: node scripts/ensure-cargo-packager.mjs
 
       # Sign before anything is published, so a signing failure never leaves a
       # public release without a matching feed entry.

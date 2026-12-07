@@ -98,7 +98,20 @@ jobs:
       - name: Lint frontend
         run: bun scripts/task.ts frontend-lint
 
+      # Cache only the input-keyed executable. The exact key proves the binary
+      # matches Cargo.lock and the compiler crate, so there is deliberately no
+      # fallback restore key that could make a stale binary look trustworthy.
+      - name: Cache utility CSS compiler
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/utilitycss
+          key: utilitycss-bin-v1-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock', 'crates/tiktools-utilitycss/**') }}
+
       - name: Check generated utility CSS freshness
+        env:
+          CARGO_PROFILE_DEV_DEBUG: '0'
+          CARGO_TARGET_DIR: target-utilitycss
+          TIKTOOLS_UTILITYCSS_CACHE_BINARY: '1'
         run: bun scripts/task.ts utility-css:check
 
       - name: Test frontend
@@ -234,6 +247,9 @@ jobs:
         if: steps.web-assets.outputs.cache-hit != 'true'
         run: bun scripts/task.ts frontend-build
 
+      # Cargo already tracks source freshness inside target/. Keeping the
+      # primary key stable across source-only commits lets unchanged artifacts
+      # be reused without uploading another multi-hundred-MiB cache per commit.
       - name: Cache Cargo dependencies and build output
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -241,9 +257,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-
             cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Checkout example plugins repository for fixture drift check
@@ -355,9 +370,8 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-v3-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: cargo-v3-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            cargo-v3-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-
             cargo-v3-msrv-${{ runner.os }}-${{ runner.arch }}-${{ env.MSRV_TOOLCHAIN }}-
 
       - name: Check workspace on MSRV
@@ -417,9 +431,8 @@ jobs:
             D:/c/registry
             D:/c/git
             target
-          key: cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-
             cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Cache plugin runtime build output
@@ -430,9 +443,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-v2-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('crates/**') }}
+          key: cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            cargo-v2-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+            cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Test plugin loader and Node-API host
         # nextest gives every test its own process with a PID-scoped
@@ -459,6 +472,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Restore apt package cache
+        if: runner.os == 'Linux'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ runner.temp }}/apt-archives
@@ -543,9 +557,8 @@ jobs:
             D:/c/registry
             D:/c/git
             target
-          key: cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-
             cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
       - name: Cache Cargo dependencies and build output
@@ -556,9 +569,9 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-v2-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}-${{ hashFiles('crates/**', 'src/automation/**', 'src/shared/**') }}
+          key: cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
-            cargo-v2-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+            cargo-v3-desktop-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
 
       # Windows compiles the desktop crate in the release build below, so a
       # separate `check` pass only repeats that work there.

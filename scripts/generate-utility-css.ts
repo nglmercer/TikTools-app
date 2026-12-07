@@ -1,11 +1,17 @@
 import { spawnSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
+import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
 const root = resolve(import.meta.dir, '..');
 const checkMode = process.argv.includes('--check');
-const binary = join(root, process.platform === 'win32' ? 'target/debug/tiktools-utilitycss.exe' : 'target/debug/tiktools-utilitycss');
+const targetDir = process.env.CARGO_TARGET_DIR ?? 'target';
+const executable = process.platform === 'win32' ? 'tiktools-utilitycss.exe' : 'tiktools-utilitycss';
+const cargoBinary = join(resolve(root, targetDir), 'debug', executable);
+const cachedBinary = join(root, '.cache/utilitycss', executable);
+const cacheBinary = process.env.TIKTOOLS_UTILITYCSS_CACHE_BINARY === '1';
+const binary = cacheBinary && existsSync(cachedBinary) ? cachedBinary : cargoBinary;
 
 const pluginTypescript = join(root, 'packages/plugin-ui/src/utility.generated.ts');
 const widgetStylesheet = join(root, 'src/widgets/sdk/utility.generated.css');
@@ -59,7 +65,13 @@ async function writeChecked(path: string, content: string): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  run(process.execPath, ['scripts/cargo-with-linker.mjs', 'build', '-p', 'tiktools-utilitycss', '--locked']);
+  if (binary !== cachedBinary) {
+    run(process.execPath, ['scripts/cargo-with-linker.mjs', 'build', '-p', 'tiktools-utilitycss', '--locked']);
+    if (cacheBinary) {
+      await mkdir(dirname(cachedBinary), { recursive: true });
+      await copyFile(cargoBinary, cachedBinary);
+    }
+  }
   const temporary = await mkdtemp(join(tmpdir(), 'tiktools-utilitycss-'));
   try {
     const pluginCss = await compile(join(temporary, 'plugin-ui.css'), ['packages/plugin-ui/src'], 'packages/plugin-ui/src/recipes.css');

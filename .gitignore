@@ -5,6 +5,8 @@ release/
 .plugin-staging
 .dev-plugins
 target/
+target-utilitycss/
+.cache/utilitycss/
 .DS_Store
 *.log*
 .env
