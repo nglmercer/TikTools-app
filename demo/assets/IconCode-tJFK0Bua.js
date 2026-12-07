@@ -1,1 +1,0 @@
-import{F as e,Q as t,d as n,u as r,y as i}from"./_plugin-vue_export-helper-CUeNeS3K.js";import{t as a}from"./BaseIcon-B-gdB5Ta.js";var o=i({__name:`IconCode`,setup(i){return(i,o)=>(e(),n(a,null,{default:t(()=>[...o[0]||=[r(`path`,{d:`M6 4.5 2.5 8 6 11.5`},null,-1),r(`path`,{d:`M10 4.5 13.5 8 10 11.5`},null,-1)]]),_:1}))}});export{o as t};

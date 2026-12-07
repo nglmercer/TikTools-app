@@ -1,0 +1,1 @@
+import{w as e}from"./runtime-core.esm-bundler-Bm-NyOmQ.js";var t=Symbol(`control-client`);function n(){let n=e(t);if(!n)throw Error(`ControlClient is not provided`);return n}export{n,t};

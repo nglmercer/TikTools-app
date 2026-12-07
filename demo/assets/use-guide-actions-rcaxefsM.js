@@ -1,0 +1,1 @@
+import{A as e,j as t}from"./runtime-core.esm-bundler-Bm-NyOmQ.js";import{n}from"./guide-actions-Bosl2CCk.js";function r(r,i,a){let o;t(()=>{o=n(r,i,a?.value??void 0)}),e(()=>{o?.(),o=void 0})}export{r as t};

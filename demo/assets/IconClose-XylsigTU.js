@@ -1,0 +1,1 @@
+import{P as e,Z as t,l as n,u as r,v as i}from"./runtime-core.esm-bundler-Bm-NyOmQ.js";import{t as a}from"./BaseIcon-s4noJ56L.js";var o=i({__name:`IconClose`,setup(i){return(i,o)=>(e(),r(a,null,{default:t(()=>[...o[0]||=[n(`path`,{d:`M4 4l8 8M12 4l-8 8`},null,-1)]]),_:1}))}});export{o as t};

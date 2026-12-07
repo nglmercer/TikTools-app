@@ -1,0 +1,1 @@
+import{L as e,P as t,f as n}from"./runtime-core.esm-bundler-Bm-NyOmQ.js";import{t as r}from"./_plugin-vue_export-helper-BDNMzG2s.js";var i={},a={class:`base-form-grid`};function o(r,i){return t(),n(`div`,a,[e(r.$slots,`default`)])}var s=r(i,[[`render`,o]]);export{s as t};

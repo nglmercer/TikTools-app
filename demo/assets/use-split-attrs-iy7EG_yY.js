@@ -1,1 +1,0 @@
-import{W as e,l as t}from"./_plugin-vue_export-helper-CUeNeS3K.js";function n(){let n=e();return{rootAttrs:t(()=>({class:n.class,style:n.style})),controlAttrs:t(()=>Object.fromEntries(Object.entries(n).filter(([e])=>e!==`class`&&e!==`style`)))}}export{n as t};

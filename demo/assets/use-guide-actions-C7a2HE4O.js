@@ -1,1 +1,0 @@
-import{M as e,j as t}from"./_plugin-vue_export-helper-CUeNeS3K.js";import{n}from"./guide-actions-Bosl2CCk.js";function r(r,i,a){let o;e(()=>{o=n(r,i,a?.value??void 0)}),t(()=>{o?.(),o=void 0})}export{r as t};

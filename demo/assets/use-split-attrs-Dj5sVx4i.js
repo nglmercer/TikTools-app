@@ -1,0 +1,1 @@
+import{U as e,c as t}from"./runtime-core.esm-bundler-Bm-NyOmQ.js";function n(){let n=e();return{rootAttrs:t(()=>({class:n.class,style:n.style})),controlAttrs:t(()=>Object.fromEntries(Object.entries(n).filter(([e])=>e!==`class`&&e!==`style`)))}}export{n as t};
