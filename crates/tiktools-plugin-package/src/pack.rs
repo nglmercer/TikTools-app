@@ -147,7 +147,10 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
             // and silently dropping one breaks `@reference` composition on Linux:
             // a collision is unportable either way, so packing fails loudly and the
             // author renames the file.
-            if loose_files.iter().any(|queued: &String| queued.eq_ignore_ascii_case(&name)) {
+            if loose_files
+                .iter()
+                .any(|queued: &String| queued.eq_ignore_ascii_case(&name))
+            {
                 return Err(PackageError::invalid(format!(
                     "stylesheet {name} collides with another packed stylesheet on case-insensitive filesystems; rename one"
                 )));
@@ -187,7 +190,10 @@ pub fn pack(request: &PackRequest) -> Result<PackOutput, PackageError> {
         // A runtime file may target a path loose packing already shipped (root-level
         // stylesheets ride along for @reference composition); identical content is
         // idempotent, diverging content stays the duplicate-path error it always was.
-        if files.get(relative).is_some_and(|existing| existing == &bytes) {
+        if files
+            .get(relative)
+            .is_some_and(|existing| existing == &bytes)
+        {
             continue;
         }
         insert_file(&mut files, relative, bytes)?;

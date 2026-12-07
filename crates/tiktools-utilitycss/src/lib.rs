@@ -16,7 +16,7 @@ use utilitycss_compiler::{CandidateInput, Compiler, CompilerConfig, SourceInput}
 use utilitycss_diagnostics::Severity;
 use utilitycss_span::SourceId;
 use utilitycss_stylesheet::{
-    ReferenceStylesheet, StylesheetInput, extract_build_directives, transform_stylesheet,
+    extract_build_directives, transform_stylesheet, ReferenceStylesheet, StylesheetInput,
 };
 
 const SOURCE_EXTENSIONS: &[&str] = &["html", "htm", "js", "jsx", "ts", "tsx", "vue", "svelte"];

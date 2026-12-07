@@ -508,7 +508,10 @@ impl crate::AppCore {
         let mut cache_key = source.to_owned();
         let body = if !invoke_action.trim().is_empty() {
             let timeout = std::time::Duration::from_millis(
-                option.get("timeoutMs").and_then(Value::as_u64).unwrap_or(5000),
+                option
+                    .get("timeoutMs")
+                    .and_then(Value::as_u64)
+                    .unwrap_or(5000),
             );
             let request = match serde_json::to_value(tiktools_plugin_sdk::PluginCall::action(
                 json!({"typeId": invoke_action, "config": {}}),

@@ -1189,13 +1189,17 @@ fn owner_review_bodies_versions_authority_and_dependencies_share_the_same_read_s
             "behavior_actions",
             &json!({"id":"same","name":"after","enabled":false}),
             Some("1"),
-            BehaviorSave::Update, true)?;
+            BehaviorSave::Update,
+            true,
+        )?;
         save_record(
             writer,
             "behavior_events",
             &json!({"id":"same","name":"after","enabled":false,"actionIds":["same"]}),
             Some("1"),
-            BehaviorSave::Update, true)?;
+            BehaviorSave::Update,
+            true,
+        )?;
         Ok(())
     })
     .unwrap();

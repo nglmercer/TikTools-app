@@ -457,10 +457,15 @@ fn pack_includes_root_recipes_and_reference_stylesheets() {
         serde_json::json!({
             "schemaVersion": 3, "id": "recipes-demo", "name": "demo", "version": "1.0.0",
             "runtime": "declarative", "entry": ""
-        }).to_string(),
+        })
+        .to_string(),
     )
     .unwrap();
-    std::fs::write(root.join("recipes.css"), "@reference \"./base.css\";.card { @apply flex; }").unwrap();
+    std::fs::write(
+        root.join("recipes.css"),
+        "@reference \"./base.css\";.card { @apply flex; }",
+    )
+    .unwrap();
     std::fs::write(root.join("base.css"), ".base { color: red; }").unwrap();
 
     let output = crate::pack(&crate::PackRequest {
@@ -473,8 +478,14 @@ fn pack_includes_root_recipes_and_reference_stylesheets() {
     .expect("packing with recipes.css succeeds");
 
     let names = entry_names(&output.path);
-    assert!(names.iter().any(|name| name.ends_with("/recipes.css")), "{names:?}");
-    assert!(names.iter().any(|name| name.ends_with("/base.css")), "{names:?}");
+    assert!(
+        names.iter().any(|name| name.ends_with("/recipes.css")),
+        "{names:?}"
+    );
+    assert!(
+        names.iter().any(|name| name.ends_with("/base.css")),
+        "{names:?}"
+    );
 
     std::fs::remove_dir_all(&root).ok();
 }

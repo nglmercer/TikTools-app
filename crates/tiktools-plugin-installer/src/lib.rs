@@ -8,8 +8,8 @@ mod preview;
 mod receipt;
 mod sfc;
 mod sources;
-mod styles;
 mod spec;
+mod styles;
 mod updates;
 
 #[cfg(test)]
@@ -26,13 +26,13 @@ pub use jobs::{
     JobStatus, NoopReporter,
 };
 pub use layout::{StoreLayout, STAGING_DIRECTORY};
-pub use sfc::{compile_installed_plugin_sfcs, compile_plugin_sfcs_into};
-pub use styles::{compile_installed_plugin_styles, compile_plugin_styles_into};
 pub use preview::{ChangeKind, PackagePreview, PermissionDiff, SecurityModel};
 pub use receipt::{
     CloudArtifactIdentity, InstallReceipt, PackageOrigin, ReceiptStore, RetainedVersion,
     SignatureState, SignatureStatus, UpdatePolicy,
 };
+pub use sfc::{compile_installed_plugin_sfcs, compile_plugin_sfcs_into};
 pub use sources::{ExpectedRelease, PackageSources, ResolvedSource};
 pub use spec::{PackageSpec, PackageSpecInput};
+pub use styles::{compile_installed_plugin_styles, compile_plugin_styles_into};
 pub use updates::{check_updates, update_for_document, UpdateInfo, UpdateKind, UpdateReport};

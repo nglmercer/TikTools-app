@@ -61,11 +61,13 @@ fn not_starts_with_excludes_prefixed_messages_and_lists_mean_none_of() {
             "values": ["!f1 ", "!m1 "],
         }],
     });
-    let event = |comment: &str| json!({
-        "type": "tiktok.chat",
-        "user": {"uniqueId": "alice"},
-        "data": {"comment": comment},
-    });
+    let event = |comment: &str| {
+        json!({
+            "type": "tiktok.chat",
+            "user": {"uniqueId": "alice"},
+            "data": {"comment": comment},
+        })
+    };
     assert!(service.event_record_matches(&record, &event("hola a todos")));
     assert!(!service.event_record_matches(&record, &event("!f1 hola")));
     assert!(!service.event_record_matches(&record, &event("!M1 hola")));

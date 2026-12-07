@@ -228,7 +228,9 @@ fn create_entries(
                 "behavior_actions",
                 action,
                 Some("0"),
-                BehaviorSave::Create, false)?;
+                BehaviorSave::Create,
+                false,
+            )?;
             actions.push(action["id"].as_str().ok_or_else(invalid)?.to_owned());
             insert_versions(affected, result.resource_versions);
         }
@@ -237,7 +239,9 @@ fn create_entries(
             "behavior_events",
             &entry.event,
             Some("0"),
-            BehaviorSave::Create, false)?;
+            BehaviorSave::Create,
+            false,
+        )?;
         events.push(entry.event["id"].as_str().ok_or_else(invalid)?.to_owned());
         insert_versions(affected, result.resource_versions);
     }
@@ -573,7 +577,9 @@ fn apply(
                     BehaviorSave::Update
                 } else {
                     BehaviorSave::Create
-                }, false)?;
+                },
+                false,
+            )?;
             insert_versions(&mut affected, result.resource_versions);
             transfer_membership(catalog, *kind, id, profile_id)?;
         }
@@ -689,7 +695,9 @@ fn apply(
                                 BehaviorSave::Update
                             } else {
                                 BehaviorSave::Create
-                            }, false)?;
+                            },
+                            false,
+                        )?;
                         insert_versions(&mut affected, result.resource_versions);
                         let baseline_owner = target
                             .before_owner
@@ -701,8 +709,13 @@ fn apply(
                     }
                     None => {
                         if live.is_some() {
-                            let result =
-                                delete_record(tx, table, &target.id, Some(&current_revision), false)?;
+                            let result = delete_record(
+                                tx,
+                                table,
+                                &target.id,
+                                Some(&current_revision),
+                                false,
+                            )?;
                             insert_versions(&mut affected, result.resource_versions);
                         }
                         for pack in &mut catalog.packs {

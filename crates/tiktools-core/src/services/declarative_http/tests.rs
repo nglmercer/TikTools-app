@@ -1,14 +1,13 @@
 //! Declarative HTTP unit tests.
 
+#[cfg(feature = "http")]
+use super::DeclarativeActionRequest;
 use super::{
     build_declarative_request, declarative_request_line, redact_endpoint_secrets,
-    render_scoped_template, with_auth_hint, DeclarativeBuild,
-    DeclarativeEndpoint,
+    render_scoped_template, with_auth_hint, DeclarativeBuild, DeclarativeEndpoint,
 };
 use crate::services::capabilities::CapabilityBroker;
 use crate::services::capabilities::SECRET_SETTING_PLACEHOLDER;
-#[cfg(feature = "http")]
-use super::DeclarativeActionRequest;
 use serde_json::{json, Map, Value};
 use std::sync::Arc;
 use tiktools_plugin_api::PluginManifest;

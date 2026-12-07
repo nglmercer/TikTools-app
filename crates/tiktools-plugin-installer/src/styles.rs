@@ -10,9 +10,9 @@
 use std::fs;
 use std::path::Path;
 
-use tiktools_plugin_api::{PluginManifest, ui::PluginUiMode};
+use tiktools_plugin_api::{ui::PluginUiMode, PluginManifest};
 use tiktools_plugin_package::MANIFEST_FILE;
-use tiktools_utilitycss::{PluginStyleInput, compile_plugin_styles};
+use tiktools_utilitycss::{compile_plugin_styles, PluginStyleInput};
 
 use crate::layout::StoreLayout;
 
@@ -158,11 +158,7 @@ mod tests {
             r#"{"schemaVersion":3,"id":"demo","name":"Demo","version":"1.0.0","runtime":"declarative","ui":{"apiVersion":1,"mode":"declarative","pages":[{"id":"main","title":{"default":"Main"},"body":{"type":"text","key":"intro","text":{"default":"Hello"}}}]}}"#,
         )
         .unwrap();
-        fs::write(
-            package.join("ui.html"),
-            r#"<div class="flex"></div>"#,
-        )
-        .unwrap();
+        fs::write(package.join("ui.html"), r#"<div class="flex"></div>"#).unwrap();
         fs::write(
             package.join("recipes.css"),
             "[data-plugin-node=\"intro\"] { @apply p-4; }",
@@ -201,11 +197,9 @@ mod tests {
             "logic-only",
             &package
         ));
-        assert!(
-            !plugin_style_cache_dir(&layout, "logic-only")
-                .join(PLUGIN_STYLE_ARTIFACT)
-                .exists()
-        );
+        assert!(!plugin_style_cache_dir(&layout, "logic-only")
+            .join(PLUGIN_STYLE_ARTIFACT)
+            .exists());
 
         fs::remove_dir_all(&root).ok();
     }
