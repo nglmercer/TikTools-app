@@ -852,7 +852,7 @@ fn parses_the_migrated_sonicboom_package_manifest() {
     assert_eq!(manifest.id, "sonicboom.server");
     let ui = manifest.ui.as_ref().expect("ui fragment");
     assert_eq!(ui.mode, crate::ui::PluginUiMode::Webview);
-    assert_eq!(ui.entry.as_deref(), Some("ui/dist/index.html"));
+    assert_eq!(ui.entry.as_deref(), Some("ui/index.html"));
     assert_eq!(ui.pages.len(), 1);
     assert_eq!(ui.pages[0].id, "tts");
     assert!(!manifest.pages.is_empty(), "legacy pages kept");
