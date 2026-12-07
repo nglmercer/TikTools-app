@@ -159,9 +159,10 @@ fn every_template_renders_a_publishable_manifest() {
     assert!(!webview["ui/index.html"].contains("importmap"));
     assert!(webview["ui/index.html"].contains("./__tiktools/style.css"));
     assert!(webview["ui/index.html"].contains("./__tiktools/sfc.css"));
-    assert!(webview["ui/main.js"].contains("./__tiktools/broker.js"));
     assert!(webview["ui/main.js"].contains("./__tiktools/sfc/ui/App.vue.js"));
-    assert!(webview["ui/App.vue"].contains("<script setup>"));
+    assert!(webview["ui/App.vue"].contains("<script setup lang=\"ts\">"));
+    assert!(webview["ui/App.vue"].contains("@tiktools/plugin-ui"));
+    assert!(webview["ui/tsconfig.json"].contains("\"strict\": true"));
     assert!(webview["ui/App.vue"].contains("./helpers/settings"));
     assert!(webview["ui/helpers/settings.ts"].contains("serverUrl?: unknown"));
     assert!(webview["recipes.css"].contains("@apply"));

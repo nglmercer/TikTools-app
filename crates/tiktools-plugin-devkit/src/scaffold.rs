@@ -33,6 +33,8 @@ const WEBVIEW_INDEX: &str = include_str!("../templates/webview-ui/index.html.tmp
 const WEBVIEW_MAIN: &str = include_str!("../templates/webview-ui/main.js.tmpl");
 const WEBVIEW_APP: &str = include_str!("../templates/webview-ui/App.vue.tmpl");
 const WEBVIEW_SETTINGS: &str = include_str!("../templates/webview-ui/settings.ts.tmpl");
+const WEBVIEW_ENV: &str = include_str!("../templates/webview-ui/env.d.ts.tmpl");
+const WEBVIEW_TSCONFIG: &str = include_str!("../templates/webview-ui/tsconfig.json.tmpl");
 const WEBVIEW_RECIPES: &str = include_str!("../templates/webview-ui/recipes.css.tmpl");
 
 const PROCESS_ATTRIBUTES: &str = "#![forbid(unsafe_code)]\n#![cfg_attr(\n    all(target_os = \"windows\", not(debug_assertions)),\n    windows_subsystem = \"windows\"\n)]\n\n";
@@ -199,6 +201,8 @@ pub(crate) fn render_template(
             files.insert("ui/main.js".to_owned(), WEBVIEW_MAIN);
             files.insert("ui/App.vue".to_owned(), WEBVIEW_APP);
             files.insert("ui/helpers/settings.ts".to_owned(), WEBVIEW_SETTINGS);
+            files.insert("ui/env.d.ts".to_owned(), WEBVIEW_ENV);
+            files.insert("ui/tsconfig.json".to_owned(), WEBVIEW_TSCONFIG);
             files.insert("recipes.css".to_owned(), WEBVIEW_RECIPES);
             files.insert("plugin.json".to_owned(), DECLARATIVE_MANIFEST);
         }
