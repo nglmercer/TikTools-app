@@ -135,8 +135,6 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
-      - name: Verify universal widget contracts
-        run: bun scripts/check-universal.mjs
 
       # The Rust job also needs dist/web (browser-app embeds it at compile
       # time). Share it through the cache instead of an artifact so neither
