@@ -7,6 +7,7 @@
  */
 
 import {
+  assertLoopbackGatewayHost,
   DEFAULT_GATEWAY_HOST,
   DEFAULT_GATEWAY_PORT,
   DEFAULT_TOPICS,
@@ -75,7 +76,7 @@ export class GatewayClient {
   private onlineHandler: (() => void) | null = null;
 
   constructor(options: GatewayClientOptions) {
-    this.host = options.host ?? DEFAULT_GATEWAY_HOST;
+    this.host = assertLoopbackGatewayHost(options.host ?? DEFAULT_GATEWAY_HOST);
     this.port = options.port ?? DEFAULT_GATEWAY_PORT;
     const token = options.token;
     this.resolveToken = typeof token === 'function' ? token : () => token;

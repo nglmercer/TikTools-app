@@ -1,14 +1,12 @@
 import { describe, expect, test } from 'bun:test';
-import { mkdir, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
 import { assertWidgetBundle, GATEWAY_WIDGET_KINDS } from '../../../../scripts/lib/gateway-widgets.ts';
 
-async function sandbox(): Promise<string> {
-  const dir = join(tmpdir(), `tiktools-gateway-widgets-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-  await mkdir(dir, { recursive: true });
-  return dir;
+function sandbox(): Promise<string> {
+  return mkdtemp(join(tmpdir(), 'tiktools-gateway-widgets-'));
 }
 
 describe('assertWidgetBundle', () => {

@@ -10,7 +10,7 @@
  * The external checkout is optional: with no sibling repo the script is a
  * no-op success in both modes, because hosts must build without it.
  */
-import { copyFile, readFile, stat } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { resolvePluginsRepository } from './lib/external-plugins.ts';
 
@@ -40,7 +40,8 @@ let synced = 0;
 for (const [name, relative] of Object.entries(FIXTURE_SOURCES)) {
   const source = join(pluginsRepository, relative);
   const target = join(root, 'tests', 'fixtures', 'plugins', `${name}.plugin.json`);
-  if (!(await stat(source).catch(() => null))) {
+  const incoming = await readFile(source, 'utf8').catch(() => null);
+  if (incoming === null) {
     // A missing upstream source means the committed fixture can no longer be
     // verified against the real package: in check mode that is drift, not a
     // skip — otherwise a renamed or deleted plugin would silently unpin the
@@ -52,14 +53,11 @@ for (const [name, relative] of Object.entries(FIXTURE_SOURCES)) {
     console.warn(`${relative} missing in the external checkout; skipped (commit the fixture removal explicitly if the plugin is gone)`);
     continue;
   }
-  const [incoming, current] = await Promise.all([
-    readFile(source, 'utf8'),
-    readFile(target, 'utf8').catch(() => ''),
-  ]);
+  const current = await readFile(target, 'utf8').catch(() => '');
   if (incoming === current) continue;
   drifted.push(name);
   if (!checkOnly) {
-    await copyFile(source, target);
+    await writeFile(target, incoming, 'utf8');
     synced += 1;
   }
 }

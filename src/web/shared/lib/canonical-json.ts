@@ -23,7 +23,7 @@ export function canonicalJson(value: unknown): string {
     if (Array.isArray(node)) {
       append('['); node.forEach((entry, index) => { if (index) append(','); write(entry, depth + 1); }); append(']'); return;
     }
-    if (typeof node !== 'object' || node === undefined) throw new Error('Canonical JSON requires JSON values.');
+    if (node === undefined || typeof node !== 'object') throw new Error('Canonical JSON requires JSON values.');
     append('{'); Object.keys(node).sort(scalarCompare).forEach((key, index) => {
       if (index) append(','); append(JSON.stringify(key)); append(':'); write((node as Record<string, unknown>)[key], depth + 1);
     }); append('}');

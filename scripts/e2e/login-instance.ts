@@ -63,12 +63,12 @@ async function cliJson(cliArgs: string[]): Promise<any> {
   return JSON.parse(result.out);
 }
 
-async function ensureAccount(): Promise<{ email: string; password: string }> {
+async function ensureAccount(): Promise<{ email: string; password: string; generated: boolean }> {
   const existing = flag('--email');
   const generated = temporaryCredentials();
   const credentials = existing
-    ? { email: existing, password: flag('--password') ?? generated.password }
-    : generated;
+    ? { email: existing, password: flag('--password') ?? generated.password, generated: false }
+    : { ...generated, generated: true };
   if (!existing) await signUpAccount(origin, credentials).catch((error) => fail(error instanceof Error ? error.message : String(error)));
   return credentials;
 }
@@ -100,11 +100,11 @@ async function login(email: string, password: string): Promise<void> {
   }).catch((error) => fail(error instanceof Error ? error.message : String(error)));
 }
 
-const { email, password } = await ensureAccount();
+const { email, password, generated } = await ensureAccount();
 if (target === 'headless' && args.includes('--start-host')) await startHeadless();
 await login(email, password);
 const status = await cliJson(['api', 'call', 'cloud.status']);
 if (status.state !== 'signed-in') fail(`${target} is not signed in: ${JSON.stringify(status)}`);
 console.log(`${target}: signed-in as ${status.email} (accountId ${status.accountId})`);
 console.log(`ACCOUNT ${email}`);
-console.log(`PASSWORD ${password}`);
+if (generated) console.log(`PASSWORD ${password}`);

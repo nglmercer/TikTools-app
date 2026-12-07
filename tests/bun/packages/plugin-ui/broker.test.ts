@@ -2,10 +2,18 @@ import { afterEach, expect, test } from 'bun:test';
 
 import { createBrokerClient, PluginBroker } from '../../../../packages/plugin-ui/src/broker.ts';
 
+type BrokerMessageEvent = {
+  data: unknown;
+  origin?: string;
+  source?: unknown;
+};
+
+type BrokerMessageListener = (event: BrokerMessageEvent) => void;
+
 type FakeWindow = {
   parent: unknown;
   tiktools?: unknown;
-  addEventListener: (type: string, listener: (event: { data: unknown }) => void) => void;
+  addEventListener: (type: string, listener: BrokerMessageListener) => void;
   removeEventListener: (type: string, listener: (event: { data: unknown }) => void) => void;
   postToParent?: (message: unknown) => void;
 };
@@ -20,8 +28,8 @@ function installWindow(fake: FakeWindow): void {
   Reflect.set(globalThis, 'window', fake);
 }
 
-function listenersOf(fake: FakeWindow): Array<(event: { data: unknown }) => void> {
-  const collected: Array<(event: { data: unknown }) => void> = [];
+function listenersOf(fake: FakeWindow): BrokerMessageListener[] {
+  const collected: BrokerMessageListener[] = [];
   fake.addEventListener = (_type, listener) => {
     collected.push(listener);
   };
@@ -100,8 +108,33 @@ test('embedded frame without native injection uses postMessage', async () => {
   const id = posted[0]?.id;
   if (typeof id !== 'string') throw new Error('broker request has no string id');
   expect(listeners).toHaveLength(1);
-  listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: { voice: 'F2' } } });
+  listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: { voice: 'F2' } }, origin: 'null', source: parent });
   expect(await pending).toEqual({ voice: 'F2' });
+  broker.dispose();
+});
+
+
+test('iframe broker ignores messages from another origin or source', async () => {
+  const posted: Array<Record<string, unknown>> = [];
+  const parent = { postMessage: (message: Record<string, unknown>) => posted.push(message) };
+  const fake: FakeWindow = {
+    parent,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  };
+  const listeners = listenersOf(fake);
+  installWindow(fake);
+
+  const broker = new PluginBroker();
+  const pending = broker.getSettings();
+  const id = posted[0]?.id;
+  if (typeof id !== 'string') throw new Error('broker request has no string id');
+  listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: {} }, origin: 'https://evil.example', source: parent });
+  listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: {} }, origin: 'null', source: {} });
+  const timeout = new Promise((resolve) => setTimeout(() => resolve('still-pending'), 20));
+  expect(await Promise.race([pending, timeout])).toBe('still-pending');
+  listeners[0]?.({ data: { apiVersion: 1, id, ok: true, result: { voice: 'F3' } }, origin: 'null', source: parent });
+  expect(await pending).toEqual({ voice: 'F3' });
   broker.dispose();
 });
 

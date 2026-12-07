@@ -1,5 +1,8 @@
 use super::*;
-use ring::signature::{UnparsedPublicKey, ED25519};
+use ring::{
+    rand::SecureRandom,
+    signature::{UnparsedPublicKey, ED25519},
+};
 
 #[test]
 fn canonical_json_sorts_keys_recursively() {
@@ -15,7 +18,8 @@ fn proofs_verify_only_for_the_exact_challenge() {
     let rng = SystemRandom::new();
     let pkcs8 = Ed25519KeyPair::generate_pkcs8(&rng).unwrap();
     let key = Ed25519KeyPair::from_pkcs8(pkcs8.as_ref()).unwrap();
-    let nonce = [7u8; 32];
+    let mut nonce = [0u8; 32];
+    rng.fill(&mut nonce).unwrap();
     let message = proof_message("enroll", &nonce, "abc");
     let signature = key.sign(&message);
     let public = UnparsedPublicKey::new(&ED25519, key.public_key().as_ref());

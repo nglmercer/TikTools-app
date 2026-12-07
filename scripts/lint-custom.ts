@@ -55,7 +55,12 @@ for (const scope of ['src']) {
     const source = readFileSync(file, 'utf8');
     const at = source.search(/<template[\s>]/);
     const template = source.match(/<template[\s\S]*?<\/template>/)?.[0] ?? '';
-    const text = template.replace(/<!--[\s\S]*?-->/g, '');
+    let text = template;
+    let previous = '';
+    do {
+      previous = text;
+      text = text.replace(/<!--[\s\S]*?-->/g, '');
+    } while (text !== previous);
     for (const match of text.matchAll(DETAILS)) {
       const line = at < 0 ? 1 : lineOf(source, at + match.index);
       problems.push(`${file}:${line} use <BaseDisclosure> instead of <${match[1]}>`);

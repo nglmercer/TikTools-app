@@ -8,10 +8,22 @@ import { expectElement } from '../support/dom.ts';
 import { defined } from '../../shared/index.ts';
 
 const template = readFileSync(resolve(process.cwd(), 'src/pairing/pairing.html'), 'utf8');
-const bodyMarkup = defined(defined(template
-  .split('<body>')[1])
-  .split('</body>')[0])
-  .replace(/<script\b[^>]*>[\s\S]*?<\/script>/g, '');
+function stripRepeatedly(source: string, pattern: RegExp): string {
+  let current = source;
+  let previous = '';
+  do {
+    previous = current;
+    current = current.replace(pattern, '');
+  } while (current !== previous);
+  return current;
+}
+
+const bodyMarkup = stripRepeatedly(
+  defined(defined(template
+    .split('<body>')[1])
+    .split('</body>')[0]),
+  /<script\b[^>]*>[\s\S]*?<\/script>/gi,
+);
 const en = translatorFor('en');
 const fr = translatorFor('fr');
 
@@ -175,9 +187,9 @@ test('every locale defines every message and the wait message keeps its placehol
 });
 
 test('the page template carries no literal user-visible text; all text comes from the catalog', () => {
-  const visible = bodyMarkup
-    .replace(/<style[\s\S]*?<\/style>/g, '')
-    .replace(/<[^>]+>/g, ' ')
-    .trim();
+  const visible = stripRepeatedly(
+    stripRepeatedly(bodyMarkup, /<style\b[^>]*>[\s\S]*?<\/style>/gi),
+    /<[^>]+>/g,
+  ).trim();
   expect(visible).toBe('');
 });

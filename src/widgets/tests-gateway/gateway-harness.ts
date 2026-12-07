@@ -14,7 +14,7 @@
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -116,7 +116,7 @@ async function waitForHealth(baseUrl: string, timeoutMs: number): Promise<void> 
 export async function startGateway(): Promise<RunningGateway> {
   const binary = ensureGatewayBinary();
   const bundles = ensureWidgetBundles();
-  const sandbox = join(tmpdir(), `tiktools-widget-e2e-${process.pid}-${Date.now()}`);
+  const sandbox = await mkdtemp(join(tmpdir(), 'tiktools-widget-e2e-'));
   const layout = join(sandbox, 'layout');
   const dataDir = join(sandbox, 'data');
   await mkdir(join(layout, 'dist'), { recursive: true });

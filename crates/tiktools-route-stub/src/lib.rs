@@ -163,10 +163,10 @@ mod tests {
         let stub = RouteStub::start().await;
         stub.route("/a.tgz", b"payload".to_vec());
         let hit = get(&stub.base, "/a.tgz?cache=1").await;
-        assert!(hit.starts_with("HTTP/1.1 200 OK"), "{hit}");
-        assert!(hit.ends_with("payload"), "{hit}");
+        assert!(hit.starts_with("HTTP/1.1 200 OK"));
+        assert!(hit.ends_with("payload"));
         let miss = get(&stub.base, "/missing").await;
-        assert!(miss.starts_with("HTTP/1.1 404 Not Found"), "{miss}");
+        assert!(miss.starts_with("HTTP/1.1 404 Not Found"));
         stub.task.abort();
     }
 }

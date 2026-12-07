@@ -7,7 +7,12 @@ import { docLocales, localizedDocumentPath } from '../locales.ts';
 export const contentRoot = resolve(import.meta.dirname, '../content');
 export const contentHash = (body: string) => createHash('sha256').update(body.trim()).digest('hex');
 export function articleWordCount(body: string, locale: string): number {
-  const prose = body.replace(/```[\s\S]*?```/g, '').replace(/<[^>]*>/g, '');
+  let prose = body.replace(/```[\s\S]*?```/g, '');
+  let previous = '';
+  do {
+    previous = prose;
+    prose = prose.replace(/<[^>]*>/g, '');
+  } while (prose !== previous);
   return Array.from(new Intl.Segmenter(locale, { granularity: 'word' }).segment(prose)).filter((part) => part.isWordLike).length;
 }
 export const articleBody = (source: string) => source.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '').trim();

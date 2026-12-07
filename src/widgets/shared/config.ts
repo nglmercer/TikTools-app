@@ -66,21 +66,42 @@ export const DEFAULT_GIFT_VISIBLE_MS = 5000;
 export const DEFAULT_GIFT_COMBO_TIMEOUT_MS = 3000;
 export const DEFAULT_GIFT_MINIMUM_DIAMONDS = 0;
 
+/** Returns `host` only when it names this machine; alert widgets must never
+ * turn a URL fragment into a request to an arbitrary remote host. */
+export function assertLoopbackGatewayHost(host: string): string {
+  const trimmed = host.trim();
+  const normalized = trimmed.replace(/^\[|\]$/g, '').toLowerCase();
+  if (normalized === 'localhost' || normalized === '::1') return trimmed;
+  const ipv4 = normalized.split('.');
+  if (
+    ipv4.length === 4 &&
+    ipv4[0] === '127' &&
+    ipv4.every((part) => /^\d{1,3}$/.test(part) && Number.parseInt(part, 10) <= 255)
+  ) {
+    return trimmed;
+  }
+  throw new Error('gateway host must be a loopback address');
+}
+
+function hostForUrl(host: string): string {
+  return host.includes(':') && !host.startsWith('[') ? `[${host}]` : host;
+}
+
 /**
  * Widget-scoped WebSocket endpoint. `/ws/widgets` honors only the widget
  * credential and only widget topics; the full `/ws` surface stays
  * exclusive to external gateway clients.
  */
 export function gatewayWsUrl(host: string, port: number): string {
-  return `ws://${host}:${port}/ws/widgets`;
+  return `ws://${hostForUrl(host)}:${port}/ws/widgets`;
 }
 
 export function gatewayHealthUrl(host: string, port: number): string {
-  return `http://${host}:${port}/health`;
+  return `http://${hostForUrl(host)}:${port}/health`;
 }
 
 export function gatewayWidgetUrl(host: string, port: number, widget: 'follow' | 'gift'): string {
-  return `http://${host}:${port}/widgets/${widget}/`;
+  return `http://${hostForUrl(host)}:${port}/widgets/${widget}/`;
 }
 
 function readPositiveInt(params: URLSearchParams, name: string, fallback: number): number {

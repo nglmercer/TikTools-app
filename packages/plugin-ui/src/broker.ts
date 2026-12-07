@@ -146,6 +146,14 @@ export class PluginBroker {
   >();
   private readonly listeners = new Map<string, Set<(data: unknown) => void>>();
   private readonly onMessage = (event: MessageEvent): void => {
+    // The broker accepts only the parent window, and only when the sender's
+    // origin is the first-party frame origin. `location.origin` itself is
+    // `null` inside a sandboxed frame, but `location.href` still names the
+    // first-party frame URL whose origin the parent must have here.
+    if (event.source !== window.parent) return;
+    const frameUrl = window.location?.href;
+    const frameOrigin = frameUrl ? new URL(frameUrl).origin : 'null';
+    if (event.origin !== frameOrigin) return;
     this.handleMessage(event.data);
   };
 

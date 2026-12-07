@@ -47,9 +47,8 @@ export async function migrationErrors(root: string): Promise<string[]> {
       const [path, fragment] = destination.split('#', 2);
       try {
         const target = safePath(path!);
-        await access(target);
+        const source = await readFile(target, 'utf8');
         if (fragment) {
-          const source = await readFile(target, 'utf8');
           const tokens = markdown.parse(source, { path: target, relativePath: relative(root, target) });
           const anchors = new Set(tokens.filter((token) => token.type === 'heading_open').map((token) => token.attrGet('id')));
           for (const match of source.matchAll(/<(?:a|span)[^>]*\bid=["']([^"']+)["']/g)) anchors.add(match[1]!);

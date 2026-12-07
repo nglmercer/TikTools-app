@@ -178,6 +178,18 @@ describe('gateway client', () => {
     expect(seen.statuses).not.toContain('reconnecting');
   });
 
+
+  test('rejects non-loopback gateway hosts before opening a socket', () => {
+    expect(
+      () =>
+        new GatewayClient({
+          host: 'example.com',
+          port: 17452,
+          token: 'ttk_test',
+        }),
+    ).toThrow('loopback');
+  });
+
   test('stays idle without a token', () => {
     const gateway = startFakeGateway();
     const client = new GatewayClient({
