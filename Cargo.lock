@@ -5810,6 +5810,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "tiktools-contracts"
+version = "4.6.0-rc.3"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tiktools-competitions",
+ "tiktools-plugin-api",
+ "ttl-live-events",
+ "ttl-live-proto",
+]
+
+[[package]]
 name = "tiktools-control-api"
 version = "4.6.0-rc.3"
 dependencies = [
@@ -5863,6 +5877,7 @@ dependencies = [
  "tiktools-cloud-sync",
  "tiktools-collaboration",
  "tiktools-competitions",
+ "tiktools-contracts",
  "tiktools-core",
  "tiktools-live",
  "tiktools-plugin-api",

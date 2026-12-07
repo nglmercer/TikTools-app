@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2e7b95a47d3549b3703af620f2f167fdccd8c2d207c513f1b99f3da334e37980"
-translationRevision: "7ce610c9505bcfc6555ef2a4fb2b6ea7dd6486eff261fed71efc64638463441b"
+sourceRevision: "caf8dfa8021068b903a520514e06955a0b01e858f3f813fb7e0b22fddadb239c"
+translationRevision: "fd69360380154c36f51bab3836a03fecb8c6e3424def6bf6d34f9fba6e4433bc"
 order: 100
 ---
 
@@ -37,7 +37,7 @@ bun scripts/task.ts test web live-feed-state
 bun scripts/task.ts test bun automation
 ```
 
-[Rust 契约源码](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-core/src/contracts)生成事件注册表、schema 及样例；不要手工复制完整事件字段表。
+[Rust 契约源码](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-contracts/src)生成事件注册表、schema 及样例；不要手工复制完整事件字段表。
 
 ## 预期结果与状态 {#expected-result-and-status}
 

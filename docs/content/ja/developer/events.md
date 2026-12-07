@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2e7b95a47d3549b3703af620f2f167fdccd8c2d207c513f1b99f3da334e37980"
-translationRevision: "4b924117117bde150b3d56962954a191276304d5a05f3adf3d2164c6b5f9ea34"
+sourceRevision: "caf8dfa8021068b903a520514e06955a0b01e858f3f813fb7e0b22fddadb239c"
+translationRevision: "bed30635904c7ef922f979230249655e57545c0cb941b865af52e1af77a42cc8"
 order: 100
 ---
 
@@ -37,7 +37,7 @@ bun scripts/task.ts test web live-feed-state
 bun scripts/task.ts test bun automation
 ```
 
-[Rust 契約ソース](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-core/src/contracts) がレジストリ、スキーマ、サンプルを生成します。完全なフィールド表を手で複製しないでください。
+[Rust 契約ソース](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-contracts/src) がレジストリ、スキーマ、サンプルを生成します。完全なフィールド表を手で複製しないでください。
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 

@@ -1,7 +1,7 @@
 use super::metadata::{field_for_path, try_field_for_path, try_path_metadata};
 use super::projection::{SourceTransform, PROJECTIONS};
 use super::validation::validate_projection;
-use crate::contracts::automation_contract_schema;
+use crate::automation_contract_schema;
 use serde_json::{json, Value};
 use ttl_live_events::method as live_method;
 use ttl_live_proto::{FieldCardinality, FieldKind, FieldSchema, FieldValueKind};

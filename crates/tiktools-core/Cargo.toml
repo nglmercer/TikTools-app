@@ -61,6 +61,7 @@ tiktools-app-update = { path = "../tiktools-app-update", optional = true }
 tiktools-aggregation = { path = "../tiktools-aggregation" }
 tiktools-competitions = { path = "../tiktools-competitions" }
 tiktools-collaboration = { path = "../tiktools-collaboration" }
+tiktools-contracts = { path = "../tiktools-contracts" }
 tiktools-plugin-api = { path = "../tiktools-plugin-api" }
 tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk" }
 tiktools-plugin-loader = { path = "../tiktools-plugin-loader", default-features = false }

@@ -220,7 +220,7 @@ type NativeSource = {
 };
 
 /**
- * Protobuf provenance stamped by `tiktools-core::contracts::tiktok` as
+ * Protobuf provenance stamped by `tiktools_contracts::tiktok` as
  * `x-native-source`. Absent for TikTools-only fields (`method`, `msgId`,
  * `isHistory`, `streakable`, `giftIconUrl`), which must never claim a source.
  */
@@ -480,7 +480,7 @@ function registrySource(schema: JsonRecord): string {
     version: EVENT_REGISTRY_VERSION,
     generatedBy: 'tiktools-core automation contracts',
     generatedFrom: [
-      'crates/tiktools-core/src/contracts',
+      'crates/tiktools-contracts/src',
       'src/automation/contracts/generated/automation-events.schema.json',
     ],
     events,
@@ -492,7 +492,7 @@ function registrySource(schema: JsonRecord): string {
 async function runSchemaGenerator(output: string): Promise<void> {
   const process = Bun.spawn([
     'node', resolve(repositoryRoot, 'scripts', 'cargo-with-linker.mjs'),
-    'run', '-q', '-p', 'tiktools-core', '--example', 'generate-contracts', '--locked', '--', output,
+    'run', '-q', '-p', 'tiktools-contracts', '--bin', 'generate-contracts', '--locked', '--', output,
   ], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'pipe' });
   const [exitCode, stdout, stderr] = await Promise.all([
     process.exited,

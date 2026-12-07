@@ -8,7 +8,7 @@
 #![forbid(unsafe_code)]
 #[cfg(feature = "live-benchmark")]
 pub mod benchmark;
-pub mod contracts;
+pub use tiktools_contracts as contracts;
 pub mod control;
 pub mod db;
 pub mod events;

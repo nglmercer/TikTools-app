@@ -30,7 +30,7 @@
 
 ## Verification
 
-- Rust: `cargo test -p tiktools-core`, `cargo test -p tiktools-plugin-api`, `cargo clippy`
+- Rust: `cargo test -p tiktools-core`, `cargo test -p tiktools-contracts`, `cargo test -p tiktools-plugin-api`, `cargo clippy`
 - Web: `bun scripts/task.ts frontend-lint` (oxlint-vize + lint-custom + vue-tsc), `bun scripts/task.ts test web <filter>`
 - Contracts: `bun run check`
 

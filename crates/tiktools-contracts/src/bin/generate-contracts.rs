@@ -8,7 +8,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if let Some(parent) = output.parent() {
         fs::create_dir_all(parent)?;
     }
-    let schema = tiktools_core::contracts::automation_contract_schema();
+    let schema = tiktools_contracts::automation_contract_schema();
     fs::write(
         output,
         format!("{}\n", serde_json::to_string_pretty(&schema)?),

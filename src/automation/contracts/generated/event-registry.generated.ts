@@ -1894,7 +1894,7 @@ export const GENERATED_EVENT_REGISTRY = {
   "version": 9,
   "generatedBy": "tiktools-core automation contracts",
   "generatedFrom": [
-    "crates/tiktools-core/src/contracts",
+    "crates/tiktools-contracts/src",
     "src/automation/contracts/generated/automation-events.schema.json"
   ],
   "events": {
