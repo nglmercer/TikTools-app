@@ -21,7 +21,7 @@ The command prints the generated archive, normally `dist/plugins/tiktools.twitch
 
 ```sh
 target/debug/tiktools --json system info  # exit 0: host is running; exit 3: no IPC host
-target/debug/tiktools plugin install dist/plugins/tiktools.twitch-0.1.0-linux-x64-gnu.plugin --replace
+target/debug/tiktools plugin install dist/plugins/tiktools.twitch-0.2.0-linux-x64-gnu.plugin --replace
 ```
 
 Adjust the archive name for the version/target printed by `build`. Do not copy `plugin.json` and the executable by hand; the installer validates and stages the package and refreshes the running host.
@@ -34,7 +34,7 @@ Set this plugin setting, or supply it to the connect action:
 
 No OAuth token is needed. This example intentionally uses Twitch's historical anonymous read-only IRC login (`justinfanNNNN`) because it is a compact reference implementation rather than a production chatbot. It can receive room-broadcast public chat, subscription notifications and Bits tags. It cannot send messages, use moderation features or receive follows, channel-point redeems or private monetary data.
 
-Use the plugin's **Twitch Live** tab to connect, disconnect and refresh status.
+Use the plugin's **Twitch Live** tab to connect, disconnect and watch status. The tab is a no-build Vue webview: its `.vue` source is compiled by the plugin installer, so no Vite UI build step is required.
 
 ## Production migration note
 
