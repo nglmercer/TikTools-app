@@ -6648,8 +6648,13 @@
 /* src/web/features/explore-catalog/ui/ExploreList.vue. */
 .explore-list {
   display: flex;
+  flex: 1;
   flex-direction: column;
   min-height: 0;
+}
+
+.explore-list > .base-empty-state {
+  flex: 1;
 }
 
 .explore-list__note {
@@ -6779,6 +6784,13 @@ button.explore-list__open:focus-visible {
   font-size: var(--font-size-sm);
   line-height: 20px;
   white-space: nowrap;
+}
+
+.explore-list__chip--accent {
+  border-color: color-mix(in srgb, var(--color-accent) 55%, transparent);
+  color: var(--color-accent);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-xs);
 }
 
 .explore-list__chevron {

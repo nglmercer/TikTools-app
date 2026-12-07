@@ -3,6 +3,7 @@ import { enableAutoUnmount, flushPromises } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
+import type { UpdateInfo } from '@/entities/plugin-package/api/package-types.ts';
 import { DEFAULT_CATALOG_FILTERS } from '@/entities/catalog/model/catalog-query.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
@@ -39,7 +40,7 @@ function deferred<T>() {
 
 type Handler = (method: string, params: Record<string, unknown>) => unknown;
 
-async function mountList(handler: Handler, installed: string[] = [], announce: string[] | null = [RPC.catalogItems]) {
+async function mountList(handler: Handler, installed: string[] = [], announce: string[] | null = [RPC.catalogItems], updates: UpdateInfo[] = []) {
   const { client, calls } = createFakeControlClient((method, params) => {
     if (method === RPC.rpcDiscover) return { methods: (announce ?? []).map((name) => ({ name })) };
     return handler(method, params ?? {});
@@ -48,7 +49,7 @@ async function mountList(handler: Handler, installed: string[] = [], announce: s
   if (announce) await stores.use(() => useCapabilityStore()).refresh(FIXTURE_ID.testHost);
   const catalog = stores.use(() => useCatalogStore());
   const wrapper = mountWithPlugins(ExploreList, {
-    props: { installedIds: new Set(installed) },
+    props: { installedIds: new Set(installed), updates },
     attachTo: document.body,
     global: { plugins: stores.plugins },
   });
@@ -101,6 +102,45 @@ describe('ExploreList', () => {
     await defined(fresh).get('button[aria-label="Install Acme TTS"]').trigger('click');
     await flushPromises();
     expect(calls.at(-1)).toEqual({ method: RPC.pluginsPackagesInspect, params: { spec: { kind: 'registry', id: PLUGIN_ID.acmeTts } } });
+  });
+
+  it('renders the first load as a centered state instead of an inline note', async () => {
+    let finishCatalog: (value: unknown) => void = () => undefined;
+    const pendingCatalog = new Promise<unknown>((done) => {
+      finishCatalog = done;
+    });
+    const { wrapper } = await mountList(() => pendingCatalog);
+    const loading = wrapper.get('.explore-list .base-empty-state');
+    expect(loading.text()).toContain(t('unifiedCatalog.loading'));
+    expect(wrapper.find('.explore-list__note').exists()).toBe(false);
+    finishCatalog({ items: [], nextCursor: null });
+    await flushPromises();
+  });
+
+  it('shows an available update on an installed plugin row and emits the update action', async () => {
+    const update: UpdateInfo = {
+      id: 'acme.have',
+      registry: 'official',
+      current: '1.0.0',
+      latest: '1.2.0',
+      channel: 'stable',
+      pinned: false,
+      permissionDiff: { addedPermissions: [], removedPermissions: [], addedCapabilities: [], removedCapabilities: [] },
+      autoApplicable: false,
+      currentStatus: 'approved',
+      latestStatus: 'approved',
+    };
+    const { wrapper } = await mountList(
+      () => ({ items: [wire('plugin', 'acme.have', 'Acme Have')], nextCursor: null }),
+      ['acme.have'],
+      [RPC.catalogItems],
+      [update],
+    );
+    const row = wrapper.get('.explore-list__row');
+    expect(row.text()).toContain('1.0.0 → 1.2.0');
+    expect(row.text()).not.toContain('Install Acme Have');
+    await row.get('button[aria-label="Update Acme Have"]').trigger('click');
+    expect(wrapper.emitted('updatePlugin')).toEqual([['acme.have', '1.2.0']]);
   });
 
   it('does not repeat plugins the page already lists itself', async () => {

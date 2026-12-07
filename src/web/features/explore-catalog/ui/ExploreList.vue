@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CatalogItemSummary } from '@/entities/catalog/api/catalog-api.ts';
+import type { UpdateInfo } from '@/entities/plugin-package/api/package-types.ts';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { useAccountStore } from '@/entities/cloud-account/model/account-store.ts';
 import { failureText } from '@/shared/api/cloud-failure.ts';
@@ -27,11 +28,13 @@ const props = defineProps<{
   pluginsOnly?: boolean;
   /** Plugin ids the page already lists itself (bundled, not installed yet); they are not repeated here. */
   hiddenIds?: ReadonlySet<string>;
+  updates?: readonly UpdateInfo[];
 }>();
 
 const emit = defineEmits<{
   /** A plugin row was opened; `installed` plugins open their own details. */
   openPlugin: [id: string, installed: boolean];
+  updatePlugin: [id: string, version?: string];
 }>();
 
 const { t } = useI18n();
@@ -43,6 +46,7 @@ const rows = computed(() =>
     .filter((item) => (!props.pluginsOnly || item.kind === 'plugin') && (item.kind !== 'plugin' || !props.hiddenIds?.has(item.id)))
     .map((item) => ({ item, key: `${item.kind}:${item.id}` })),
 );
+const updatesById = computed(() => new Map((props.updates ?? []).filter((update) => update.latest && !update.pinned).map((update) => [update.id, update])));
 const filtering = computed(() => catalog.filters.text.trim().length > 0);
 const failed = computed(() => catalog.error !== null);
 const signInNeeded = computed(() => {
@@ -118,19 +122,22 @@ onMounted(async () => {
         :item="item"
         :installed="isInstalled(item)"
         :importing="catalog.importState === 'working'"
+        :update="updatesById.get(item.id)"
         @open="openRow(item)"
         @install="catalog.install(item)"
         @import="catalog.importItem(item)"
+        @update="(id, version) => emit('updatePlugin', id, version)"
       />
     </ul>
 
-    <p
+    <BaseEmptyState
       v-else-if="catalog.loading || !settled"
-      class="explore-list__note"
-      role="status"
+      :title="t('unifiedCatalog.loading')"
     >
-      {{ t('unifiedCatalog.loading') }}
-    </p>
+      <template #icon>
+        <IconCloud :size="28" />
+      </template>
+    </BaseEmptyState>
     <BaseEmptyState
       v-else-if="failed"
       :title="t('exploreCatalog.unavailable')"

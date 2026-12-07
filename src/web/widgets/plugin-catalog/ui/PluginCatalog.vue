@@ -152,14 +152,20 @@ function submitSearch(): void {
  * render as normal catalog rows — one box, no extra components.
  */
 const catalogStore = useCatalogStore();
-const githubMode = computed(() => tab.value === 'browse' && exploring.value && isGitHubQuery(catalogStore.filters.text));
+const githubQuery = computed(() => catalogStore.filters.text.trim());
+const githubMode = computed(() => tab.value === 'browse' && exploring.value && isGitHubQuery(githubQuery.value));
+const githubLoading = computed(() =>
+  githubMode.value && !props.searchError && (props.searching === true || props.searchResultQuery !== githubQuery.value),
+);
 watch(
-  () => catalogStore.filters.text,
-  (text) => {
+  [githubQuery, githubMode],
+  () => {
     if (!githubMode.value) return;
-    remoteQuery.value = text.trim();
+    if (remoteQuery.value === githubQuery.value && props.searchResultQuery === githubQuery.value) return;
+    remoteQuery.value = githubQuery.value;
     emit('search');
   },
+  { immediate: true, flush: 'sync' },
 );
 
 /** A catalog plugin opens its own details when installed, otherwise the details of the Cloud release. */
@@ -381,8 +387,8 @@ function openCatalogPlugin(id: string, installed: boolean): void {
           </BaseEmptyState>
           <BaseEmptyState
             v-else-if="tab === 'browse' && exploring && githubMode"
-            :title="searching ? t('plugins.catalog.searching') : t('plugins.catalog.githubEmpty')"
-            :description="searching ? undefined : t('plugins.catalog.githubEmptyHint')"
+            :title="githubLoading ? t('plugins.catalog.searching') : t('plugins.catalog.githubEmpty')"
+            :description="githubLoading ? undefined : t('plugins.catalog.githubEmptyHint')"
           >
             <template #icon>
               <IconSearch :size="28" />
@@ -397,7 +403,9 @@ function openCatalogPlugin(id: string, installed: boolean): void {
             plugins-only
             :installed-ids="installedIds"
             :hidden-ids="listedLocally"
+            :updates="updates"
             @open-plugin="openCatalogPlugin"
+            @update-plugin="(id, version) => emit('update', id, version)"
           />
         </BaseContextMenu>
       </div>

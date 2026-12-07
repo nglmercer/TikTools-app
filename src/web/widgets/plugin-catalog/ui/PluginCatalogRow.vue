@@ -12,6 +12,7 @@ import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
+import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import IconUpload from '@/shared/ui/icon/icons/IconUpload.vue';
 import IconWarning from '@/shared/ui/icon/icons/IconWarning.vue';
 import IconZap from '@/shared/ui/icon/icons/IconZap.vue';
@@ -29,6 +30,11 @@ const enabledPending = computed(() =>
 const effectiveEnabled = computed(() =>
   props.row.kind === 'local' ? (enabledPending.value ?? props.row.plugin.enabled) : false,
 );
+const actionableUpdate = computed(() => {
+  if (props.row.kind !== 'local' || !props.row.plugin.installed) return null;
+  const update = props.row.update;
+  return update?.latest && update.latestStatus === 'approved' ? update : null;
+});
 function rowName(row: CatalogRow): string {
   if (row.kind === 'local') return localizedText(row.plugin.descriptor.name);
   if (row.kind === 'remote') return row.entry.name;
@@ -40,7 +46,9 @@ function sourceLabel(plugin: PluginStatus): string {
 }
 
 function rowSub(row: CatalogRow): string {
-  if (row.kind === 'remote') return row.entry.publisher ?? row.entry.registry;
+  if (row.kind === 'remote') {
+    return [row.entry.publisher, row.entry.description].filter((part): part is string => Boolean(part)).join(' · ') || row.entry.registry;
+  }
   if (row.kind === 'update') return row.update.registry;
   return props.tab === 'installed' ? `${sourceLabel(row.plugin)} · ${row.plugin.descriptor.version}` : sourceLabel(row.plugin);
 }
@@ -62,6 +70,13 @@ function rowSub(row: CatalogRow): string {
       :aria-label="t('plugins.catalog.enable', { name: rowName(row) })"
       @update:model-value="emit('command', row.plugin.descriptor.id, 'toggle-enabled')"
     />
+    <span
+      v-else-if="row.kind !== 'update'"
+      class="plugin-catalog__kind"
+      aria-hidden="true"
+    >
+      <IconPuzzle />
+    </span>
     <button
       class="plugin-catalog__open"
       type="button"
@@ -72,6 +87,23 @@ function rowSub(row: CatalogRow): string {
     </button>
 
     <template v-if="row.kind === 'local'">
+      <span
+        v-if="actionableUpdate"
+        class="plugin-catalog__chip plugin-catalog__chip--accent plugin-catalog__control"
+      >
+        {{ actionableUpdate.current }} → {{ actionableUpdate.latest }}
+      </span>
+      <BaseIconButton
+        v-if="actionableUpdate"
+        class="plugin-catalog__control"
+        :label="t('plugins.catalog.update', { name: rowName(row) })"
+        variant="default"
+        size="sm"
+        :disabled="checkingUpdates"
+        @click="emit('update', actionableUpdate.id, actionableUpdate.latest)"
+      >
+        <IconUpload />
+      </BaseIconButton>
       <span
         v-if="tab === 'installed' && !row.plugin.available"
         v-tooltip="row.plugin.unavailableReason ?? t('plugins.state.unavailable')"

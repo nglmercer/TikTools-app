@@ -21,6 +21,7 @@ export function usePluginCatalogRows(props: Readonly<PluginCatalogProps>, tab: R
   const installedIds = computed(() => new Set(props.plugins.filter((plugin) => plugin.installed).map((plugin) => plugin.descriptor.id)));
   /** Bundled plugins already listed above the catalog: the catalog does not repeat them. */
   const listedLocally = computed(() => new Set(props.plugins.filter((plugin) => !plugin.installed).map((plugin) => plugin.descriptor.id)));
+  const updatesById = computed(() => new Map(props.updates.filter((update) => update.latest && !update.pinned).map((update) => [update.id, update])));
 
   const rows = computed<CatalogRow[]>(() => {
     if (tab.value === 'updates') {
@@ -42,11 +43,13 @@ export function usePluginCatalogRows(props: Readonly<PluginCatalogProps>, tab: R
         key: plugin.descriptor.id,
         kind: 'local' as const,
         plugin,
+        update: updatesById.value.get(plugin.descriptor.id),
       }));
       // GitHub Releases resolution answers through the registry search even on
       // Cloud hosts: while the search text names a repository, its entries join
       // the same rows above the cloud list. Other text never shows stale results.
       if (!isGitHubQuery(text)) return local;
+      if (props.searchResultQuery !== text.trim()) return local;
       const known = new Set(props.plugins.map((plugin) => plugin.descriptor.id));
       const remote = props.remote
         .filter((entry) => !known.has(entry.id))
@@ -54,7 +57,7 @@ export function usePluginCatalogRows(props: Readonly<PluginCatalogProps>, tab: R
       return [...local, ...remote];
     }
     const local = catalogPlugins(props.plugins, tab.value === 'installed' ? 'installed' : 'browse', props.actionTypes, query.value, localizedText).map(
-      (plugin) => ({ key: plugin.descriptor.id, kind: 'local' as const, plugin }),
+      (plugin) => ({ key: plugin.descriptor.id, kind: 'local' as const, plugin, update: updatesById.value.get(plugin.descriptor.id) }),
     );
     if (tab.value === 'installed') return local;
     const known = new Set(props.plugins.map((plugin) => plugin.descriptor.id));

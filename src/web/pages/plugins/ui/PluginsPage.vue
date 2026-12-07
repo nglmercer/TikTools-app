@@ -280,6 +280,7 @@ watch(activeView, () => { processorSelected.value = null; });
       :updates="updateEntries"
       :searching="packages.searching"
       :search-error="packages.searchError"
+      :search-result-query="packages.searchResultQuery"
       :checking-updates="packages.checkingUpdates"
       :marketplace-available="marketplaceAvailable"
       :explore-catalog="exploreCatalog"

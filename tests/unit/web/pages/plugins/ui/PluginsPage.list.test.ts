@@ -204,6 +204,27 @@ describe('PluginsPage list', () => {
     expect(calls.find((call) => call.method === RPC.pluginsPackagesUpdate)?.params).toEqual({ pluginId: 'deck', version: '1.3.0' });
   });
 
+  it('shows an available update on the installed row and updates it there', async () => {
+    const update = {
+      id: 'deck',
+      registry: 'official',
+      current: '1.2.0',
+      latest: '1.3.0',
+      channel: 'stable',
+      pinned: false,
+      permissionDiff: {},
+      autoApplicable: false,
+      currentStatus: 'approved',
+      latestStatus: 'approved',
+    };
+    const { wrapper, calls } = await mountPage(undefined, undefined, undefined, [], [update]);
+    const row = wrapper.get('.plugin-catalog__row');
+    expect(row.text()).toContain('1.2.0 → 1.3.0');
+    await buttonByLabel(wrapper, 'Update DECK').trigger('click');
+    await flushPromises();
+    expect(calls.find((call) => call.method === RPC.pluginsPackagesUpdate)?.params).toEqual({ pluginId: 'deck', version: '1.3.0' });
+  });
+
   it('filters the catalog by search', async () => {
     const { wrapper } = await mountPage([plugin('deck'), plugin('vts')]);
     await wrapper.get('input[type="search"]').setValue('scenes');

@@ -123,6 +123,7 @@ async function mountPage(
   query = '',
   /** Answers first, for methods a test wants to control (the Cloud catalog). */
   handle?: (method: string, params: Record<string, unknown> | undefined) => unknown,
+  prepare?: (stores: ReturnType<typeof createStoreHarness>) => void | Promise<void>,
 ) {
   const { client, calls } = createFakeControlClient((method, params) => {
     const handled = handle?.(method, params);
@@ -171,6 +172,7 @@ async function mountPage(
   automation.behavior = { plugins, actions, actionTypes, events: [], translations: {} };
   const pluginsStore = stores.use(() => usePluginsStore());
   if (announce.length > 0) await stores.use(() => useCapabilityStore()).refresh('test-host');
+  await prepare?.(stores);
   const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/plugins', component: { render: () => null } }] });
   await router.push(`/plugins${query}`);
   const wrapper = mountWithPlugins(PluginsPage, { attachTo: document.body, global: { plugins: [router, ...stores.plugins] } });

@@ -2,6 +2,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
+import { isGitHubQuery } from '@/entities/plugin-package/lib/github-query.ts';
 import type { CatalogTypeFilter } from '@/entities/catalog/model/catalog-query.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
@@ -31,7 +32,10 @@ const kinds = computed(() => [
 
 function applyText(): void {
   clearTimeout(timer);
-  if (draft.value !== catalog.filters.text) void catalog.setFilters({ ...catalog.filters, text: draft.value, ...(props.pluginsOnly ? { type: 'plugin', view: 'all' } as const : {}) });
+  if (draft.value === catalog.filters.text) return;
+  const next = { ...catalog.filters, text: draft.value, ...(props.pluginsOnly ? { type: 'plugin', view: 'all' } as const : {}) };
+  const refresh = !(props.pluginsOnly && isGitHubQuery(draft.value));
+  void catalog.setFilters(next, { refresh });
 }
 
 watch(draft, () => {

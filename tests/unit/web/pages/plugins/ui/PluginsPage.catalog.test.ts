@@ -15,6 +15,7 @@ import {
   menuItem,
   REGISTRY_HOST,
 } from '../../../../../../src/web/pages/plugins/ui/plugins-page-fixture.ts';
+import { useCatalogStore } from '@/entities/catalog/model/catalog-store.ts';
 import { FIXTURE_ID, PLUGIN_ID, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
 
 const VIEW_STATE_WRITE_MS = 200;
@@ -111,13 +112,63 @@ describe('PluginsPage catalog', () => {
       const { wrapper, calls } = await explore();
       await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
       await advanceDebounce(SEARCH_DEBOUNCE_MS, async () => {
-        await wrapper.get('input[type="search"]').setValue('hernan-lc/plugins-example-tiktools');
+        await wrapper.get('input[type="search"]').setValue('https://github.com/hernan-lc/plugins-example-tiktools');
       });
       const search = calls.find((call) => call.method === RPC.registrySearch);
-      expect(search?.params?.query).toBe('hernan-lc/plugins-example-tiktools');
+      expect(search?.params?.query).toBe('https://github.com/hernan-lc/plugins-example-tiktools');
       const rows = wrapper.findAll('.plugin-catalog__row').map((row) => row.text());
       expect(rows).toEqual([expect.stringContaining('Acme TTS')]);
       expect(wrapper.find('.explore-list').exists()).toBe(false);
+      expect(calls.some((call) => call.method === RPC.catalogItems && call.params?.query === search?.params?.query)).toBe(false);
+    });
+
+    it('resumes a repository search when Explore already holds the URL', async () => {
+      const url = 'https://github.com/hernan-lc/plugins-example-tiktools';
+      localStorage.setItem(STORAGE_KEY.viewState, JSON.stringify({ version: 1, plugins: { catalog: 'browse' } }));
+      const { calls } = await mountPage(
+        undefined,
+        undefined,
+        undefined,
+        [RPC.catalogItems],
+        [],
+        '',
+        (method) => (method === RPC.catalogItems ? { items: cloudItems, nextCursor: null } : undefined),
+        (stores) => {
+          const catalogStore = stores.use(() => useCatalogStore());
+          catalogStore.filters = { ...catalogStore.filters, text: url, type: 'plugin', view: 'all' };
+        },
+      );
+      expect(calls.find((call) => call.method === RPC.registrySearch)?.params?.query).toBe(url);
+    });
+
+    it('keeps a repository URL in its loading state until that query answers', async () => {
+      let finishSearch: (value: unknown) => void = () => undefined;
+      const pendingSearch = new Promise<unknown>((done) => {
+        finishSearch = done;
+      });
+      const githubEntry = {
+        registry: 'gh-aa',
+        id: PLUGIN_ID.acmeTts,
+        name: 'Acme TTS',
+        latest: '1.2.0',
+        runtime: 'process',
+        updatedAt: 0,
+      };
+      const { wrapper } = await explore((method) => {
+        if (method === RPC.catalogItems) return { items: cloudItems, nextCursor: null };
+        if (method === RPC.registrySearch) return pendingSearch;
+        return undefined;
+      });
+      await openTab(wrapper, t(RPC.pluginsCatalogBrowse));
+      await advanceDebounce(SEARCH_DEBOUNCE_MS, async () => {
+        await wrapper.get('input[type="search"]').setValue('https://github.com/hernan-lc/plugins-example-tiktools');
+      });
+      expect(wrapper.text()).toContain(t('plugins.catalog.searching'));
+      expect(wrapper.text()).not.toContain(t('plugins.catalog.githubEmpty'));
+      expect(wrapper.find('.plugin-catalog__row').exists()).toBe(false);
+      finishSearch({ entries: [githubEntry], total: 1, page: 1, pages: 1 });
+      await flushPromises();
+      expect(wrapper.get('.plugin-catalog__row').text()).toContain('Acme TTS');
     });
 
     it('marks beta channel entries from a repository release', async () => {

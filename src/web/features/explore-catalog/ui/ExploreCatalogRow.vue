@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { CatalogItemSummary } from '@/entities/catalog/api/catalog-api.ts';
+import type { UpdateInfo } from '@/entities/plugin-package/api/package-types.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
@@ -8,11 +10,16 @@ import IconDownload from '@/shared/ui/icon/icons/IconDownload.vue';
 import IconFlow from '@/shared/ui/icon/icons/IconFlow.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
+import IconUpload from '@/shared/ui/icon/icons/IconUpload.vue';
 import IconWarning from '@/shared/ui/icon/icons/IconWarning.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
-defineProps<{ item: CatalogItemSummary; installed: boolean; importing: boolean }>();
-const emit = defineEmits<{ open: []; install: []; import: [] }>();
+const props = defineProps<{ item: CatalogItemSummary; installed: boolean; importing: boolean; update?: UpdateInfo }>();
+const emit = defineEmits<{ open: []; install: []; import: []; update: [id: string, version?: string] }>();
 const { t } = useI18n();
+const actionableUpdate = computed(() => {
+  const update = props.update;
+  return props.installed && update?.latest && update.latestStatus === 'approved' ? update : null;
+});
 function kindLabel(item: CatalogItemSummary): string {
   return t(`unifiedCatalog.kinds.${item.kind}`);
 }
@@ -73,9 +80,25 @@ function sub(item: CatalogItemSummary): string {
       <IconCheck :size="14" />
     </span>
     <span
-      v-if="item.version"
+      v-if="item.version && !actionableUpdate"
       class="explore-list__meta explore-list__mono"
     >{{ item.version }}</span>
+    <span
+      v-if="actionableUpdate"
+      class="explore-list__chip explore-list__chip--accent explore-list__control"
+    >
+      {{ actionableUpdate.current }} → {{ actionableUpdate.latest }}
+    </span>
+    <BaseIconButton
+      v-if="actionableUpdate"
+      class="explore-list__control"
+      :label="t('plugins.catalog.update', { name: item.title })"
+      variant="default"
+      size="sm"
+      @click="emit('update', actionableUpdate.id, actionableUpdate.latest)"
+    >
+      <IconUpload />
+    </BaseIconButton>
 
     <BaseIconButton
       v-if="item.kind === 'plugin' && !installed && !item.yanked"

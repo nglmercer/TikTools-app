@@ -178,9 +178,9 @@ export const useCatalogStore = defineStore('catalog', () => {
     return load(true);
   }
 
-  function setFilters(next: CatalogFilters): Promise<void> {
+  function setFilters(next: CatalogFilters, options?: { refresh?: boolean }): Promise<void> {
     filters.value = next;
-    return refreshCurrentView();
+    return options?.refresh === false ? Promise.resolve() : refreshCurrentView();
   }
 
   /** Sets the host target and reloads the first page. Called on mount and on change. */

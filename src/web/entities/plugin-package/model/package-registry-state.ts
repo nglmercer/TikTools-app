@@ -12,25 +12,32 @@ export function createPackageRegistryState(client: Pick<ControlClient, 'call'>) 
   const searchQuery = ref('');
   const searchCategory = ref('');
   const searchResults = shallowRef<SearchResults | null>(null);
+  const searchResultQuery = ref<string | null>(null);
   const searching = ref(false);
   const searchError = ref('');
+  let searchTicket = 0;
   const remotePackages = ref<Record<string, RegistryPackageView>>({});
   const remoteErrors = ref<Record<string, string>>({});
   const remoteRequests = new Map<string, number>();
 
   async function search(page = 1): Promise<void> {
+    const ticket = ++searchTicket;
+    const query = searchQuery.value.trim();
     searching.value = true;
     searchError.value = '';
     try {
-      searchResults.value = await client.call<SearchResults>('registry.search', {
-        query: searchQuery.value.trim(),
+      const results = await client.call<SearchResults>('registry.search', {
+        query,
         page,
         ...(searchCategory.value ? { category: searchCategory.value } : {}),
       });
+      if (ticket !== searchTicket) return;
+      searchResults.value = results;
+      searchResultQuery.value = query;
     } catch (failure) {
-      searchError.value = installFailure(failure).message;
+      if (ticket === searchTicket) searchError.value = installFailure(failure).message;
     } finally {
-      searching.value = false;
+      if (ticket === searchTicket) searching.value = false;
     }
   }
 
@@ -77,5 +84,5 @@ export function createPackageRegistryState(client: Pick<ControlClient, 'call'>) 
     }
   }
 
-  return { registries, registriesLoaded, defaults, registryError, searchQuery, searchCategory, searchResults, searching, searchError, remotePackages, remoteErrors, search, loadRemotePackage, loadRegistries, saveDefaults };
+  return { registries, registriesLoaded, defaults, registryError, searchQuery, searchCategory, searchResults, searchResultQuery, searching, searchError, remotePackages, remoteErrors, search, loadRemotePackage, loadRegistries, saveDefaults };
 }
