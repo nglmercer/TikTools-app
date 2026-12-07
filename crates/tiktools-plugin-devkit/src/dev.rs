@@ -16,6 +16,7 @@ use crate::{
 
 const USAGE: &str = "\
 tiktools-plugin dev stage [dir] --into <dev-plugins-dir> [--entry <built-entry>]
+tiktools-plugin dev compile-artifacts [dir] --staged <staged-plugin-dir>
 tiktools-plugin dev watch [dir] --into <dev-plugins-dir> [--interval-ms 1000] [--once]";
 const IGNORED: [&str; 6] = [
     "target",
@@ -33,16 +34,41 @@ pub(crate) fn run(raw: &[String]) -> CommandResult {
     };
     let args = Args::parse(rest);
     let manifest = manifest_path(args.positional(0));
-    let into = PathBuf::from(args.required("--into", USAGE)?);
     match verb.as_str() {
         "stage" => {
+            let into = PathBuf::from(args.required("--into", USAGE)?);
             let staged = stage(&manifest, &into, args.path("--entry"))?;
             print_json(&json!({ "staged": staged.display().to_string() }));
             Ok(())
         }
-        "watch" => watch(&manifest, &into, &args),
+        "compile-artifacts" => {
+            let staged = PathBuf::from(args.required("--staged", USAGE)?);
+            compile_artifacts_command(&manifest, &staged)?;
+            print_json(&json!({ "compiled": staged.display().to_string() }));
+            Ok(())
+        }
+        "watch" => {
+            let into = PathBuf::from(args.required("--into", USAGE)?);
+            watch(&manifest, &into, &args)
+        }
         other => Err(format!("unknown dev verb `{other}`\n{USAGE}").into()),
     }
+}
+
+fn compile_artifacts_command(
+    manifest: &Path,
+    staged: &Path,
+) -> Result<(), Box<dyn std::error::Error>> {
+    let plugin = load_manifest(manifest)?;
+    if !staged.join("plugin.json").is_file() {
+        return Err(format!(
+            "staged plugin directory `{}` has no plugin.json; copy the package before compiling artifacts",
+            staged.display()
+        )
+        .into());
+    }
+    compile_dev_artifacts(&plugin.id, staged);
+    Ok(())
 }
 
 pub(crate) fn stage(
@@ -206,6 +232,3 @@ fn compile_dev_artifacts(plugin_id: &str, directory: &Path) {
     compile_plugin_styles_into(&cache, plugin_id, directory);
     compile_plugin_sfcs_into(&cache, plugin_id, directory);
 }
-
-
-

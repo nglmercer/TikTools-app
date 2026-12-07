@@ -398,6 +398,39 @@ fn dev_stage_compiles_artifacts_into_the_plugin_cache() {
     assert!(staged.join("sfc/ui/helpers/settings.js").is_file());
 }
 
+#[test]
+fn dev_compile_artifacts_rebuilds_cache_for_a_copied_plugin() {
+    // `dev stage` proves the full package path. Development startup copies
+    // large process plugins directly for speed, so it uses this narrower
+    // command after copying instead of paying the archive/extract cost for
+    // every backend binary.
+    let directory = TempDir::new("devcompile");
+    let plugin = directory.arg("plugin");
+    run(args(&[
+        "new",
+        "acme.devcompile",
+        "--template",
+        "webview-ui",
+        "--dir",
+        &plugin,
+    ]))
+    .unwrap();
+    let into = directory.arg("dev-plugins");
+    run(args(&["dev", "stage", &plugin, "--into", &into])).unwrap();
+    let staged_plugin = directory.join("dev-plugins/acme.devcompile");
+    let cache = staged_plugin.join(".devcache");
+    fs::remove_dir_all(&cache).unwrap();
+    run(args(&[
+        "dev",
+        "compile-artifacts",
+        &plugin,
+        "--staged",
+        &staged_plugin.to_string_lossy(),
+    ]))
+    .unwrap();
+    assert!(cache.join("style.css").is_file());
+    assert!(cache.join("sfc/ui/App.vue.js").is_file());
+}
 
 #[test]
 fn pack_rejects_the_reserved_devcache_directory_tree_wide() {
@@ -418,7 +451,10 @@ fn pack_rejects_the_reserved_devcache_directory_tree_wide() {
     fs::create_dir_all(directory.join("plugin/ui/.devcache")).unwrap();
     fs::write(directory.join("plugin/ui/.devcache/evil.js"), "// x").unwrap();
     let result = run(args(&["pack", &plugin]));
-    assert!(result.is_err(), "packing must reject reserved cache content");
+    assert!(
+        result.is_err(),
+        "packing must reject reserved cache content"
+    );
     let err = result.unwrap_err().to_string();
     assert!(err.contains("reserved directory"), "got: {err}");
 }
@@ -453,7 +489,10 @@ fn pack_rejects_an_entry_nested_inside_the_reserved_cache_directory() {
     )
     .unwrap();
     let result = run(args(&["pack", &plugin]));
-    assert!(result.is_err(), "packing must reject the nested cache entry");
+    assert!(
+        result.is_err(),
+        "packing must reject the nested cache entry"
+    );
     let err = result.unwrap_err().to_string();
     assert!(err.contains("reserved"), "got: {err}");
 }

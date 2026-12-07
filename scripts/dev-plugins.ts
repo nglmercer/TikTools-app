@@ -1,4 +1,4 @@
-import { chmod, cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
+import { chmod, copyFile, cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { externalPluginDirectories, PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, resolvePluginsRepository } from './lib/external-plugins.ts';
 import { compileNapiVmGuest, prepareNativeAddons, siblingSourceDirectory } from './lib/napi-vm.ts';
@@ -65,6 +65,32 @@ function stagedEntryName(entry: string): string {
   return detectHostTarget().os === 'windows' && !entry.toLowerCase().endsWith('.exe') ? `${entry}.exe` : entry;
 }
 
+function devkitBinary(): string {
+  const name = process.platform === 'win32' ? 'tiktools-plugin.exe' : 'tiktools-plugin';
+  return join(repositoryRoot, 'target', 'debug', name);
+}
+
+async function ensureDevkitBinary(): Promise<string> {
+  const binary = devkitBinary();
+  if (!(await exists(binary))) {
+    console.log('Building plugin devkit...');
+    run('node', [cargoWrapper, 'build', '-p', 'tiktools-plugin-devkit', '--bin', 'tiktools-plugin'], repositoryRoot, quietCargoEnvironment);
+  }
+  return binary;
+}
+
+/** ort-sys 2.0-rc.13's copy-dylibs build script assumes these profile
+ * subdirectories exist. Current Cargo nests build-script output one level
+ * deeper than the script expects, so a clean target makes symlink creation
+ * fail before the plugin itself compiles. Creating the two directories is
+ * harmless for every other crate and keeps local development unblocked; the
+ * proper fix belongs upstream in ort-sys. */
+async function prepareOrtCopyDylibsDirectories(targetDirectory: string): Promise<void> {
+  for (const directory of ['examples', 'deps']) {
+    await mkdir(join(targetDirectory, 'debug', 'build', directory), { recursive: true });
+  }
+}
+
 /**
  * Stage one package from the external plugin repository into
  * `.dev-plugins/<id>`. Layouts:
@@ -89,46 +115,76 @@ async function stagePlugin(pluginsRepository: string, packageDirectory: string):
     return false;
   }
 
+  let builtEntryPath: string | null = null;
+  let entry: string | null = null;
+  let targetDirectory: string | null = null;
   let stagedManifest: PluginManifest = { ...manifest };
-  await rm(stagedDirectory, { recursive: true, force: true });
-  await mkdir(stagedDirectory, { recursive: true });
   if (runtime === 'process') {
     const cargoManifestPath = await pluginCargoManifest(packageDirectory);
     if (!cargoManifestPath) {
       throw new Error(`${manifestPath} is a process plugin without Cargo.toml or backend/Cargo.toml`);
     }
     const binaryName = await processBinaryName(cargoManifestPath, requiredString(manifest.entry, 'entry', manifestPath));
-    const targetDirectory = join(pluginsRepository, 'target');
+    targetDirectory = join(pluginsRepository, 'target');
     console.log(`Building development plugin ${id}...`);
+    await prepareOrtCopyDylibsDirectories(targetDirectory);
     run('node', [cargoWrapper, 'build', '--locked', '--bin', binaryName, '--manifest-path', cargoManifestPath, '--target-dir', targetDirectory], repositoryRoot, quietCargoEnvironment);
-    const builtEntryPath = join(targetDirectory, 'debug', executableName(binaryName, detectHostTarget().os === 'windows'));
+    builtEntryPath = join(targetDirectory, 'debug', executableName(binaryName, detectHostTarget().os === 'windows'));
     if (!(await exists(builtEntryPath))) {
       throw new Error(`Cargo built ${id}, but its binary was not found at ${builtEntryPath}`);
     }
-    const entry = stagedEntryName(requiredString(manifest.entry, 'entry', manifestPath).replaceAll('\\', '/'));
-    const stagedEntryPath = join(stagedDirectory, entry);
-    await mkdir(dirname(stagedEntryPath), { recursive: true });
-    await cp(builtEntryPath, stagedEntryPath);
-    // Rust plugins linking the ORT WebGPU EP need libwebgpu_dawn next to the
-    // binary: ort ships it as a NEEDED dependency resolved through $ORIGIN.
-    for (const runtimeLibrary of ['libwebgpu_dawn.so', 'webgpu_dawn.dll', 'libwebgpu_dawn.dylib']) {
-      const runtimeLibraryPath = join(targetDirectory, 'debug', runtimeLibrary);
-      if (await exists(runtimeLibraryPath)) {
-        await cp(runtimeLibraryPath, join(dirname(stagedEntryPath), runtimeLibrary));
-      }
-    }
-    if (detectHostTarget().os !== 'windows') await chmod(stagedEntryPath, 0o755);
+    entry = stagedEntryName(requiredString(manifest.entry, 'entry', manifestPath).replaceAll('\\', '/'));
     stagedManifest = { ...manifest, entry };
   }
-  await copyContent(packageDirectory, stagedDirectory, ['assets', 'dist', 'locales']);
-  await stagePluginUi(packageDirectory, manifestPath, stagedManifest, stagedDirectory);
-  if (id === GATEWAY_PLUGIN_ID) {
-    // Widget bundles are mandatory gateway content and TikTools-owned.
-    await stageGatewayWidgets(repositoryRoot, stagedDirectory);
+
+  try {
+    // Copy the small development package directly. `dev stage` is correct but
+    // pays a full archive/extract pass for binaries that can exceed 300 MiB;
+    // doing that for every process plugin made routine startup take minutes.
+    await rm(stagedDirectory, { recursive: true, force: true });
+    await mkdir(stagedDirectory, { recursive: true });
+    if (runtime === 'process' && builtEntryPath && entry && targetDirectory) {
+      const stagedEntryPath = join(stagedDirectory, entry);
+      await mkdir(dirname(stagedEntryPath), { recursive: true });
+      await copyFile(builtEntryPath, stagedEntryPath);
+      // Rust plugins linking the ORT WebGPU EP need libwebgpu_dawn next to the
+      // binary: ort ships it as a NEEDED dependency resolved through $ORIGIN.
+      for (const runtimeLibrary of ['libwebgpu_dawn.so', 'webgpu_dawn.dll', 'libwebgpu_dawn.dylib']) {
+        for (const runtimeLibraryPath of [
+          join(targetDirectory, 'debug', runtimeLibrary),
+          join(targetDirectory, 'debug', 'build', runtimeLibrary),
+        ]) {
+          if (await exists(runtimeLibraryPath)) {
+            // copyFile dereferences the cache symlink: a staged development plugin must keep
+            // working if the shared ort cache is cleaned or moved.
+            await copyFile(runtimeLibraryPath, join(dirname(stagedEntryPath), runtimeLibrary));
+            break;
+          }
+        }
+      }
+      if (detectHostTarget().os !== 'windows') await chmod(stagedEntryPath, 0o755);
+    }
+    await copyContent(packageDirectory, stagedDirectory, ['assets', 'dist', 'locales']);
+    await stagePluginUi(packageDirectory, manifestPath, manifest, stagedDirectory);
+    if (id === GATEWAY_PLUGIN_ID) {
+      // Widget bundles are mandatory gateway content and TikTools-owned.
+      await stageGatewayWidgets(repositoryRoot, stagedDirectory);
+    }
+    await writeFile(join(stagedDirectory, 'plugin.json'), `${JSON.stringify(stagedManifest, null, 2)}\n`, 'utf8');
+    // The hand copy is fast, but it does not pass through the installer.
+    // Compile no-build Vue SFCs and dynamic styles explicitly into the staged
+    // `.devcache`; without them the host serves 500s and the frame is blank.
+    const devkit = await ensureDevkitBinary();
+    run(devkit, ['dev', 'compile-artifacts', packageDirectory, '--staged', stagedDirectory], repositoryRoot, quietCargoEnvironment);
+    console.log(`Staged development plugin ${id}.`);
+    return true;
+  } catch (error) {
+    // A failed stage must not leave a directory without plugin.json behind:
+    // the runtime otherwise scans it as a permanently invalid plugin on every
+    // startup, even after the caller has already reported the package skipped.
+    await rm(stagedDirectory, { recursive: true, force: true });
+    throw error;
   }
-  await writeFile(join(stagedDirectory, 'plugin.json'), `${JSON.stringify(stagedManifest, null, 2)}\n`, 'utf8');
-  console.log(`Staged development plugin ${id}.`);
-  return true;
 }
 
 async function stagePluginUi(
