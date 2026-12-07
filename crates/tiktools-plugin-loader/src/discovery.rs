@@ -90,10 +90,20 @@ pub(crate) fn read_discovered_plugin(
     })
 }
 
+fn host_version_matches(requirement: &semver::VersionReq, host: &semver::Version) -> bool {
+    // Application prereleases are compatibility-equivalent to their base
+    // release for plugin engine ranges. Cargo's stricter prerelease matching
+    // would otherwise make every `>=x, <next-major` plugin unavailable on an
+    // RC host even though the RC is precisely what the range is meant to cover.
+    let mut compatibility_host = host.clone();
+    compatibility_host.pre = semver::Prerelease::EMPTY;
+    requirement.matches(&compatibility_host)
+}
+
 fn host_version_mismatch(manifest: &PluginManifest) -> Option<String> {
     let requirement = manifest.metadata.host_requirement()?;
     let host = semver::Version::parse(env!("CARGO_PKG_VERSION")).ok()?;
-    (!requirement.matches(&host)).then(|| {
+    (!host_version_matches(&requirement, &host)).then(|| {
         format!(
             "plugin requires TikTools {} (this host is {host})",
             manifest.metadata.engine.as_deref().unwrap_or_default()
@@ -135,4 +145,18 @@ pub fn plugin_roots(
         });
     }
     roots
+}
+
+#[cfg(test)]
+mod tests {
+    use super::host_version_matches;
+
+    #[test]
+    fn prerelease_hosts_use_their_base_version_for_engine_ranges() {
+        let requirement = semver::VersionReq::parse(">=0.3.3, <5.0.0").unwrap();
+        let rc = semver::Version::parse("4.6.0-rc.3").unwrap();
+        assert!(host_version_matches(&requirement, &rc));
+        let future = semver::Version::parse("5.0.0-rc.1").unwrap();
+        assert!(!host_version_matches(&requirement, &future));
+    }
 }

@@ -878,7 +878,7 @@ async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
         .plugin_connection_check("repo.not-ready")
         .await
         .unwrap();
-    assert!(unavailable.reachable);
+    assert!(unavailable.reachable, "{unavailable:?}");
     assert!(!unavailable.ok);
     assert_eq!(unavailable.gameplay_ready, Some(false));
     let ready = core.plugin_connection_check("repo.ready").await.unwrap();
