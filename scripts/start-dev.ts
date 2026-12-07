@@ -57,9 +57,7 @@ let uiWatch: { close(): Promise<void> } | null = null;
 if (developmentPluginRoot && process.env.TIKTOOLS_DEV_UI_WATCH !== '0') {
   try {
     const pluginsRepository = await resolvePluginsRepository(repositoryRoot);
-    if (pluginsRepository) {
-      uiWatch = await startDevUiWatch(pluginsRepository, developmentPluginRoot);
-    }
+    uiWatch = await startDevUiWatch(repositoryRoot, pluginsRepository, developmentPluginRoot);
   } catch (error) {
     console.warn(`UI watching disabled: ${error instanceof Error ? error.message : String(error)}`);
   }

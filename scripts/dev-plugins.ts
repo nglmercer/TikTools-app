@@ -1,6 +1,8 @@
 import { chmod, copyFile, cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
-import { externalPluginDirectories, PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, resolvePluginsRepository } from './lib/external-plugins.ts';
+import { PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, resolvePluginsRepository } from './lib/external-plugins.ts';
+import { developmentPluginSources, type DevelopmentPluginSource } from './lib/dev-plugin-sources.ts';
+import { compilePluginArtifacts } from './lib/devkit.ts';
 import { compileNapiVmGuest, prepareNativeAddons, siblingSourceDirectory } from './lib/napi-vm.ts';
 import { assertPluginId } from './lib/plugin-id.ts';
 import { GATEWAY_PLUGIN_ID, stageGatewayWidgets } from './lib/gateway-widgets.ts';
@@ -65,20 +67,6 @@ function stagedEntryName(entry: string): string {
   return detectHostTarget().os === 'windows' && !entry.toLowerCase().endsWith('.exe') ? `${entry}.exe` : entry;
 }
 
-function devkitBinary(): string {
-  const name = process.platform === 'win32' ? 'tiktools-plugin.exe' : 'tiktools-plugin';
-  return join(repositoryRoot, 'target', 'debug', name);
-}
-
-async function ensureDevkitBinary(): Promise<string> {
-  const binary = devkitBinary();
-  if (!(await exists(binary))) {
-    console.log('Building plugin devkit...');
-    run('node', [cargoWrapper, 'build', '-p', 'tiktools-plugin-devkit', '--bin', 'tiktools-plugin'], repositoryRoot, quietCargoEnvironment);
-  }
-  return binary;
-}
-
 /** ort-sys 2.0-rc.13's copy-dylibs build script assumes these profile
  * subdirectories exist. Current Cargo nests build-script output one level
  * deeper than the script expects, so a clean target makes symlink creation
@@ -101,7 +89,8 @@ async function prepareOrtCopyDylibsDirectories(targetDirectory: string): Promise
  *   binary at the manifest entry plus the built plugin UI.
  * - `napi-vm`: the compiled TypeScript guest plus staged native addons.
  */
-async function stagePlugin(pluginsRepository: string, packageDirectory: string): Promise<boolean> {
+async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
+  const packageDirectory = source.packageDirectory;
   const manifestPath = join(packageDirectory, 'plugin.json');
   const manifest = JSON.parse(await readFile(manifestPath, 'utf8')) as PluginManifest;
   const id = assertPluginId(manifest.id, manifestPath);
@@ -125,7 +114,7 @@ async function stagePlugin(pluginsRepository: string, packageDirectory: string):
       throw new Error(`${manifestPath} is a process plugin without Cargo.toml or backend/Cargo.toml`);
     }
     const binaryName = await processBinaryName(cargoManifestPath, requiredString(manifest.entry, 'entry', manifestPath));
-    targetDirectory = join(pluginsRepository, 'target');
+    targetDirectory = source.cargoTargetDirectory;
     console.log(`Building development plugin ${id}...`);
     await prepareOrtCopyDylibsDirectories(targetDirectory);
     run('node', [cargoWrapper, 'build', '--locked', '--bin', binaryName, '--manifest-path', cargoManifestPath, '--target-dir', targetDirectory], repositoryRoot, quietCargoEnvironment);
@@ -174,8 +163,7 @@ async function stagePlugin(pluginsRepository: string, packageDirectory: string):
     // The hand copy is fast, but it does not pass through the installer.
     // Compile no-build Vue SFCs and dynamic styles explicitly into the staged
     // `.devcache`; without them the host serves 500s and the frame is blank.
-    const devkit = await ensureDevkitBinary();
-    run(devkit, ['dev', 'compile-artifacts', packageDirectory, '--staged', stagedDirectory], repositoryRoot, quietCargoEnvironment);
+    await compilePluginArtifacts(repositoryRoot, packageDirectory, stagedDirectory);
     console.log(`Staged development plugin ${id}.`);
     return true;
   } catch (error) {
@@ -255,10 +243,9 @@ export async function prepareDevelopmentPlugins(): Promise<string> {
   const pluginsRepository = await resolvePluginsRepository(repositoryRoot);
   if (!pluginsRepository) {
     console.log(
-      `No external plugin checkout found; starting without development plugins. ` +
-        `Clone ${PLUGINS_REPO_NAME} beside TikTools or set ${PLUGINS_REPO_ENV} to stage them.`,
+      `No external plugin checkout found; staging only first-party development plugins. ` +
+        `Clone ${PLUGINS_REPO_NAME} beside TikTools or set ${PLUGINS_REPO_ENV} to stage the external examples.`,
     );
-    return developmentPluginRoot;
   }
   // Heavy plugins (local neural models) can be forced out of dev staging so
   // the host falls back to their installed release builds: debug glue cannot
@@ -270,7 +257,8 @@ export async function prepareDevelopmentPlugins(): Promise<string> {
       .filter(Boolean),
   );
   let prepared = 0;
-  for (const directory of await externalPluginDirectories(pluginsRepository)) {
+  for (const source of await developmentPluginSources(repositoryRoot, pluginsRepository)) {
+    const directory = source.packageDirectory;
     try {
       if (devSkip.size > 0) {
         const manifest = JSON.parse(await readFile(join(directory, 'plugin.json'), 'utf8')) as { id?: string };
@@ -279,13 +267,13 @@ export async function prepareDevelopmentPlugins(): Promise<string> {
           continue;
         }
       }
-      if (await stagePlugin(pluginsRepository, directory)) prepared += 1;
+      if (await stagePlugin(source)) prepared += 1;
     } catch (error) {
       console.warn(`Skipping ${basename(directory)}: ${error instanceof Error ? error.message : String(error)}`);
     }
   }
   console.log(
-    `Prepared ${prepared} development plugin${prepared === 1 ? '' : 's'} from ${pluginsRepository} in ${developmentPluginRoot}`,
+    `Prepared ${prepared} development plugin${prepared === 1 ? '' : 's'} in ${developmentPluginRoot}`,
   );
   return developmentPluginRoot;
 }
