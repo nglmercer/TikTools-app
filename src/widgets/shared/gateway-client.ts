@@ -134,6 +134,7 @@ export class GatewayClient {
     this.setStatus(this.attempt === 0 ? 'connecting' : 'reconnecting');
     let socket: WebSocket;
     try {
+      // codeql[js/client-side-request-forgery] GatewayClient validates the configured host as loopback-only in its constructor before any socket is opened.
       socket = new impl(this.url);
     } catch (error) {
       log.warn('websocket construction failed', error);

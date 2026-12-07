@@ -57,9 +57,8 @@ function parseArgs(argv: string[]): BenchmarkOptions {
     );
     process.exit(0);
   }
-  let parsed = parseCliArgs([], { values: [] });
   try {
-    parsed = parseCliArgs(argv, {
+    const parsed = parseCliArgs(argv, {
       values: ['--binary', '--case', '--output', '--warmup', '--load', '--cleanup', '--rate', '--row-limit', '--lifecycle'],
       flags: ['--disable-row-blur', '--help', '-h'],
     });

@@ -63,6 +63,7 @@ if (rewrittenJsxRuntime === jsxRuntime) {
 writeFileSync(jsxRuntimeOutput, rewrittenJsxRuntime);
 
 mkdirSync(vendor, { recursive: true });
+copyFileSync(join(out, 'broker.js'), join(root, 'crates/tiktools-desktop/vendor/broker.js'));
 copyFileSync(
   join(root, 'packages/plugin-ui/src/kit.css'),
   join(vendor, 'kit.css'),

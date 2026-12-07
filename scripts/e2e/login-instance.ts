@@ -107,4 +107,5 @@ const status = await cliJson(['api', 'call', 'cloud.status']);
 if (status.state !== 'signed-in') fail(`${target} is not signed in: ${JSON.stringify(status)}`);
 console.log(`${target}: signed-in as ${status.email} (accountId ${status.accountId})`);
 console.log(`ACCOUNT ${email}`);
+// codeql[js/clear-text-logging] Disposable credentials created by this E2E helper are intentionally printed for operator reuse; user-supplied passwords are never printed.
 if (generated) console.log(`PASSWORD ${password}`);

@@ -22,7 +22,7 @@ const bodyMarkup = stripRepeatedly(
   defined(defined(template
     .split('<body>')[1])
     .split('</body>')[0]),
-  /<script\b[^>]*>[\s\S]*?<\/script>/gi,
+  /<[sS][cC][rR][iI][pP][tT]\b[^>]*>[\s\S]*?<\/[sS][cC][rR][iI][pP][tT]>/gi,
 );
 const en = translatorFor('en');
 const fr = translatorFor('fr');

@@ -190,7 +190,7 @@ const NON_NULL_ASSERTION = /(?<=[\w)\]"'`])!(?![=:])/g;
 const stripLiterals = (line: string) => line
   .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, "''")
   .replace(/\/\/.*$/, '');
-const SCRIPT_BLOCK = /<script[^>]*>([\s\S]*?)<\/script>/g;
+const SCRIPT_BLOCK = /<[sS][cC][rR][iI][pP][tT][^>]*>([\s\S]*?)<\/[sS][cC][rR][iI][pP][tT]>/g;
 for (const scope of ['src', 'packages']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
@@ -403,7 +403,7 @@ const stripCommentsAndStrings = (src: string) => src
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, "''")
   .replace(/\/\/.*$/gm, '');
-const VUE_SCRIPT = /<script[^>]*>([\s\S]*?)<\/script>/g;
+const VUE_SCRIPT = /<[sS][cC][rR][iI][pP][tT][^>]*>([\s\S]*?)<\/[sS][cC][rR][iI][pP][tT]>/g;
 for (const scope of ['src', 'packages']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;

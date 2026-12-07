@@ -109,8 +109,7 @@ export function readEventPath(event: AutomationEvent, path: string): JsonValue |
   return current;
 }
 
-function readString(value: JsonValue | undefined): string {
-  if (value === undefined || value === null) return '';
+function readString(value: JsonValue): string {
   if (typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean') return String(value);
   return JSON.stringify(value);
 }

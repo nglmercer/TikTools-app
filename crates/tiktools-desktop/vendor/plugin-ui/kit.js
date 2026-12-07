@@ -77,15 +77,22 @@ function objectRecord(value) {
 }
 function readPath(source, binding) {
     let current = source;
-    for (const segment of binding.slice('settings.'.length).split('.')) {
+    for (const segment of pathSegments(binding)) {
         if (!objectRecord(current))
             return undefined;
         current = current[segment];
     }
     return current;
 }
-function writePath(target, binding, value) {
+function pathSegments(binding) {
     const segments = binding.slice('settings.'.length).split('.');
+    if (segments.some((segment) => segment === '__proto__' || segment === 'constructor' || segment === 'prototype')) {
+        throw new Error(`unsafe settings path \`${binding}\``);
+    }
+    return segments;
+}
+function writePath(target, binding, value) {
+    const segments = pathSegments(binding);
     let current = target;
     for (const segment of segments.slice(0, -1)) {
         const next = current[segment];
