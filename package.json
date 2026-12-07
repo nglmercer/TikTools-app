@@ -17,7 +17,8 @@
     "ci": "bun scripts/task.ts ci",
     "test": "bun scripts/task.ts test",
     "tiktools": "bun scripts/task.ts cli",
-    "e2e:sync": "bun scripts/e2e/two-workspace-sync.ts"
+    "e2e:sync": "bun scripts/e2e/two-workspace-sync.ts",
+    "build:plugin-ui-host-resources": "bun scripts/build-plugin-ui-host-resources.ts"
   },
   "devDependencies": {
     "@fontsource/noto-sans": "5.3.0",

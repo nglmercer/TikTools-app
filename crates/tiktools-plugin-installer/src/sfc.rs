@@ -14,7 +14,7 @@ use std::sync::LazyLock;
 
 use regex::Regex;
 use vize_atelier_sfc::compile_script::typescript::{
-    is_plain_javascript, transform_typescript_to_js,
+    is_plain_javascript, transform_tsx_to_automatic_js, transform_typescript_to_js,
 };
 use vize_atelier_sfc::{compile_sfc, parse_sfc, SfcCompileOptions, SfcParseOptions};
 
@@ -264,10 +264,23 @@ fn compile_component(source: &Path, relative: &Path, plugin_id: &str) -> Option<
         tracing::warn!(plugin = plugin_id, path = %relative.display(), errors = ?result.errors, "plugin sfc compile failed");
         return None;
     }
+    let code = if component_uses_jsx(&descriptor) {
+        transform_tsx_to_automatic_js(&result.code, "@tiktools/plugin-ui").to_string()
+    } else {
+        result.code.to_string()
+    };
     Some(CompiledComponent {
-        code: result.code.to_string(),
+        code,
         css: result.css.map(|css| css.to_string()),
     })
+}
+
+fn component_uses_jsx(descriptor: &vize_atelier_sfc::SfcDescriptor) -> bool {
+    descriptor
+        .script
+        .iter()
+        .chain(descriptor.script_setup.iter())
+        .any(|block| matches!(block.lang.as_deref(), Some("jsx" | "tsx")))
 }
 
 fn prepare_helper_module(source: &Path, relative: &Path, plugin_id: &str) -> Option<String> {
@@ -324,6 +337,13 @@ static RELATIVE_MODULE_SPECIFIER: LazyLock<Regex> = LazyLock::new(|| {
     .expect("relative module specifier regex should compile")
 });
 
+static FIRST_PARTY_PLUGIN_UI_SPECIFIER: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+        r#"(?P<prefix>\b(?:import\s*\(\s*|import\s+(?:[^;"']*?\s+from\s*)?|export\s+[^;"']*?\s+from\s*)["'])(?P<spec>@tiktools/plugin-ui(?:/(?:tour|icons|kit|guides|jsx-runtime))?)(?P<suffix>["'])"#,
+    )
+    .expect("first-party plugin-ui specifier regex should compile")
+});
+
 /// Rewrites runtime module specifiers in one compiled artifact. Bare `vue`
 /// resolves to the vendored host runtime, while relative component/helper
 /// imports resolve to the mirrored artifacts produced by this compilation.
@@ -336,6 +356,7 @@ fn rewrite_module_imports(
     catalog: &ModuleCatalog,
 ) -> (String, Vec<String>) {
     let code = rewrite_vue_imports(code, plugin_id);
+    let code = rewrite_plugin_ui_imports(&code, plugin_id);
     let mut unresolved = BTreeSet::new();
     let rewritten = RELATIVE_MODULE_SPECIFIER
         .replace_all(&code, |captures: &regex::Captures<'_>| {
@@ -575,6 +596,34 @@ fn artifact_module_specifier(importer: &Path, target: &Path) -> Option<String> {
     Some(specifier)
 }
 
+/// Rewrites the narrow first-party plugin-ui surface to host resources. This
+/// is intentionally not general bare-package resolution: only the documented
+/// broker, tour, icon, DOM-kit and guide modules are part of the no-build
+/// contract, and unsupported subpaths remain invalid instead of resolving
+/// accidentally.
+fn rewrite_plugin_ui_imports(code: &str, plugin_id: &str) -> String {
+    FIRST_PARTY_PLUGIN_UI_SPECIFIER
+        .replace_all(code, |captures: &regex::Captures<'_>| {
+            let specifier = captures.name("spec").expect("spec capture").as_str();
+            let module = match specifier {
+                "@tiktools/plugin-ui" => "broker.js",
+                "@tiktools/plugin-ui/tour" => "tour.js",
+                "@tiktools/plugin-ui/icons" => "icons.js",
+                "@tiktools/plugin-ui/kit" => "kit.js",
+                "@tiktools/plugin-ui/guides" => "guides.js",
+                "@tiktools/plugin-ui/jsx-runtime" => "jsx-runtime.js",
+                _ => unreachable!("regex only captures supported plugin-ui modules"),
+            };
+            format!(
+                "{}{}{}",
+                captures.name("prefix").expect("prefix capture").as_str(),
+                format!("/{plugin_id}/__tiktools/plugin-ui/{module}"),
+                captures.name("suffix").expect("suffix capture").as_str()
+            )
+        })
+        .into_owned()
+}
+
 /// Rewrites bare `vue` module specifiers to the absolute host-resource URL
 /// serving the vendored runtime. Absolute paths survive the Windows WebView2
 /// protocol rewrite unchanged (only scheme and host differ there).
@@ -798,6 +847,45 @@ const count = ref(0)
     }
 
     #[test]
+    fn tsx_components_lower_to_the_host_vue_jsx_runtime() {
+        let root =
+            std::env::temp_dir().join(format!("tiktools-install-sfc-tsx-{}", std::process::id()));
+        let package = root.join("plugins").join("tsx-demo");
+        let ui = package.join("ui");
+        fs::create_dir_all(&ui).unwrap();
+        fs::write(
+            ui.join("App.vue"),
+            r#"<script lang="tsx">
+export default {
+  setup() {
+    return () => <section class="card"><b>Hello</b></section>
+  },
+}
+</script>
+"#,
+        )
+        .unwrap();
+        let layout = test_layout(&root);
+
+        assert_eq!(
+            compile_installed_plugin_sfcs(&layout, "tsx-demo", &package),
+            1
+        );
+        let artifact = plugin_style_cache_dir(&layout, "tsx-demo")
+            .join("sfc")
+            .join("ui/App.vue.js");
+        let js = fs::read_to_string(artifact).unwrap();
+        assert!(
+            js.contains("/tsx-demo/__tiktools/plugin-ui/jsx-runtime.js"),
+            "{js}"
+        );
+        assert!(js.contains("children:"), "{js}");
+        assert!(!js.contains("<section"), "{js}");
+
+        fs::remove_dir_all(&root).ok();
+    }
+
+    #[test]
     fn components_with_external_references_are_rejected() {
         let root =
             std::env::temp_dir().join(format!("tiktools-install-sfc-ext-{}", std::process::id()));
@@ -968,6 +1056,41 @@ import Missing from './Missing.vue'
         assert!(code.contains("./components/Child.vue.js"), "{code}");
         assert!(code.contains("./components/Async.vue.js"), "{code}");
         assert!(!code.contains("./components/Child.vue'"), "{code}");
+    }
+
+    #[test]
+    fn module_rewrite_covers_first_party_plugin_ui_imports() {
+        let catalog = ModuleCatalog {
+            components: BTreeMap::new(),
+            helpers: BTreeMap::new(),
+        };
+        let source = concat!(
+            "import { PluginBroker } from '@tiktools/plugin-ui';\n",
+            "import { startTour } from '@tiktools/plugin-ui/tour';\n",
+            "import { icon } from '@tiktools/plugin-ui/icons';\n",
+            "export { renderPluginUi } from '@tiktools/plugin-ui/kit';\n",
+            "const guides = () => import('@tiktools/plugin-ui/guides');\n",
+            "import { jsx } from '@tiktools/plugin-ui/jsx-runtime';\n",
+        );
+
+        let (code, unresolved) =
+            rewrite_module_imports(source, "vue-graph", Path::new("ui/App.vue"), &catalog);
+
+        assert!(unresolved.is_empty(), "{unresolved:?}");
+        for module in [
+            "broker.js",
+            "tour.js",
+            "icons.js",
+            "kit.js",
+            "guides.js",
+            "jsx-runtime.js",
+        ] {
+            assert!(
+                code.contains(&format!("/vue-graph/__tiktools/plugin-ui/{module}")),
+                "{module}: {code}"
+            );
+        }
+        assert!(!code.contains("@tiktools/plugin-ui"), "{code}");
     }
 
     #[test]

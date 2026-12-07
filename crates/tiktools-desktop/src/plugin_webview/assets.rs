@@ -51,6 +51,37 @@ const VUE_RUNTIME_BYTES: &[u8] = include_bytes!("../../vendor/vue.esm-browser.pr
 /// es2022 --target es2022` and copy `broker.js` here.
 const BROKER_CLIENT_BYTES: &[u8] = include_bytes!("../../vendor/broker.js");
 
+/// First-party `@tiktools/plugin-ui` browser modules compiled from
+/// `packages/plugin-ui/src` with TypeScript (`--module es2022 --target es2022
+/// --rewriteRelativeImportExtensions`). They are host resources rather than
+/// plugin-package dependencies so isolated pages can use the supported broker,
+/// tour, icon, guide, DOM-kit and JSX-runtime APIs without a bundler or network access.
+const PLUGIN_UI_BROKER_BYTES: &[u8] = include_bytes!("../../vendor/plugin-ui/broker.js");
+const PLUGIN_UI_GUIDES_BYTES: &[u8] = include_bytes!("../../vendor/plugin-ui/guides.js");
+const PLUGIN_UI_ICONS_BYTES: &[u8] = include_bytes!("../../vendor/plugin-ui/icons.js");
+const PLUGIN_UI_KIT_BYTES: &[u8] = include_bytes!("../../vendor/plugin-ui/kit.js");
+const PLUGIN_UI_JSX_RUNTIME_BYTES: &[u8] = include_bytes!("../../vendor/plugin-ui/jsx-runtime.js");
+const PLUGIN_UI_STYLES_BYTES: &[u8] = include_bytes!("../../vendor/plugin-ui/styles.js");
+const PLUGIN_UI_TOUR_BYTES: &[u8] = include_bytes!("../../vendor/plugin-ui/tour.js");
+const PLUGIN_UI_UTILITY_BYTES: &[u8] =
+    include_bytes!("../../vendor/plugin-ui/utility.generated.js");
+const PLUGIN_UI_KIT_CSS_BYTES: &[u8] = include_bytes!("../../vendor/plugin-ui/kit.css");
+
+fn plugin_ui_module_bytes(relative: &std::path::Path) -> Option<&'static [u8]> {
+    match relative.to_str()? {
+        "plugin-ui/broker.js" => Some(PLUGIN_UI_BROKER_BYTES),
+        "plugin-ui/guides.js" => Some(PLUGIN_UI_GUIDES_BYTES),
+        "plugin-ui/icons.js" => Some(PLUGIN_UI_ICONS_BYTES),
+        "plugin-ui/kit.js" => Some(PLUGIN_UI_KIT_BYTES),
+        "plugin-ui/jsx-runtime.js" => Some(PLUGIN_UI_JSX_RUNTIME_BYTES),
+        "plugin-ui/styles.js" => Some(PLUGIN_UI_STYLES_BYTES),
+        "plugin-ui/tour.js" => Some(PLUGIN_UI_TOUR_BYTES),
+        "plugin-ui/utility.generated.js" => Some(PLUGIN_UI_UTILITY_BYTES),
+        "plugin-ui/kit.css" => Some(PLUGIN_UI_KIT_CSS_BYTES),
+        _ => None,
+    }
+}
+
 /// Strict plugin-page policy: no network, no subframes, no plugins. Page
 /// scripts and styles load from the served assets only; audio previews may
 /// stream from loopback (the plugin's local server); everything else the
@@ -163,7 +194,12 @@ impl PluginAssetServer {
                 return plugin_error_response(&self.plugin_id, &raw_path, status, message);
             }
         };
-        if let Some(response) = serve_host_resource(&self.plugin_id, &path, self.style_cache.as_path(), &raw_path) {
+        if let Some(response) = serve_host_resource(
+            &self.plugin_id,
+            &path,
+            self.style_cache.as_path(),
+            &raw_path,
+        ) {
             return response;
         }
         serve_asset_file(&self.plugin_id, self.root.as_path(), &path, &raw_path)
@@ -313,12 +349,35 @@ fn serve_host_resource(
                 .expect("broker client response builder should accept static headers"),
         );
     }
+    if let Some(bytes) = plugin_ui_module_bytes(&relative) {
+        return Some(
+            plugin_response_builder(StatusCode::OK)
+                .header(
+                    CONTENT_TYPE,
+                    if relative
+                        .extension()
+                        .is_some_and(|extension| extension == "css")
+                    {
+                        "text/css; charset=utf-8"
+                    } else {
+                        "text/javascript; charset=utf-8"
+                    },
+                )
+                .body(Cow::Borrowed(bytes))
+                .expect("plugin-ui module response builder should accept static headers"),
+        );
+    }
     // Everything else resolves inside the plugin's compiled-artifact cache:
     // `style.css` for the utility stylesheet, `sfc/**` for compiled Vue
     // components and their extracted style blocks. The same canonicalize +
     // containment discipline as package assets applies — the cache is not
     // world-writable, but traversal rejection costs nothing.
-    Some(serve_asset_file(plugin_id, style_cache, &relative, raw_path))
+    Some(serve_asset_file(
+        plugin_id,
+        style_cache,
+        &relative,
+        raw_path,
+    ))
 }
 
 /// Serves one validated relative path from a confined root: canonicalize,
@@ -809,7 +868,6 @@ mod tests {
         Arc::new(core)
     }
 
-
     #[test]
     fn host_resources_serve_the_vendored_vue_runtime() {
         let root = asset_root("hostres");
@@ -825,6 +883,35 @@ mod tests {
             response.body().len() > 100_000,
             "the vendored Vue runtime should be the full browser build"
         );
+        let _ = fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn host_resources_serve_first_party_plugin_ui_modules() {
+        let root = asset_root("hostres-plugin-ui");
+        let server = PluginAssetServer::new(
+            "owner".to_owned(),
+            Arc::new(root.clone()),
+            Arc::new(root.join("cache")),
+        );
+        for uri in [
+            "/owner/__tiktools/plugin-ui/broker.js",
+            "/owner/__tiktools/plugin-ui/tour.js",
+            "/owner/__tiktools/plugin-ui/icons.js",
+            "/owner/__tiktools/plugin-ui/kit.js",
+            "/owner/__tiktools/plugin-ui/jsx-runtime.js",
+            "/owner/__tiktools/plugin-ui/guides.js",
+            "/owner/__tiktools/plugin-ui/styles.js",
+            "/owner/__tiktools/plugin-ui/utility.generated.js",
+            "/owner/__tiktools/plugin-ui/kit.css",
+        ] {
+            let response = get_one(&server, uri);
+            assert_eq!(response.status(), StatusCode::OK, "{uri}");
+            assert_eq!(cors_header(&response), Some("*"), "{uri}");
+            assert!(!response.body().is_empty(), "{uri}");
+        }
+        let response = get_one(&server, "/owner/__tiktools/plugin-ui/../../plugin.json");
+        assert_ne!(response.status(), StatusCode::OK);
         let _ = fs::remove_dir_all(root);
     }
 

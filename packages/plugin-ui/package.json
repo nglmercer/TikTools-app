@@ -9,6 +9,7 @@
     ".": "./src/broker.ts",
     "./tour": "./src/tour.ts",
     "./icons": "./src/icons.ts",
+    "./jsx-runtime": "./src/jsx-runtime.ts",
     "./kit.css": "./src/kit.css",
     "./vue/TrimSlider": "./src/vue/TrimSlider.vue",
     "./vue/TrimSlider.vue": "./src/vue/TrimSlider.vue",
@@ -24,6 +25,7 @@
     "src/styles.ts",
     "src/tour.ts",
     "src/utility.generated.ts",
+    "src/jsx-runtime.ts",
     "src/icons.ts",
     "src/vue/TrimSlider.vue"
   ],
