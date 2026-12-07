@@ -1,14 +1,14 @@
 {
-  "version": "4.5.4",
+  "version": "4.6.0",
   "platforms": {
     "windows-x86_64": {
-      "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.5.4/TikTools-4.5.4-windows-x86_64-installer.exe",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIGNhcmdvLXBhY2thZ2VyIHNlY3JldCBrZXkKUlVSRTd4VWVEZHRLMWQvNWVMSm1wWVZML0hSMmthdm1GNGNocSsyckpubVltYjR3UFROZTg2VzQzNzRuenk3VDg0Zkg5OG1nTmYyZFJ6SXVMbHBZdU1nZytwR2IxTFczOEFFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTQ1MjY4CWZpbGU6VGlrVG9vbHMtNC41LjQtd2luZG93cy14ODZfNjQtaW5zdGFsbGVyLmV4ZQpNTGJIR1lEQWhaeG1RVEovQ2w2QW1TOXJVQnlLQnR5YTJkNGNWMjZhN1Jib3lQdldtVmRWNHg4ejlQREpBRWxGS21KNWU1ajJYbHNjYTI4Ukw2bDdCQT09Cg==",
+      "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.6.0/TikTools-4.6.0-windows-x86_64-installer.exe",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIGNhcmdvLXBhY2thZ2VyIHNlY3JldCBrZXkKUlVSRTd4VWVEZHRLMVFaaDlvUktxVWhSdmVxUnJlYjZheUkrOWZQbGtJNjgvMkJpRmh0dWZjMkFDeEE0TUMrWEQ3cW1RbjBzWmh4T3FZblhORXMwenZwUkJLZ1pPYSsyL3dvPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjU1NjgyCWZpbGU6VGlrVG9vbHMtNC42LjAtd2luZG93cy14ODZfNjQtaW5zdGFsbGVyLmV4ZQpzVGdocTY3SmF1cXc2VmtxemtReVFUVTc2Y0ZOL0dGVmdINTZoU2dycGYzTGEwT25zMnlFRGZlcGJ5aHR5djZ1dDZlT3hpZ3o1M1RKOEtvWmNIQ01CQT09Cg==",
       "format": "nsis"
     },
     "linux-x86_64": {
-      "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.5.4/TikTools-4.5.4-x86_64-installer.AppImage",
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIGNhcmdvLXBhY2thZ2VyIHNlY3JldCBrZXkKUlVSRTd4VWVEZHRLMVIremJickFzdkQrd3RVL3dIaXkwQmFwZWFFNjEwbGRGaWdKMEJwYTlLT2x4anRweTRNSlROT2phWVloeldqUE1ac0gzMnozSzJXNjdicERndnRPbmdFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2MTQ1MjY4CWZpbGU6VGlrVG9vbHMtNC41LjQteDg2XzY0LWluc3RhbGxlci5BcHBJbWFnZQowMWZxYnJoMWpxSzJxY3Y3enZSNFQ5UjBtL2h2UVJ0Mmx5eUh1cTljY2Z1bjVWaU4rR3ZlWndjM3N5cGZpdm1XNEhzSkV6dG1GeHdoaW5JSmtOdkxDZz09Cg==",
+      "url": "https://github.com/nglmercer/TikTools-app/releases/download/v4.6.0/TikTools-4.6.0-x86_64-installer.AppImage",
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIGNhcmdvLXBhY2thZ2VyIHNlY3JldCBrZXkKUlVSRTd4VWVEZHRLMVVIUDlWZHlHOVh1NStPRW1XbENYZ1Rta0FONVE5OU1HUDlDSTV1RXZ4M05lUWVNWDN3Z3o3Y1d0b04ySVErVVFuV3dydzNITThleCs4ZDBaN2svc3dFPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk2NjU1NjgyCWZpbGU6VGlrVG9vbHMtNC42LjAteDg2XzY0LWluc3RhbGxlci5BcHBJbWFnZQpyeU9mS0Z5S3dyd29VSEswMFN3dHNLeUVnTWVqcWE1V2xRM3ZmWm94cWtKZVlyelBiblA5SVNIQmt0NUwxaTI5VlZVY2JudXFkZ3RsS3dVTFFyNThDQT09Cg==",
       "format": "appimage"
     }
   }
