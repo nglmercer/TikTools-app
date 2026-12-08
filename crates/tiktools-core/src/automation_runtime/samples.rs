@@ -33,6 +33,8 @@ pub(crate) fn sample_user() -> Value {
         nickname: "Viewer Demo".to_owned(),
         sec_uid: String::new(),
         avatar_url: Some("sample".to_owned()),
+        is_subscriber: None,
+        is_moderator: None,
     })
 }
 

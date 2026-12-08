@@ -33,6 +33,14 @@ pub struct AutomationUser {
     /// initials when it is absent.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub avatar_url: Option<String>,
+    /// Message-scoped subscriber status reported by the live platform.
+    /// Absent means unknown, not confirmed false.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_subscriber: Option<bool>,
+    /// Message-scoped moderator status reported by the live platform.
+    /// Absent means unknown, not confirmed false.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_moderator: Option<bool>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -323,6 +331,8 @@ mod tests {
                 nickname: "Alice".to_owned(),
                 sec_uid: "".to_owned(),
                 avatar_url: Some("https://cdn.example/a.png".to_owned()),
+                is_subscriber: Some(true),
+                is_moderator: Some(false),
             }),
             data: serde_json::json!({}),
             points: None,
@@ -333,6 +343,8 @@ mod tests {
         assert_eq!(event["type"], "tiktok.chat");
         assert_eq!(event["user"]["userId"], "42");
         assert_eq!(event["user"]["avatarUrl"], "https://cdn.example/a.png");
+        assert_eq!(event["user"]["isSubscriber"], true);
+        assert_eq!(event["user"]["isModerator"], false);
         assert!(event.get("intel").is_none());
     }
 

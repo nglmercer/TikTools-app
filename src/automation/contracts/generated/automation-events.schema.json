@@ -134,6 +134,20 @@
             "null"
           ]
         },
+        "isModerator": {
+          "description": "Message-scoped moderator status reported by the live platform.\nAbsent means unknown, not confirmed false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "isSubscriber": {
+          "description": "Message-scoped subscriber status reported by the live platform.\nAbsent means unknown, not confirmed false.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
         "nickname": {
           "type": "string"
         },

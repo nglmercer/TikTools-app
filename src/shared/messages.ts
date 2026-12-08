@@ -72,6 +72,7 @@ export type UiEvent = {
   level?: number;
   pointsDelta?: number;
   isSubscriber?: boolean;
+  isModerator?: boolean;
   /** Room and canonical type survive reconnects and distinguish emote-only chat. */
   roomId?: string;
   creatorId?: string;

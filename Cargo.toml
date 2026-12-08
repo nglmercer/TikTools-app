@@ -104,10 +104,10 @@ rquickjs = { version = "0.14.0", features = ["loader", "futures", "array-buffer"
 
 # The checked-in JavaScript/Bun package was only a compatibility implementation. The desktop
 # host consumes the Rust crates directly from the upstream workspace at a pinned revision.
-ttl-sign-core = { git = "https://github.com/nglmercer/tiktok-signer", rev = "557d7a7d03a2097f81f02f48a51c1e7cfa3289dd" }
-ttl-live-discovery = { git = "https://github.com/nglmercer/tiktok-signer", rev = "557d7a7d03a2097f81f02f48a51c1e7cfa3289dd" }
-ttl-live-events = { git = "https://github.com/nglmercer/tiktok-signer", rev = "557d7a7d03a2097f81f02f48a51c1e7cfa3289dd" }
-ttl-live-proto = { git = "https://github.com/nglmercer/tiktok-signer", rev = "557d7a7d03a2097f81f02f48a51c1e7cfa3289dd" }
-ttl-live-ws = { git = "https://github.com/nglmercer/tiktok-signer", rev = "557d7a7d03a2097f81f02f48a51c1e7cfa3289dd" }
-ttl-sign-headless = { git = "https://github.com/nglmercer/tiktok-signer", rev = "557d7a7d03a2097f81f02f48a51c1e7cfa3289dd" }
-ttl-sign-embedded = { git = "https://github.com/nglmercer/tiktok-signer", rev = "557d7a7d03a2097f81f02f48a51c1e7cfa3289dd" }
+ttl-sign-core = { git = "https://github.com/nglmercer/tiktok-signer", rev = "39688b0b8a4b788227395f59374dd7d637dd3efe" }
+ttl-live-discovery = { git = "https://github.com/nglmercer/tiktok-signer", rev = "39688b0b8a4b788227395f59374dd7d637dd3efe" }
+ttl-live-events = { git = "https://github.com/nglmercer/tiktok-signer", rev = "39688b0b8a4b788227395f59374dd7d637dd3efe" }
+ttl-live-proto = { git = "https://github.com/nglmercer/tiktok-signer", rev = "39688b0b8a4b788227395f59374dd7d637dd3efe" }
+ttl-live-ws = { git = "https://github.com/nglmercer/tiktok-signer", rev = "39688b0b8a4b788227395f59374dd7d637dd3efe" }
+ttl-sign-headless = { git = "https://github.com/nglmercer/tiktok-signer", rev = "39688b0b8a4b788227395f59374dd7d637dd3efe" }
+ttl-sign-embedded = { git = "https://github.com/nglmercer/tiktok-signer", rev = "39688b0b8a4b788227395f59374dd7d637dd3efe" }

@@ -19,7 +19,7 @@ export interface AutomationEvent {
   "sourceEventId"?: string | null;
   "timestamp": number;
   "type": string;
-  "user"?: { "avatarUrl": string | null; "nickname": string; "secUid": string; "uniqueId": string; "userId": string | null } | null;
+  "user"?: { "avatarUrl": string | null; "isModerator": boolean | null; "isSubscriber": boolean | null; "nickname": string; "secUid": string; "uniqueId": string; "userId": string | null } | null;
 }
 
 export interface AutomationPoints {
@@ -30,6 +30,8 @@ export interface AutomationPoints {
 
 export interface AutomationUser {
   "avatarUrl"?: string | null;
+  "isModerator"?: boolean | null;
+  "isSubscriber"?: boolean | null;
   "nickname": string;
   "secUid": string;
   "uniqueId": string;

@@ -40,6 +40,7 @@ impl AppCore {
             user_id: (user.id != 0).then(|| user.id.to_string()),
             nickname: (!user.nickname.is_empty()).then(|| user.nickname.clone()),
             avatar_url: user.avatar_url.clone(),
+            is_subscriber: user.is_subscriber,
             ..AwardOptions::default()
         };
         let (mut ui_event, action, options, reason) = match &event.base {
@@ -182,6 +183,12 @@ impl AppCore {
         // for events TikTok sends without a user image.
         if let Some(avatar_url) = user.avatar_url.as_ref() {
             ui_event["avatarUrl"] = json!(avatar_url);
+        }
+        if let Some(is_subscriber) = user.is_subscriber {
+            ui_event["isSubscriber"] = json!(is_subscriber);
+        }
+        if let Some(is_moderator) = user.is_moderator {
+            ui_event["isModerator"] = json!(is_moderator);
         }
         // Stable message identity: TikTok replays recent messages as
         // history when the connection drops and rejoins, so the same

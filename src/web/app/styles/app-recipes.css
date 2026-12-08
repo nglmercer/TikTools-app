@@ -4143,6 +4143,18 @@
 .event-card__author:focus-visible,
 .event-card__content:focus-visible { box-shadow: var(--focus-ring); }
 /* The timestamp is an overlay so showing it never shifts the card contents. */
+.event-role-badge {
+  flex: none;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  font-size: 9px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+.event-role-badge--moderator { color: var(--color-success-text, #35c759); background: color-mix(in srgb, currentColor 14%, transparent); }
+.event-role-badge--subscriber { color: var(--color-accent); background: var(--color-accent-soft); }
+
 .event-card__time {
   position: absolute;
   top: var(--space-1);

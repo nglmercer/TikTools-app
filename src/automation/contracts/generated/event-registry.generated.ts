@@ -4,6 +4,8 @@ export const EVENT_REGISTRY_VERSION = 9 as const;
 
 const USER_SAMPLE = {
   "avatarUrl": "sample",
+  "isModerator": false,
+  "isSubscriber": false,
   "nickname": "Viewer Demo",
   "secUid": "",
   "uniqueId": "usuario_demo",
@@ -23,6 +25,34 @@ const ENVELOPE_FIELDS = [
     "hint": {
       "default": "AutomationUser.avatarUrl",
       "i18key": "automation.event.field.event.user.avatarUrl.hint"
+    }
+  },
+  {
+    "path": "event.user.isModerator",
+    "tsType": "boolean | null",
+    "kind": "boolean",
+    "optional": true,
+    "label": {
+      "default": "Is Moderator",
+      "i18key": "automation.event.field.event.user.isModerator.label"
+    },
+    "hint": {
+      "default": "AutomationUser.isModerator",
+      "i18key": "automation.event.field.event.user.isModerator.hint"
+    }
+  },
+  {
+    "path": "event.user.isSubscriber",
+    "tsType": "boolean | null",
+    "kind": "boolean",
+    "optional": true,
+    "label": {
+      "default": "Is Subscriber",
+      "i18key": "automation.event.field.event.user.isSubscriber.label"
+    },
+    "hint": {
+      "default": "AutomationUser.isSubscriber",
+      "i18key": "automation.event.field.event.user.isSubscriber.hint"
     }
   },
   {

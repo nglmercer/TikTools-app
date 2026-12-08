@@ -498,6 +498,8 @@ pub(crate) fn user_value(user: &tiktools_tiktok::events::EventUser) -> serde_jso
         nickname: user.nickname.clone(),
         sec_uid: user.sec_uid.clone(),
         avatar_url: user.avatar_url.clone(),
+        is_subscriber: user.is_subscriber,
+        is_moderator: user.is_moderator,
     })
     .expect("automation user must serialize")
 }

@@ -547,6 +547,7 @@ export default {
     jump: "最新へ移動（{count}）",
     openProfile: "{viewer}のプロフィールを開く",
     openDetails: "{viewer}のイベント詳細を開く",
+    roles: { moderator: 'モデレーター', moderatorShort: 'モデ', subscriber: '購読者', subscriberShort: 'サブ' },
     stage: {
       viewLabel: "フィード表示", viewFeed: "ライブフィード", viewList: "リスト",
       switchToList: "リストで表示", switchToFeed: "ライブフィードで表示",

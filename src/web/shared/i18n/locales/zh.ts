@@ -547,6 +547,7 @@ export default {
     jump: "跳转到最新内容（{count}）",
     openProfile: "打开 {viewer} 的个人资料",
     openDetails: "打开 {viewer} 的事件详情",
+    roles: { moderator: '管理员', moderatorShort: '管理', subscriber: '订阅者', subscriberShort: '订阅' },
     stage: {
       viewLabel: "Feed 视图", viewFeed: "实时 Feed", viewList: "列表",
       switchToList: "切换为列表", switchToFeed: "切换为实时 Feed",

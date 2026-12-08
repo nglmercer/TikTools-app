@@ -547,6 +547,7 @@ export default {
     jump: 'Jump to latest ({count})',
     openProfile: 'Open profile for {viewer}',
     openDetails: 'Open event details for {viewer}',
+    roles: { moderator: 'Moderator', moderatorShort: 'MOD', subscriber: 'Subscriber', subscriberShort: 'SUB' },
     stage: {
       viewLabel: 'Feed view', viewFeed: 'Live feed', viewList: 'List',
       switchToList: 'View as list', switchToFeed: 'View live feed',

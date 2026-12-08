@@ -549,6 +549,7 @@ export default {
     jump: 'Aller au plus récent ({count})',
     openProfile: 'Ouvrir le profil de {viewer}',
     openDetails: 'Ouvrir les détails de l’événement de {viewer}',
+    roles: { moderator: 'Modérateur', moderatorShort: 'MOD', subscriber: 'Abonné', subscriberShort: 'SUB' },
     stage: {
       viewLabel: 'Vue du flux', viewFeed: 'Flux en direct', viewList: 'Liste',
       switchToList: 'Voir en liste', switchToFeed: 'Voir le flux en direct',
