@@ -6,6 +6,7 @@ import { useAutomationStore } from '@/entities/automation/model/automation-store
 import { libraryJournal } from './library-journal.ts';
 import { parseRuleTemplate, snapshotRuleTemplates, type RuleTemplate } from '../lib/rule-templates.ts';
 import { ControlCallError, errorMessage } from '@/shared/api/control-client.ts';
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
 
 export const useRuleTemplatesStore = defineStore('rule-templates', () => {
   const client = useControlClient(); const automation = useAutomationStore(); const builtinIds = () => new Set(snapshotRuleTemplates(automation.behavior).map((template) => template.id)); const legacy = useRuleTemplates(client, () => automation.persistent, builtinIds); const library = libraryJournal(client);
@@ -15,7 +16,7 @@ export const useRuleTemplatesStore = defineStore('rule-templates', () => {
   const memory = computed(() => automation.persistent === false);
   // Native catalogs preserve raw documents. Only this UI projection applies
   // grammar defaults; the coherent catalog and its reviewed fence stay intact.
-  const custom = computed(() => memory.value ? legacy.custom.value : (library.snapshot.value?.catalog.templates ?? []).map((template) => {
+  const custom = computed(() => memory.value ? legacy.custom.value : (library.snapshot.value?.catalog.templates ?? []).filter((template) => !(isPlainRecord(template) && isPlainRecord(template['source']) && template['source']['kind'] === 'plugin')).map((template) => {
     const parsed = parseRuleTemplate(template);
     if (!parsed.ok) throw new ControlCallError('protocol', 'The saved template cannot be displayed safely.');
     return { ...parsed.template, custom: true };

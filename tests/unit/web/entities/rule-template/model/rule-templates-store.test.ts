@@ -88,3 +88,37 @@ test('retained raw template catalogs normalize UI defaults without rewriting sou
   expect(fake.calls.some((call) => call.method === RPC.appStateSet || call.method === RPC.automationLibraryEnqueue)).toBe(false);
   automation.dispose();
 });
+
+test('plugin-stamped gallery entries stay out of the editable custom list', async () => {
+  const native = nativeDefinitionHost((method, _params, options) => {
+    if (method === RPC.systemInfo) return { features: { persistence: true } };
+    if (method === RPC.automationRuns) return { runs: [] };
+    if (method === RPC.appStateGet) return { state: {} };
+    if (method === RPC.automationSnapshot) {
+      options?.onMetadata?.({ resourceVersions: [] });
+      return { actions: [], events: [], plugins: [], actionTypes: [], translations: {} };
+    }
+    throw new Error(`Unexpected fallback ${method}`);
+  });
+  const fake = createFakeControlClient(native.handle);
+  const harness = createStoreHarness(fake.client);
+  const automation = harness.use(() => useAutomationStore());
+  const templates = harness.use(() => useRuleTemplatesStore());
+  await automation.refresh();
+  const pluginDocument = {
+    ...hostTemplateDocument('demo/greet'),
+    pluginId: 'demo',
+    source: { kind: 'plugin', pluginId: 'demo' },
+  };
+  native.library.setCatalog({
+    packs: [],
+    activeId: 'default',
+    templates: [hostTemplateDocument('viewer-owned'), pluginDocument],
+  });
+
+  await templates.loadCustom();
+
+  expect(templates.custom.map((template) => template.id)).toEqual(['viewer-owned']);
+  expect(libraryJournal(fake.client).snapshot.value?.catalog.templates).toHaveLength(2);
+  automation.dispose();
+});

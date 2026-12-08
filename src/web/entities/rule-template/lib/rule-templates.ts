@@ -174,7 +174,7 @@ export function parseRuleTemplate(value: unknown): ParseRuleTemplateResult {
   }
   const id = readText(value['id'], 64);
   if (!id || !RULE_TEMPLATE_ID_PATTERN.test(id)) {
-    errors.push('id must match [a-z0-9][a-z0-9._-]{1,63}');
+    errors.push('id must match [a-z0-9][a-z0-9._/-]{1,63}');
   }
   const title = readLocalized(value['title'], 120);
   if (!title) errors.push('title is required');

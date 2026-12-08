@@ -23,6 +23,14 @@ fn minimal_template_normalizes_defaults() {
 }
 
 #[test]
+fn plugin_namespaced_template_ids_parse() {
+    let mut document = minimal_doc();
+    document["id"] = json!("demo.plugin/greet");
+    let template = parse_rule_template(&document).expect("plugin template id");
+    assert_eq!(template.id, "demo.plugin/greet");
+}
+
+#[test]
 fn malformed_templates_list_every_problem() {
     assert!(parse_rule_template(&Value::Null).is_err());
     let mut version = minimal_doc();

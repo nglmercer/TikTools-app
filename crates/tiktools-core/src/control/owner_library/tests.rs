@@ -864,3 +864,52 @@ async fn enqueue_excludes_a_second_write_while_the_first_is_pending() {
     let row = &f.core().owner_library_state().unwrap().recent[0];
     assert_eq!(row.outcome, OwnerLibraryOutcome::Succeeded);
 }
+
+#[test]
+fn snapshot_merges_plugin_templates_as_unpersisted_gallery_entries() {
+    let root = std::env::temp_dir().join(format!(
+        "tt-owner-plugin-gallery-{}-{}",
+        std::process::id(),
+        fastrand::u64(..)
+    ));
+    let paths = crate::db::test_templates::materialize(&root);
+    let plugin = paths.plugins.join("demo");
+    std::fs::create_dir_all(&plugin).unwrap();
+    std::fs::write(
+        plugin.join("plugin.json"),
+        json!({
+            "schemaVersion": 3,
+            "id": "demo",
+            "name": "Demo",
+            "version": "1.0.0",
+            "runtime": "declarative",
+            "templates": [{
+                "templateVersion": 1,
+                "id": "greet",
+                "title": {"default": "Greet"},
+                "actions": [{"name": "Say hi", "typeId": "core.log", "config": {"message": "hi"}}],
+                "event": {"name": "On chat", "trigger": "tiktok.chat"}
+            }]
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let core = open_core(&paths);
+
+    let snapshot = core.owner_library_snapshot().unwrap();
+    let merged = snapshot
+        .catalog
+        .templates
+        .iter()
+        .find(|template| template["id"] == "demo/greet")
+        .expect("plugin template in gallery");
+    assert_eq!(merged["pluginId"], "demo");
+    assert_eq!(
+        merged["source"],
+        json!({"kind": "plugin", "pluginId": "demo"})
+    );
+    let (stored, _, _, _) = core.db.automation_library_snapshot().unwrap();
+    assert!(stored.templates.is_empty());
+    drop(core);
+    let _ = std::fs::remove_dir_all(root);
+}

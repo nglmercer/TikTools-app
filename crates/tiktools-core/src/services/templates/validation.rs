@@ -21,9 +21,9 @@ fn valid_id(id: &str) -> bool {
     }
     id.len() >= 2
         && id.len() <= 64
-        && id
-            .chars()
-            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-'))
+        && id.chars().all(|c| {
+            c.is_ascii_lowercase() || c.is_ascii_digit() || matches!(c, '.' | '_' | '-' | '/')
+        })
 }
 
 fn read_localized(value: Option<&Value>, max: usize) -> Option<TemplateText> {
@@ -173,7 +173,7 @@ pub fn parse_rule_template(value: &Value) -> Result<RuleTemplate, TemplateErrors
     }
     let id = read_text(doc.get("id"), 64).filter(|id| valid_id(id));
     if id.is_none() {
-        errors.push("id must match [a-z0-9][a-z0-9._-]{1,63}".to_owned());
+        errors.push("id must match [a-z0-9][a-z0-9._/-]{1,63}".to_owned());
     }
     let title = read_localized(doc.get("title"), 120);
     if title.is_none() {
@@ -389,7 +389,7 @@ pub fn parse_profile(value: &Value) -> Result<Profile, TemplateErrors> {
     let mut errors: Vec<String> = Vec::new();
     let id = read_text(doc.get("id"), 64).filter(|id| valid_id(id));
     if id.is_none() {
-        errors.push("id must match [a-z0-9][a-z0-9._-]{1,63}".to_owned());
+        errors.push("id must match [a-z0-9][a-z0-9._/-]{1,63}".to_owned());
     }
     let name = read_text(doc.get("name"), 80);
     if name.is_none() {

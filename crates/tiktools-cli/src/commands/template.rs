@@ -294,16 +294,36 @@ fn check_requirements(snapshot: &Value, templates: &[RuleTemplate]) -> Result<()
     }
 }
 
-async fn read_gallery(client: &TikToolsClient) -> Result<Vec<RuleTemplate>, ClientError> {
+struct GalleryTemplate {
+    template: RuleTemplate,
+    plugin_id: Option<String>,
+}
+
+fn gallery_plugin_id(template: &Value) -> Option<&str> {
+    let source = template.get("source")?;
+    if source.get("kind").and_then(Value::as_str) != Some("plugin") {
+        return None;
+    }
+    source
+        .get("pluginId")
+        .and_then(Value::as_str)
+        .or_else(|| template.get("pluginId").and_then(Value::as_str))
+}
+
+async fn read_gallery(client: &TikToolsClient) -> Result<Vec<GalleryTemplate>, ClientError> {
     client
         .automation_library_snapshot()
         .await?
         .catalog
         .templates
         .iter()
-        .map(|template| {
-            parse_rule_template(template)
-                .map_err(|e| invalid(format!("stored template gallery is corrupt: {e}")))
+        .map(|raw| {
+            let template = parse_rule_template(raw)
+                .map_err(|e| invalid(format!("stored template gallery is corrupt: {e}")))?;
+            Ok(GalleryTemplate {
+                template,
+                plugin_id: gallery_plugin_id(raw).map(str::to_owned),
+            })
         })
         .collect()
 }
@@ -469,16 +489,16 @@ async fn import_templates(
     if let Some(catalog_id) = from_catalog.as_deref() {
         let gallery = read_gallery(client).await?;
         // Accept the bare template id or the plugin-qualified `plugin/id` form.
-        let found = gallery.into_iter().find(|template| {
-            template.id == catalog_id
-                || template.id.rsplit('/').next() == Some(catalog_id)
+        let found = gallery.into_iter().find(|entry| {
+            entry.template.id == catalog_id
+                || entry.template.id.rsplit('/').next() == Some(catalog_id)
         });
-        let Some(template) = found else {
+        let Some(entry) = found else {
             return Err(invalid(format!(
                 "no catalog template matches `{catalog_id}`; run `template list`"
             )));
         };
-        templates = vec![template];
+        templates = vec![entry.template];
     } else {
         let doc = read_doc(&path)?;
         if doc.get("profileVersion").is_some() {
@@ -626,14 +646,18 @@ async fn list_templates(client: &TikToolsClient) -> Result<Value, ClientError> {
     let gallery = read_gallery(client).await?;
     let templates: Vec<Value> = gallery
         .iter()
-        .map(|template| {
-            serde_json::json!({
-                "id": template.id,
-                "title": template.title.default,
-                "trigger": template.event.trigger,
-                "actions": template.actions.len(),
-                "custom": true,
-            })
+        .map(|entry| {
+            let mut row = serde_json::json!({
+                "id": entry.template.id,
+                "title": entry.template.title.default,
+                "trigger": entry.template.event.trigger,
+                "actions": entry.template.actions.len(),
+                "custom": entry.plugin_id.is_none(),
+            });
+            if let Some(plugin_id) = &entry.plugin_id {
+                row["pluginId"] = serde_json::json!(plugin_id);
+            }
+            row
         })
         .collect();
     result_value(serde_json::json!({"templates": templates}))
@@ -644,13 +668,18 @@ async fn delete_template(
     template_id: String,
 ) -> Result<Value, ClientError> {
     let snapshot = client.automation_library_snapshot().await?;
-    if !snapshot
+    let Some(existing) = snapshot
         .catalog
         .templates
         .iter()
-        .any(|entry| entry.get("id").and_then(Value::as_str) == Some(template_id.as_str()))
-    {
+        .find(|entry| entry.get("id").and_then(Value::as_str) == Some(template_id.as_str()))
+    else {
         return Err(invalid(format!("template {template_id} not in gallery")));
+    };
+    if let Some(plugin_id) = gallery_plugin_id(existing) {
+        return Err(invalid(format!(
+            "template {template_id} belongs to plugin {plugin_id}; uninstall the plugin to remove it"
+        )));
     }
     let acknowledgement = submit_library(
         client,

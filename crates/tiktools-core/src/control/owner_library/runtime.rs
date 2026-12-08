@@ -69,6 +69,28 @@ fn scoped_profile_error(error: crate::db::DatabaseError) -> OperationError {
 }
 
 #[cfg(feature = "persistence")]
+fn merge_plugin_gallery_templates(catalog: &mut super::OwnerLibraryCatalog, definitions: &Value) {
+    let Some(plugin_templates) = definitions.get("pluginTemplates").and_then(Value::as_array)
+    else {
+        return;
+    };
+    let mut seen: std::collections::BTreeSet<String> = catalog
+        .templates
+        .iter()
+        .filter_map(|template| template.get("id").and_then(Value::as_str))
+        .map(str::to_owned)
+        .collect();
+    for template in plugin_templates {
+        let Some(id) = template.get("id").and_then(Value::as_str) else {
+            continue;
+        };
+        if seen.insert(id.to_owned()) {
+            catalog.templates.push(template.clone());
+        }
+    }
+}
+
+#[cfg(feature = "persistence")]
 fn crash(stage: &str) {
     #[cfg(test)]
     if std::env::var("TIKTOOLS_OWNER_LIBRARY_CRASH").as_deref() == Ok(stage) {
@@ -278,9 +300,10 @@ impl AppCore {
             let service = self
                 .collaboration()
                 .map_err(super::super::commands::service_error)?;
-            let (catalog, revision, mut definitions, profile_generations) =
+            let (mut catalog, revision, mut definitions, profile_generations) =
                 self.db.automation_library_snapshot().map_err(failure)?;
             self.merge_runtime_catalog(&mut definitions.value);
+            merge_plugin_gallery_templates(&mut catalog, &definitions.value);
             let result = OwnerLibrarySnapshot {
                 host_id: service.host_id().into(),
                 host_instance_id: service.instance_id().into(),

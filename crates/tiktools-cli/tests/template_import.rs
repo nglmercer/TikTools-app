@@ -608,3 +608,65 @@ fn template_delete_removes_only_the_gallery_entry() {
     assert_eq!(after["recent"].as_array().unwrap().len(), 2);
     let _ = std::fs::remove_dir_all(home);
 }
+
+#[test]
+fn plugin_templates_merge_into_gallery_and_cannot_be_deleted() {
+    let home = isolated_home("plugin-template-gallery");
+    let plugin = home.join("plugins").join("demo");
+    std::fs::create_dir_all(&plugin).unwrap();
+    std::fs::write(
+        plugin.join("plugin.json"),
+        serde_json::json!({
+            "schemaVersion": 3,
+            "id": "demo",
+            "name": "Demo",
+            "version": "1.0.0",
+            "runtime": "declarative",
+            "templates": [{
+                "templateVersion": 1,
+                "id": "greet",
+                "title": {"default": "Greet"},
+                "actions": [{"name": "Say hi", "typeId": "core.log", "config": {"message": "hi"}}],
+                "event": {"name": "On chat", "trigger": "tiktok.chat"}
+            }]
+        })
+        .to_string(),
+    )
+    .unwrap();
+
+    let gallery = run_json(&home, &["template", "list"]);
+    let entries = gallery["templates"].as_array().expect("template rows");
+    assert_eq!(entries.len(), 1);
+    assert_eq!(entries[0]["id"], "demo/greet");
+    assert_eq!(entries[0]["custom"], false);
+    assert_eq!(entries[0]["pluginId"], "demo");
+
+    let library = run_json(&home, &["api", "call", "automation.library.snapshot", "{}"]);
+    assert_eq!(library["catalog"]["templates"].as_array().unwrap().len(), 1);
+    let state = run_json(
+        &home,
+        &[
+            "api",
+            "call",
+            "app.state.get",
+            "{\"keys\":[\"behavior.templates.custom\"]}",
+        ],
+    );
+    assert_eq!(
+        state["state"].get("behavior.templates.custom"),
+        Some(&Value::String("[]".into()))
+    );
+
+    let (ok, stdout, stderr) = run(
+        &home,
+        &["--standalone", "--json", "template", "delete", "demo/greet"],
+    );
+    assert!(!ok, "plugin template delete unexpectedly succeeded");
+    assert!(
+        format!("{stdout}{stderr}").contains("uninstall the plugin"),
+        "stdout: {stdout}\nstderr: {stderr}"
+    );
+    let native = run_json(&home, &["api", "call", "automation.library.get", "{}"]);
+    assert_eq!(native["recent"], serde_json::json!([]));
+    let _ = std::fs::remove_dir_all(&home);
+}
