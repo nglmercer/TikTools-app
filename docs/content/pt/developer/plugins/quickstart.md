@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "17f8e12522f04bad46b814f437e80c3f480b43331ed1278e49597878e2cee4f8"
-translationRevision: "b4d02e1120be4045f61f9f2d14f19fbe7e4f188b67fcdcd02710c4aaf506c791"
+sourceRevision: "34310c1e9c4efa4e7ac4d973d81f047de999ef7ffe5902be5ca89c7c1037d3db"
+translationRevision: "18df6d38a03f4c9d7a15dd524f05be295f6910d67d40a8eaab05628741029c2a"
 order: 250
 ---
 
@@ -36,6 +36,8 @@ tiktools-plugin validate --publish
 ```
 
 A estrutura gerada cria um manifesto schema-v3, ID estável com prefixo do publicador, descritor de ação, importação do SDK e configuração de compilação. Mantenha alinhados o runtime `napi-vm`, `apiVersion:1` e a entrada do módulo compilado. O nome é histórico; a execução atual usa QuickJS.
+
+Antes de publicar ações visíveis para usuários, substitua o texto visível gerado por objetos `{ "default": "...", "i18key": "<plugin>.<action>.<field>" }` e adicione entradas correspondentes em `translations` do manifesto para cada idioma que o pacote suporta. Mantenha sem tradução ids de ações, chaves de campos, valores de opções e sintaxe de modelos; traduza apenas rótulos, descrições, dicas e rótulos de opções.
 
 ## Escreva e compile o código do plugin {#write-and-build-the-guest}
 

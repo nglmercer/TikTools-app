@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "690689449dfe463405cff0ea6b3a33979249bbe68c598ee7e8ca862eedd704dc"
-translationRevision: "3005a725ee4752a5afa7ed48b02b426d806faf92442c62266cbcf9dcf1457eef"
+sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
+translationRevision: "6e53eb860d511f7e13777669ea9f5bfc5716f9281b661a1cbb8f1bb89ca510e2"
 order: 240
 ---
 
@@ -30,6 +30,8 @@ order: 240
 ## 提供できる機能 {#understand-contributions}
 
 アクションは型付き結果を通して副作用を要求します。イベントソースはトリガーを公開し、オブザーバーは安定した `{topic,data}` ドメイン包みを上限付きで受信します。プロセッサーは期限、決定的な結合、健全性の分離の下で、副作用のない証拠を `event.intel` に追加します。宣言的な設定・アクションはホストが通常の設定画面を描画できます。独自のコンパイル済みページは専用フレーム・ウィンドウ内の制限付きブローカーを使い、スクリプトはメイン Vue ランタイムに入りません。
+
+マニフェストのテンプレートは、実行可能な効果ではなく、すぐに使えるルールドキュメントを提供します。ホストはそれらを検証して名前空間化し、プラグインがインストール済み・有効・利用可能な間だけ自動化テンプレートギャラリーに公開します。無効化またはアンインストールすると次のスナップショットから除外されます。ギャラリーの文言がインターフェイスのロケールに従うように、テンプレートのタイトル、説明、パラメーターテキストにも同じローカライズ済みテキスト契約を使用してください。
 
 ```sh
 bun scripts/task.ts test bun packages

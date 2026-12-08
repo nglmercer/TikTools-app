@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
-translationRevision: "75944c7fc463e45ab8b8d7f3df6b5bf04e6652dfb489521ba093c85565e3576f"
+sourceRevision: "603d47b301028342848c54ec4dabc7b37ba1e25d111addca711ff55d9258f045"
+translationRevision: "58c4169e9314207441889dbd4ef2b12ee0fef90001dc70f04de53b910c6a1ead"
 order: 30
 ---
 
@@ -31,6 +31,8 @@ Olá {{ event.user.uniqueId }}
 Os espectadores podem digitar `!hello`, `/hello` ou `-hello` com qualquer capitalização; a regra corresponde a todos porque a palavra do comando é o verdadeiro critério. Use um tempo de espera por usuário de `30` segundos: limita a repetição de um espectador e permite que outro tenha sua oportunidade independente.
 
 Para um comando com argumentos, adicione uma segunda condição `event.data.args` diferente (`neq`) de um valor vazio, assim o comando sozinho sem argumentos não dispara. Leia os argumentos nos modelos de ação como <code v-pre>{{ event.data.args }}</code> — uma regra de pedido de música os passa diretamente para sua ação de busca, sem configuração de remoção de prefixo. Regras antigas que filtram `event.data.comment` com starts-with continuam funcionando inalteradas.
+
+As reações apenas para moderadores ou assinantes usam a mesma regra de campo: adicione `event.user.isModerator` ou `event.user.isSubscriber` com `is-true`. Qualquer um dos campos pode ser `null` ou estar ausente quando a plataforma não informa esse papel, portanto não use `is-false` como um critério confiável de “não é moderador” ou “não é assinante”, a menos que os eventos inspecionados tragam explicitamente `false`.
 
 ## Escolher um operador de comparação {#choose-a-comparison-operator}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "cb641d861de9695872dcf68b8f5da0c56916364120be5a72729757e7d9327bc8"
-translationRevision: "9f2e5265865f2fafb8e0a8a80770cd2000fec5e7d815f69e1ee0a2a1bdf96ac9"
+sourceRevision: "57fc8b4820dc7176ec53095a0591af7b18ff6cf07931197ac568a7b39bb367be"
+translationRevision: "7205c1492d195ae647c9f5fe8269868baaeec201b324bcea4465c599515e319e"
 order: 50
 ---
 
@@ -32,6 +32,8 @@ order: 50
 6. 确认切换前，审核目标成员将启用、其余记录将禁用，包括独立记录及原先禁用的目标成员。副作用仍需触发器/条件；这不是 Cloud 同步。
 
 <code v-pre>{{ params.giftName }}</code> 等参数会在应用模板时解析。<code v-pre>{{ event.user.uniqueId }}</code> 等运行时引用保留到每个事件发生时处理，而[全局变量](variables.md)在执行时提供共用的已保存值。
+
+已安装的插件也可以向此目录提供只读规则模板。只要插件处于已安装、已启用且可用的状态，这些模板就会合并进来，与宿主模板一起显示，但不会成为用户拥有的副本；禁用或卸载插件后它们会消失。请通过插件管理它们，而不是删除自定义模板。窗口宽度小于 600 px 时，模板卡片会折叠为仅显示图标；需要比较描述时，请使用搜索或加宽窗口。
 
 ## 预期结果与状态 {#expected-result-and-status}
 

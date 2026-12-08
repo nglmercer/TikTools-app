@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "690689449dfe463405cff0ea6b3a33979249bbe68c598ee7e8ca862eedd704dc"
-translationRevision: "e6944721411c494b9a2398b6b304b0db7cde920620761307d4046e42bfbad226"
+sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
+translationRevision: "f9027ea5a3a6f6d409fc6977c7c6880604d0a8382f6033ba27c3eb5e2798e76a"
 order: 240
 ---
 
@@ -30,6 +30,8 @@ L’autorité Rust de bas niveau est `crates/tiktools-plugin-api` : validation d
 ## Comprendre les contributions {#understand-contributions}
 
 Une action demande un effet via un résultat typé. Les sources d’événements publient des déclencheurs ; les observateurs reçoivent des enveloppes métier stables `{topic,data}` avec livraison bornée. Les processeurs ajoutent des éléments sans effet sous `event.intel`, avec échéances, fusion déterministe et isolation des défaillances. Les paramètres/actions déclaratifs permettent à l’hôte d’afficher une configuration ordinaire. Une page compilée personnalisée utilise un courtier de plugin restreint dans son propre cadre/fenêtre ; son script ne fait jamais partie du runtime Vue principal.
+
+Les modèles du manifeste contribuent des documents de règles prêts à l’emploi, et non des effets exécutables. L’hôte les valide et les place dans un espace de noms, puis les expose dans la galerie de modèles d’automatisation uniquement tant que le plugin est installé, activé et disponible ; la désactivation ou la désinstallation les retire du snapshot suivant. Utilisez le même contrat de texte localisé pour les titres, descriptions et textes de paramètres des modèles afin que le contenu de la galerie suive la langue de l’interface.
 
 ```sh
 bun scripts/task.ts test bun packages

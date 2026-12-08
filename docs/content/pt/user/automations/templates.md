@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "cb641d861de9695872dcf68b8f5da0c56916364120be5a72729757e7d9327bc8"
-translationRevision: "abc37d6542c5b550a190f86bb0d72e4ff232275415cb75667cc720beb1a009f2"
+sourceRevision: "57fc8b4820dc7176ec53095a0591af7b18ff6cf07931197ac568a7b39bb367be"
+translationRevision: "fe722245de312a41db488b775fb4cf442790c145a1a6768601b7a7d61edd9ed4"
 order: 50
 ---
 
@@ -32,6 +32,8 @@ Um documento `.tiktemplate.json` descreve um evento e suas ações. Um documento
 6. Antes de confirmar perfil, revise ativação dos membros do destino e desativação dos demais, incluindo registros avulsos e membros antes desativados. Efeitos exigem gatilhos/condições; não é sync Cloud.
 
 Parâmetros como <code v-pre>{{ params.giftName }}</code> são resolvidos ao aplicar um modelo. Referências de execução como <code v-pre>{{ event.user.uniqueId }}</code> permanecem para cada evento, enquanto [globals](variables.md) fornece valores salvos compartilhados na execução.
+
+Os plugins instalados também podem contribuir com modelos de regras somente leitura para este catálogo. Eles são mesclados enquanto o plugin está instalado, ativado e disponível, aparecem ao lado dos modelos do host sem se tornarem cópias do usuário e desaparecem quando o plugin é desativado ou desinstalado. Gerencie-os pelo plugin em vez de excluir um modelo personalizado. Em janelas com menos de 600 px, os cartões de modelo colapsam para seus ícones; use a busca ou amplie a janela quando precisar comparar descrições.
 
 ## Resultado esperado e status {#expected-result-and-status}
 

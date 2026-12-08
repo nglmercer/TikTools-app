@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4830f0a02244f46bfefb9b37c09d96c969688d022a0df90359c96c3e359af147"
-translationRevision: "cdc714d3e543d3290edf372fdd0b3fcd9f678a1374cd82ac291cf1a2fa632ca1"
+sourceRevision: "38ebbb3d3772780eaf134a9b1c317faf1c13d117aa55a83c732a4ddab580497c"
+translationRevision: "7a6b1dfa4831381f0eedf15593a51159ccb7425bdf8ea4c3fdf3e610a92d5f2e"
 order: 20
 ---
 
@@ -28,6 +28,8 @@ Encuentra un evento, inspecciona sus campos y distingue una vista pausada de una
 6. Pulsa **Resume** o el botón de salto a eventos pendientes para volver a la actividad entrante. Borra la búsqueda y selecciona todos los eventos al comprobar si llega actividad.
 
 Utiliza los controles etiquetados con el foco del teclado cuando sea posible. Pausar el desplazamiento ayuda cuando el movimiento dificulta leer. Si falta un avatar, se muestran iniciales; la imagen no es necesaria para identificar al espectador.
+
+Las filas de chat, chat de emotes y regalos pueden mostrar insignias **MOD** o **SUB** cuando TikTok informa que esa persona es moderadora o suscriptora del creador actual. Una fila sin insignia no prueba el estado contrario porque la plataforma puede omitir un valor desconocido. Los filtros de automatización pueden inspeccionar `event.user.isModerator` y `event.user.isSubscriber`; un valor `null` o ausente significa desconocido, no falso.
 
 ## Resultado esperado y estado {#expected-result-and-status}
 

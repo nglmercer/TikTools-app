@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "17f8e12522f04bad46b814f437e80c3f480b43331ed1278e49597878e2cee4f8"
-translationRevision: "dce56941557453862691c3935701da9e06ff2a229dbe9503cd5081ab36027baa"
+sourceRevision: "34310c1e9c4efa4e7ac4d973d81f047de999ef7ffe5902be5ca89c7c1037d3db"
+translationRevision: "f1dc43733b2c9cf744c5f10fa45c0e994c8b841fc249471f30903d7b0c3d17a4"
 order: 250
 ---
 
@@ -36,6 +36,8 @@ tiktools-plugin validate --publish
 ```
 
 脚手架创建 schema-v3 清单、带发布者前缀的稳定 ID、操作描述符、SDK 导入及构建配置。保持运行时 `napi-vm`、`apiVersion:1` 和构建模块入口一致。该名称是历史遗留，当前执行使用 QuickJS。
+
+在发布面向用户的操作之前，请把脚手架生成的可见文本替换为 `{ "default": "...", "i18key": "<plugin>.<action>.<field>" }` 对象，并在清单的 `translations` 中为软件包支持的每种语言添加对应条目。操作 id、字段键、选项值和模板语法保持不翻译；只翻译标签、描述、提示和选项标签。
 
 ## 编写并构建客体代码 {#write-and-build-the-guest}
 

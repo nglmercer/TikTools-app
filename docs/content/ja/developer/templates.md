@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
-translationRevision: "2d25f2d8a06359799aa8f85fbd2d84d1a9a5a670dd9efd9361e5a8befc35a5bb"
+sourceRevision: "18c028c72f0101fabb66e7e022e77bdc72de2bcae5518a66b602cb8b7a640406"
+translationRevision: "4d1ecd874d6de5591801724c760ad6c1a5dc645adce14da16c92d3b9b0588c10"
 order: 160
 ---
 
@@ -34,6 +34,8 @@ tiktools template profile-export --out backup.tikprofile.json
 ```
 
 例ではファイルを準備済みで対応ホストが稼働していることを前提にします。UI のルールテンプレートとプロファイル取り込みは候補を準備して確認します。ネイティブの `automation.library.*` コーディネーターが原子的なライブラリ遷移と元の結果の復旧を所有します。現行スキーマは [Control API](control-api.md) で検出できます。
+
+プラグインマニフェストでも同じ v1 テンプレートドキュメントを宣言できます。スナップショットの組み立て時に、ホストは各エントリーを検証し、その id を `<pluginId>/<templateId>` として名前空間化し、プラグインの出所を付与して、そのプラグインがインストール済み・有効・利用可能な間だけ `pluginTemplates` に配置します。オーナーライブラリの読み取りではこれらのエントリーが仮想的にマージされます。カタログ内の既存 id が優先され、プラグインのコピーはユーザーテンプレートとして永続化されず、無効化またはアンインストール後は次のスナップショットから除外されます。
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "caf8dfa8021068b903a520514e06955a0b01e858f3f813fb7e0b22fddadb239c"
-translationRevision: "75e3145ea737695d1aba2b78dd894673264a71ccf6a63a2871678d28d1d324cd"
+sourceRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
+translationRevision: "bb62aea25d247288265c454d36aa06462f8c37a1dff327620f27acceb1a82bde"
 order: 100
 ---
 
@@ -23,6 +23,8 @@ Consuma eventos de LIVE sem contagem duplicada nem confundir recuperação de ap
 A entrada captura o contexto original de conexão de criador/sala antes do trabalho assíncrono. A normalização produz valores de chat, presentes, curtidas, atividade social e ciclo de vida. O núcleo publica originais e gerencia o trabalho de contabilização/efeitos separadamente. Processadores podem associar evidências derivadas limitadas em `event.intel`; falhas preservam eventos brutos com diagnósticos de degradação. Contratos gerados de automação descrevem apenas campos emitidos.
 
 A identidade de repetição do backend inclui criador, sala, método, tipo e um ID de mensagem diferente de zero. IDs ausentes não permitem identificar repetições. A contabilização de combos de presentes usa identidade de remetente/presente/grupo e máximos cumulativos, para que um pacote final não atribua a mesma quantidade duas vezes. Preços desconhecidos permanecem zero. Transições de agregados podem apoiar o cruzamento de um limite com `previous < threshold <= total`; não substituem os originais públicos.
+
+A normalização de chat, chat de emotes e presentes preserva a identidade de usuário com escopo de mensagem quando a plataforma a fornece: `event.user.isModerator` e `event.user.isSubscriber` são booleanos anuláveis. Um valor `null` ou ausente significa desconhecido, não falso confirmado, e essas marcações não são atributos duráveis do perfil do espectador; consumidores que precisam de estado durável de associação devem manter seu próprio modelo revisado.
 
 ## Implemente um consumidor {#implement-a-consumer}
 

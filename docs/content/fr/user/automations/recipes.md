@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
-translationRevision: "3d0f5523d4996833e1ee56e2db7ff6a6fa8e8afd3667778fef481de1e790221d"
+sourceRevision: "603d47b301028342848c54ec4dabc7b37ba1e25d111addca711ff55d9258f045"
+translationRevision: "38fc22e33ca2fe74d35d14379eea7a236581da94801181146753b55506f7c94c"
 order: 30
 ---
 
@@ -31,6 +31,8 @@ Bonjour {{ event.user.uniqueId }}
 Les spectateurs peuvent taper `!hello`, `/hello` ou `-hello` avec n'importe quelle capitalisation ; la règle les accepte tous car le mot de commande est le vrai critère. Utilisez un délai par utilisateur de `30` secondes : cela limite la répétition d'un spectateur tout en laissant à un autre sa propre opportunité.
 
 Pour une commande avec arguments, ajoutez une seconde condition `event.data.args` différent (`neq`) d'une valeur vide, afin que la commande seule sans arguments ne se déclenche pas. Lisez les arguments dans les modèles d'action avec <code v-pre>{{ event.data.args }}</code> — une règle de demande de chanson les transmet directement à son action de recherche, sans aucune configuration de suppression de préfixe. Les anciennes règles qui filtrent `event.data.comment` avec starts-with continuent de fonctionner telles quelles.
+
+Les réactions réservées aux modérateurs ou aux abonnés utilisent la même règle de champ : ajoutez `event.user.isModerator` ou `event.user.isSubscriber` avec `is-true`. L’un ou l’autre champ peut être `null` ou absent lorsque la plateforme ne signale pas ce rôle ; n’utilisez donc pas `is-false` comme condition fiable de « non modérateur » ou « non abonné », sauf si les événements inspectés portent explicitement `false`.
 
 ## Choisir un opérateur de comparaison {#choose-a-comparison-operator}
 

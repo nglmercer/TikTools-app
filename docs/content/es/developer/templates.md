@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
-translationRevision: "053e90be483eec6caa07c73d3aa6b40bcccb205770400997a87f3444f046896a"
+sourceRevision: "18c028c72f0101fabb66e7e022e77bdc72de2bcae5518a66b602cb8b7a640406"
+translationRevision: "7bea4f3cbb6903fdc6c1850612f47324dd86bd6d5c6f0014500b359acace765f"
 order: 160
 ---
 
@@ -34,6 +34,8 @@ tiktools template profile-export --out backup.tikprofile.json
 ```
 
 Los ejemplos suponen un archivo preparado y un host compatible activo. En la interfaz, Rule templates y la importación de perfiles preparan un candidato para revisión. El coordinador nativo `automation.library.*` controla transiciones atómicas y recuperación del resultado original; su esquema actual se descubre mediante [Control API](control-api.md).
+
+Los manifiestos de plugins pueden declarar los mismos documentos de plantilla v1. Durante el ensamblado del snapshot, el host valida cada entrada, convierte su id al espacio `<pluginId>/<templateId>`, sella su procedencia del plugin y la coloca en `pluginTemplates` solo mientras ese plugin está instalado, activado y disponible. Las lecturas de la biblioteca del propietario fusionan esas entradas virtualmente: los ids ya presentes en el catálogo ganan, las copias de plugin no se persisten como plantillas de usuario y el siguiente snapshot las elimina tras desactivar o desinstalar.
 
 ## Resultado esperado y estado {#expected-result-and-status}
 

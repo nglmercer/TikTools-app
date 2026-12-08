@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "cb641d861de9695872dcf68b8f5da0c56916364120be5a72729757e7d9327bc8"
-translationRevision: "cb641d861de9695872dcf68b8f5da0c56916364120be5a72729757e7d9327bc8"
+sourceRevision: "57fc8b4820dc7176ec53095a0591af7b18ff6cf07931197ac568a7b39bb367be"
+translationRevision: "57fc8b4820dc7176ec53095a0591af7b18ff6cf07931197ac568a7b39bb367be"
 order: 50
 ---
 
@@ -32,6 +32,8 @@ A `.tiktemplate.json` document describes one event and its actions. A `.tikprofi
 6. Before confirming a profile switch, review that destination members will be enabled and all nonmembers disabled, including loose records and previously disabled destination members. Effects require triggers/conditions; this is not Cloud sync.
 
 Parameters such as <code v-pre>{{ params.giftName }}</code> resolve when applying a template. Runtime references such as <code v-pre>{{ event.user.uniqueId }}</code> remain for each event, while [globals](variables.md) provide shared saved values at execution.
+
+Installed plugins can also contribute read-only rule templates to this catalog. They are merged while the plugin is installed, enabled and available, appear beside host templates without becoming user-owned copies, and disappear when the plugin is disabled or uninstalled. Manage them through the plugin rather than deleting a custom template. Below a 600 px window, template cards collapse to their icons; use search or widen the window when you need to compare descriptions.
 
 ## Expected result and status {#expected-result-and-status}
 

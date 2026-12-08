@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
-translationRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
+sourceRevision: "18c028c72f0101fabb66e7e022e77bdc72de2bcae5518a66b602cb8b7a640406"
+translationRevision: "18c028c72f0101fabb66e7e022e77bdc72de2bcae5518a66b602cb8b7a640406"
 order: 160
 ---
 
@@ -34,6 +34,8 @@ tiktools template profile-export --out backup.tikprofile.json
 ```
 
 These examples assume the file has been prepared and a matching host is running. In the UI, Rule templates and profile import stage a candidate for review. The native `automation.library.*` coordinator owns atomic library transitions and original-outcome recovery; its current schema is discoverable through the [Control API](control-api.md).
+
+Plugin manifests can declare the same v1 template documents. During snapshot assembly the host validates each entry, namespaces its id as `<pluginId>/<templateId>`, stamps plugin provenance and places it in `pluginTemplates` only while that plugin is installed, enabled and available. Owner-library reads merge those entries virtually: existing catalog ids win, plugin copies are not persisted as user templates, and the next snapshot drops them after disable/uninstall.
 
 ## Expected result and status {#expected-result-and-status}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4830f0a02244f46bfefb9b37c09d96c969688d022a0df90359c96c3e359af147"
-translationRevision: "e97c731542bee311a0618d9a8cfd28fbaafd42269b289da9c703b330e55ee895"
+sourceRevision: "38ebbb3d3772780eaf134a9b1c317faf1c13d117aa55a83c732a4ddab580497c"
+translationRevision: "b4369dc30f3f44bed9576ff80e8ac87da73ffeaa858bc38b4ae251150730fc30"
 order: 20
 ---
 
@@ -28,6 +28,8 @@ Trouver un événement, examiner ses champs et distinguer un affichage en pause 
 6. Sélectionnez **Resume** ou le bouton d’accès aux événements non lus pour revenir à l’activité entrante. Effacez la recherche et choisissez tous les événements pour vérifier que de l’activité arrive.
 
 Utilisez autant que possible les commandes libellées avec le focus clavier. Suspendre le défilement aide lorsque le mouvement gêne la lecture. Un avatar absent est remplacé par des initiales ; une image n’est pas nécessaire pour identifier un spectateur.
+
+Les lignes de chat, de chat d’émoticônes et de cadeaux peuvent afficher les badges **MOD** ou **SUB** lorsque TikTok indique que leur auteur est modérateur ou abonné du créateur actuel. Une ligne sans badge ne prouve pas l’état inverse, car la plateforme peut omettre une valeur inconnue. Les filtres d’automatisation peuvent inspecter `event.user.isModerator` et `event.user.isSubscriber` ; une valeur `null` ou absente signifie inconnu, pas faux.
 
 ## Résultat attendu et état {#expected-result-and-status}
 

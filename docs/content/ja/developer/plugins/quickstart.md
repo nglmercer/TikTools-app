@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "17f8e12522f04bad46b814f437e80c3f480b43331ed1278e49597878e2cee4f8"
-translationRevision: "3362aa5ac14480933433cce11b95e1bc402f814490d2080aa899eb9f260702c1"
+sourceRevision: "34310c1e9c4efa4e7ac4d973d81f047de999ef7ffe5902be5ca89c7c1037d3db"
+translationRevision: "0732573e287106e530a255fc1c91a4d0f0d352d7d22c0d8392e0882f4b3fb7a6"
 order: 250
 ---
 
@@ -36,6 +36,8 @@ tiktools-plugin validate --publish
 ```
 
 ひな型には schema-v3 マニフェスト、安定した発行者接頭辞付き ID、アクション記述子、SDK インポート、ビルド設定が含まれます。`napi-vm`、`apiVersion:1`、ビルド済み入口を揃えます。名前は歴史的なもので、現在の実行は QuickJS です。
+
+ユーザー向けのアクションを公開する前に、足場が生成した表示テキストを `{ "default": "...", "i18key": "<plugin>.<action>.<field>" }` オブジェクトに置き換え、パッケージが対応する各ロケールについてマニフェストの `translations` に対応するエントリーを追加します。アクション id、フィールドキー、オプション値、テンプレート構文は翻訳せず、ラベル、説明、ヒント、オプションラベルだけを翻訳してください。
 
 ## ゲストを記述しビルドする {#write-and-build-the-guest}
 

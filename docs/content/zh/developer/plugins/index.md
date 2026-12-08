@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "690689449dfe463405cff0ea6b3a33979249bbe68c598ee7e8ca862eedd704dc"
-translationRevision: "8a1d746c513fdb6ecfa6624e54dd3807ed5f6b7c123fa6eaea6cca530051e49c"
+sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
+translationRevision: "100620cdb757accd6979786c27580df58ae60459b7ed85acefe58121a983a08c"
 order: 240
 ---
 
@@ -30,6 +30,8 @@ order: 240
 ## 理解插件贡献类型 {#understand-contributions}
 
 操作通过类型化结果请求副作用。事件源发布触发器；观察者通过有界投递接收稳定的 `{topic,data}` 领域封装。处理器在 `event.intel` 下添加无副作用的证据，并具备截止时间、确定性合并和健康隔离。声明式设置/操作让宿主渲染常规配置。自定义编译页面在自己的框架/窗口中使用受限插件代理，其脚本绝不会成为主 Vue 运行时的一部分。
+
+清单中的模板提供的是可直接使用的规则文档，而不是可执行效果。宿主会验证并命名空间化这些模板，并且仅在插件已安装、已启用且可用时，将它们公开到自动化模板库；禁用或卸载后会从下一份快照中移除。模板标题、描述和参数文本也使用相同的本地化文本契约，以便模板库文案跟随界面语言。
 
 ```sh
 bun scripts/task.ts test bun packages

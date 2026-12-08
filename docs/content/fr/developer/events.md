@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "caf8dfa8021068b903a520514e06955a0b01e858f3f813fb7e0b22fddadb239c"
-translationRevision: "3d7eb411611cc83d1a91fe38b08ccea114093b6a06d20b3accf3da357c79c639"
+sourceRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
+translationRevision: "f74d76ed5fc79d20423f1431a7b5050be85feb1d755ab42cda1a60a63cc53a0e"
 order: 100
 ---
 
@@ -23,6 +23,8 @@ Consommer les événements LIVE sans double comptage ni confusion entre récupé
 L’entrée capture le contexte original de connexion créateur/salle avant le travail asynchrone. La normalisation produit les valeurs de discussion, cadeau, mention J’aime, activité sociale et cycle de vie. Le cœur publie les originaux et gère séparément la comptabilisation/les effets. Les processeurs peuvent attacher des éléments dérivés bornés sous `event.intel` ; les échecs préservent les événements bruts avec des diagnostics dégradés. Les contrats d’automatisation générés décrivent uniquement les champs émis.
 
 L’identité de rejeu serveur comprend créateur, salle, méthode, type et identifiant de message non nul. Des identifiants manquants ne permettent pas d’établir un rejeu. La comptabilisation des séries de cadeaux utilise l’identité émetteur/cadeau/groupe et des maxima cumulés, afin qu’un paquet final ne récompense pas deux fois la même quantité. Les prix inconnus restent à zéro. Les transitions d’agrégats peuvent permettre un franchissement de seuil avec `previous < threshold <= total` ; elles ne remplacent pas les originaux publics.
+
+La normalisation du chat, du chat d’émoticônes et des cadeaux conserve l’identité utilisateur à portée de message lorsque la plateforme la fournit : `event.user.isModerator` et `event.user.isSubscriber` sont des booléens qui peuvent être `null`. Une valeur `null` ou absente signifie inconnu, et non faux confirmé ; ces indicateurs ne sont pas des attributs durables du profil de spectateur. Les consommateurs qui ont besoin d’un état d’appartenance durable doivent maintenir leur propre modèle revu.
 
 ## Implémenter un consommateur {#implement-a-consumer}
 

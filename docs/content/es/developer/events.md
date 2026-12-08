@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "caf8dfa8021068b903a520514e06955a0b01e858f3f813fb7e0b22fddadb239c"
-translationRevision: "9c56ea7246fdb22f775a761c0251e35899baf09e22b70904d6c7e2ca341f63fb"
+sourceRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
+translationRevision: "44beb270f4778d82523e964ba9077ded34f480d0a044d3e73d517d0d33990aa0"
 order: 100
 ---
 
@@ -23,6 +23,8 @@ Consume eventos LIVE sin contabilizarlos dos veces ni confundir recuperación vi
 La entrada captura el contexto original de creador/sala antes del trabajo asíncrono. La normalización produce chat, regalos, likes, eventos sociales y de ciclo de vida. El núcleo publica originales y gestiona por separado contabilidad y efectos. Los procesadores pueden adjuntar evidencia acotada en `event.intel`; ante fallos conservan el evento y registran degradación. Los contratos generados describen únicamente campos emitidos.
 
 La identidad de repetición incluye creador, sala, método, tipo e identificador de mensaje distinto de cero. Sin identificador no se demuestra repetición. Los combos usan identidad de remitente/regalo/grupo y máximos acumulados, por lo que el paquete final no vuelve a premiar la cantidad. Los precios desconocidos permanecen en cero. Las transiciones agregadas permiten detectar `previous < threshold <= total` sin reemplazar los originales públicos.
+
+La normalización de chat, chat de emotes y regalos conserva la identidad de usuario con alcance de mensaje cuando la plataforma la proporciona: `event.user.isModerator` y `event.user.isSubscriber` son booleanos anulables. Un valor `null` o ausente significa desconocido, no falso confirmado, y estas marcas no son atributos duraderos del perfil de espectador; los consumidores que necesiten estado persistente de membresía deben mantener su propio modelo revisado.
 
 ## Implementar un consumidor {#implement-a-consumer}
 

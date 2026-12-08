@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
-translationRevision: "288f531d5211fb8c970233fd8d10e498eb0548759eac56edb753c475caee2962"
+sourceRevision: "603d47b301028342848c54ec4dabc7b37ba1e25d111addca711ff55d9258f045"
+translationRevision: "fcd4a32c9a0aa2bb2d2f59a7f82721a8acee99acb879f073d5210e9aa2fcae47"
 order: 30
 ---
 
@@ -31,6 +31,8 @@ order: 30
 視聴者は `!hello`、`/hello`、`-hello` をどの大文字小文字でも入力でき、コマンド語が実際の判定基準なのでルールはすべてにマッチします。`30` 秒のユーザーごとのクールダウンを使い、ある視聴者の連発を抑えつつ、別の視聴者には独立した機会を残します。
 
 引数付きコマンドには、第2条件として `event.data.args` が空値に等しくない（`neq`）を追加し、引数なしの裸のコマンドが発火しないようにします。引数はアクションテンプレートで <code v-pre>{{ event.data.args }}</code> として読めます — 楽曲リクエストのルールは、そのまま検索アクションへ渡せ、プレフィックス除去の設定が一切要りません。`event.data.comment` を starts-with でフィルタする古いルールは、これまで通り動き続けます。
+
+モデレーター限定またはサブスクライバー限定のリアクションでも同じフィールドルールを使い、`event.user.isModerator` または `event.user.isSubscriber` に `is-true` を指定します。プラットフォームがそのロールを報告しない場合はどちらのフィールドも `null` または存在しないことがあるため、確認したイベントに明示的な `false` があるのでない限り、`is-false` を「モデレーターではない」「サブスクライバーではない」ための確実な条件として使わないでください。
 
 ## 比較演算子を選ぶ {#choose-a-comparison-operator}
 

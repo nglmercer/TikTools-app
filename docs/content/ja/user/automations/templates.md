@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "cb641d861de9695872dcf68b8f5da0c56916364120be5a72729757e7d9327bc8"
-translationRevision: "44e9c99601e2d5686941ac4f53022d2e593eb6c34af46e8d3eaff1e81522951d"
+sourceRevision: "57fc8b4820dc7176ec53095a0591af7b18ff6cf07931197ac568a7b39bb367be"
+translationRevision: "66309ba8eab06854534e06021123ce07636ffd3a4aa6510fac3e150b65b3bf03"
 order: 50
 ---
 
@@ -32,6 +32,8 @@ order: 50
 6. 確定前に移動先メンバーの有効化とその他の無効化を確認します。単独レコードや以前無効にした移動先も対象です。効果は trigger・条件が必要で、Cloud sync ではありません。
 
 <code v-pre>{{ params.giftName }}</code> などのパラメーターはテンプレート適用時に解決されます。<code v-pre>{{ event.user.uniqueId }}</code> などの実行時参照は各イベントのために残り、[グローバル変数](variables.md) は実行時に保存済みの共有値を提供します。
+
+インストール済みプラグインも、このカタログに読み取り専用のルールテンプレートを提供できます。プラグインがインストールされ、有効で、利用可能な間だけマージされ、ユーザー所有のコピーにはならずにホストのテンプレートと並んで表示され、無効化またはアンインストールされると消えます。カスタムテンプレートを削除するのではなく、プラグイン側で管理してください。幅 600 px 未満のウィンドウではテンプレートカードがアイコンだけに折りたたまれるため、説明を比較したい場合は検索を使うかウィンドウを広げてください。
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 

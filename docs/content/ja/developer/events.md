@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "caf8dfa8021068b903a520514e06955a0b01e858f3f813fb7e0b22fddadb239c"
-translationRevision: "bed30635904c7ef922f979230249655e57545c0cb941b865af52e1af77a42cc8"
+sourceRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
+translationRevision: "b697b8f39a400aaa23c4e98d4c466d6bba1094964911a90887bf71c882260355"
 order: 100
 ---
 
@@ -23,6 +23,8 @@ order: 100
 取り込みは非同期処理の前に元の配信者・ルーム接続の文脈を保持します。正規化はチャット、ギフト、いいね、交流、ライフサイクルの値を生成します。コアは元のイベントを公開し、計上・実処理を別管理します。プロセッサーは `event.intel` に制限付き派生証拠を付けられ、失敗時も生イベントを劣化診断付きで保持します。生成自動化契約は実際に送出されるフィールドだけを記述します。
 
 バックエンドの再送識別には配信者、ルーム、メソッド、型、ゼロ以外のメッセージ ID を使います。ID がなければ再送と確定できません。ギフトコンボの計上は送信者・ギフト・グループと累積最大値を使い、最終パケットで同量を二重付与しません。不明な価格はゼロです。集計遷移は `previous < threshold <= total` による閾値越えを支援できますが、公開する元イベントの代わりにはなりません。
+
+チャット、エモートチャット、ギフトの正規化では、プラットフォームが提供した場合にメッセージスコープのユーザーアイデンティティが保持されます。`event.user.isModerator` と `event.user.isSubscriber` は null になりうるブール値です。`null` または欠損は確認済みの false ではなく不明を意味し、これらのフラグは視聴者プロフィールの永続的な属性ではありません。永続的なメンバーシップ状態が必要なコンシューマーは、独自のレビュー済みモデルを維持する必要があります。
 
 ## 受信側を実装する {#implement-a-consumer}
 

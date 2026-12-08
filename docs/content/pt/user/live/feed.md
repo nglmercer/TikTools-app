@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4830f0a02244f46bfefb9b37c09d96c969688d022a0df90359c96c3e359af147"
-translationRevision: "695064c8829cdb35f26e51b5ea42e6c108544b66dc0fa07d3bceb05fc98130f3"
+sourceRevision: "38ebbb3d3772780eaf134a9b1c317faf1c13d117aa55a83c732a4ddab580497c"
+translationRevision: "775bcb7520c1fb2dd80f0a985f01bd3e3ed987f7dc8a4fd8662df68024ef6017"
 order: 20
 ---
 
@@ -28,6 +28,8 @@ Encontre um evento, inspecione seus campos e diferencie uma exibição pausada d
 6. Selecione **Resume** ou o botão de salto para eventos não lidos para voltar à atividade recebida. Limpe a pesquisa e selecione todos os eventos ao verificar se há atividade chegando.
 
 Use os controles rotulados com foco de teclado quando possível. Pausar a rolagem ajuda quando o movimento dificulta a leitura. Um avatar ausente tem iniciais como alternativa; uma imagem não é necessária para identificar um espectador.
+
+As linhas de chat, chat de emotes e presentes podem mostrar selos **MOD** ou **SUB** quando o TikTok informa que o autor é moderador ou assinante do criador atual. Uma linha sem selo não comprova o estado oposto porque a plataforma pode omitir um valor desconhecido. Os filtros de automação podem inspecionar `event.user.isModerator` e `event.user.isSubscriber`; um valor `null` ou ausente significa desconhecido, não falso.
 
 ## Resultado esperado e status {#expected-result-and-status}
 

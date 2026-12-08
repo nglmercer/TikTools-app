@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "caf8dfa8021068b903a520514e06955a0b01e858f3f813fb7e0b22fddadb239c"
-translationRevision: "fd69360380154c36f51bab3836a03fecb8c6e3424def6bf6d34f9fba6e4433bc"
+sourceRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
+translationRevision: "7796aa68fea139e24412aedd749902b00f616a4d3a40b27947da5b43433ac380"
 order: 100
 ---
 
@@ -23,6 +23,8 @@ order: 100
 入口在异步工作前捕获原始主播/直播间连接上下文。标准化生成聊天、礼物、点赞、社交及生命周期值。核心发布原始事件，并单独管理记账和效果工作。处理器可在 `event.intel` 下附加有界的派生证据；失败时保留原始事件并报告降级诊断。生成的自动化契约仅描述实际发出的字段。
 
 后端重放身份包含主播、直播间、方法、类型及非零消息 ID。缺少 ID 时无法确认重放。礼物连送记账使用发送者/礼物/组身份及累计最大值，因此最终包不会重复奖励相同数量。未知价格保持为零。聚合转换可通过 `previous < threshold <= total` 支持阈值跨越，但不会替代公开的原始事件。
+
+当平台提供消息级用户身份时，聊天、表情聊天和礼物的规范化会保留这些信息：`event.user.isModerator` 和 `event.user.isSubscriber` 是可空布尔值。`null` 或缺失表示未知，而不是已确认的 false；这些标志也不是观众档案的持久属性。需要持久成员身份状态的消费者必须维护自己经过审查的模型。
 
 ## 实现消费者 {#implement-a-consumer}
 

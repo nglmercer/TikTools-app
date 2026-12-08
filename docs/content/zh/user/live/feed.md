@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4830f0a02244f46bfefb9b37c09d96c969688d022a0df90359c96c3e359af147"
-translationRevision: "2291cb390369b29e56df1a5ea5a0eca4b31806d7233905ab4b5ae28bca194277"
+sourceRevision: "38ebbb3d3772780eaf134a9b1c317faf1c13d117aa55a83c732a4ddab580497c"
+translationRevision: "ab0d7913ca6cec9b1c0c8b5cfdd3a2a092a7cdad5ab2a440b78d5865889bb639"
 order: 20
 ---
 
@@ -28,6 +28,8 @@ order: 20
 6. 选择 **恢复自动滚动** 或跳转到未读事件的按钮，返回实时活动。检查事件是否正常到达时，请清空搜索并选择全部事件。
 
 尽可能通过键盘焦点操作带标签的控件。动态滚动影响阅读时，可暂停滚动。缺少头像时会用姓名首字母代替；识别观众并不需要图片。
+
+当 TikTok 报告作者是当前主播的版主或订阅者时，聊天、表情聊天和礼物行可以显示 **MOD** 或 **SUB** 徽章。没有徽章的行并不能证明相反状态，因为平台可能会省略未知值。自动化筛选器可以检查 `event.user.isModerator` 和 `event.user.isSubscriber`；值为 `null` 或缺失表示未知，而不是 false。
 
 ## 预期结果与状态 {#expected-result-and-status}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "17f8e12522f04bad46b814f437e80c3f480b43331ed1278e49597878e2cee4f8"
-translationRevision: "fe261fa9392d23b160448f609b91a26d50370f9cd52f2714eec559cd678a45de"
+sourceRevision: "34310c1e9c4efa4e7ac4d973d81f047de999ef7ffe5902be5ca89c7c1037d3db"
+translationRevision: "466647cc150a7d418bde22f96f7618b04ac9224b85c821242e01386486e26e9a"
 order: 250
 ---
 
@@ -36,6 +36,8 @@ tiktools-plugin validate --publish
 ```
 
 La plantilla genera manifiesto de esquema v3, identificador estable con editor, descriptor de acción, importación SDK y compilación. Mantén alineados runtime `napi-vm`, `apiVersion:1` y entrada compilada. El nombre es histórico; hoy ejecuta QuickJS.
+
+Antes de publicar acciones visibles para usuarios, sustituye el texto visible generado por objetos `{ "default": "...", "i18key": "<plugin>.<action>.<field>" }` y añade entradas correspondientes a `translations` del manifiesto para cada locale que admita el paquete. Mantén sin traducir ids de acciones, claves de campos, valores de opciones y sintaxis de plantillas; traduce solo etiquetas, descripciones, ayudas y etiquetas de opciones.
 
 ## Escribir y compilar {#write-and-build-the-guest}
 

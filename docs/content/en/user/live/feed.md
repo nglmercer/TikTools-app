@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4830f0a02244f46bfefb9b37c09d96c969688d022a0df90359c96c3e359af147"
-translationRevision: "4830f0a02244f46bfefb9b37c09d96c969688d022a0df90359c96c3e359af147"
+sourceRevision: "38ebbb3d3772780eaf134a9b1c317faf1c13d117aa55a83c732a4ddab580497c"
+translationRevision: "38ebbb3d3772780eaf134a9b1c317faf1c13d117aa55a83c732a4ddab580497c"
 order: 20
 ---
 
@@ -28,6 +28,8 @@ Find an event, inspect its fields and distinguish a paused display from a discon
 6. Select **Resume** or the unread-event jump button to return to incoming activity. Clear the search and select all events when checking whether activity is arriving.
 
 Use the labeled controls with keyboard focus where possible. Pausing scrolling helps when movement makes reading difficult. A missing avatar has an initials fallback; a picture is not needed to identify a viewer.
+
+Chat, emote-chat and gift rows can show **MOD** or **SUB** badges when TikTok reports that author as a moderator or subscriber of the current creator. A row without a badge does not prove the opposite state because the platform can omit an unknown value. Automation filters can inspect `event.user.isModerator` and `event.user.isSubscriber`; a `null` or missing value means unknown, not false.
 
 ## Expected result and status {#expected-result-and-status}
 

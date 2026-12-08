@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "cb641d861de9695872dcf68b8f5da0c56916364120be5a72729757e7d9327bc8"
-translationRevision: "81114e6591786a373c96d5527814090bf20cbf88b383bc0d0c1b0a54ba6df487"
+sourceRevision: "57fc8b4820dc7176ec53095a0591af7b18ff6cf07931197ac568a7b39bb367be"
+translationRevision: "e5d5a136c87e48219cee811b6e2b205c3df6952c6d7a4b0f6e7d0ba4fe05a933"
 order: 50
 ---
 
@@ -32,6 +32,8 @@ Un documento `.tiktemplate.json` describe un evento y sus acciones. Un `.tikprof
 6. Antes de confirmar perfil, revisa que se habilitan miembros destino y deshabilitan los demás, incluidos registros sueltos y miembros antes desactivados. Los efectos requieren disparadores/condiciones; no es sync Cloud.
 
 Parámetros como <code v-pre>{{ params.giftName }}</code> se resuelven al aplicar la plantilla. Referencias como <code v-pre>{{ event.user.uniqueId }}</code> permanecen para cada evento; las [variables globales](variables.md) aportan valores compartidos durante la ejecución.
+
+Los plugins instalados también pueden aportar plantillas de reglas de solo lectura a este catálogo. Se fusionan mientras el plugin está instalado, activado y disponible, aparecen junto a las plantillas del host sin convertirse en copias del usuario y desaparecen cuando el plugin se desactiva o desinstala. Gestiónalas desde el plugin en lugar de borrar una plantilla personalizada. En ventanas de menos de 600 px, las tarjetas de plantillas se reducen a sus iconos; usa la búsqueda o amplía la ventana cuando necesites comparar descripciones.
 
 ## Resultado esperado y estado {#expected-result-and-status}
 

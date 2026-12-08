@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "caf8dfa8021068b903a520514e06955a0b01e858f3f813fb7e0b22fddadb239c"
-translationRevision: "caf8dfa8021068b903a520514e06955a0b01e858f3f813fb7e0b22fddadb239c"
+sourceRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
+translationRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
 order: 100
 ---
 
@@ -23,6 +23,8 @@ Consume LIVE events without double counting or mistaking presentation recovery f
 Ingress captures the original creator/room connection context before asynchronous work. Normalization produces chat, gift, like, social and lifecycle values. Core publishes originals and manages accounting/effect work separately. Processors may attach bounded derived evidence under `event.intel`; failures preserve raw events with degraded diagnostics. Generated automation contracts describe only emitted fields.
 
 Backend replay identity includes creator, room, method, type and a nonzero message ID. Missing IDs cannot establish replay. Gift combo accounting uses sender/gift/group identity and cumulative maxima, so a final packet cannot award the same quantity twice. Unknown prices remain zero. Aggregate transitions can support a threshold crossing using `previous < threshold <= total`; they do not replace public originals.
+
+Chat, emote-chat and gift normalization preserves message-scoped user identity when the platform supplies it: `event.user.isModerator` and `event.user.isSubscriber` are nullable booleans. A `null` or missing value means unknown, not confirmed false, and these flags are not durable viewer-profile attributes; consumers that need durable membership state must maintain their own reviewed model.
 
 ## Implement a consumer {#implement-a-consumer}
 

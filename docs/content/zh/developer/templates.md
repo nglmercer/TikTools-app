@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
-translationRevision: "1e6f784c8c93bc2422f89e9e9522f47418a37964bf655b6aa9f6a08a01b4c5c9"
+sourceRevision: "18c028c72f0101fabb66e7e022e77bdc72de2bcae5518a66b602cb8b7a640406"
+translationRevision: "d9ba0e176c5d6a9330efc7cd2ec65c96c4fbf0ad94a207649fe9e53d98050de7"
 order: 160
 ---
 
@@ -34,6 +34,8 @@ tiktools template profile-export --out backup.tikprofile.json
 ```
 
 这些示例假设文件已准备好且匹配宿主正在运行。UI 中，规则模板和配置导入先暂存候选项供审查。原生 `automation.library.*` 协调器负责原子规则库转换和原始结果恢复；其当前 schema 可通过 [Control API](control-api.md) 发现。
+
+插件清单可以声明相同的 v1 模板文档。组装快照时，宿主会验证每个条目，将其 id 命名空间化为 `<pluginId>/<templateId>`，盖上插件来源标记，并且仅在该插件已安装、已启用且可用时把它放入 `pluginTemplates`。所有者库读取时会以虚拟方式合并这些条目：目录中已有的 id 优先，插件副本不会持久化为用户模板，禁用或卸载后下一份快照会将其移除。
 
 ## 预期结果与状态 {#expected-result-and-status}
 

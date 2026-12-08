@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "17f8e12522f04bad46b814f437e80c3f480b43331ed1278e49597878e2cee4f8"
-translationRevision: "17f8e12522f04bad46b814f437e80c3f480b43331ed1278e49597878e2cee4f8"
+sourceRevision: "34310c1e9c4efa4e7ac4d973d81f047de999ef7ffe5902be5ca89c7c1037d3db"
+translationRevision: "34310c1e9c4efa4e7ac4d973d81f047de999ef7ffe5902be5ca89c7c1037d3db"
 order: 250
 ---
 
@@ -36,6 +36,8 @@ tiktools-plugin validate --publish
 ```
 
 The scaffold creates a schema-v3 manifest, stable publisher-prefixed ID, action descriptor, SDK import and build configuration. Keep runtime `napi-vm`, `apiVersion:1` and the built module entry aligned. The name is historical; current execution uses QuickJS.
+
+Before publishing user-facing actions, replace scaffolded visible text with `{ "default": "...", "i18key": "<plugin>.<action>.<field>" }` objects and add matching entries to manifest `translations` for every locale the package supports. Keep action ids, field keys, option values and template syntax untranslated; translate labels, descriptions, hints and option labels only.
 
 ## Write and build the guest {#write-and-build-the-guest}
 

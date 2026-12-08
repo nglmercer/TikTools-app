@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
-translationRevision: "0176a49435c590d110c16201498c0dc5f31dfc30ed8fc71fae85dcba0c8af3a3"
+sourceRevision: "603d47b301028342848c54ec4dabc7b37ba1e25d111addca711ff55d9258f045"
+translationRevision: "f039ad97adb2855dd50f17d1c471fe04e5ee969f2217d8fb800fa6605d23072a"
 order: 30
 ---
 
@@ -31,6 +31,8 @@ order: 30
 观众可以用任何大小写输入 `!hello`、`/hello` 或 `-hello`;规则全部匹配,因为命令词才是真正的判据。使用 `30` 秒的按用户冷却,既限制某个观众的连续触发,又让其他观众保有独立的机会。
 
 对于带参数的命令,添加第二个条件 `event.data.args` 不等于(`neq`)空值,这样不带参数的裸命令就不会触发。在动作模板中以 <code v-pre>{{ event.data.args }}</code> 读取参数 — 点歌规则可将参数直接传给搜索动作,完全不需要去前缀配置。用 starts-with 过滤 `event.data.comment` 的旧规则继续照常工作。
+
+仅限版主或订阅者的反应使用相同的字段规则：添加 `event.user.isModerator` 或 `event.user.isSubscriber`，并选择 `is-true`。当平台未报告该身份时，任一字段都可能为 `null` 或缺失，因此不要把 `is-false` 当作可靠的“不是版主”或“不是订阅者”条件，除非检查过的事件明确携带 `false`。
 
 ## 选择比较运算符 {#choose-a-comparison-operator}
 

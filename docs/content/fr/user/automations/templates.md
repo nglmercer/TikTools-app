@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "cb641d861de9695872dcf68b8f5da0c56916364120be5a72729757e7d9327bc8"
-translationRevision: "d99821e722f0f039c9fbc9c8da65c8c9dfffbe0cbec7618641502e035b884502"
+sourceRevision: "57fc8b4820dc7176ec53095a0591af7b18ff6cf07931197ac568a7b39bb367be"
+translationRevision: "d860dfbdfc9d9ffba67fbbabf3311fc4b7cc8c6f18acb78a0f681b909882ae8c"
 order: 50
 ---
 
@@ -32,6 +32,8 @@ Un document `.tiktemplate.json` décrit un événement et ses actions. Un docume
 6. Avant de confirmer un profil, examinez l’activation de ses membres et la désactivation des autres, y compris éléments isolés et membres précédemment désactivés. Les effets exigent déclencheurs/conditions ; ce n’est pas un sync Cloud.
 
 Les paramètres tels que <code v-pre>{{ params.giftName }}</code> sont résolus lors de l’application du modèle. Les références d’exécution telles que <code v-pre>{{ event.user.uniqueId }}</code> restent présentes pour chaque événement, tandis que les [variables globales](variables.md) fournissent des valeurs enregistrées partagées lors de l’exécution.
+
+Les plugins installés peuvent également contribuer des modèles de règles en lecture seule à ce catalogue. Ils sont fusionnés tant que le plugin est installé, activé et disponible, apparaissent à côté des modèles de l’hôte sans devenir des copies appartenant à l’utilisateur, puis disparaissent lorsque le plugin est désactivé ou désinstallé. Gérez-les par le plugin plutôt qu’en supprimant un modèle personnalisé. Sous 600 px de largeur, les cartes de modèles se réduisent à leurs icônes ; utilisez la recherche ou élargissez la fenêtre pour comparer leurs descriptions.
 
 ## Résultat attendu et état {#expected-result-and-status}
 

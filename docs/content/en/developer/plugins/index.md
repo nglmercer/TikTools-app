@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "690689449dfe463405cff0ea6b3a33979249bbe68c598ee7e8ca862eedd704dc"
-translationRevision: "690689449dfe463405cff0ea6b3a33979249bbe68c598ee7e8ca862eedd704dc"
+sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
+translationRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
 order: 240
 ---
 
@@ -30,6 +30,8 @@ The low-level Rust authority is `crates/tiktools-plugin-api`: manifest validatio
 ## Understand contributions {#understand-contributions}
 
 An action requests a side effect through a typed result. Event sources publish triggers; observers receive stable `{topic,data}` domain envelopes with bounded delivery. Processors add side-effect-free evidence under `event.intel`, with deadlines, deterministic merging and health isolation. Declarative settings/actions let the host render ordinary configuration. A custom compiled page uses a restricted plugin broker in its own frame/window; its script never becomes part of the main Vue runtime.
+
+Manifest templates contribute ready-made rule documents rather than executable effects. The host validates and namespaces them, then exposes them in the automation template gallery only while the plugin is installed, enabled and available; disabling or uninstalling removes them from the next snapshot. Use the same localized-text contract for template titles, descriptions and parameter text so gallery copy follows the interface locale.
 
 ```sh
 bun scripts/task.ts test bun packages

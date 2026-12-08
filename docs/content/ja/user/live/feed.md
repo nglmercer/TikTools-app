@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4830f0a02244f46bfefb9b37c09d96c969688d022a0df90359c96c3e359af147"
-translationRevision: "957815be64ea5840b2e21b6ae73d5486891c2bfc0656701876345aaf02c88d48"
+sourceRevision: "38ebbb3d3772780eaf134a9b1c317faf1c13d117aa55a83c732a4ddab580497c"
+translationRevision: "fa0162100e73f3e54ce9078cf995f700b8175fea8f39a8360235c60fa51a7f90"
 order: 20
 ---
 
@@ -28,6 +28,8 @@ order: 20
 6. **自動スクロールを再開** または未読へのジャンプで新着へ戻ります。受信の有無を確認する際は検索を消し、全イベントを選びます。
 
 可能な場合はラベル付き操作にキーボードでフォーカスして使います。動きで読みにくい場合はスクロール停止が役立ちます。アバターがなくてもイニシャルが表示され、画像がなくても視聴者を識別できます。
+
+TikTok が投稿者を現在のクリエイターのモデレーターまたはサブスクライバーとして報告した場合、チャット、エモートチャット、ギフトの行に **MOD** または **SUB** バッジが表示されます。バッジのない行は、プラットフォームが不明な値を省略することがあるため、逆の状態を証明しません。自動化フィルターでは `event.user.isModerator` と `event.user.isSubscriber` を確認できます。値が `null` または存在しない場合は false ではなく不明です。
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 

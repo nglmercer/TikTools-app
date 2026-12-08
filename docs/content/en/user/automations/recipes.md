@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
-translationRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
+sourceRevision: "603d47b301028342848c54ec4dabc7b37ba1e25d111addca711ff55d9258f045"
+translationRevision: "603d47b301028342848c54ec4dabc7b37ba1e25d111addca711ff55d9258f045"
 order: 30
 ---
 
@@ -31,6 +31,8 @@ Hello {{ event.user.uniqueId }}
 Viewers can type `!hello`, `/hello` or `-hello` in any capitalization; the rule matches all of them because the command word is the real gate. Use a per-user cooldown of `30` seconds so one viewer cannot continually trigger it while another viewer still has an independent opportunity.
 
 For a command with arguments, add a second condition `event.data.args` not equal (`neq`) to an empty value, so the bare command without arguments does not fire. Read the arguments in action templates as <code v-pre>{{ event.data.args }}</code> — a song request rule passes them straight to its search action, with no prefix-stripping configuration at all. Older rules that filter `event.data.comment` with starts-with keep working unchanged.
+
+Moderator-only or subscriber-only reactions use the same field rule: add `event.user.isModerator` or `event.user.isSubscriber` with `is-true`. Either field can be `null` or absent when the platform does not report that role, so do not read `is-false` as a reliable “not a moderator” or “not a subscriber” gate unless inspected events explicitly carry `false`.
 
 ## Choose a comparison operator {#choose-a-comparison-operator}
 

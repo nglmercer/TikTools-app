@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "17f8e12522f04bad46b814f437e80c3f480b43331ed1278e49597878e2cee4f8"
-translationRevision: "39dd4b7856b0d9a50911669431a9bb7a0e01eb8efe1e0857f3cafc849c44603a"
+sourceRevision: "34310c1e9c4efa4e7ac4d973d81f047de999ef7ffe5902be5ca89c7c1037d3db"
+translationRevision: "fb9c0c202b098e727251d3b16432b83b75e576a42bb4d22cf6690c618a116340"
 order: 250
 ---
 
@@ -36,6 +36,8 @@ tiktools-plugin validate --publish
 ```
 
 Le générateur crée un manifeste schema-v3, un identifiant stable préfixé par l’éditeur, un descripteur d’action, un import SDK et une configuration de compilation. Gardez alignés l’environnement `napi-vm`, `apiVersion:1` et l’entrée du module compilé. Le nom est historique ; l’exécution actuelle utilise QuickJS.
+
+Avant de publier des actions visibles par les utilisateurs, remplacez le texte visible généré par des objets `{ "default": "...", "i18key": "<plugin>.<action>.<field>" }` et ajoutez les entrées correspondantes dans `translations` du manifeste pour chaque langue prise en charge par le paquet. Ne traduisez ni les identifiants d’actions, ni les clés de champs, ni les valeurs d’options, ni la syntaxe des modèles ; traduisez seulement les libellés, descriptions, indices et libellés d’options.
 
 ## Écrire et compiler le programme invité {#write-and-build-the-guest}
 

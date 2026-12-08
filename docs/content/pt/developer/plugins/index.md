@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "690689449dfe463405cff0ea6b3a33979249bbe68c598ee7e8ca862eedd704dc"
-translationRevision: "fbb4afd7a336108b047205fadbd8e54fa6bb5dc04ac64dbf3216e26051c37c93"
+sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
+translationRevision: "aef5875f9b29dd0b60e29f43fb32635e397fd7b16becf18568b958abd72d30b9"
 order: 240
 ---
 
@@ -30,6 +30,8 @@ A autoridade Rust de baixo nível é `crates/tiktools-plugin-api`: validação d
 ## Entenda as contribuições {#understand-contributions}
 
 Uma ação solicita um efeito por um resultado tipado. Fontes de eventos publicam acionadores; observadores recebem envelopes de domínio estáveis `{topic,data}` com entrega limitada. Processadores adicionam evidências sem efeitos em `event.intel`, com prazos, mesclagem determinística e isolamento de integridade. Configurações/ações declarativas permitem ao host renderizar configurações comuns. Uma página personalizada compilada usa um broker restrito de plugins em seu próprio quadro/janela; seu script nunca se torna parte do runtime Vue principal.
+
+Os modelos do manifesto contribuem documentos de regras prontos para uso, não efeitos executáveis. O host os valida e coloca em namespace, depois os expõe na galeria de modelos de automação apenas enquanto o plugin está instalado, ativado e disponível; desativar ou desinstalar remove-os do próximo snapshot. Use o mesmo contrato de texto localizado para títulos, descrições e textos de parâmetros de modelos para que o conteúdo da galeria siga o idioma da interface.
 
 ```sh
 bun scripts/task.ts test bun packages
