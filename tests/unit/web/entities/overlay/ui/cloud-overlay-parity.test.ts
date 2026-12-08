@@ -47,6 +47,12 @@ test('a widget element renders its compiled design inside the canvas', () => {
   expect(widget.text()).toContain('Ada');
 });
 
+test('the editor preview draws a widget element as its card', () => {
+  const document = addElement(emptyOverlay('gift', 'Widget'), 'widget');
+  const preview = mountWithPlugins(CloudOverlayPreview, { props: { document } });
+  expect(preview.findAll('.overlay-item-card')).toHaveLength(1);
+});
+
 test('presentation stays renderer specific while the geometry is shared', () => {
   const document = addElement(emptyOverlay('chat', 'Presentation'), 'text');
   const field: OverlayDocument = {
