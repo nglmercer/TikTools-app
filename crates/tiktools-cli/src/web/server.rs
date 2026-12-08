@@ -1,9 +1,10 @@
 use super::{
-    asset, get, header, join_link, middleware, mint_pairing, multi_session_enabled, pair,
-    pair_script, pairing_file, post, publish_pairing_code, publish_reset_token, renew_pairing,
-    reset_file, reset_session, secret, session_touch, upgrade, App, Arc, Auth, ControlClient,
-    DefaultBodyLimit, HeaderValue, Instant, IntoResponse, Mutex, Next, PathBuf, Request, Response,
-    Router, Semaphore, State, StatusCode, MAX_SESSIONS, PAIRING_TTL_SECS, SESSION_RESET_PATH,
+    asset, get, header, is_host_resource_path, join_link, middleware, mint_pairing,
+    multi_session_enabled, pair, pair_script, pairing_file, post, publish_pairing_code,
+    publish_reset_token, renew_pairing, reset_file, reset_session, secret, session_touch, upgrade,
+    App, Arc, Auth, ControlClient, DefaultBodyLimit, HeaderValue, Instant, IntoResponse, Mutex,
+    Next, PathBuf, Request, Response, Router, Semaphore, State, StatusCode, MAX_SESSIONS,
+    PAIRING_TTL_SECS, SESSION_RESET_PATH,
 };
 
 pub(super) async fn start(
@@ -121,7 +122,8 @@ async fn boundary(State(app): State<Arc<App>>, request: Request, next: Next) -> 
     let plugin_asset = request
         .uri()
         .path()
-        .starts_with(&format!("/__plugins/{}/", app.asset_token));
+        .starts_with(&format!("/__plugins/{}/", app.asset_token))
+        || is_host_resource_path(request.uri().path());
     let mut response = next.run(request).await;
     let headers = response.headers_mut();
     headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
@@ -135,9 +137,12 @@ async fn boundary(State(app): State<Arc<App>>, request: Request, next: Next) -> 
     );
     headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https:; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"));
     if plugin_asset {
+        // Sandboxed plugin frames have an opaque origin; like the desktop
+        // asset server, answer '*' so strict engines do not CORS-reject
+        // same-host subresources. The asset token prefix remains the guard.
         headers.insert(
             header::ACCESS_CONTROL_ALLOW_ORIGIN,
-            HeaderValue::from_static("null"),
+            HeaderValue::from_static("*"),
         );
         headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'none'; frame-ancestors 'self'; sandbox allow-scripts"));
     }

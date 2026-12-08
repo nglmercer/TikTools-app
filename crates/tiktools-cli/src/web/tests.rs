@@ -63,6 +63,49 @@ async fn plugin_assets_resolve_through_a_symlinked_root_and_stay_confined() {
     let _ = std::fs::remove_dir_all(base);
 }
 
+#[tokio::test]
+async fn host_resources_serve_embedded_modules_and_cached_sfc_artifacts() {
+    let base = std::env::temp_dir().join(format!(
+        "tiktools-web-host-resources-{}-{}",
+        std::process::id(),
+        now_unix()
+    ));
+    let cache = base.join("cache");
+    std::fs::create_dir_all(cache.join("sfc/ui")).unwrap();
+    std::fs::write(cache.join("sfc/ui/App.vue.js"), "export default {}").unwrap();
+    std::fs::write(cache.join("sfc.css"), ".from-cache{}").unwrap();
+    std::fs::write(base.join("secret.txt"), "nope").unwrap();
+
+    assert!(is_host_resource_path("/tiktools.twitch/__tiktools/vue.js"));
+    assert!(!is_host_resource_path("/tiktools.twitch/ui/index.html"));
+    assert!(!is_host_resource_path(
+        "/__plugins/token/tiktools.twitch/__tiktools/vue.js"
+    ));
+    let (mime, vue) = host_resource_bytes("vue.js", &cache).await.unwrap();
+    assert_eq!(mime, "text/javascript; charset=utf-8");
+    assert!(vue.len() > 100_000);
+
+    let (mime, kit) = host_resource_bytes("plugin-ui/kit.css", &cache)
+        .await
+        .unwrap();
+    assert_eq!(mime, "text/css; charset=utf-8");
+    assert!(!kit.is_empty());
+
+    let (mime, sfc) = host_resource_bytes("sfc/ui/App.vue.js", &cache)
+        .await
+        .unwrap();
+    assert_eq!(mime, "text/javascript; charset=utf-8");
+    assert_eq!(sfc, b"export default {}");
+
+    let (mime, css) = host_resource_bytes("sfc.css", &cache).await.unwrap();
+    assert_eq!(mime, "text/css; charset=utf-8");
+    assert_eq!(css, b".from-cache{}");
+
+    assert!(host_resource_bytes("missing.js", &cache).await.is_none());
+    assert!(host_resource_bytes("../secret.txt", &cache).await.is_none());
+    let _ = std::fs::remove_dir_all(base);
+}
+
 #[test]
 fn usage_rejects_public_binding_and_standalone_before_connecting() {
     assert!(parse_options(&[], false).is_err());

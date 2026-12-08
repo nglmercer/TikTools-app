@@ -75,7 +75,11 @@ export default defineConfig({
     // The dev launcher allocates the port and passes the actual URL to the
     // desktop via TIKTOOLS_DEV_URL. Never drift to another port silently.
     strictPort: true,
-    ...(adapter ? { proxy: Object.fromEntries(['/__local', '/__plugins'].map((path) => [path, {
+    // Plugin host resources are requested as /<plugin-id>/__tiktools/* (the
+    // compiled pages' import map), so that shape proxies to the adapter too —
+    // otherwise Vite's SPA fallback answers it with index.html and the
+    // browser blocks the module on its MIME type.
+    ...(adapter ? { proxy: Object.fromEntries(['/__local', '/__plugins', '^/[^/]+/__tiktools/'].map((path) => [path, {
       target: adapter,
       changeOrigin: true,
       ws: true,

@@ -1,4 +1,4 @@
-/** Builds the browser modules embedded by the desktop plugin asset host. */
+/** Builds the browser modules embedded as plugin host resources in core. */
 
 import { spawnSync } from 'node:child_process';
 import {
@@ -12,7 +12,7 @@ import { join } from 'node:path';
 
 const root = process.cwd();
 const out = join(root, '.devcache', 'plugin-ui-host-resources');
-const vendor = join(root, 'crates/tiktools-desktop/vendor/plugin-ui');
+const vendor = join(root, 'crates/tiktools-core/vendor/plugin-ui');
 const modules = [
   'broker.ts',
   'tour.ts',
@@ -63,7 +63,7 @@ if (rewrittenJsxRuntime === jsxRuntime) {
 writeFileSync(jsxRuntimeOutput, rewrittenJsxRuntime);
 
 mkdirSync(vendor, { recursive: true });
-copyFileSync(join(out, 'broker.js'), join(root, 'crates/tiktools-desktop/vendor/broker.js'));
+copyFileSync(join(out, 'broker.js'), join(root, 'crates/tiktools-core/vendor/broker.js'));
 copyFileSync(
   join(root, 'packages/plugin-ui/src/kit.css'),
   join(vendor, 'kit.css'),

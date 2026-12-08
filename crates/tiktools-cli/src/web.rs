@@ -8,9 +8,9 @@ mod readout;
 mod server;
 mod socket;
 
-use assets::asset;
-#[cfg(all(test, unix))]
-use assets::resolve_plugin_asset;
+use assets::{asset, is_host_resource_path};
+#[cfg(test)]
+use assets::{host_resource_bytes, resolve_plugin_asset};
 use auth::{secret, session_touch, token_matches};
 pub use options::run;
 use options::{join_link, multi_session_enabled};

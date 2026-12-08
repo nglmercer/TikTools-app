@@ -126,6 +126,11 @@ pub struct PluginUiAssetsResult {
     pub asset_root: String,
     pub entry_file: String,
     pub page_ids: Vec<String>,
+    /// Install-time compiled-artifact cache (`__tiktools/sfc/**`, scoped
+    /// stylesheets). Local transports serve host resources from here; the
+    /// desktop asset server resolves the same directory through core.
+    #[serde(default)]
+    pub style_cache: String,
 }
 
 pub fn register(router: &mut ControlRouter) {
@@ -154,6 +159,7 @@ pub fn register(router: &mut ControlRouter) {
                     asset_root: root.to_string_lossy().into_owned(),
                     entry_file: assets.entry_file,
                     page_ids: assets.page_ids,
+                    style_cache: assets.style_cache.to_string_lossy().into_owned(),
                 })
             })
             .await?

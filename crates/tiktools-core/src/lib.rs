@@ -17,6 +17,7 @@ pub use tiktools_app_update as app_update;
 pub mod ipc;
 pub mod paths;
 pub mod platform;
+pub mod plugin_ui_resources;
 pub mod services;
 pub mod wire;
 pub use tiktools_collaboration as collaboration;

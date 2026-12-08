@@ -266,7 +266,7 @@ fn prune_cloud_overlay_documents(directory: &std::path::Path) {
             Some((modified, path))
         })
         .collect();
-    files.sort_by(|left, right| right.0.cmp(&left.0));
+    files.sort_by_key(|left| std::cmp::Reverse(left.0));
     for (_, path) in files.into_iter().skip(KEEP) {
         let _ = std::fs::remove_file(path);
     }
