@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
-translationRevision: "662434696a81e26e0afc00198f79d75e51db241d6fd943610d2cc20876586df9"
+sourceRevision: "50f54f3b542f48f07fb92a5cca554a5e864eace874367f04560bdf19f8a74104"
+translationRevision: "f933ebeb7a81377603b716841bcdfa7b41f56406afab804265d0b7bd6a7bf6ee"
 order: 20
 ---
 
@@ -50,7 +50,7 @@ Verificação do chat: {{ event.user.uniqueId }} disse {{ event.data.comment }}
 2. **Vincule a ação.** Adicione apenas `Verificação do chat` e mantenha o modo normal de todas as ações.
 3. **Estabeleça uma referência.** Deixe os filtros vazios para o primeiro teste com amostra. Defina um intervalo de espera global de `10` segundos para limitar o tráfego real depois.
 4. **Teste o resultado.** Salve e revise qualquer prévia de alteração. Com apenas a ação de registro vinculada, use **Executar teste** e inspecione a execução retornada e o texto do registro. Uma amostra fornecida pelo host não comprova conectividade real com o TikTok.
-5. **Restrinja a regra.** Adicione uma condição sobre `event.data.comment`, operador igual (`eq`), valor `!hello`. Salve novamente e ative explicitamente o evento.
+5. **Restrinja a regra.** Adicione uma condição sobre `event.data.command`, operador igual (`eq`), valor `hello`. Salve novamente e ative explicitamente o evento.
 6. **Verifique um chat real.** Conecte-se a uma [LIVE](../live/connections.md) em que tenha autorização para testar. Observe uma nova mensagem `!hello` no [feed](../live/feed.md) e depois confira o histórico da automação quando o intervalo de espera permitir.
 
 </DocSteps>

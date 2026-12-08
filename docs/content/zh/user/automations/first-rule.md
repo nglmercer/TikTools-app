@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
-translationRevision: "d217ffda948a74729a9f27b9786bcc5846774426c6c637858947208eb3234e9f"
+sourceRevision: "50f54f3b542f48f07fb92a5cca554a5e864eace874367f04560bdf19f8a74104"
+translationRevision: "adb3a7296219cf35cddf603d2caba046f50622d8b30738cd9e52a24a17129eb1"
 order: 20
 ---
 
@@ -50,7 +50,7 @@ order: 20
 2. **关联操作。** 仅关联 `聊天检查`，保持常规的全部操作模式。
 3. **建立测试基准。** 首次样例测试时不设置筛选条件。将全局冷却时间设为 `10` 秒，以便之后限制真实流量。
 4. **测试结果。** 保存并查看显示的变更预览。确认仅关联日志操作后，使用 **运行测试**，检查返回的运行记录及日志文本。宿主提供的样例不能证明真实 TikTok 连接正常。
-5. **收窄规则。** 添加条件：字段 `event.data.comment`，运算符等于（`eq`），值为 `!hello`。再次保存并明确启用该事件。
+5. **收窄规则。** 添加条件：字段 `event.data.command`，运算符等于（`eq`），值为 `hello`。再次保存并明确启用该事件。
 6. **检查真实聊天。** 连接到你有权测试的[直播](../live/connections.md)。在[事件流](../live/feed.md)中观察一条新的 `!hello` 聊天消息，再于冷却条件允许后检查自动化历史。
 
 </DocSteps>

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
-translationRevision: "076dc6c8d498c5ece5e7fa4586532f95b159ff646c35363217b00d4b12bc5171"
+sourceRevision: "50f54f3b542f48f07fb92a5cca554a5e864eace874367f04560bdf19f8a74104"
+translationRevision: "4c161270d3773d86b6d75b672e7cff6fbf6f04936894783a04b75d78ddabaf16"
 order: 20
 ---
 
@@ -50,7 +50,7 @@ Vérification du chat : {{ event.user.uniqueId }} a dit {{ event.data.comment }}
 2. **Reliez l’action.** Ajoutez uniquement `Vérification du chat` et conservez le mode normal exécutant toutes les actions.
 3. **Établissez une référence.** Laissez les filtres vides pour le premier test sur échantillon. Définissez un délai global de `10` secondes pour limiter ensuite le trafic réel.
 4. **Testez le résultat.** Enregistrez et examinez tout aperçu de modification. Avec uniquement l’action de journalisation liée, utilisez **Lancer un test** et examinez l’exécution et le texte du journal renvoyés. Un échantillon fourni par l’hôte ne prouve pas une connexion réelle à TikTok.
-5. **Précisez la règle.** Ajoutez une condition sur `event.data.comment`, opérateur égal (`eq`), valeur `!bonjour`. Enregistrez à nouveau et activez explicitement l’événement.
+5. **Précisez la règle.** Ajoutez une condition sur `event.data.command`, opérateur égal (`eq`), valeur `bonjour`. Enregistrez à nouveau et activez explicitement l’événement.
 6. **Vérifiez un vrai message.** Connectez-vous à un [LIVE](../live/connections.md) que vous êtes autorisé à tester. Observez un nouveau message `!bonjour` dans le [flux](../live/feed.md), puis vérifiez l’historique des automatisations une fois le délai écoulé.
 
 </DocSteps>

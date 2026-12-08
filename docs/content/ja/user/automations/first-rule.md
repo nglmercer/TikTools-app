@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
-translationRevision: "9c6295dd6af36e675cc1931bdbc797fad7c942ac7e4ee89b739e2e463dd3129b"
+sourceRevision: "50f54f3b542f48f07fb92a5cca554a5e864eace874367f04560bdf19f8a74104"
+translationRevision: "434b4d74d6a4b8e5754464c4fb2e0da92ca8ff40960fe69371bc8bb8f346cd0a"
 order: 20
 ---
 
@@ -50,7 +50,7 @@ order: 20
 2. **アクションを関連付けます。** `チャット確認` だけを追加し、通常の全アクション実行モードを維持します。
 3. **基準となる動作を確認します。** 最初のサンプルテストではフィルターを空にします。後で実際の通信量を制限できるよう、全体のクールダウンを `10` 秒にします。
 4. **結果をテストします。** 保存し、変更のプレビューが表示されたら確認します。ログのアクションだけが関連付けられた状態で **テストを実行** を選び、返された実行結果とログを確認します。ホストが提供するサンプルで成功しても、TikTok への実接続の確認にはなりません。
-5. **条件を絞ります。** `event.data.comment` に、等しい (`eq`)、値 `!こんにちは` の条件を追加します。再保存し、イベントを明示的に有効にします。
+5. **条件を絞ります。** `event.data.command` に、等しい (`eq`)、値 `こんにちは` の条件を追加します。再保存し、イベントを明示的に有効にします。
 6. **実際のチャットを確認します。** テストを許可された [LIVE](../live/connections.md) に接続します。[フィード](../live/feed.md) で新しい `!こんにちは` のチャットを確認し、クールダウン経過後に自動化の履歴を調べます。
 
 </DocSteps>

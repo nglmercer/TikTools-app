@@ -148,7 +148,12 @@ impl AppCore {
             .and_then(|record| record.get("name").and_then(Value::as_str))
             .unwrap_or("Event");
         let draft_matched = record.is_some_and(|record| {
-            record.get("trigger").and_then(Value::as_str) == Some(trigger)
+            let record_trigger = record.get("trigger").and_then(Value::as_str);
+            // Same one-way projection as live matching: a generic live.*
+            // draft consumes a native tiktok.* fire, never the reverse.
+            let trigger_matches = record_trigger == Some(trigger)
+                || tiktools_live::canonical_trigger(trigger) == record_trigger;
+            trigger_matches
                 && self
                     .automation
                     .runtime_event_record_matches(record, enriched)

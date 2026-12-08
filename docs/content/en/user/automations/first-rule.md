@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
-translationRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
+sourceRevision: "50f54f3b542f48f07fb92a5cca554a5e864eace874367f04560bdf19f8a74104"
+translationRevision: "50f54f3b542f48f07fb92a5cca554a5e864eace874367f04560bdf19f8a74104"
 order: 20
 ---
 
@@ -50,7 +50,7 @@ Chat check: {{ event.user.uniqueId }} said {{ event.data.comment }}
 2. **Link the action.** Add only `Chat check` and keep the normal all-actions mode.
 3. **Establish a baseline.** Leave filters empty for the first sample test. Set a global cooldown of `10` seconds to bound real traffic later.
 4. **Test the result.** Save and review any change preview. With only the logging action linked, use **Test** and inspect the returned run and log text. A host-supplied sample does not establish real TikTok connectivity.
-5. **Narrow the rule.** Add a condition on `event.data.comment`, operator equals (`eq`), value `!hello`. Save again and explicitly enable the event.
+5. **Narrow the rule.** Add a condition on `event.data.command`, operator equals (`eq`), value `hello`. Save again and explicitly enable the event.
 6. **Check a real chat.** Connect to a [LIVE](../live/connections.md) you are authorized to test. Observe a new `!hello` chat in the [feed](../live/feed.md), then check automation history after the cooldown allows it.
 
 </DocSteps>

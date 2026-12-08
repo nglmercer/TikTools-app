@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
-translationRevision: "23ad6c342975c363d16c080841201134e9ee1898998f196725af1967cf19b39b"
+sourceRevision: "50f54f3b542f48f07fb92a5cca554a5e864eace874367f04560bdf19f8a74104"
+translationRevision: "b09982f5cc30981718e56f375fc158c16db9d488291241cad4a4cf506fed4733"
 order: 20
 ---
 
@@ -50,7 +50,7 @@ Estas son las rutas normalizadas actuales del chat. `event.data.comment` contien
 2. **Vincula tu acción.** Añade únicamente `Comprobar chat` y conserva el modo normal de ejecutar todas las acciones.
 3. **Prepara la primera muestra.** Deja los filtros vacíos y configura una espera global de `10` segundos para limitar después el tráfico real.
 4. **Guarda y prueba.** Revisa cualquier vista previa de cambios. Con solo la acción de registro vinculada, utiliza su prueba e inspecciona la ejecución y el texto resultante. El host puede aportar una muestra; ese resultado no demuestra conectividad real con TikTok.
-5. **Añade una condición.** Usa el campo `event.data.comment`, operador igual (`eq`), valor `!hello`. Guarda otra vez y activa explícitamente el evento.
+5. **Añade una condición.** Usa el campo `event.data.command`, operador igual (`eq`), valor `hello`. Guarda otra vez y activa explícitamente el evento.
 6. **Comprueba un mensaje real.** Conecta a un [LIVE](../live/connections.md) donde tengas autorización para probar. Observa un mensaje nuevo `!hello` en el [feed](../live/feed.md) y consulta el historial cuando la espera permita ejecutarlo.
 
 </DocSteps>
