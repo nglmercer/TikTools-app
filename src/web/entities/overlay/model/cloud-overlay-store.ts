@@ -362,6 +362,18 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
     });
   }
 
+  function moveTo(id: string, targetIndex: number): void {
+    const index = draft.value.elements.findIndex((element) => element.id === id);
+    if (index < 0 || targetIndex < 0 || targetIndex >= draft.value.elements.length) return;
+    change(`move-to:${id}:${targetIndex}`, () => {
+      const elements = [...draft.value.elements];
+      const [element] = elements.splice(index, 1);
+      if (!element) return;
+      elements.splice(targetIndex, 0, element);
+      draft.value = { ...draft.value, elements };
+    });
+  }
+
   function reorder(id: string, to: 'front' | 'back'): void {
     const index = draft.value.elements.findIndex((element) => element.id === id);
     if (index < 0) return;
@@ -412,5 +424,6 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
     distribute,
     reorder,
     move,
+    moveTo,
   };
 });

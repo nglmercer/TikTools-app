@@ -1151,6 +1151,8 @@ export default {
     },
     editor: {
       title: 'Properties',
+      resizeSidebar: 'Resize sidebar',
+      resizeInspector: 'Resize inspector',
       undo: 'Undo',
       redo: 'Redo',
       save: 'Save design',
@@ -2192,6 +2194,9 @@ export default {
     name: 'Name',
     canvasWidth: 'Canvas width',
     canvasHeight: 'Canvas height',
+    addElement: 'Add element',
+    alignElements: 'Align elements',
+    arrangeElements: 'Arrange elements',
     addText: 'Add text',
     addAvatar: 'Add avatar',
     addArt: 'Add image',

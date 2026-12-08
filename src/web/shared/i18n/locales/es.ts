@@ -1153,6 +1153,8 @@ export default {
     },
     editor: {
       title: 'Propiedades',
+      resizeSidebar: 'Cambiar el ancho de la barra lateral',
+      resizeInspector: 'Cambiar el ancho del inspector',
       undo: 'Deshacer',
       redo: 'Rehacer',
       save: 'Guardar diseño',
@@ -2194,6 +2196,9 @@ export default {
     name: 'Nombre',
     canvasWidth: 'Ancho del lienzo',
     canvasHeight: 'Alto del lienzo',
+    addElement: 'Añadir elemento',
+    alignElements: 'Alinear elementos',
+    arrangeElements: 'Organizar elementos',
     addText: 'Añadir texto',
     addAvatar: 'Añadir avatar',
     addArt: 'Añadir imagen',

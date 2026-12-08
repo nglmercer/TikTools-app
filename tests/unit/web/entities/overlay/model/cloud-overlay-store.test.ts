@@ -100,6 +100,8 @@ describe('overlay store', () => {
     expect(overlay.selectionId).toBe(defined(avatar).id);
     overlay.move(defined(avatar).id, -1);
     expect(overlay.draft.elements.map((element) => element.id)).toEqual([defined(avatar).id, defined(text).id]);
+    overlay.moveTo(defined(avatar).id, 1);
+    expect(overlay.draft.elements.map((element) => element.id)).toEqual([defined(text).id, defined(avatar).id]);
     overlay.remove(defined(avatar).id);
     expect(overlay.selectionId).toBe(defined(text).id);
   });

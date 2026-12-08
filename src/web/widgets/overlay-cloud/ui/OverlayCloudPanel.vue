@@ -71,10 +71,13 @@ async function edit(): Promise<void> {
   <BaseDialog
     v-model:open="open"
     :title="t('overlayLibrary.title')"
-    :width="1120"
+    :width="section === 'editor' ? 1440 : 1120"
     class="overlay-library"
   >
-    <div class="overlay-library__layout">
+    <div
+      class="overlay-library__layout"
+      :class="{ 'overlay-library__layout--editor': section === 'editor' }"
+    >
       <BaseComboBox
         v-model="section"
         class="overlay-library__mobile-nav"

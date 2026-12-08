@@ -1153,6 +1153,8 @@ export default {
     },
     editor: {
       title: 'Propriedades',
+      resizeSidebar: 'Redimensionar a barra lateral',
+      resizeInspector: 'Redimensionar o inspetor',
       undo: 'Desfazer',
       redo: 'Refazer',
       save: 'Salvar design',
@@ -2194,6 +2196,9 @@ export default {
     name: 'Nome',
     canvasWidth: 'Largura da tela',
     canvasHeight: 'Altura da tela',
+    addElement: 'Adicionar elemento',
+    alignElements: 'Alinhar elementos',
+    arrangeElements: 'Organizar elementos',
     addText: 'Adicionar texto',
     addAvatar: 'Adicionar avatar',
     addArt: 'Adicionar imagem',

@@ -1151,6 +1151,8 @@ export default {
     },
     editor: {
       title: "属性",
+      resizeSidebar: "调整侧边栏宽度",
+      resizeInspector: "调整检查器宽度",
       undo: "撤销",
       redo: "重做",
       save: "保存设计",
@@ -2192,6 +2194,9 @@ export default {
     name: "名称",
     canvasWidth: "画布宽度",
     canvasHeight: "画布高度",
+    addElement: "添加元素",
+    alignElements: "对齐元素",
+    arrangeElements: "排列元素",
     addText: "添加文本",
     addAvatar: "添加头像",
     addArt: "添加图片",

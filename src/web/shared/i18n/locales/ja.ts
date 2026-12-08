@@ -1151,6 +1151,8 @@ export default {
     },
     editor: {
       title: "プロパティ",
+      resizeSidebar: "サイドバーの幅を変更",
+      resizeInspector: "インスペクターの幅を変更",
       undo: "元に戻す",
       redo: "やり直す",
       save: "デザインを保存",
@@ -2192,6 +2194,9 @@ export default {
     name: "名前",
     canvasWidth: "キャンバスの幅",
     canvasHeight: "キャンバスの高さ",
+    addElement: "要素を追加",
+    alignElements: "要素を揃える",
+    arrangeElements: "要素を整列",
     addText: "テキストを追加",
     addAvatar: "アバターを追加",
     addArt: "画像を追加",

@@ -10,6 +10,7 @@ import { useOverlaysStore } from '@/entities/overlay/model/overlays-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { useDesignEditor } from '@/features/edit-overlay-design/model/use-design-editor.ts';
 import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
+import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
 import DesignInspector from '@/features/edit-overlay-design/ui/DesignInspector.vue';
 import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
@@ -203,48 +204,66 @@ onBeforeUnmount(() => store.dispose());
       :aria-label="t('overlays.widgets')"
       @update:model-value="requestKind($event as OverlayKind)"
     />
-    <div class="overlays-page__workspace">
-      <BasePanel
-        class="overlays-page__list"
-        :title="t('overlays.widgets')"
-        flush
-      >
-        <BaseList
-          v-model:selected="selected"
-          data-guide="overlay-widgets"
-          class="overlays-page__kinds"
-          :items="items"
-          :item-key="(item) => item.kind"
-          :aria-label="t('overlays.widgets')"
+    <EditorWorkspace
+      class="overlays-page__workspace"
+      storage-key="local-overlays"
+      :sidebar-resize-label="t('overlays.editor.resizeSidebar')"
+      :inspector-resize-label="t('overlays.editor.resizeInspector')"
+    >
+      <template #sidebar>
+        <BasePanel
+          class="overlays-page__list"
+          :title="t('overlays.widgets')"
+          flush
         >
-          <template #default="{ item }">
-            <IconLayers class="overlays-page__kind-icon" />
-            <span class="overlays-page__kind-name">{{ item.name }}</span>
-            <span
-              v-if="item.kind === kind && editor.dirty.value"
-              class="overlays-page__dirty"
-              aria-hidden="true"
-            >●</span>
-          </template>
-        </BaseList>
-      </BasePanel>
-      <OverlayPreviewPanel
-        data-guide="overlay-preview"
-        class="overlays-page__preview"
-        :kind="kind"
-        :design="editor.draft.value"
-      />
-      <DesignInspector
-        data-guide="overlay-design"
-        class="overlays-page__inspector"
-        :editor="editor"
-        :saving="saving"
-        :error="saveError"
-        :status="saved ? t('overlays.editor.saved') : ''"
-        @save="save"
-        @discard="confirmOpen = true"
-      />
-    </div>
+          <BaseList
+            v-model:selected="selected"
+            data-guide="overlay-widgets"
+            class="overlays-page__kinds"
+            :items="items"
+            :item-key="(item) => item.kind"
+            :aria-label="t('overlays.widgets')"
+          >
+            <template #default="{ item }">
+              <IconLayers class="overlays-page__kind-icon" />
+              <span class="overlays-page__kind-name">{{ item.name }}</span>
+              <span
+                v-if="item.kind === kind && editor.dirty.value"
+                class="overlays-page__dirty"
+                aria-hidden="true"
+              >●</span>
+            </template>
+          </BaseList>
+        </BasePanel>
+      </template>
+      <template #canvas>
+        <OverlayPreviewPanel
+          data-guide="overlay-preview"
+          class="overlays-page__preview"
+          :kind="kind"
+          :design="editor.draft.value"
+        />
+      </template>
+      <template #canvas-status>
+        <span>{{ t('overlays.preview.canvas') }}</span>
+        <span>{{ kindName }}</span>
+        <span v-if="editor.dirty.value">●</span>
+        <span class="overlays-page__status-space" />
+        <span>{{ gatewayText }}</span>
+      </template>
+      <template #inspector>
+        <DesignInspector
+          data-guide="overlay-design"
+          class="overlays-page__inspector"
+          :editor="editor"
+          :saving="saving"
+          :error="saveError"
+          :status="saved ? t('overlays.editor.saved') : ''"
+          @save="save"
+          @discard="confirmOpen = true"
+        />
+      </template>
+    </EditorWorkspace>
 
     <BaseConfirmDialog
       v-model:open="confirmOpen"

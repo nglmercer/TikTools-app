@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, markRaw, ref, type Component } from 'vue';
 import { failureText } from '@/shared/api/cloud-failure.ts';
 import { useI18n } from 'vue-i18n';
-import { OVERLAY_FIELDS, OVERLAY_KINDS, type OverlayElement, type OverlayKind } from '../../../../shared/cloud-overlay-schema.ts';
+import { MAX_ELEMENTS, OVERLAY_FIELDS, OVERLAY_KINDS, type OverlayElement, type OverlayKind } from '../../../../shared/cloud-overlay-schema.ts';
 import { useCloudOverlayStore } from '@/entities/overlay/model/cloud-overlay-store.ts';
 import { useLivePreview } from '../model/use-live-preview.ts';
 import { useBundlesStore } from '@/entities/cloud-bundles/model/bundles-store.ts';
@@ -19,12 +19,28 @@ import EditorHistoryControls from '@/shared/ui/editor/EditorHistoryControls.vue'
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
+import IconAlignBottom from '@/shared/ui/icon/icons/IconAlignBottom.vue';
+import IconAlignCenterX from '@/shared/ui/icon/icons/IconAlignCenterX.vue';
+import IconAlignLeft from '@/shared/ui/icon/icons/IconAlignLeft.vue';
+import IconAlignMiddleY from '@/shared/ui/icon/icons/IconAlignMiddleY.vue';
+import IconAlignRight from '@/shared/ui/icon/icons/IconAlignRight.vue';
+import IconAlignTop from '@/shared/ui/icon/icons/IconAlignTop.vue';
+import IconBringFront from '@/shared/ui/icon/icons/IconBringFront.vue';
+import IconDistributeX from '@/shared/ui/icon/icons/IconDistributeX.vue';
+import IconDistributeY from '@/shared/ui/icon/icons/IconDistributeY.vue';
+import IconGrip from '@/shared/ui/icon/icons/IconGrip.vue';
+import IconImage from '@/shared/ui/icon/icons/IconImage.vue';
+import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
+import IconSendBack from '@/shared/ui/icon/icons/IconSendBack.vue';
+import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
+import IconWrapText from '@/shared/ui/icon/icons/IconWrapText.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
 import IconChevronUp from '@/shared/ui/icon/icons/IconChevronUp.vue';
 import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 
 const { t, te } = useI18n();
@@ -41,6 +57,51 @@ const modeOptions = computed(() => [
 ]);
 const elements = computed(() => overlay.draft.elements);
 const selectionIndex = computed(() => elements.value.findIndex((element) => element.id === overlay.selectionId));
+
+const layerIcons: Record<OverlayElement['type'], Component> = {
+  text: markRaw(IconWrapText),
+  avatar: markRaw(IconUser),
+  art: markRaw(IconImage),
+  widget: markRaw(IconPuzzle),
+};
+const dragLayerId = ref<string | null>(null);
+const dropLayerId = ref<string | null>(null);
+
+function startLayerDrag(event: DragEvent, id: string): void {
+  dragLayerId.value = id;
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', id);
+  }
+}
+
+function overLayer(event: DragEvent, id: string): void {
+  if (!dragLayerId.value || dragLayerId.value === id) return;
+  event.preventDefault();
+  dropLayerId.value = id;
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+}
+
+function dropLayer(event: DragEvent, targetId: string): void {
+  event.preventDefault();
+  const sourceId = dragLayerId.value;
+  dragLayerId.value = null;
+  dropLayerId.value = null;
+  if (!sourceId || sourceId === targetId) return;
+  const sourceIndex = elements.value.findIndex((element) => element.id === sourceId);
+  const targetIndex = elements.value.findIndex((element) => element.id === targetId);
+  if (sourceIndex < 0 || targetIndex < 0) return;
+  const target = event.currentTarget instanceof HTMLElement ? event.currentTarget.getBoundingClientRect() : null;
+  const after = target ? event.clientY > target.top + target.height / 2 : true;
+  let index = targetIndex + (after ? 1 : 0);
+  if (sourceIndex < index) index -= 1;
+  overlay.moveTo(sourceId, index);
+}
+
+function endLayerDrag(): void {
+  dragLayerId.value = null;
+  dropLayerId.value = null;
+}
 
 function problemLabel(code: string): string {
   const key = `cloudOverlays.problem.${code}`;
@@ -191,7 +252,15 @@ function setKind(value: string): void {
       />
     </div>
 
-    <div class="cloud-overlays__workspace">
+    <EditorWorkspace
+      class="cloud-overlays__workspace"
+      storage-key="cloud-overlays"
+      :sidebar-resize-label="t('overlays.editor.resizeSidebar')"
+      :inspector-resize-label="t('overlays.editor.resizeInspector')"
+      :initial-left-width="240"
+      :initial-right-width="360"
+    >
+      <template #sidebar>
       <BasePanel
         class="cloud-overlays__layers"
         :title="t('cloudOverlays.layers')"
@@ -223,44 +292,6 @@ function setKind(value: string): void {
             <IconTrash />
           </BaseIconButton>
         </template>
-        <div class="cloud-overlays__row cloud-overlays__add">
-          <BaseButton
-            size="sm"
-            @click="overlay.add('text')"
-          >
-            {{ t('cloudOverlays.addText') }}
-          </BaseButton>
-          <BaseButton
-            size="sm"
-            @click="overlay.add('avatar')"
-          >
-            {{ t('cloudOverlays.addAvatar') }}
-          </BaseButton>
-          <BaseButton
-            size="sm"
-            @click="overlay.add('art')"
-          >
-            {{ t('cloudOverlays.addArt') }}
-          </BaseButton>
-          <BaseButton
-            size="sm"
-            @click="overlay.add('widget')"
-          >
-            {{ t('cloudOverlays.addWidget') }}
-          </BaseButton>
-        </div>
-        <div class="cloud-overlays__row cloud-overlays__align">
-          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('left')">{{ t('cloudOverlays.alignLeft') }}</BaseButton>
-          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('center-x')">{{ t('cloudOverlays.alignCenterX') }}</BaseButton>
-          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('right')">{{ t('cloudOverlays.alignRight') }}</BaseButton>
-          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('top')">{{ t('cloudOverlays.alignTop') }}</BaseButton>
-          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('middle')">{{ t('cloudOverlays.alignMiddle') }}</BaseButton>
-          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('bottom')">{{ t('cloudOverlays.alignBottom') }}</BaseButton>
-          <BaseButton size="sm" :disabled="overlay.selectionIds.length < 3" @click="overlay.distribute('x')">{{ t('cloudOverlays.distributeX') }}</BaseButton>
-          <BaseButton size="sm" :disabled="overlay.selectionIds.length < 3" @click="overlay.distribute('y')">{{ t('cloudOverlays.distributeY') }}</BaseButton>
-          <BaseButton size="sm" :disabled="!overlay.selectionId" @click="overlay.selectionId && overlay.reorder(overlay.selectionId, 'front')">{{ t('cloudOverlays.bringToFront') }}</BaseButton>
-          <BaseButton size="sm" :disabled="!overlay.selectionId" @click="overlay.selectionId && overlay.reorder(overlay.selectionId, 'back')">{{ t('cloudOverlays.sendToBack') }}</BaseButton>
-        </div>
         <BaseEmptyState
           v-if="elements.length === 0"
           :title="t('cloudOverlays.noElements')"
@@ -276,16 +307,94 @@ function setKind(value: string): void {
             <button
               type="button"
               class="cloud-overlays__layer"
+              :class="{ 'cloud-overlays__layer--drop': dropLayerId === element.id }"
               :aria-pressed="overlay.selectionIds.includes(element.id)"
               @click="overlay.select(element.id, $event.shiftKey)"
+              @dragover="overLayer($event, element.id)"
+              @dragleave="dropLayerId === element.id && (dropLayerId = null)"
+              @drop="dropLayer($event, element.id)"
             >
+              <span
+                class="cloud-overlays__layer-grip"
+                draggable="true"
+                aria-hidden="true"
+                @dragstart.stop="startLayerDrag($event, element.id)"
+                @dragend="endLayerDrag"
+              >
+                <IconGrip />
+              </span>
+              <component
+                :is="layerIcons[element.type]"
+                class="cloud-overlays__layer-icon"
+              />
               <span class="cloud-overlays__layer-type">{{ t(`cloudOverlays.elementTypes.${element.type}`) }}</span>
               <span class="cloud-overlays__layer-id">{{ element.id }}</span>
             </button>
           </li>
         </ul>
       </BasePanel>
-
+      </template>
+      <template #canvas-toolbar>
+        <div
+          class="cloud-overlays__toolbar-group"
+          role="group"
+          :aria-label="t('cloudOverlays.addElement')"
+        >
+          <BaseIconButton
+            :label="t('cloudOverlays.addText')"
+            size="sm"
+            @click="overlay.add('text')"
+          >
+            <IconWrapText />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.addAvatar')"
+            size="sm"
+            @click="overlay.add('avatar')"
+          >
+            <IconUser />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.addArt')"
+            size="sm"
+            @click="overlay.add('art')"
+          >
+            <IconImage />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.addWidget')"
+            size="sm"
+            @click="overlay.add('widget')"
+          >
+            <IconPuzzle />
+          </BaseIconButton>
+        </div>
+        <span class="cloud-overlays__toolbar-divider" />
+        <div
+          class="cloud-overlays__toolbar-group"
+          role="group"
+          :aria-label="t('cloudOverlays.alignElements')"
+        >
+          <BaseIconButton size="sm" :label="t('cloudOverlays.alignLeft')" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('left')"><IconAlignLeft /></BaseIconButton>
+          <BaseIconButton size="sm" :label="t('cloudOverlays.alignCenterX')" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('center-x')"><IconAlignCenterX /></BaseIconButton>
+          <BaseIconButton size="sm" :label="t('cloudOverlays.alignRight')" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('right')"><IconAlignRight /></BaseIconButton>
+          <BaseIconButton size="sm" :label="t('cloudOverlays.alignTop')" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('top')"><IconAlignTop /></BaseIconButton>
+          <BaseIconButton size="sm" :label="t('cloudOverlays.alignMiddle')" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('middle')"><IconAlignMiddleY /></BaseIconButton>
+          <BaseIconButton size="sm" :label="t('cloudOverlays.alignBottom')" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('bottom')"><IconAlignBottom /></BaseIconButton>
+        </div>
+        <span class="cloud-overlays__toolbar-divider" />
+        <div
+          class="cloud-overlays__toolbar-group"
+          role="group"
+          :aria-label="t('cloudOverlays.arrangeElements')"
+        >
+          <BaseIconButton size="sm" :label="t('cloudOverlays.distributeX')" :disabled="overlay.selectionIds.length < 3" @click="overlay.distribute('x')"><IconDistributeX /></BaseIconButton>
+          <BaseIconButton size="sm" :label="t('cloudOverlays.distributeY')" :disabled="overlay.selectionIds.length < 3" @click="overlay.distribute('y')"><IconDistributeY /></BaseIconButton>
+          <BaseIconButton size="sm" :label="t('cloudOverlays.bringToFront')" :disabled="!overlay.selectionId" @click="overlay.selectionId && overlay.reorder(overlay.selectionId, 'front')"><IconBringFront /></BaseIconButton>
+          <BaseIconButton size="sm" :label="t('cloudOverlays.sendToBack')" :disabled="!overlay.selectionId" @click="overlay.selectionId && overlay.reorder(overlay.selectionId, 'back')"><IconSendBack /></BaseIconButton>
+        </div>
+      </template>
+      <template #canvas>
       <BasePanel
         class="cloud-overlays__stage"
         :title="t('cloudOverlays.previewTitle')"
@@ -317,7 +426,14 @@ function setKind(value: string): void {
           />
         </div>
       </BasePanel>
-
+      </template>
+      <template #canvas-status>
+        <span>{{ overlay.draft.canvas.width }} × {{ overlay.draft.canvas.height }}</span>
+        <span>{{ overlay.draft.elements.length }} / {{ MAX_ELEMENTS }}</span>
+        <span v-if="overlay.selectionIds.length > 0">{{ overlay.selectionIds.length }} ✓</span>
+        <span v-if="overlay.dirty">●</span>
+      </template>
+      <template #inspector>
       <div class="cloud-overlays__inspector">
         <BasePanel
           :title="t('cloudOverlays.properties')"
@@ -494,7 +610,9 @@ function setKind(value: string): void {
           :element="overlay.selected"
         />
       </div>
-    </div>
+      </template>
+    </EditorWorkspace>
+
 
     <section
       v-if="overlay.draft.elements.some(element => element.type === 'art')"
