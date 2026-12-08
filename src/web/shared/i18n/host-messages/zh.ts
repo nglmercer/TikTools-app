@@ -59,6 +59,8 @@ export default {
   'automation.action.core.log.field.message.label': '消息',
   'automation.action.core.code.field.source.label': '脚本',
   'automation.event.field.event.user.avatarUrl.label': '头像 URL',
+  'automation.event.field.event.user.isModerator.label': '是否为版主',
+  'automation.event.field.event.user.isSubscriber.label': '是否为订阅者',
   'automation.event.field.event.user.nickname.label': '昵称',
   'automation.event.field.event.user.secUid.label': '安全用户 ID',
   'automation.event.field.event.user.uniqueId.label': '用户名',

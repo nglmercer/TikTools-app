@@ -59,6 +59,8 @@ export default {
   "automation.action.core.log.field.message.label": "メッセージ",
   "automation.action.core.code.field.source.label": "スクリプト",
   "automation.event.field.event.user.avatarUrl.label": "アバター画像のURL",
+  "automation.event.field.event.user.isModerator.label": "モデレーター",
+  "automation.event.field.event.user.isSubscriber.label": "サブスクライバー",
   "automation.event.field.event.user.nickname.label": "ニックネーム",
   "automation.event.field.event.user.secUid.label": "セキュアユーザーID",
   "automation.event.field.event.user.uniqueId.label": "ユーザー名",
