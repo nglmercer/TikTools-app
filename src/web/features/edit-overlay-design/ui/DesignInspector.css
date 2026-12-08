@@ -58,6 +58,17 @@
   font-weight: var(--font-weight-semibold);
 }
 
+/* Toggle rows read as one line: label left, switch right — never stacked. */
+.design-inspector .base-form-row:has([role='switch']) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.design-inspector .base-form-row:has([role='switch']) .base-form-row__label {
+  flex: 1;
+}
+
 .design-inspector__status {
   flex: 1;
   overflow: hidden;

@@ -22,15 +22,25 @@ async function openOverlays(page: Page) {
   const capture = await installFakeHost(page, emptyState(), { theme: 'dark' });
   await openApp(page);
   await page.getByRole('link', { name: t('navigation.overlays'), exact: true }).click();
+  // The inspector starts closed; pressing a widget deploys the editor pane.
+  await page.locator('.overlays-page__widget-item').first().click();
   await expect(page.getByRole('listbox', { name: t('overlays.editor.sections.layers'), exact: true })).toBeVisible();
   return capture;
 }
 
 const layers = (page: Page) => page.getByRole('listbox', { name: t('overlays.editor.sections.layers'), exact: true });
 
+async function backToLayers(page: Page) {
+  // A layer detail left open hides the layers list; return to it when shown.
+  const back = page.getByRole('button', { name: t('common.back'), exact: true });
+  if (await back.isVisible()) {
+    await back.click();
+  }
+}
+
 async function chooseOverlayKind(page: Page, label: string) {
-  await page.getByRole('combobox', { name: t('cloudOverlays.kind'), exact: true }).click();
-  await page.getByRole('option', { name: label, exact: true }).click();
+  await page.locator('.overlays-page__widget-item').filter({ hasText: label }).click();
+  await backToLayers(page);
 }
 
 test('layer text edits update the preview, save, and survive navigation', async ({ page }) => {
@@ -62,6 +72,7 @@ test('every widget exposes its default layers in the inspector and preview', asy
   ] as const) {
     await chooseOverlayKind(page, kind);
     for (const field of fields) {
+      await backToLayers(page);
       await layers(page).getByRole('option', { name: new RegExp(field + ' Text') }).click();
       await expect(page.getByRole('textbox', { name: t('overlays.editor.layerContent'), exact: true })).toBeVisible();
     }
@@ -74,8 +85,11 @@ test('every widget exposes its default layers in the inspector and preview', asy
 test('gift layers can be removed, undone, and restored with redo', async ({ page }) => {
   const capture = await openOverlays(page);
   await chooseOverlayKind(page, t('overlays.kinds.gift.name'));
-  await layers(page).getByRole('option', { name: /Diamonds Text/ }).click();
-  await page.getByRole('button', { name: t('overlays.editor.removeLayer'), exact: true }).click();
+  const diamonds = layers(page).getByRole('option', { name: /Diamonds Text/ });
+  await diamonds.click();
+  await diamonds.hover();
+  await diamonds.getByRole('button', { name: t('overlays.editor.layerMenu'), exact: true }).click();
+  await page.getByRole('menuitem', { name: t('overlays.editor.removeLayer'), exact: true }).click();
   await expect(layers(page).getByRole('option', { name: /Diamonds Text/ })).toHaveCount(0);
   await expect(page.locator('.widget-layer-text.is-diamonds, .gift-diamonds')).toHaveCount(0);
   await page.getByRole('button', { name: t('overlays.editor.undo'), exact: true }).click();
@@ -89,6 +103,7 @@ test('gift layers can be removed, undone, and restored with redo', async ({ page
 
 test('card styles preview, discard, save per widget, and reset', async ({ page }) => {
   const capture = await openOverlays(page);
+  await page.getByRole('tab', { name: t('overlays.editor.title'), exact: true }).click();
   const background = page.getByRole('textbox', { name: t('overlays.editor.controls.background'), exact: true });
   await background.fill('#112233');
   await background.press('Enter');
@@ -180,7 +195,9 @@ test('all widget previews render locally without a gateway and replay', async ({
   });
   await openApp(page);
   await page.getByRole('link', { name: t('navigation.overlays'), exact: true }).click();
+  await page.getByRole('button', { name: t('overlays.source.title'), exact: true }).click();
   await expect(page.getByRole('button', { name: t('overlays.source.copy'), exact: true })).toBeDisabled();
+  await page.getByRole('button', { name: t('common.close'), exact: true }).click();
   for (const [label, kind, selector] of [
     [t('overlays.kinds.follow.name'), 'follow', '.overlay-item-card'],
     ['Gift alert', 'gift', '.overlay-item-card'],
@@ -202,6 +219,7 @@ test('all widget previews render locally without a gateway and replay', async ({
   expect(gatewayRequests).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('widgets-preview.png') });
   await page.setViewportSize({ width: 520, height: 800 });
+  await page.getByRole('button', { name: t('overlays.preview.title'), exact: true }).click();
   const preview = await page.locator('.overlay-preview__canvas').boundingBox();
   const card = await page.locator(SEL.subscribeCard).boundingBox();
   expect(defined(card).width).toBeLessThanOrEqual(defined(preview).width);

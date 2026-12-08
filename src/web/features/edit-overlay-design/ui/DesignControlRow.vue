@@ -9,14 +9,15 @@ import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
 import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconChevronUp from '@/shared/ui/icon/icons/IconChevronUp.vue';
-import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
+import IconCircleSlash from '@/shared/ui/icon/icons/IconCircleSlash.vue';
+import IconFade from '@/shared/ui/icon/icons/IconFade.vue';
 import IconMinus from '@/shared/ui/icon/icons/IconMinus.vue';
 import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
-import IconStop from '@/shared/ui/icon/icons/IconStop.vue';
 import IconZap from '@/shared/ui/icon/icons/IconZap.vue';
-import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
+import BaseSwitch from '@/shared/ui/switch/BaseSwitch.vue';
 import BaseColorField from '@/shared/ui/color-field/BaseColorField.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
+import BaseIconSelect from '@/shared/ui/menu/BaseIconSelect.vue';
 import BaseSegmented from '@/shared/ui/segmented/BaseSegmented.vue';
 import BaseSlider from '@/shared/ui/slider/BaseSlider.vue';
 import type { DesignDefaults, ScalarControl } from '../lib/design-controls.ts';
@@ -50,8 +51,8 @@ const CHOICE_ICONS: Record<string, Component> = {
   'slide-left': markRaw(IconChevronLeft),
   'slide-right': markRaw(IconChevronRight),
   pop: markRaw(IconZap),
-  fade: markRaw(IconEye),
-  none: markRaw(IconStop),
+  fade: markRaw(IconFade),
+  none: markRaw(IconCircleSlash),
   spring: markRaw(IconZap),
   standard: markRaw(IconMinus),
   linear: markRaw(IconRows),
@@ -105,10 +106,20 @@ const unitLabel = computed(() => (props.control.kind === 'range' ? props.control
         :for="id"
       >{{ value }}{{ unitLabel ? ` ${unitLabel}` : '' }}</output>
     </span>
-    <BaseCheckbox
+    <BaseSwitch
       v-else-if="control.kind === 'toggle'"
       :id="id"
       :model-value="Boolean(value)"
+      :disabled="controlDisabled"
+      @update:model-value="emit('update', $event)"
+    />
+    <BaseIconSelect
+      v-else-if="control.kind === 'choice' && choiceOptions.length > 3"
+      :id="id"
+      class="w-full"
+      :model-value="String(value)"
+      :options="choiceOptions"
+      :label="control.label"
       :disabled="controlDisabled"
       @update:model-value="emit('update', $event)"
     />

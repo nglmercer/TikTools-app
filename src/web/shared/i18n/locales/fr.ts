@@ -1261,6 +1261,10 @@ export default {
       layerName: 'Nom',
       layerContent: 'Contenu',
       addLayer: 'Ajouter un calque',
+      layerMenu: 'Menu du calque',
+      resizeLayers: 'Redimensionner les calques et le détail',
+      duplicateLayer: 'Dupliquer le calque',
+      searchTokens: 'Rechercher un token',
       removeLayer: 'Supprimer le calque',
       newText: 'Nouveau texte',
       layerKinds: {

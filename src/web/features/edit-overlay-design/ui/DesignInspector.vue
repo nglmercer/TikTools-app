@@ -42,8 +42,10 @@ const props = withDefaults(
     hideLayersSection?: boolean;
     /** Embedded in a host panel that already labels this tab; skip the title. */
     embedded?: boolean;
+    /** The host renders the options trigger (e.g. in its header); hide the inline one. */
+    hideEmbeddedOptions?: boolean;
   }>(),
-  { saving: false, status: '', error: null, hideLayersSection: false, embedded: false },
+  { saving: false, status: '', error: null, hideLayersSection: false, embedded: false, hideEmbeddedOptions: false },
 );
 
 const layerSelection = defineModel<string | null>('layerSelection', { default: null });
@@ -121,6 +123,9 @@ function openOptions(event: MouseEvent): void {
   optionsOpen.value = true;
 }
 
+/** Hosts rendering the trigger themselves (pane header) call this. */
+defineExpose({ openOptions });
+
 function onOption(action: MenuAction): void {
   if (action.id === 'section' && current.value) props.editor.resetSection(current.value.id, controls.value);
   else if (action.id === 'design') props.editor.resetDesign();
@@ -185,7 +190,10 @@ function onKeydown(event: KeyboardEvent): void {
       class="design-inspector__body"
       :disabled="saving"
     >
-      <div class="design-inspector__head">
+      <div
+        v-if="!hideEmbeddedOptions"
+        class="design-inspector__head"
+      >
         <BaseIconButton
           :label="t('overlays.editor.options')"
           size="sm"
@@ -216,7 +224,10 @@ function onKeydown(event: KeyboardEvent): void {
         />
       </section>
     </fieldset>
-    <template #footer>
+    <template
+      v-if="error || status"
+      #footer
+    >
       <span
         class="design-inspector__status"
         :class="{ 'design-inspector__status--error': error }"

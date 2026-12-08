@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { computed, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
+import { computed, markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { WidgetLayer, WidgetLayerSeed } from '../../../../widgets/sdk/template.ts';
 import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
@@ -39,6 +39,8 @@ import IconGrid from '@/shared/ui/icon/icons/IconGrid.vue';
 import IconPencil from '@/shared/ui/icon/icons/IconPencil.vue';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
+import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
+import IconSliders from '@/shared/ui/icon/icons/IconSliders.vue';
 import IconExpandAll from '@/shared/ui/icon/icons/IconExpandAll.vue';
 import IconMinus from '@/shared/ui/icon/icons/IconMinus.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
@@ -65,6 +67,20 @@ const saving = ref(false);
 const saveError = ref<string | null>(null);
 const saved = ref(false);
 const layerSelection = ref<string | null>(null);
+const editorTab = ref<'capas' | 'props'>('capas');
+const layersEditor = useTemplateRef<InstanceType<typeof LayersEditor>>('layersEditor');
+const designInspector = useTemplateRef<InstanceType<typeof DesignInspector>>('designInspector');
+
+function openDesignOptions(event: MouseEvent): void {
+  designInspector.value?.openOptions(event);
+}
+
+/** The add button lives in the pane header: it works from both tabs. */
+async function openAddLayer(event: MouseEvent): Promise<void> {
+  editorTab.value = 'capas';
+  await nextTick();
+  layersEditor.value?.openAddMenu(event);
+}
 // Proposal 1 layout: the widget list owns the sidebar; the editor panel
 // (Capas/Propiedades tabs) deploys over the workspace on desktop and becomes
 // a separate screen below the preview on narrow viewports (<900px, the
@@ -91,10 +107,6 @@ const editor = useDesignEditor(kind, source, {
   newLayer: (layerKind: WidgetLayer['kind']) => t(`overlays.editor.layerKinds.${layerKind}`),
   newText: () => t('overlays.editor.newText'),
 });
-
-const selectedLabel = computed(
-  () => editor.layers.value.find((entry) => entry.id === layerSelection.value)?.name ?? '',
-);
 
 const items = computed(() => overlayKinds.map((value) => ({ kind: value, name: t(`overlays.kinds.${value}.name`) })));
 
@@ -148,6 +160,7 @@ function onFilterSelect(action: MenuAction): void {
 }
 
 function openEditor(): void {
+  editorTab.value = 'capas';
   if (narrow.value) {
     mobileScreen.value = 'preview';
     mobilePanelOpen.value = true;
@@ -245,8 +258,11 @@ onBeforeUnmount(() => {
 
 <template>
   <div
-    class="overlays-page"
-    :class="{ 'overlays-page--mobile-editing': narrow && mobilePanelOpen }"
+    class="overlays-page flex min-h-0 min-w-0 flex-1 flex-col gap-[var(--space-4)] p-[var(--space-4)] max-[800px]:overflow-x-hidden max-[800px]:overflow-y-auto max-[800px]:p-[var(--space-3)] [&_.editor-document-bar_.base-button\_\_label]:hidden"
+    :class="{
+      'overlays-page--mobile-editing': narrow && mobilePanelOpen,
+      'max-[900px]:[&_.editor-workspace\_\_center]:flex-none': narrow && mobilePanelOpen,
+    }"
     data-guide-scope="overlays"
   >
     <EditorDocumentBar
@@ -267,7 +283,7 @@ onBeforeUnmount(() => {
       <template #document>
         <span
           v-if="narrow"
-          class="overlays-page__mobile-nav"
+          class="overlays-page__mobile-nav flex flex-none items-center gap-[var(--space-1)] [&>*]:flex-none"
           role="group"
           :aria-label="t('navigation.overlays')"
         >
@@ -298,9 +314,9 @@ onBeforeUnmount(() => {
         </span>
         <component
           :is="KIND_ICONS[kind]"
-          class="overlays-page__kind-icon"
+          class="overlays-page__kind-icon flex-none opacity-75"
         />
-        <strong class="overlays-page__doc-name">{{ kindName }}</strong>
+        <strong class="overlays-page__doc-name min-w-0 truncate font-semibold max-[900px]:hidden">{{ kindName }}</strong>
       </template>
       <template #actions>
         <GuideButton
@@ -321,8 +337,12 @@ onBeforeUnmount(() => {
           </template>{{ t('overlayLibrary.browse') }}
         </BaseButton>
         <BaseIconButton
-          class="overlays-page__gateway-btn"
-          :class="`overlays-page__gateway--${tone}`"
+          class="overlays-page__gateway-btn relative after:absolute after:right-[2px] after:top-[2px] after:h-[7px] after:w-[7px] after:rounded-full after:bg-[var(--color-text-subtle)] after:content-['']"
+          :class="{
+            'after:bg-[var(--color-success)]': tone === 'ok',
+            'after:bg-[var(--color-warning)]': tone === 'busy',
+            'after:bg-[var(--color-danger)]': tone === 'error',
+          }"
           data-guide="overlay-gateway"
           :label="gatewayText"
           :hint="gatewayHint || gatewayText"
@@ -349,10 +369,10 @@ onBeforeUnmount(() => {
 
     <p
       v-if="designsError"
-      class="overlays-page__error"
+      class="overlays-page__error m-0 flex flex-none items-center gap-[var(--space-3)] rounded-[var(--radius-sm)] border-[length:var(--border-width)] border-[var(--color-danger)] px-[var(--space-4)] py-[var(--space-3)] text-[var(--color-danger-hover)]"
       role="alert"
     >
-      <span>{{ t('overlays.editor.loadError', { error: designsError }) }}</span>
+      <span class="flex-1">{{ t('overlays.editor.loadError', { error: designsError }) }}</span>
       <BaseButton
         size="sm"
         @click="store.loadDesigns()"
@@ -367,8 +387,12 @@ onBeforeUnmount(() => {
       @select="requestKind($event); cloudOpen = false"
     />
     <EditorWorkspace
-      class="overlays-page__workspace"
-      :class="{ 'overlays-page__workspace--grid': gridOn }"
+      class="overlays-page__workspace min-h-0 flex-1 max-[800px]:flex-none"
+      :class="{
+        'overlays-page__workspace--grid': gridOn,
+        '[&_.overlay-preview\_\_canvas]:bg-[linear-gradient(var(--color-border-subtle)_1px,transparent_1px),linear-gradient(90deg,var(--color-border-subtle)_1px,transparent_1px)]': gridOn,
+        '[&_.overlay-preview\_\_canvas]:[background-size:32px_32px]': gridOn,
+      }"
       storage-key="local-overlays"
       :sidebar-open="!(narrow && mobileScreen !== 'widgets')"
       :center-open="!(narrow && mobileScreen === 'widgets')"
@@ -382,7 +406,7 @@ onBeforeUnmount(() => {
           :title="t('overlays.widgets')"
           flush
         >
-          <div class="overlays-page__widget-tools">
+          <div class="overlays-page__widget-tools flex items-center gap-[var(--space-2)] p-[var(--space-3)] [&>.base-text-field]:min-w-0 [&>.base-text-field]:flex-1">
             <BaseTextField
               v-model="query"
               type="search"
@@ -410,7 +434,7 @@ onBeforeUnmount(() => {
             @select="onFilterSelect"
           />
           <ul
-            class="overlays-page__widget-list"
+            class="overlays-page__widget-list m-0 grid list-none gap-[2px] px-[var(--space-2)] pb-[var(--space-2)] pt-0"
             data-guide="overlay-widgets"
           >
             <li
@@ -419,30 +443,30 @@ onBeforeUnmount(() => {
             >
               <button
                 type="button"
-                class="overlays-page__widget-item"
+                class="overlays-page__widget-item flex min-h-[40px] w-full cursor-pointer items-center gap-[var(--space-2)] rounded-[var(--radius-sm)] border-[length:var(--border-width)] border-solid border-transparent bg-transparent px-[var(--space-3)] py-[var(--space-2)] text-left text-[var(--color-text)] [font:inherit] hover:bg-[var(--color-bg-overlay)] aria-[current=true]:border-[var(--color-border-selected)] aria-[current=true]:bg-[var(--color-bg-overlay)]"
                 :aria-current="item.kind === kind"
                 @click="pickWidget(item.kind)"
               >
                 <component
                   :is="KIND_ICONS[item.kind]"
-                  class="overlays-page__kind-icon"
+                  class="overlays-page__kind-icon flex-none opacity-75"
                 />
-                <span class="overlays-page__kind-name">{{ item.name }}</span>
+                <span class="overlays-page__kind-name min-w-0 flex-1 truncate">{{ item.name }}</span>
                 <span
                   v-if="item.kind === kind && editor.dirty.value"
-                  class="overlays-page__dirty"
+                  class="overlays-page__dirty text-[length:8px] text-[var(--color-warning)]"
                   aria-hidden="true"
                 >●</span>
                 <IconCheck
                   v-if="item.kind === kind"
-                  class="overlays-page__kind-check"
+                  class="overlays-page__kind-check flex-none text-[var(--color-accent)]"
                 />
               </button>
             </li>
           </ul>
           <p
             v-if="filteredItems.length === 0"
-            class="overlays-page__description"
+            class="overlays-page__description m-0 whitespace-normal p-[var(--space-2)] text-[length:var(--font-size-sm)] text-[var(--color-text-subtle)]"
             role="status"
           >
             {{ t('overlayLibrary.empty') }}
@@ -451,7 +475,7 @@ onBeforeUnmount(() => {
       </template>
       <template #canvas-toolbar>
         <div
-          class="overlays-page__canvas-tools"
+          class="overlays-page__canvas-tools flex items-center gap-[var(--space-1)]"
           role="group"
           :aria-label="t('cloudOverlays.canvasZoom')"
         >
@@ -463,7 +487,7 @@ onBeforeUnmount(() => {
           >
             <IconMinus />
           </BaseIconButton>
-          <output class="overlays-page__zoom">{{ Math.round(zoom * 100) }}%</output>
+          <output class="overlays-page__zoom min-w-[44px] text-center text-[length:var(--font-size-sm)] text-[var(--color-text-muted)] [font-variant-numeric:tabular-nums]">{{ Math.round(zoom * 100) }}%</output>
           <BaseIconButton
             :label="t('cloudOverlays.zoomIn')"
             size="sm"
@@ -503,17 +527,38 @@ onBeforeUnmount(() => {
       <template #canvas>
         <OverlayPreviewPanel
           data-guide="overlay-preview"
-          class="overlays-page__preview"
+          class="overlays-page__preview max-[800px]:min-h-[300px]"
+          :class="{ 'max-[900px]:min-h-[280px]': narrow && mobilePanelOpen }"
           :kind="kind"
           :design="editor.draft.value"
           :zoom="zoom"
         />
       </template>
       <template #inspector>
-        <div class="overlays-page__inspector overlays-page__editor-pane">
-          <div class="overlays-page__editor-head">
-            <span class="badge">{{ selectedLabel }}</span>
-            <span class="spacer" />
+        <div class="overlays-page__inspector overlays-page__editor-pane flex h-full min-h-0 flex-col gap-[var(--space-4)] overflow-hidden pb-[var(--space-4)] max-[800px]:h-auto max-[800px]:min-h-[360px] [&_.base-form-grid]:grid-cols-[minmax(0,1fr)] [&_.base-form-grid]:gap-[var(--space-2)] [&_.base-form-row\_\_label]:justify-self-start [&_.base-form-row\_\_label]:text-left [&_.base-segmented]:h-auto [&_.base-segmented]:w-full [&_.base-segmented]:flex-wrap [&_.base-segmented\_\_option]:flex-[1_1_auto] [&_.base-slider]:min-w-0 [&_.design-inspector]:flex-none [&_.design-inspector]:h-auto [&_.layers-editor]:px-[var(--space-3)] [&_.layers-editor]:pb-[var(--space-3)] [&_.layers-editor]:pt-0">
+          <div class="overlays-page__editor-head flex items-center gap-[var(--space-2)] px-[var(--space-3)] pb-0 pt-[var(--space-3)]">
+            <BaseButton
+              size="sm"
+              @click="openAddLayer"
+            >
+              <template #icon>
+                <IconPlus />
+              </template>{{ t('overlays.editor.addLayer') }}
+            </BaseButton>
+            <BaseIconButton
+              :label="t('overlays.editor.options')"
+              size="sm"
+              aria-haspopup="menu"
+              :disabled="saving"
+              @click="openDesignOptions"
+            >
+              <IconMoreVertical />
+            </BaseIconButton>
+            <span
+              role="status"
+              class="overlays-page__editor-status min-w-0 flex-1 truncate text-left text-[length:var(--font-size-sm)]"
+              :class="saveError ? 'text-[var(--color-danger-hover)]' : 'text-[var(--color-success)]'"
+            >{{ saveError || (saved ? t('overlays.editor.saved') : '') }}</span>
             <BaseIconButton
               v-if="!narrow"
               :label="t('overlays.editor.title')"
@@ -523,22 +568,67 @@ onBeforeUnmount(() => {
               <IconChevronRight />
             </BaseIconButton>
           </div>
-          <LayersEditor
-            v-model:selected="layerSelection"
-            :editor="editor"
-            master-detail
-          />
-          <DesignInspector
-            hide-layers-section
-            embedded
-            class="design-inspector--embedded"
-            data-guide="overlay-design"
-            v-model:layer-selection="layerSelection"
-            :editor="editor"
-            :saving="saving"
-            :error="saveError"
-            :status="saved ? t('overlays.editor.saved') : ''"
-          />
+          <!-- Literal class strings on purpose: the utility extractor does not
+               discover strings returned from helpers (nglmercer/tailwind-rs#72). -->
+          <div
+            class="overlays-page__editor-tabs mx-[var(--space-3)] flex gap-[2px] rounded-md border border-[var(--color-border)] bg-[var(--color-bg-control-active)] p-[3px]"
+            role="tablist"
+            :aria-label="t('overlays.editor.title')"
+          >
+            <button
+              type="button"
+              role="tab"
+              class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded border-0 px-3 text-[length:var(--font-size-md)]"
+              :class="{
+                'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]': editorTab === 'capas',
+                'bg-transparent text-[var(--color-text-muted)]': editorTab !== 'capas',
+              }"
+              :aria-selected="editorTab === 'capas'"
+              @click="editorTab = 'capas'"
+            >
+              <IconLayers :size="18" />{{ t('overlays.editor.sections.layers') }}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              class="flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded border-0 px-3 text-[length:var(--font-size-md)]"
+              :class="{
+                'bg-[var(--color-accent)] text-[var(--color-text-on-accent)]': editorTab === 'props',
+                'bg-transparent text-[var(--color-text-muted)]': editorTab !== 'props',
+              }"
+              :aria-selected="editorTab === 'props'"
+              @click="editorTab = 'props'"
+            >
+              <IconSliders :size="18" />{{ t('overlays.editor.title') }}
+            </button>
+          </div>
+          <div
+            v-show="editorTab === 'capas'"
+            class="flex min-h-0 flex-1 flex-col"
+          >
+            <LayersEditor
+              ref="layersEditor"
+              v-model:selected="layerSelection"
+              :editor="editor"
+              stacked
+            />
+          </div>
+          <div
+            v-show="editorTab === 'props'"
+            class="min-h-0 flex-1 overflow-y-auto px-[var(--space-3)] pb-[var(--space-3)]"
+          >
+            <DesignInspector
+              ref="designInspector"
+              hide-layers-section
+              embedded
+              hide-embedded-options
+              class="design-inspector--embedded"
+              data-guide="overlay-design"
+              v-model:layer-selection="layerSelection"
+              :editor="editor"
+              :saving="saving"
+            />
+          </div>
         </div>
       </template>
     </EditorWorkspace>

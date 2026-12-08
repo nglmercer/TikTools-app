@@ -221,6 +221,29 @@ export function useDesignEditor(kind: Readonly<Ref<OverlayKind>>, source: Readon
     return id;
   }
 
+  function duplicateLayer(id: string): string {
+    const current = layers.value;
+    const at = current.findIndex((layer) => layer.id === id);
+    const source = current[at];
+    if (!source) return id;
+    let name = `${source.name} copia`;
+    let suffix = 2;
+    while (current.some((layer) => layer.name === name)) {
+      name = `${source.name} copia ${suffix}`;
+      suffix += 1;
+    }
+    let copyId: string;
+    do copyId = `layer:${Math.random().toString(36).slice(2, 12)}`;
+    while (current.some((layer) => layer.id === copyId));
+    const copy: WidgetLayer = { ...source, id: copyId, name };
+    change('layers:duplicate', () => {
+      const next = [...layers.value];
+      next.splice(at + 1, 0, copy);
+      draft.value = { ...draft.value, layers: next };
+    });
+    return copyId;
+  }
+
   function sectionResetKeys(sectionId: string, controls: Readonly<Record<string, ScalarControl>>): string[] {
     const section = schema.value.editorSections.find((item) => item.id === sectionId);
     if (!section) return [];
@@ -286,6 +309,7 @@ export function useDesignEditor(kind: Readonly<Ref<OverlayKind>>, source: Readon
     moveLayerTo,
     removeLayer,
     addLayer,
+    duplicateLayer,
     sectionResetKeys,
     resetSection,
     resetDesign,

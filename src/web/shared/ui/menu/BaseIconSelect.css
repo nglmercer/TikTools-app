@@ -1,24 +1,29 @@
 /* src/web/shared/ui/menu/BaseIconSelect.vue. */
+/* App tokens first; the docs theme (no app tokens) falls back to its own vars. */
 .icon-select {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--space-2, 4px);
   max-width: 100%;
-  padding: 5px 9px;
-  border: 1px solid var(--vp-c-divider, var(--color-border, currentColor));
-  border-radius: 5px;
-  background: var(--vp-c-bg, transparent);
-  color: inherit;
-  font: 11px/1.4 var(--vp-font-family-base, var(--font-family, inherit));
+  min-height: var(--control-height-md, 26px);
+  padding: 0 var(--space-3, 6px);
+  border: var(--border-width, 1px) solid var(--color-border, var(--vp-c-divider, currentColor));
+  border-radius: var(--radius-md, 5px);
+  background: var(--color-bg-field, var(--vp-c-bg, transparent));
+  color: var(--color-text, inherit);
+  font-family: var(--font-family, inherit);
+  font-size: var(--font-size-md, 13px);
   white-space: nowrap;
   cursor: pointer;
 }
-
-.icon-select:hover,
-.icon-select[aria-expanded='true'] { border-color: var(--vp-c-brand-1, var(--color-border-focus, currentColor)); }
+.icon-select:hover { border-color: var(--color-border-strong, var(--vp-c-brand-1, currentColor)); }
+.icon-select[aria-expanded='true'] { border-color: var(--color-border-focus, var(--vp-c-brand-1, currentColor)); }
+.icon-select:focus-visible { outline: none; box-shadow: var(--focus-ring, 0 0 0 1px var(--vp-c-brand-1, currentColor)); }
+.icon-select:disabled {
+  border-color: var(--color-border-subtle, var(--vp-c-divider, currentColor));
+  color: var(--color-text-disabled, inherit);
+  cursor: default;
+}
 .icon-select__value { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.icon-select__icon,
-.icon-select__caret { width: 12px; height: 12px; flex: none; }
-.icon-select__caret { opacity: .7; }
-.icon-select:focus-visible { outline: 2px solid var(--vp-c-brand-1, var(--color-border-focus, currentColor)); outline-offset: 2px; }
-
+.icon-select__icon { width: var(--icon-size, 16px); height: var(--icon-size, 16px); flex: none; }
+.icon-select__caret { width: 12px; height: 12px; flex: none; opacity: .7; }

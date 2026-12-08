@@ -5,6 +5,7 @@ import type { WidgetStyle } from '../../../../../../src/widgets/sdk/template.ts'
 import type { OverlayKind } from '../../../../../../src/widgets/runtime/document.ts';
 import { scalarControls, type ControlLabels } from '../../../../../../src/web/features/edit-overlay-design/lib/design-controls.ts';
 import { useDesignEditor } from '../../../../../../src/web/features/edit-overlay-design/model/use-design-editor.ts';
+import { defined } from '../../../../../shared/index.ts';
 
 const t = translator();
 
@@ -104,6 +105,19 @@ describe('useDesignEditor', () => {
     expect(editor.layers.value[1]?.name).toBe('Shout');
     editor.removeLayer(id);
     expect(editor.layers.value).toHaveLength(initial);
+  });
+
+  it('duplicates a layer right below the source with a copy name', () => {
+    const { editor } = setup('follow');
+    const initial = editor.layers.value.length;
+    const source = defined(editor.layers.value[1]);
+    const copyId = editor.duplicateLayer(source.id);
+    expect(editor.layers.value).toHaveLength(initial + 1);
+    expect(editor.layers.value[2]?.id).toBe(copyId);
+    expect(editor.layers.value[2]).toMatchObject({ kind: source.kind, name: `${source.name} copia` });
+    expect(editor.layers.value[2]?.text).toBe(source.text);
+    editor.undo();
+    expect(editor.layers.value.some((layer) => layer.id === copyId)).toBe(false);
   });
 
   it('resets one section or the whole design', () => {

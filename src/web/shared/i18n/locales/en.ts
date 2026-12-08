@@ -1259,6 +1259,10 @@ export default {
       layerName: 'Name',
       layerContent: 'Content',
       addLayer: 'Add layer',
+      layerMenu: 'Layer menu',
+      resizeLayers: 'Resize layers and detail',
+      duplicateLayer: 'Duplicate layer',
+      searchTokens: 'Search tokens',
       removeLayer: 'Remove layer',
       newText: 'New text',
       layerKinds: {

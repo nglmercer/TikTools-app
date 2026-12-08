@@ -21,7 +21,12 @@ const model = defineModel<string>({ default: '' });
 const { rootAttrs, controlAttrs } = useSplitAttrs();
 const area = useTemplateRef('area');
 
-defineExpose({ focus: () => area.value?.focus() });
+defineExpose({
+  focus: () => area.value?.focus(),
+  select: () => area.value?.select(),
+  selection: () => (area.value ? { start: area.value.selectionStart ?? 0, end: area.value.selectionEnd ?? 0 } : null),
+  setSelection: (start: number, end: number = start) => area.value?.setSelectionRange(start, end),
+});
 </script>
 
 <template>

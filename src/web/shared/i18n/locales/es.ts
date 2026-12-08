@@ -1261,6 +1261,10 @@ export default {
       layerName: 'Nombre',
       layerContent: 'Contenido',
       addLayer: 'Añadir capa',
+      layerMenu: 'Menú de capa',
+      resizeLayers: 'Redimensionar capas y detalle',
+      duplicateLayer: 'Duplicar capa',
+      searchTokens: 'Buscar tokens',
       removeLayer: 'Quitar capa',
       newText: 'Texto nuevo',
       layerKinds: {

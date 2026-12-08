@@ -1261,6 +1261,10 @@ export default {
       layerName: 'Nome',
       layerContent: 'Conteúdo',
       addLayer: 'Adicionar camada',
+      layerMenu: 'Menu da camada',
+      resizeLayers: 'Redimensionar camadas e detalhe',
+      duplicateLayer: 'Duplicar camada',
+      searchTokens: 'Pesquisar tokens',
       removeLayer: 'Remover camada',
       newText: 'Novo texto',
       layerKinds: {

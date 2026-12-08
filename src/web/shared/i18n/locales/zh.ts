@@ -1259,6 +1259,10 @@ export default {
       layerName: "名称",
       layerContent: "内容",
       addLayer: "添加图层",
+      layerMenu: '图层菜单',
+      resizeLayers: '调整图层和详情大小',
+      duplicateLayer: '复制图层',
+      searchTokens: '搜索令牌',
       removeLayer: "移除图层",
       newText: "新文本",
       layerKinds: {

@@ -90,6 +90,27 @@
   min-width: 0;
 }
 
+/* Narrow panel: stack form rows and let segmented controls wrap
+   instead of clipping at the right edge. */
+.overlay-editor-panel .base-form-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.overlay-editor-panel .base-segmented {
+  flex-wrap: wrap;
+  height: auto;
+  max-width: 100%;
+}
+
+.overlay-editor-panel .base-segmented__option {
+  flex: 1 1 auto;
+}
+
+.overlay-editor-panel .base-slider {
+  min-width: 0;
+}
+
 /* Layers list fills the pane instead of leaving a void below it. */
 .overlay-editor-panel .layers-editor {
   min-height: 0;

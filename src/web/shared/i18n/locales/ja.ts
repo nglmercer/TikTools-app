@@ -1259,6 +1259,10 @@ export default {
       layerName: "名前",
       layerContent: "内容",
       addLayer: "レイヤーを追加",
+      layerMenu: 'レイヤーメニュー',
+      resizeLayers: 'レイヤーと詳細のサイズを変更',
+      duplicateLayer: 'レイヤーを複製',
+      searchTokens: 'トークンを検索',
       removeLayer: "レイヤーを削除",
       newText: "新しいテキスト",
       layerKinds: {

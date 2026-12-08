@@ -49,6 +49,7 @@ const emit = defineEmits<{ undo: []; redo: []; discard: []; save: [] }>();
       <BaseButton
         v-if="showDiscard"
         size="sm"
+        :aria-label="discardLabel"
         :disabled="!dirty || disabled"
         @click="emit('discard')"
       >
@@ -60,6 +61,7 @@ const emit = defineEmits<{ undo: []; redo: []; discard: []; save: [] }>();
         v-if="showSave"
         size="sm"
         variant="primary"
+        :aria-label="saveLabel"
         :disabled="!dirty || disabled || saveDisabled"
         @click="emit('save')"
       >
