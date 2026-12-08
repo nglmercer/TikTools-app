@@ -127,7 +127,7 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "parking_lot",
  "percent-encoding",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
  "x11rb",
 ]
 
@@ -1239,7 +1239,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -3958,7 +3958,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6e4d69d0fa3e7f6f9cf6b53a0e83e4fc99ba3586f65ce166cff30bd13bb4ad2"
 dependencies = [
  "heck 0.4.1",
- "itertools 0.15.0",
+ "itertools 0.10.5",
  "log",
  "multimap",
  "petgraph",
@@ -3977,7 +3977,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad9c5423459fa2f729b8d9235fab810aa29628b171467744fc86d21460ad70d"
 dependencies = [
  "anyhow",
- "itertools 0.15.0",
+ "itertools 0.10.5",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -4129,7 +4129,7 @@ dependencies = [
  "once_cell",
  "socket2",
  "tracing",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4509,7 +4509,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -4567,7 +4567,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5216,10 +5216,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -6488,7 +6488,7 @@ checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 [[package]]
 name = "vize_armature"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "compact_str",
  "htmlize",
@@ -6507,7 +6507,7 @@ dependencies = [
 [[package]]
 name = "vize_atelier_core"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "compact_str",
  "memoffset",
@@ -6534,7 +6534,7 @@ dependencies = [
 [[package]]
 name = "vize_atelier_dom"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "phf 0.13.1",
  "serde",
@@ -6548,7 +6548,7 @@ dependencies = [
 [[package]]
 name = "vize_atelier_sfc"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "libc",
  "memchr",
@@ -6585,7 +6585,7 @@ dependencies = [
 [[package]]
 name = "vize_atelier_ssr"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "serde",
  "vize_armature",
@@ -6603,7 +6603,7 @@ dependencies = [
 [[package]]
 name = "vize_atelier_vapor"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "oxc_allocator",
  "oxc_ast",
@@ -6628,7 +6628,7 @@ dependencies = [
 [[package]]
 name = "vize_carton"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "once_cell",
  "oxc_allocator",
@@ -6648,7 +6648,7 @@ dependencies = [
 [[package]]
 name = "vize_croquis"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "dashmap",
  "index_vec",
@@ -6679,7 +6679,7 @@ dependencies = [
 [[package]]
 name = "vize_l0"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "bitflags 2.13.2",
  "compact_str",
@@ -6701,7 +6701,7 @@ dependencies = [
 [[package]]
 name = "vize_l0_derive"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -6711,7 +6711,7 @@ dependencies = [
 [[package]]
 name = "vize_l1"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "cssparser 0.37.0",
  "htmlize",
@@ -6728,7 +6728,7 @@ dependencies = [
 [[package]]
 name = "vize_l1_to_l2"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "oxc_ast",
  "oxc_ast_visit",
@@ -6745,7 +6745,7 @@ dependencies = [
 [[package]]
 name = "vize_l2"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "oxc_ast",
  "oxc_ast_visit",
@@ -6759,7 +6759,7 @@ dependencies = [
 [[package]]
 name = "vize_l2_to_l3"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "vize_l0",
  "vize_l2",
@@ -6769,7 +6769,7 @@ dependencies = [
 [[package]]
 name = "vize_l3"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "oxc_ast",
  "serde_json",
@@ -6780,7 +6780,7 @@ dependencies = [
 [[package]]
 name = "vize_l4"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "htmlize",
  "oxc_ast",
@@ -6803,7 +6803,7 @@ dependencies = [
 [[package]]
 name = "vize_oxc_parser"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "bitflags 2.13.2",
  "compact_str",
@@ -6829,7 +6829,7 @@ dependencies = [
 [[package]]
 name = "vize_relief"
 version = "0.474.0"
-source = "git+https://github.com/nglmercer/vize?rev=2ce37dcc52b99963c3d7453944145b7d7cccecfe#2ce37dcc52b99963c3d7453944145b7d7cccecfe"
+source = "git+https://github.com/nglmercer/vize?rev=f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4#f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4"
 dependencies = [
  "oxc_ast",
  "oxc_ast_visit",
@@ -7213,7 +7213,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
