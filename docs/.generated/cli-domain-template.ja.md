@@ -1,6 +1,6 @@
 | コマンド | 概要 |
 | --- | --- |
-| `tiktools template import <file> [--param k=v]... [--event-name n] [--action-name n] [--dry-run] [--no-save] [--disabled]` | テンプレートを自動化ルールとしてインポート |
+| `tiktools template import [<file>] [--from-catalog id] [--param k=v]... [--event-name n] [--action-name n] [--dry-run] [--no-save] [--disabled]` | テンプレートを自動化ルールとしてインポート |
 | `tiktools template export --event <id> --out <file> [--title t] [--id template-id]` | イベントルールをテンプレートとしてエクスポート |
 | `tiktools template list` | ギャラリーのテンプレートを一覧表示 |
 | `tiktools template delete <template-id>` | テンプレートを削除 **破壊的** |

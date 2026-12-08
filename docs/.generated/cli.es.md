@@ -198,7 +198,7 @@
 
 | Comando | Resumen |
 | --- | --- |
-| `tiktools template import <file> [--param k=v]... [--event-name n] [--action-name n] [--dry-run] [--no-save] [--disabled]` | importar una plantilla como reglas de automatización |
+| `tiktools template import [<file>] [--from-catalog id] [--param k=v]... [--event-name n] [--action-name n] [--dry-run] [--no-save] [--disabled]` | importar una plantilla como reglas de automatización |
 | `tiktools template export --event <id> --out <file> [--title t] [--id template-id]` | exportar una regla de eventos como plantilla |
 | `tiktools template list` | listar las plantillas de la galería |
 | `tiktools template delete <template-id>` | eliminar una plantilla **destructivo** |
