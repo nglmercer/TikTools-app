@@ -14,6 +14,7 @@ try {
   throw new Error(`${error instanceof Error ? error.message : String(error)}. Stop it before starting headless development.`);
 }
 
+process.env.TIKTOOLS_DEV_PLUGINS_ONLY ??= 'tiktools.event-gateway';
 const pluginRoot = await developmentPluginRoot();
 await runInherited(['node', 'scripts/cargo-with-linker.mjs', 'build', '-p', 'tiktools-cli', '--no-default-features', '--features', 'local-web,cloud-auth,tls-aws-lc', '--locked'], { cwd: repositoryRoot });
 if (await isControlHostRunning()) throw new Error('A TikTools control host started during the build. Stop it and retry.');

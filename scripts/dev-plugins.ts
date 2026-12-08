@@ -244,16 +244,21 @@ export async function prepareDevelopmentPlugins(): Promise<string> {
       .map((entry) => entry.trim())
       .filter(Boolean),
   );
+  const devOnly = new Set(
+    (process.env.TIKTOOLS_DEV_PLUGINS_ONLY ?? '')
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter(Boolean),
+  );
   let prepared = 0;
   for (const source of await developmentPluginSources(repositoryRoot, pluginsRepository)) {
     const directory = source.packageDirectory;
     try {
-      if (devSkip.size > 0) {
-        const manifest = JSON.parse(await readFile(join(directory, 'plugin.json'), 'utf8')) as { id?: string };
-        if (manifest.id && devSkip.has(manifest.id)) {
-          console.log(`Skipping ${manifest.id}: listed in TIKTOOLS_DEV_PLUGINS_SKIP, using the installed package instead.`);
-          continue;
-        }
+      const manifest = JSON.parse(await readFile(join(directory, 'plugin.json'), 'utf8')) as { id?: string };
+      if (devOnly.size > 0 && (!manifest.id || !devOnly.has(manifest.id))) continue;
+      if (manifest.id && devSkip.has(manifest.id)) {
+        console.log(`Skipping ${manifest.id}: listed in TIKTOOLS_DEV_PLUGINS_SKIP, using the installed package instead.`);
+        continue;
       }
       if (await stagePlugin(source)) prepared += 1;
     } catch (error) {

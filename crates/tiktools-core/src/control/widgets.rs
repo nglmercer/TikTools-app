@@ -40,6 +40,17 @@ const VALID_WIDGETS: &[&str] = &[
     "ranking",
 ];
 
+const PROBE_WIDGETS: &[&str] = &[
+    "follow",
+    "gift",
+    "chat",
+    "share",
+    "subscribe",
+    "likes",
+    "ranking",
+    "cloud-overlay",
+];
+
 /// Loopback probe budget per connection phase. The gateway answers from
 /// memory on loopback, so anything slower means it is not there.
 const PROBE_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(2);

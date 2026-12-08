@@ -1,5 +1,5 @@
 //! Bounded loopback HTTP probes for gateway health and widget assets.
-use super::{ProbeOutcome, PROBE_TIMEOUT, VALID_WIDGETS};
+use super::{ProbeOutcome, PROBE_TIMEOUT, PROBE_WIDGETS};
 
 pub(super) async fn probe_gateway(bind: std::net::IpAddr, port: u16) -> ProbeOutcome {
     match http_get_status(bind, port, "/health").await {
@@ -8,7 +8,7 @@ pub(super) async fn probe_gateway(bind: std::net::IpAddr, port: u16) -> ProbeOut
         // Connected, but no valid gateway answer.
         Fetch::Status(_) => return ProbeOutcome::BadGateway,
     }
-    for kind in VALID_WIDGETS {
+    for kind in PROBE_WIDGETS {
         let path = format!("/widgets/{kind}/");
         if !matches!(
             http_get_status(bind, port, &path).await,

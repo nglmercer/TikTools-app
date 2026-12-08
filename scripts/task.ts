@@ -226,7 +226,6 @@ try {
       break;
     case 'dev':
       needNoArgs('dev', args);
-      process.env.TIKTOOLS_SKIP_DEV_PLUGINS = '1';
       await script('start-web-dev.ts');
       break;
     case 'build':

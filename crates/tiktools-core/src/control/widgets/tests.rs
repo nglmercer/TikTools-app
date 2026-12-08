@@ -405,7 +405,7 @@ fn probe_classifies_listeners_and_refusals() {
     // Healthy gateway shape: /health plus every bundle answers 200.
     let port = serve_canned(
         vec![("/health", 200), ("/widgets/", 200)],
-        1 + VALID_WIDGETS.len(),
+        1 + PROBE_WIDGETS.len(),
     );
     let outcome = block_on_current_thread(probe_gateway("127.0.0.1".parse().unwrap(), port));
     assert_eq!(outcome, ProbeOutcome::Ready);
