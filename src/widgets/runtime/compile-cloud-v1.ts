@@ -10,6 +10,8 @@
 import type { OverlayDocumentV2, OverlayElement, OverlayKind } from './document.ts';
 import { OVERLAY_DOCUMENT_VERSION, overlayKinds } from './document.ts';
 import { readOverlayDocumentV2 } from './validate.ts';
+import { compileLegacyDocument } from './compile-legacy.ts';
+import { normalizeDesign } from '../sdk/design.ts';
 
 /** v1 live field → v2 interpolation token template. */
 const FIELD_TEMPLATES: Record<string, string> = {
@@ -28,6 +30,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function integer(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
+}
+
+function isOverlayKind(value: unknown): value is OverlayKind {
+  return typeof value === 'string' && (overlayKinds as readonly string[]).includes(value);
 }
 
 function compileElement(value: unknown): OverlayElement | null {
@@ -58,6 +64,14 @@ function compileElement(value: unknown): OverlayElement | null {
     const assetId = typeof value.assetId === 'string' ? value.assetId : '';
     return { id, type: 'art', source: assetId ? { assetId } : 'gift', box };
   }
+  if (value.type === 'widget') {
+    const widget = value.widget;
+    if (!isRecord(widget) || !isRecord(widget.design)) return null;
+    if (!isOverlayKind(widget.kind)) return null;
+    const kind = widget.kind;
+    const design = normalizeDesign(widget.design);
+    return { id, type: 'widget', document: compileLegacyDocument(kind, '', design), design, box };
+  }
   return null;
 }
 
@@ -76,9 +90,7 @@ export function compileCloudV1Document(value: unknown): OverlayDocumentV2 | null
     if (!element) return null;
     elements.push(element);
   }
-  const kind: OverlayKind = (overlayKinds as readonly string[]).includes(String(value.kind))
-    ? value.kind as OverlayKind
-    : 'follow';
+  const kind: OverlayKind = isOverlayKind(value.kind) ? value.kind : 'follow';
   // Validate the compiled output through the same gate as native v2 input.
   return readOverlayDocumentV2({
     version: OVERLAY_DOCUMENT_VERSION,

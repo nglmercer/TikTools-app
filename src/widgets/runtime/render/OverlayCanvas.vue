@@ -8,6 +8,8 @@
 import { computed } from 'vue';
 import type { OverlayDocumentV2, OverlayElement, OverlayItemState } from '../document.ts';
 import { interpolateText } from '../../sdk/text.ts';
+import { styleVariables } from '../../sdk/template.ts';
+import OverlayItemCard from './OverlayItemCard.vue';
 
 const props = defineProps<{
   document: OverlayDocumentV2;
@@ -41,6 +43,42 @@ function boxStyle(element: OverlayElement): Record<string, string> {
     overflow: 'hidden',
     opacity: String(element.box.opacity ?? 1),
   };
+}
+
+/** Card chrome of an embedded widget, from the design it was compiled with. */
+function widgetChrome(element: OverlayElement): Record<string, string> {
+  if (element.type !== 'widget') return {};
+  const design = element.design ?? {};
+  const borderWidth = typeof design.borderWidth === 'number' ? design.borderWidth : 0;
+  return {
+    background: typeof design.background === 'string' ? design.background : 'transparent',
+    borderRadius: typeof design.radius === 'number' ? `${design.radius}px` : '0',
+    border: borderWidth > 0 ? `${borderWidth}px solid ${design.borderColor ?? 'transparent'}` : 'none',
+  };
+}
+
+/** Snapshot item for the embedded card: sticky values stand in for a live event. */
+function widgetItem(): OverlayItemState {
+  const sticky = props.stickyValues ?? {};
+  const count = Number(sticky['gift.count']);
+  const diamonds = Number(sticky['gift.diamonds']);
+  return {
+    key: 'widget',
+    displayName: sticky['viewer.name'] ?? '',
+    uniqueId: sticky['viewer.handle'] ?? '',
+    avatarUrl: null,
+    ...(sticky['gift.name'] ? { giftName: sticky['gift.name'] } : {}),
+    ...(sticky['chat.message'] ? { text: sticky['chat.message'] } : {}),
+    ...(Number.isFinite(count) && count > 0 ? { count } : {}),
+    ...(Number.isFinite(diamonds) && diamonds > 0 ? { totalDiamonds: diamonds } : {}),
+  };
+}
+
+function elementStyle(element: OverlayElement): Record<string, string> {
+  const box = boxStyle(element);
+  return element.type === 'widget'
+    ? { ...box, ...widgetChrome(element), ...styleVariables(element.document.style) }
+    : box;
 }
 
 /** Token values prefer the live item (alert lifecycle); static behavior
@@ -83,7 +121,7 @@ const avatarUrl = computed(() => props.item?.avatarUrl ?? null);
       :key="element.id"
       class="overlay-canvas-box"
       :class="`is-${element.type}`"
-      :style="boxStyle(element)"
+      :style="elementStyle(element)"
     >
       <span
         v-if="element.type === 'text'"
@@ -96,6 +134,12 @@ const avatarUrl = computed(() => props.item?.avatarUrl ?? null);
       <div v-else-if="element.type === 'avatar'" class="overlay-canvas-avatar">
         <img v-if="avatarUrl" :src="avatarUrl" alt="" referrerpolicy="no-referrer" />
         <span v-else>{{ avatarInitial() }}</span>
+      </div>
+      <div v-else-if="element.type === 'widget'" class="overlay-canvas-widget">
+        <OverlayItemCard
+          :document="element.document"
+          :item="widgetItem()"
+        />
       </div>
     </div>
   </div>

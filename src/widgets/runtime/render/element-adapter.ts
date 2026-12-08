@@ -31,7 +31,7 @@ export function elementsToLayers(elements: readonly OverlayElement[]): WidgetLay
         ...(element.size !== undefined ? { size: element.size } : {}),
         ...(element.placement ? { placement: element.placement } : {}),
       });
-    } else {
+    } else if (element.type === 'art') {
       layers.push({
         id: element.id,
         kind: 'art',
@@ -40,6 +40,8 @@ export function elementsToLayers(elements: readonly OverlayElement[]): WidgetLay
         ...(element.placement ? { placement: element.placement } : {}),
       });
     }
+    // Widget elements render through OverlayCanvas's recursive branch, not
+    // through the flat layer stack.
   }
   return layers;
 }

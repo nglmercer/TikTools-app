@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { overlayBoxStyle, overlayFrameStyle } from '../../../../shared/cloud-overlay-geometry.ts';
 import type { OverlayDocument, OverlayElement } from '../../../../shared/cloud-overlay-schema.ts';
+import CloudWidgetPreview from './CloudWidgetPreview.vue';
 
 const props = withDefaults(
   defineProps<{ document: OverlayDocument; selectedId?: string | null }>(),
@@ -18,11 +19,12 @@ function box(element: OverlayElement): Record<string, string> {
   return { ...overlayBoxStyle(props.document.canvas, element) };
 }
 
-/** Text shows its static value, or a sample for a live field. Art and avatars are placeholders. */
+/** Text shows its static value, or a sample for a live field. Widgets show their compiled preview. */
 function label(element: OverlayElement): string {
   if (element.type === 'text') {
     return element.source.kind === 'static' ? element.source.text : `{${element.source.field}}`;
   }
+  if (element.type === 'widget') return t(`cloudOverlays.kinds.${element.widget.kind}`);
   return element.type === 'avatar' ? t('cloudOverlays.preview.avatar') : t('cloudOverlays.preview.art');
 }
 </script>
@@ -45,7 +47,11 @@ function label(element: OverlayElement): string {
       :aria-label="`${element.id}: ${label(element)}`"
       @click="emit('select', element.id)"
     >
-      {{ label(element) }}
+      <CloudWidgetPreview
+        v-if="element.type === 'widget'"
+        :element="element"
+      />
+      <template v-else>{{ label(element) }}</template>
     </button>
   </div>
 </template>

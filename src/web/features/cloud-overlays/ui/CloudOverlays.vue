@@ -6,6 +6,7 @@ import { OVERLAY_FIELDS, OVERLAY_KINDS, type OverlayElement, type OverlayKind } 
 import { useCloudOverlayStore } from '@/entities/overlay/model/cloud-overlay-store.ts';
 import { useBundlesStore } from '@/entities/cloud-bundles/model/bundles-store.ts';
 import CloudOverlayPreview from '@/entities/overlay/ui/CloudOverlayPreview.vue';
+import CloudWidgetInspector from './CloudWidgetInspector.vue';
 import CloudImageUpload from '@/features/cloud-bundles/ui/CloudImageUpload.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -225,6 +226,12 @@ function setKind(value: string): void {
           >
             {{ t('cloudOverlays.addArt') }}
           </BaseButton>
+          <BaseButton
+            size="sm"
+            @click="overlay.add('widget')"
+          >
+            {{ t('cloudOverlays.addWidget') }}
+          </BaseButton>
         </div>
         <BaseEmptyState
           v-if="elements.length === 0"
@@ -265,11 +272,11 @@ function setKind(value: string): void {
         </div>
       </BasePanel>
 
-      <BasePanel
-        class="cloud-overlays__inspector"
-        :title="t('cloudOverlays.properties')"
-        flush
-      >
+      <div class="cloud-overlays__inspector">
+        <BasePanel
+          :title="t('cloudOverlays.properties')"
+          flush
+        >
         <fieldset
           class="cloud-overlays__fields"
           :disabled="overlay.saving"
@@ -427,7 +434,13 @@ function setKind(value: string): void {
             </p>
           </template>
         </fieldset>
-      </BasePanel>
+        </BasePanel>
+        <CloudWidgetInspector
+          v-if="overlay.selected && overlay.selected.type === 'widget'"
+          :key="overlay.selected.id"
+          :element="overlay.selected"
+        />
+      </div>
     </div>
 
     <section

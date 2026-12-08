@@ -1,3 +1,5 @@
+import type { WidgetStyle } from '../widgets/sdk/template.ts';
+
 /**
  * Overlay schema version 1, as the Cloud checks it. The editor uses these rules to
  * show problems before a save; the Cloud remains the authority and refuses any
@@ -17,6 +19,7 @@ export const OVERLAY_FIELDS = [
 export type OverlayField = (typeof OVERLAY_FIELDS)[number];
 
 export const MAX_ELEMENTS = 64;
+export const MAX_WIDGET_DESIGN_BYTES = 16 * 1024;
 export const CANVAS = { minWidth: 320, maxWidth: 3840, minHeight: 180, maxHeight: 2160 } as const;
 const MAX_TEXT = 200;
 
@@ -26,7 +29,13 @@ interface Box { id: string; x: number; y: number; width: number; height: number;
 export interface TextElement extends Box { type: 'text'; source: TextSource }
 export interface AvatarElement extends Box { type: 'avatar' }
 export interface ArtElement extends Box { type: 'art'; assetId: string }
-export type OverlayElement = TextElement | AvatarElement | ArtElement;
+/** A whole local widget design placed on the canvas. The design is the same
+ * WidgetStyle the widget editor stores, so both editors speak one model. */
+export interface WidgetElement extends Box {
+  type: 'widget';
+  widget: { kind: OverlayKind; design: WidgetStyle };
+}
+export type OverlayElement = TextElement | AvatarElement | ArtElement | WidgetElement;
 
 export interface OverlayDocument {
   overlayVersion: 1;
@@ -39,7 +48,8 @@ export interface OverlayDocument {
 
 export type OverlayProblem =
   | 'invalidTitle' | 'invalidCanvas' | 'tooManyElements' | 'invalidElementId' | 'duplicateElementId'
-  | 'invalidGeometry' | 'invalidOpacity' | 'invalidSource' | 'missingAsset' | 'invalidElementType';
+  | 'invalidGeometry' | 'invalidOpacity' | 'invalidSource' | 'missingAsset' | 'invalidElementType'
+  | 'invalidWidget';
 
 /** Control characters other than newline are refused. */
 function hasControl(text: string): boolean {
@@ -83,6 +93,14 @@ export function validateOverlay(document: OverlayDocument): OverlayProblem[] {
       }
     } else if (element.type === 'art') {
       if (!UUID.test(element.assetId)) problems.add('missingAsset');
+    } else if (element.type === 'widget') {
+      const widget = element.widget;
+      if (!widget || typeof widget !== 'object'
+        || !OVERLAY_KINDS.includes(widget.kind)
+        || typeof widget.design !== 'object' || widget.design === null || Array.isArray(widget.design)
+        || JSON.stringify(widget.design).length > MAX_WIDGET_DESIGN_BYTES) {
+        problems.add('invalidWidget');
+      }
     }
   }
   return [...problems];
@@ -109,7 +127,9 @@ export function addElement(document: OverlayDocument, type: OverlayElement['type
     ? { ...base, type, source: { kind: 'static', text: 'Text' } }
     : type === 'avatar'
       ? { ...base, type, width: 96, height: 96 }
-      : { ...base, type, assetId: '' };
+      : type === 'widget'
+        ? { ...base, type, widget: { kind: 'follow', design: {} } }
+        : { ...base, type, assetId: '' };
   return { ...document, elements: [...document.elements, element] };
 }
 
@@ -133,7 +153,9 @@ export function updateElement(
 /** Whether the document reads live values, so the Cloud requires the `live.read` capability. */
 export function needsLiveRead(document: OverlayDocument): boolean {
   return document.elements.some((element) =>
-    element.type === 'avatar' || (element.type === 'text' && element.source.kind === 'field'));
+    element.type === 'widget'
+    || element.type === 'avatar'
+    || (element.type === 'text' && element.source.kind === 'field'));
 }
 
 /** The document as the Cloud expects it, with the capability declared when required. */

@@ -38,6 +38,15 @@ test('one valid document gets the same geometry in the editor preview and the OB
     .toBe(widget.get<HTMLElement>('.overlay-canvas').element.style.aspectRatio);
 });
 
+test('a widget element renders its compiled design inside the canvas', () => {
+  const document = addElement(emptyOverlay('gift', 'Widget'), 'widget');
+  const compiled = defined(compileCloudV1Document(document));
+  const widget = mount(OverlayCanvas, { props: { document: compiled, item: null, stickyValues: { 'viewer.name': 'Ada' } } });
+  // The embedded widget design renders as a card, not as a second canvas.
+  expect(widget.findAll('.overlay-item-card')).toHaveLength(1);
+  expect(widget.text()).toContain('Ada');
+});
+
 test('presentation stays renderer specific while the geometry is shared', () => {
   const document = addElement(emptyOverlay('chat', 'Presentation'), 'text');
   const field: OverlayDocument = {

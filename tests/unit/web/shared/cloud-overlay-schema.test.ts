@@ -52,6 +52,17 @@ describe('overlay schema', () => {
     expect(validateOverlay(updateElement(doc, defined(doc.elements[0]).id, { assetId: asset }))).toEqual([]);
   });
 
+  it('accepts a widget element with a known kind and refuses an unknown one', () => {
+    const doc = addElement(emptyOverlay('gift', 'Gift'), 'widget');
+    expect(validateOverlay(doc)).toEqual([]);
+    expect(needsLiveRead(doc)).toBe(true);
+    const unknown: OverlayDocument = JSON.parse(JSON.stringify({
+      ...doc,
+      elements: [{ ...defined(doc.elements[0]), widget: { kind: 'unknown', design: {} } }],
+    }));
+    expect(validateOverlay(unknown)).toContain('invalidWidget');
+  });
+
   it('declares the live-read capability only when a value comes from the stream', () => {
     const plain = addElement(emptyOverlay('likes', 'Likes'), 'text');
     expect(needsLiveRead(plain)).toBe(false);

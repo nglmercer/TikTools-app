@@ -183,7 +183,16 @@ export interface ArtElement extends ElementBase {
   placement?: 'left' | 'right' | 'top' | 'bottom';
 }
 
-export type OverlayElement = TextElement | AvatarElement | ArtElement;
+/** A widget design embedded in a canvas. `document` is the design compiled
+ * through the same legacy pipeline the gateway uses, so the OBS runtime draws
+ * it with the regular element renderer; `design` keeps the card chrome. */
+export interface WidgetElement extends ElementBase {
+  type: 'widget';
+  document: OverlayDocumentV2;
+  design?: WidgetStyle;
+}
+
+export type OverlayElement = TextElement | AvatarElement | ArtElement | WidgetElement;
 
 /* ------------------------------------------------------------------------ */
 /* The document                                                              */

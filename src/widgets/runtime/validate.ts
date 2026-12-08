@@ -25,6 +25,7 @@ import { presetDocument } from './presets.ts';
 const ELEMENT_ID = /^[a-zA-Z0-9:_-]{1,80}$/;
 const COLOR = /^#[\da-f]{6}([\da-f]{2})?$/i;
 const MAX_ELEMENTS = 64;
+const MAX_WIDGET_DEPTH = 2;
 const MAX_TEXT = 300;
 const CANVAS_MIN_WIDTH = 320;
 const CANVAS_MAX_WIDTH = 3840;
@@ -125,7 +126,7 @@ function readLayout(value: unknown): OverlayLayout | null {
   return null;
 }
 
-function readElement(value: unknown): OverlayElement | null {
+function readElement(value: unknown, depth: number): OverlayElement | null {
   if (!isRecord(value) || typeof value.id !== 'string' || !ELEMENT_ID.test(value.id)) return null;
   const id = value.id;
   const name = typeof value.name === 'string' ? value.name.slice(0, 80) : undefined;
@@ -171,6 +172,17 @@ function readElement(value: unknown): OverlayElement | null {
       : undefined;
     return { ...base, type: 'art', source, ...(size !== undefined ? { size } : {}), ...(placement ? { placement } : {}) };
   }
+  if (value.type === 'widget') {
+    if (depth <= 0) return null;
+    const document = readDocument(value.document, depth - 1);
+    if (!document) return null;
+    return {
+      ...base,
+      type: 'widget',
+      document,
+      ...(isRecord(value.design) ? { design: normalizeDesign(value.design) } : {}),
+    };
+  }
   return null;
 }
 
@@ -181,6 +193,10 @@ function readElement(value: unknown): OverlayElement | null {
  * rather than rejected (matching the legacy design boundary).
  */
 export function readOverlayDocumentV2(value: unknown): OverlayDocumentV2 | null {
+  return readDocument(value, MAX_WIDGET_DEPTH);
+}
+
+function readDocument(value: unknown, depth: number): OverlayDocumentV2 | null {
   if (!isRecord(value)) return null;
   if (value.version !== OVERLAY_DOCUMENT_VERSION) return null;
   if (!(overlayKinds as readonly string[]).includes(String(value.kind))) return null;
@@ -193,7 +209,7 @@ export function readOverlayDocumentV2(value: unknown): OverlayDocumentV2 | null 
   const elements: OverlayElement[] = [];
   const ids = new Set<string>();
   for (const item of value.elements) {
-    const element = readElement(item);
+    const element = readElement(item, depth);
     if (!element || ids.has(element.id)) return null;
     ids.add(element.id);
     elements.push(element);
