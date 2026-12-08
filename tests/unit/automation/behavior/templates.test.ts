@@ -9,7 +9,7 @@ function chat(comment: string): AutomationEvent {
   return automationEvent({
     type: EVENT_KIND.tiktokChat,
     data: { comment, count: 3 },
-    user: { uniqueId: 'viewer', nickname: 'Viewer', secUid: 'sec-viewer', userId: null, avatarUrl: null },
+    user: { uniqueId: 'viewer', nickname: 'Viewer', secUid: 'sec-viewer', userId: null, avatarUrl: null, isSubscriber: null, isModerator: null },
   });
 }
 
