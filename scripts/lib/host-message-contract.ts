@@ -18,8 +18,8 @@ export function hostMessageContract(): Record<string, string> {
   for (const match of source.matchAll(field)) add(JSON.parse(match[5]!) as string, JSON.parse(match[2]!) as string);
   for (const event of Object.values(GENERATED_EVENT_REGISTRY.events)) {
     for (const field of event.fields) {
-      const key = 'i18key' in field && typeof field.i18key === 'string' ? field.i18key : `automation.event.field.${field.path}.label`;
-      add(key, field.label.en);
+      const key = field.label.i18key || `automation.event.field.${field.path}.label`;
+      add(key, field.label.default);
     }
   }
   return messages;

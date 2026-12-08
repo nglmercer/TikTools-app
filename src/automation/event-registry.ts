@@ -4,6 +4,7 @@ import {
 } from './contracts/generated/event-registry.generated.ts';
 import { isAutocompletePathAvailable } from './autocomplete-registry.ts';
 import type { AutomationEvent, JsonObject } from './types.ts';
+import type { Localized } from '../shared/localized.ts';
 import type { PluginEventType } from './behavior/types.ts';
 
 /**
@@ -30,12 +31,10 @@ export interface RegistryField {
   tsType: string;
   kind: RegistryFieldKind;
   optional: boolean;
-  options?: Array<{ value: string; label: { en: string; es: string } }>;
+  options?: Array<{ value: string; label: Localized }>;
 
-  i18key?: string;
-  label: { en: string; es: string };
-  hint?: { en: string; es: string };
-  sample?: unknown;
+  label: Localized;
+  hint?: Localized;
   sourceField?: string;
   /** Protobuf provenance (`x-native-source`); absent on TikTools-only fields. */
   sourceMethod?: string;
@@ -46,19 +45,12 @@ export interface RegistryField {
   sourceTransform?: string;
 }
 
-export interface RegistrySourceField {
-  name: string;
-  tsType: string;
-  optional: boolean;
-}
-
 export interface RegistryEventEntry {
   dataInterface: string;
   sourceInterface: string;
   note?: string;
   sampleEvent: AutomationEvent;
   fields: RegistryField[];
-  sourceFields: RegistrySourceField[];
 }
 
 interface RegistryFile {
@@ -92,7 +84,7 @@ function overlayEntryFor(type: PluginEventType): RegistryEventEntry {
         .filter((option) => option && typeof option.value === 'string')
         .map((option) => ({
           value: option.value,
-          label: { en: option.label?.default ?? option.value, es: option.label?.default ?? option.value },
+          label: { default: option.label?.default ?? option.value, i18key: option.label?.i18key ?? '' },
         }));
       return {
         path: field.path,
@@ -100,9 +92,8 @@ function overlayEntryFor(type: PluginEventType): RegistryEventEntry {
         kind,
         optional: true,
         options: options.length > 0 ? options : undefined,
-        i18key: field.label?.i18key,
-        label: { en: field.label?.default ?? leaf, es: field.label?.default ?? leaf },
-        hint: field.hint ? { en: field.hint.default, es: field.hint.default } : undefined,
+        label: { default: field.label?.default ?? leaf, i18key: field.label?.i18key ?? '' },
+        hint: field.hint ? { default: field.hint.default, i18key: field.hint.i18key } : undefined,
       };
     });
   const data = type.sample && typeof type.sample === 'object' && !Array.isArray(type.sample)
@@ -120,7 +111,6 @@ function overlayEntryFor(type: PluginEventType): RegistryEventEntry {
       data,
     } as AutomationEvent,
     fields,
-    sourceFields: [],
   };
 }
 

@@ -1,6 +1,9 @@
 import { fieldsForTrigger, findField, operatorsFor, operatorsForPath, type FieldValueKind } from '../../../../automation/behavior/fields.ts';
 import type { EventFilter, FilterOperator, LiveEvent } from '../../../../automation/behavior/types.ts';
 import { fieldsForEventType } from '../../../../automation/event-registry.ts';
+import { i18n } from '@/shared/i18n/i18n.ts';
+import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
+import type { Localized } from '../../../../shared/localized.ts';
 
 export type { FieldValueKind };
 
@@ -11,8 +14,6 @@ export interface ConditionField {
   kind: FieldValueKind;
   options: { value: string; label: string }[];
 }
-
-type Language = 'en' | 'es';
 
 export const OPERATOR_CODE: Record<FilterOperator, string> = {
   gte: '>=',
@@ -34,21 +35,23 @@ const VALUE_OPERATORS: ReadonlySet<FilterOperator> = new Set([
   'gte', 'gt', 'lte', 'lt', 'eq', 'neq', 'contains', 'starts-with', 'not-starts-with', 'in',
 ]);
 
-function language(locale: string): Language {
-  return locale.startsWith('es') ? 'es' : 'en';
+/** Resolve one registry string for `locale`, falling back to its English default. */
+function localized(value: Localized, locale: string): string {
+  const active = normalizeLocale(locale) ?? 'en';
+  if (value.i18key && i18n.global.te(value.i18key, active)) return i18n.global.t(value.i18key, {}, { locale: active });
+  return value.default;
 }
 
 export function conditionFields(trigger: string, locale: string): ConditionField[] {
-  const lang = language(locale);
   const registry = new Map(fieldsForEventType(trigger).map((field) => [field.path, field]));
   return fieldsForTrigger(trigger).map((field) => {
     const source = registry.get(field.path);
     return {
       path: field.path,
-      label: source?.label[lang] ?? field.label.default,
-      hint: source?.hint?.[lang] ?? field.hint.default,
+      label: source ? localized(source.label, locale) : field.label.default,
+      hint: source?.hint ? localized(source.hint, locale) : field.hint.default,
       kind: field.kind,
-      options: (source?.options ?? []).map((option) => ({ value: option.value, label: option.label[lang] })),
+      options: (source?.options ?? []).map((option) => ({ value: option.value, label: localized(option.label, locale) })),
     };
   });
 }

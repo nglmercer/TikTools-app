@@ -95,16 +95,19 @@ export function fieldsForTrigger(trigger: string): EventFieldDefinition[] {
     if (!field.path.startsWith('event.data.') && !field.path.startsWith('event.user.') && !isIntel) continue;
     const kind = kindForPath(field.path, field.kind);
     if (!kind) continue;
-    const labelKey = field.i18key ?? `automation.event.field.${field.path}.label`;
-    const hintEn = field.hint?.en ?? `${field.path} (${field.tsType})`;
-    const hintKey = field.hint && field.i18key ? field.i18key.replace(/\.label$/, '.hint') : `automation.event.field.${field.path}.hint`;
+    const labelKey = field.label.i18key || `automation.event.field.${field.path}.label`;
+    const hintText = field.hint?.default ?? `${field.path} (${field.tsType})`;
+    const hintKey = field.hint?.i18key || `automation.event.field.${field.path}.hint`;
     const definition: EventFieldDefinition = {
       path: field.path,
-      label: { default: field.label.en, i18key: labelKey },
-      options: field.options?.map((option) => ({ value: option.value, label: { default: option.label.en, i18key: '' } })),
+      label: { default: field.label.default, i18key: labelKey },
+      options: field.options?.map((option) => ({
+        value: option.value,
+        label: { default: option.label.default, i18key: option.label.i18key },
+      })),
       icon: iconForPath(field.path, kind),
       kind,
-      hint: { default: hintEn, i18key: hintKey },
+      hint: { default: hintText, i18key: hintKey },
     };
     if (field.path.startsWith('event.data.')) data.push(definition);
     else if (field.path.startsWith('event.user.')) identity.push(definition);

@@ -111,7 +111,7 @@ describe('snapshot-seeded contributions', () => {
     const blocked = 'event.intel.providers.textintel.comment.spam.calibrated';
     const chat = contributionFieldsForTrigger(EVENT_KIND.tiktokChat);
     expect(chat.map((field) => field.path)).toContain(blocked);
-    expect(chat.find((field) => field.path === blocked)?.label.en).toBe('Spam calibrated');
+    expect(chat.find((field) => field.path === blocked)?.label.default).toBe('Spam calibrated');
     expect(contributionFieldsForTrigger(EVENT_KIND.tiktokGift).map((field) => field.path)).not.toContain(blocked);
     // Union queries (no trigger) keep the discovery path.
     expect(contributionFieldsForTrigger().map((field) => field.path)).toContain(blocked);

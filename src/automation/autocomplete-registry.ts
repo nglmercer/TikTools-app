@@ -48,6 +48,7 @@
  * appended there.
  */
 
+import type { Localized } from '../shared/localized.ts';
 import type { PluginAutocompleteContribution } from './behavior/types.ts';
 
 export type AutocompleteScalarKind = 'string' | 'number' | 'boolean';
@@ -57,8 +58,8 @@ export interface AutocompleteContributionField {
   /** Dotted path, exactly what filters and templates store. */
   path: string;
   kind: AutocompleteScalarKind;
-  label: { en: string; es: string };
-  hint?: { en: string; es: string };
+  label: Localized;
+  hint?: Localized;
 }
 
 export interface AutocompleteContribution {
@@ -144,8 +145,8 @@ function storeContribution(
     .map((field) => ({
       path: field.path.trim(),
       kind: field.kind,
-      label: { en: field.label.en, es: field.label.es },
-      hint: field.hint ? { en: field.hint.en, es: field.hint.es } : undefined,
+      label: { default: field.label.default, i18key: field.label.i18key },
+      hint: field.hint ? { default: field.hint.default, i18key: field.hint.i18key } : undefined,
     }));
   const triggers = cleanList(contribution.triggers);
   contributions.set(id, {
@@ -191,10 +192,11 @@ export function applySnapshotContributions(entries: PluginAutocompleteContributi
         fields: (contribution.fields ?? []).map((field) => ({
           path: field.path,
           kind: field.kind,
-          // Manifest labels carry one default; both locales read it, like
-          // the event-type overlay in `event-registry.ts`.
-          label: { en: field.label.default, es: field.label.default },
-          hint: field.hint ? { en: field.hint.default, es: field.hint.default } : undefined,
+          // Manifest labels carry one default plus their lookup key; every
+          // locale resolves it through the host catalog and falls back to the
+          // default, like the event-type overlay in `event-registry.ts`.
+          label: { default: field.label.default, i18key: field.label.i18key },
+          hint: field.hint ? { default: field.hint.default, i18key: field.hint.i18key } : undefined,
         })),
         triggers: contribution.triggers,
       },

@@ -2,6 +2,7 @@ import { contributionFieldsForTrigger } from '../../../../automation/autocomplet
 import { allRegistryFields, fieldsForEventType } from '../../../../automation/event-registry.ts';
 import { i18n } from '@/shared/i18n/i18n.ts';
 import { normalizeLocale } from '@/shared/i18n/supported-locales.ts';
+import type { Localized } from '../../../../shared/localized.ts';
 
 export interface TemplateVariable {
   value: string;
@@ -42,10 +43,9 @@ export function templateVariables(options: {
   captures?: readonly string[];
 }): TemplateVariable[] {
   const locale = normalizeLocale(options.locale) ?? 'en';
-  const lang = locale === 'es' ? 'es' : 'en';
-  const label = (field: { path: string; label: { en: string; es: string }; i18key?: string }) => {
-    const key = field.i18key ?? `automation.event.field.${field.path}.label`;
-    return i18n.global.te(key, locale) ? i18n.global.t(key, {}, { locale }) : field.label[lang];
+  const label = (field: { label: Localized }) => {
+    const { i18key, default: fallback } = field.label;
+    return i18key && i18n.global.te(i18key, locale) ? i18n.global.t(i18key, {}, { locale }) : fallback;
   };
   const fields = options.trigger ? fieldsForEventType(options.trigger) : allRegistryFields();
   const seen = new Set<string>();
