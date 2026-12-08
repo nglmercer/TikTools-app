@@ -6,7 +6,6 @@ import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import OverlaysPage from '../../../../../../src/web/pages/overlays/ui/OverlaysPage.vue';
-import { pickOption } from '../../../../support/form.ts';
 import { FIXTURE_ID, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
 
 const t = translator();
@@ -39,7 +38,17 @@ function buttonByText(wrapper: Wrapper, text: string) {
 }
 
 async function selectKind(wrapper: Wrapper, name: string) {
-  await pickOption(wrapper.get('.overlays-page__kind-picker button[role="combobox"]'), name);
+  // The kind picker became the widget list: pressing an item selects it and
+  // deploys the editor panel (Proposal 1 layout).
+  const item = defined(wrapper.findAll('.overlays-page__widget-item').find((button) => button.text().includes(name)));
+  await item.trigger('click');
+}
+
+async function openPropiedades(wrapper: Wrapper) {
+  const tab = defined(
+    wrapper.findAll('.overlay-editor-panel button').find((button) => button.text().trim() === t('overlays.editor.title')),
+  );
+  await tab.trigger('click');
 }
 
 describe('OverlaysPage', () => {
@@ -117,6 +126,8 @@ describe('OverlaysPage', () => {
   it('edits and saves the selected design', async () => {
     const { wrapper, calls } = await mountPage();
     expect(buttonByText(wrapper, t('overlays.editor.save')).attributes('disabled')).toBeDefined();
+    await selectKind(wrapper, t('overlays.kinds.follow.name'));
+    await openPropiedades(wrapper);
     await buttonByText(wrapper, t('overlays.editor.sections.card')).trigger('click');
     const shadow = defined(wrapper.findAll('.design-inspector input[type="checkbox"]')[0]);
     await shadow.setValue(false);
@@ -131,6 +142,8 @@ describe('OverlaysPage', () => {
 
   it('asks before switching away from unsaved changes', async () => {
     const { wrapper } = await mountPage();
+    await selectKind(wrapper, t('overlays.kinds.follow.name'));
+    await openPropiedades(wrapper);
     await buttonByText(wrapper, t('overlays.editor.sections.card')).trigger('click');
     await defined(wrapper.findAll('.design-inspector input[type="checkbox"]')[0]).setValue(false);
     await selectKind(wrapper, t('overlays.kinds.gift.name'));

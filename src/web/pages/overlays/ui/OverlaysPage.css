@@ -2,12 +2,19 @@
 .overlays-page__heading { display:flex; align-items:center; gap:var(--space-4); }
 .overlays-page__heading h1 { margin:0; font-size:var(--font-size-lg); font-weight:var(--font-weight-semibold); }
 .overlays-page__actions { display:flex; gap:var(--space-4); margin-left:auto; }
-.overlays-page__kind-picker { display:flex; align-items:center; gap:var(--space-2); min-width:220px; color:var(--color-text-muted); font-size:var(--font-size-sm); }
-.overlays-page__kind-picker > .base-combo-box { flex:1; min-width:0; }
+.overlays-page__doc-name { font-weight:var(--font-weight-semibold); }
 
 .overlays-page__toolbar { flex-wrap:wrap; padding-bottom:var(--space-4); border-bottom:1px solid var(--color-border-subtle); }
 .overlays-page__gateway { flex-basis:auto; }
-.overlays-page__list .base-list__item { min-height:40px; }
+
+.overlays-page__widget-tools { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-3); }
+.overlays-page__widget-tools > .base-text-field { flex:1; min-width:0; }
+
+.overlays-page__widget-list { list-style:none; margin:0; padding:0 var(--space-2) var(--space-2); display:grid; gap:2px; }
+.overlays-page__widget-item { display:flex; align-items:center; gap:var(--space-2); width:100%; min-height:40px; padding:var(--space-2) var(--space-3); border:var(--border-width) solid transparent; border-radius:var(--radius-sm); background:transparent; color:var(--color-text); cursor:pointer; font:inherit; text-align:left; }
+.overlays-page__widget-item:hover { background:var(--color-bg-overlay); }
+.overlays-page__widget-item[aria-current="true"] { background:var(--color-bg-overlay); border-color:var(--color-border-selected); }
+.overlays-page__kind-check { flex:none; color:var(--color-accent); }
 
 .overlays-page {
   display: flex;
@@ -101,6 +108,13 @@
 
 .overlays-page__status-space { margin-left:auto; }
 .overlays-page__canvas-tools { display:flex; align-items:center; gap:var(--space-1); }
+
+/* Floating canvas toolbar (cloud-style pill) + optional grid aid. */
+.overlays-page__workspace .editor-workspace__center { position:relative; }
+.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; top:var(--space-3); left:var(--space-3); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
+.overlays-page__workspace--grid .overlay-preview__canvas { background-image:linear-gradient(var(--color-border-subtle) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px); background-size:32px 32px; }
+
+.overlays-page__inspector .layers-editor { padding:var(--space-3); }
 .overlays-page__zoom { min-width:44px; color:var(--color-text-muted); font-size:var(--font-size-sm); text-align:center; font-variant-numeric:tabular-nums; }
 
 .overlays-page__kinds {
@@ -131,7 +145,11 @@
   white-space: normal;
 }
 
-.overlays-page__mobile-kind { display:none; }
+@media (width < 900px) {
+  /* Mobile editing is a separate screen: compact preview on top, editor below. */
+  .overlays-page--mobile-editing .editor-workspace__center { flex:none; }
+  .overlays-page--mobile-editing .overlays-page__preview { min-height:280px; }
+}
 @media (width < 800px) {
   .overlays-page {
     padding: var(--space-3);
@@ -158,9 +176,6 @@
     flex: none;
   }
 
-  .overlays-page__list { display:none; }
-  .overlays-page__kind-picker { display:none; }
-  .overlays-page__mobile-kind { display:flex; flex:none; }
   .overlays-page__heading { display:none; }
   .overlays-page__actions { margin-left:0; }
   .overlays-page__preview { min-height:300px; }

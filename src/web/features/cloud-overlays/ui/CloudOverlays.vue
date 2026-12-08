@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, markRaw, ref, type Component } from 'vue';
+import { computed, markRaw, ref, watch, type Component } from 'vue';
 import { failureText } from '@/shared/api/cloud-failure.ts';
 import { useI18n } from 'vue-i18n';
 import { MAX_ELEMENTS, OVERLAY_FIELDS, OVERLAY_KINDS, type OverlayElement, type OverlayKind } from '../../../../shared/cloud-overlay-schema.ts';
@@ -40,10 +40,13 @@ import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import IconWrapText from '@/shared/ui/icon/icons/IconWrapText.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
 import IconChevronUp from '@/shared/ui/icon/icons/IconChevronUp.vue';
+import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
 import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
+import IconPencil from '@/shared/ui/icon/icons/IconPencil.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import OverlayEditorPanel, { type OverlayPanelTab } from '@/features/edit-overlay-design/ui/OverlayEditorPanel.vue';
 import EditorDocumentBar from '@/shared/ui/editor/EditorDocumentBar.vue';
 import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
@@ -66,6 +69,19 @@ const modeOptions = computed(() => [
 ]);
 const elements = computed(() => overlay.draft.elements);
 const selectionIndex = computed(() => elements.value.findIndex((element) => element.id === overlay.selectionId));
+// Same deployed-panel pattern as the local editor: pressing an element on the
+// stage (or in the layers list) opens the panel on its Propiedades tab.
+const inspectorOpen = ref(false);
+const panelTab = ref<OverlayPanelTab>('capas');
+watch(
+  () => overlay.selectionId,
+  (id) => {
+    if (id) {
+      inspectorOpen.value = true;
+      panelTab.value = 'props';
+    }
+  },
+);
 
 const layerIcons: Record<OverlayElement['type'], Component> = {
   text: markRaw(IconWrapText),
@@ -254,86 +270,23 @@ function setKind(value: string): void {
     <EditorWorkspace
       class="cloud-overlays__workspace"
       storage-key="cloud-overlays"
+      :sidebar-open="false"
+      :inspector-open="inspectorOpen"
       :sidebar-resize-label="t('overlays.editor.resizeSidebar')"
       :inspector-resize-label="t('overlays.editor.resizeInspector')"
       :initial-left-width="240"
       :initial-right-width="360"
     >
-      <template #sidebar>
-      <BasePanel
-        class="cloud-overlays__layers"
-        :title="t('cloudOverlays.layers')"
-        flush
-      >
-        <template #actions>
-          <BaseIconButton
-            :label="t('cloudOverlays.moveUp')"
-            size="sm"
-            :disabled="selectionIndex <= 0"
-            @click="moveSelected(-1)"
-          >
-            <IconChevronUp />
-          </BaseIconButton>
-          <BaseIconButton
-            :label="t('cloudOverlays.moveDown')"
-            size="sm"
-            :disabled="selectionIndex < 0 || selectionIndex >= elements.length - 1"
-            @click="moveSelected(1)"
-          >
-            <IconChevronDown />
-          </BaseIconButton>
-          <BaseIconButton
-            :label="t('cloudOverlays.removeElement')"
-            size="sm"
-            :disabled="!overlay.selectionId"
-            @click="removeSelected"
-          >
-            <IconTrash />
-          </BaseIconButton>
-        </template>
-        <BaseEmptyState
-          v-if="elements.length === 0"
-          :title="t('cloudOverlays.noElements')"
-        />
-        <ul
-          v-else
-          class="cloud-overlays__list cloud-overlays__layers-list"
-        >
-          <li
-            v-for="element in elements"
-            :key="element.id"
-          >
-            <button
-              type="button"
-              class="cloud-overlays__layer"
-              :class="{ 'cloud-overlays__layer--drop': dropLayerId === element.id }"
-              :aria-pressed="overlay.selectionIds.includes(element.id)"
-              @click="overlay.select(element.id, $event.shiftKey)"
-              @dragover="overLayer($event, element.id)"
-              @dragleave="dropLayerId === element.id && (dropLayerId = null)"
-              @drop="dropLayer($event, element.id)"
-            >
-              <span
-                class="cloud-overlays__layer-grip"
-                draggable="true"
-                aria-hidden="true"
-                @dragstart.stop="startLayerDrag($event, element.id)"
-                @dragend="endLayerDrag"
-              >
-                <IconGrip />
-              </span>
-              <component
-                :is="layerIcons[element.type]"
-                class="cloud-overlays__layer-icon"
-              />
-              <span class="cloud-overlays__layer-type">{{ t(`cloudOverlays.elementTypes.${element.type}`) }}</span>
-              <span class="cloud-overlays__layer-id">{{ element.id }}</span>
-            </button>
-          </li>
-        </ul>
-      </BasePanel>
-      </template>
       <template #canvas-toolbar>
+        <BaseIconButton
+          :label="t('cloudOverlays.properties')"
+          size="sm"
+          :pressed="inspectorOpen"
+          @click="inspectorOpen = !inspectorOpen"
+        >
+          <IconPencil />
+        </BaseIconButton>
+        <span class="cloud-overlays__toolbar-divider" />
         <div
           class="cloud-overlays__toolbar-group"
           role="group"
@@ -497,7 +450,92 @@ function setKind(value: string): void {
         <span v-if="overlay.dirty">●</span>
       </template>
       <template #inspector>
-      <div class="cloud-overlays__inspector">
+        <OverlayEditorPanel v-model:panel="panelTab">
+          <template #actions>
+            <BaseIconButton
+              :label="t('common.close')"
+              size="sm"
+              @click="inspectorOpen = false"
+            >
+              <IconClose />
+            </BaseIconButton>
+          </template>
+          <template #capas>
+      <BasePanel
+        class="cloud-overlays__layers"
+        :title="t('cloudOverlays.layers')"
+        flush
+      >
+        <template #actions>
+          <BaseIconButton
+            :label="t('cloudOverlays.moveUp')"
+            size="sm"
+            :disabled="selectionIndex <= 0"
+            @click="moveSelected(-1)"
+          >
+            <IconChevronUp />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.moveDown')"
+            size="sm"
+            :disabled="selectionIndex < 0 || selectionIndex >= elements.length - 1"
+            @click="moveSelected(1)"
+          >
+            <IconChevronDown />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.removeElement')"
+            size="sm"
+            :disabled="!overlay.selectionId"
+            @click="removeSelected"
+          >
+            <IconTrash />
+          </BaseIconButton>
+        </template>
+        <BaseEmptyState
+          v-if="elements.length === 0"
+          :title="t('cloudOverlays.noElements')"
+        />
+        <ul
+          v-else
+          class="cloud-overlays__list cloud-overlays__layers-list"
+        >
+          <li
+            v-for="element in elements"
+            :key="element.id"
+          >
+            <button
+              type="button"
+              class="cloud-overlays__layer"
+              :class="{ 'cloud-overlays__layer--drop': dropLayerId === element.id }"
+              :aria-pressed="overlay.selectionIds.includes(element.id)"
+              @click="overlay.select(element.id, $event.shiftKey)"
+              @dragover="overLayer($event, element.id)"
+              @dragleave="dropLayerId === element.id && (dropLayerId = null)"
+              @drop="dropLayer($event, element.id)"
+            >
+              <span
+                class="cloud-overlays__layer-grip"
+                draggable="true"
+                aria-hidden="true"
+                @dragstart.stop="startLayerDrag($event, element.id)"
+                @dragend="endLayerDrag"
+              >
+                <IconGrip />
+              </span>
+              <component
+                :is="layerIcons[element.type]"
+                class="cloud-overlays__layer-icon"
+              />
+              <span class="cloud-overlays__layer-type">{{ t(`cloudOverlays.elementTypes.${element.type}`) }}</span>
+              <span class="cloud-overlays__layer-id">{{ element.id }}</span>
+            </button>
+          </li>
+        </ul>
+      </BasePanel>
+          </template>
+          <template #propiedades>
+            <div class="cloud-overlays__inspector">
         <BasePanel
           :title="t('cloudOverlays.properties')"
           flush
@@ -672,7 +710,9 @@ function setKind(value: string): void {
           :key="overlay.selected.id"
           :element="overlay.selected"
         />
-      </div>
+            </div>
+          </template>
+        </OverlayEditorPanel>
       </template>
     </EditorWorkspace>
 

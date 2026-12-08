@@ -8,8 +8,11 @@ const props = withDefaults(
     inspectorResizeLabel: string;
     initialLeftWidth?: number;
     initialRightWidth?: number;
+    /** Collapsing a panel removes its track so the canvas takes the space. */
+    sidebarOpen?: boolean;
+    inspectorOpen?: boolean;
   }>(),
-  { initialLeftWidth: 220, initialRightWidth: 340 },
+  { initialLeftWidth: 220, initialRightWidth: 340, sidebarOpen: true, inspectorOpen: true },
 );
 
 const LEFT_MIN = 180;
@@ -54,9 +57,13 @@ function persistWidths(): void {
   }
 }
 
-const workspaceStyle = computed(() => ({
-  gridTemplateColumns: `${leftWidth.value}px 8px minmax(0, 1fr) 8px ${rightWidth.value}px`,
-}));
+const workspaceStyle = computed(() => {
+  const tracks: string[] = [];
+  if (props.sidebarOpen) tracks.push(`${leftWidth.value}px`, '8px');
+  tracks.push('minmax(0, 1fr)');
+  if (props.inspectorOpen) tracks.push('8px', `${rightWidth.value}px`);
+  return { gridTemplateColumns: tracks.join(' ') };
+});
 
 function resizeTo(clientX: number): void {
   const element = root.value;
@@ -113,10 +120,14 @@ onBeforeUnmount(endResize);
     :class="{ 'editor-workspace--resizing': resizing !== null }"
     :style="workspaceStyle"
   >
-    <div class="editor-workspace__panel editor-workspace__panel--left">
+    <div
+      v-if="sidebarOpen"
+      class="editor-workspace__panel editor-workspace__panel--left"
+    >
       <slot name="sidebar" />
     </div>
     <div
+      v-if="sidebarOpen"
       class="editor-workspace__separator"
       role="separator"
       aria-orientation="vertical"
@@ -147,6 +158,7 @@ onBeforeUnmount(endResize);
       </div>
     </div>
     <div
+      v-if="inspectorOpen"
       class="editor-workspace__separator"
       role="separator"
       aria-orientation="vertical"
@@ -159,7 +171,10 @@ onBeforeUnmount(endResize);
       @dblclick="rightWidth = initialRightWidth; persistWidths()"
       @keydown="resizeWithKeyboard('right', $event)"
     />
-    <div class="editor-workspace__panel editor-workspace__panel--right">
+    <div
+      v-if="inspectorOpen"
+      class="editor-workspace__panel editor-workspace__panel--right"
+    >
       <slot name="inspector" />
     </div>
     <output

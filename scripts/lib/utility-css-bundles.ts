@@ -152,6 +152,7 @@ export const APP_RECIPE_MODULES = [
   'src/web/features/edit-automation-record/ui/RecordEditorActions.css',
   'src/web/features/edit-overlay-design/ui/DesignControlRow.css',
   'src/web/features/edit-overlay-design/ui/DesignInspector.css',
+  'src/web/features/edit-overlay-design/ui/OverlayEditorPanel.css',
   'src/web/features/edit-overlay-design/ui/LayersEditor.css',
   'src/web/features/edit-overlay-design/ui/TextLinesEditor.css',
   'src/web/features/edit-runtime-globals/ui/RuntimeGlobalsEditor.css',

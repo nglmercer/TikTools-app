@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { storeToRefs } from 'pinia';
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { WidgetLayer, WidgetLayerSeed } from '../../../../widgets/sdk/template.ts';
 import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
@@ -14,13 +14,22 @@ import EditorDocumentBar from '@/shared/ui/editor/EditorDocumentBar.vue';
 import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
 import DesignInspector from '@/features/edit-overlay-design/ui/DesignInspector.vue';
 import LayersEditor from '@/features/edit-overlay-design/ui/LayersEditor.vue';
+import OverlayEditorPanel, { type OverlayPanelTab } from '@/features/edit-overlay-design/ui/OverlayEditorPanel.vue';
 import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
-import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
+import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
+import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
+import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
+import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
+import IconFilter from '@/shared/ui/icon/icons/IconFilter.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
+import IconGrid from '@/shared/ui/icon/icons/IconGrid.vue';
+import IconPencil from '@/shared/ui/icon/icons/IconPencil.vue';
+import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
 import IconExpandAll from '@/shared/ui/icon/icons/IconExpandAll.vue';
 import IconMinus from '@/shared/ui/icon/icons/IconMinus.vue';
@@ -48,6 +57,21 @@ const saving = ref(false);
 const saveError = ref<string | null>(null);
 const saved = ref(false);
 const layerSelection = ref<string | null>(null);
+// Proposal 1 layout: the widget list owns the sidebar; the editor panel
+// (Capas/Propiedades tabs) deploys over the workspace on desktop and becomes
+// a separate screen below the preview on narrow viewports (<900px, the
+// EditorWorkspace stacking breakpoint).
+const query = ref('');
+const kindFilter = ref<'all' | OverlayKind>('all');
+const filterOpen = ref(false);
+const filterAnchor = shallowRef<HTMLElement | null>(null);
+const inspectorOpen = ref(false);
+const mobileEditor = ref(false);
+const panelTab = ref<OverlayPanelTab>('capas');
+const gridOn = ref(false);
+const narrowQuery = window.matchMedia('(max-width: 899px)');
+const narrow = ref(narrowQuery.matches);
+const inspectorVisible = computed(() => (narrow.value ? mobileEditor.value : inspectorOpen.value));
 const zoomIndex = ref(2);
 const ZOOM_LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 const zoom = computed(() => ZOOM_LEVELS[zoomIndex.value] ?? 1);
@@ -76,6 +100,56 @@ function zoomBy(direction: -1 | 1): void {
 
 function fitCanvas(): void {
   zoomIndex.value = 2;
+}
+
+const filteredItems = computed(() => {
+  const needle = query.value.trim().toLocaleLowerCase();
+  return items.value.filter((item) =>
+    (kindFilter.value === 'all' || item.kind === kindFilter.value)
+    && (!needle || item.name.toLocaleLowerCase().includes(needle) || item.kind.includes(needle)),
+  );
+});
+
+const filterItems = computed<MenuEntry[]>(() => [
+  { id: 'all', label: t('overlayLibrary.all'), checked: kindFilter.value === 'all' },
+  { type: 'separator', id: 'kinds' },
+  ...items.value.map((item) => ({ id: item.kind, label: item.name, checked: kindFilter.value === item.kind })),
+]);
+
+function openFilter(event: MouseEvent): void {
+  if (event.currentTarget instanceof HTMLElement) filterAnchor.value = markRaw(event.currentTarget);
+  filterOpen.value = true;
+}
+
+function onFilterSelect(action: MenuAction): void {
+  kindFilter.value = action.id === 'all' || !isOverlayKind(action.id) ? 'all' : action.id;
+}
+
+function openEditor(): void {
+  panelTab.value = 'capas';
+  if (narrow.value) mobileEditor.value = true;
+  else inspectorOpen.value = true;
+}
+
+function pickWidget(next: OverlayKind): void {
+  // Pressing a widget deploys the editor (panel on desktop, screen on mobile).
+  openEditor();
+  requestKind(next);
+}
+
+function closeEditor(): void {
+  if (narrow.value) mobileEditor.value = false;
+  else inspectorOpen.value = false;
+}
+
+watch(layerSelection, (id) => {
+  // Pressing a layer deploys the tab it needs instead of staying on the list.
+  if (id) panelTab.value = 'props';
+});
+
+function onNarrowChange(event: MediaQueryListEvent): void {
+  narrow.value = event.matches;
+  if (!event.matches) mobileEditor.value = false;
 }
 
 function requestKind(next: OverlayKind): void {
@@ -129,16 +203,21 @@ watch(editor.dirty, (dirty) => {
 });
 
 onMounted(() => {
+  narrowQuery.addEventListener('change', onNarrowChange);
   void store.refresh();
   void store.loadDesigns();
 });
 
-onBeforeUnmount(() => store.dispose());
+onBeforeUnmount(() => {
+  narrowQuery.removeEventListener('change', onNarrowChange);
+  store.dispose();
+});
 </script>
 
 <template>
   <div
     class="overlays-page"
+    :class="{ 'overlays-page--mobile-editing': narrow && mobileEditor }"
     data-guide-scope="overlays"
   >
     <header class="overlays-page__toolbar">
@@ -204,18 +283,20 @@ onBeforeUnmount(() => store.dispose());
       @save="save"
     >
       <template #document>
-        <label
-          class="overlays-page__kind-picker"
-          data-guide="overlay-widgets"
+        <strong class="overlays-page__doc-name">{{ kindName }}</strong>
+      </template>
+      <template #actions>
+        <BaseButton
+          v-if="!narrow"
+          size="sm"
+          :pressed="inspectorOpen"
+          :aria-label="t('overlays.editor.title')"
+          @click="inspectorOpen = !inspectorOpen"
         >
-          <span>{{ t('cloudOverlays.kind') }}</span>
-          <BaseComboBox
-            :model-value="kind"
-            :options="items.map(item => ({ value: item.kind, label: item.name }))"
-            :aria-label="t('cloudOverlays.kind')"
-            @update:model-value="requestKind($event as OverlayKind)"
-          />
-        </label>
+          <template #icon>
+            <IconPencil />
+          </template>{{ t('overlays.editor.title') }}
+        </BaseButton>
       </template>
     </EditorDocumentBar>
 
@@ -238,30 +319,82 @@ onBeforeUnmount(() => store.dispose());
       v-model:open="cloudOpen"
       @select="requestKind($event); cloudOpen = false"
     />
-    <BaseComboBox
-      :model-value="kind"
-      class="overlays-page__mobile-kind"
-      :options="items.map(item => ({ value: item.kind, label: item.name }))"
-      :aria-label="t('overlays.widgets')"
-      @update:model-value="requestKind($event as OverlayKind)"
-    />
     <EditorWorkspace
       class="overlays-page__workspace"
+      :class="{ 'overlays-page__workspace--grid': gridOn }"
       storage-key="local-overlays"
+      :sidebar-open="!(narrow && mobileEditor)"
+      :inspector-open="inspectorVisible"
       :sidebar-resize-label="t('overlays.editor.resizeSidebar')"
       :inspector-resize-label="t('overlays.editor.resizeInspector')"
     >
       <template #sidebar>
         <BasePanel
           class="overlays-page__list"
-          :title="t('overlays.editor.sections.layers')"
+          :title="t('overlays.widgets')"
           flush
         >
-          <LayersEditor
-            v-model:selected="layerSelection"
-            :editor="editor"
-            :show-details="false"
+          <div class="overlays-page__widget-tools">
+            <BaseTextField
+              v-model="query"
+              type="search"
+              :placeholder="t('overlayLibrary.search')"
+              :aria-label="t('overlayLibrary.search')"
+            >
+              <template #prefix>
+                <IconSearch />
+              </template>
+            </BaseTextField>
+            <BaseIconButton
+              :label="t('overlayLibrary.kind')"
+              aria-haspopup="menu"
+              :pressed="kindFilter !== 'all'"
+              @click="openFilter"
+            >
+              <IconFilter />
+            </BaseIconButton>
+          </div>
+          <BaseMenu
+            v-model:open="filterOpen"
+            :items="filterItems"
+            :anchor="filterAnchor"
+            placement="bottom-end"
+            @select="onFilterSelect"
           />
+          <ul
+            class="overlays-page__widget-list"
+            data-guide="overlay-widgets"
+          >
+            <li
+              v-for="item in filteredItems"
+              :key="item.kind"
+            >
+              <button
+                type="button"
+                class="overlays-page__widget-item"
+                :aria-current="item.kind === kind"
+                @click="pickWidget(item.kind)"
+              >
+                <span class="overlays-page__kind-name">{{ item.name }}</span>
+                <span
+                  v-if="item.kind === kind && editor.dirty.value"
+                  class="overlays-page__dirty"
+                  aria-hidden="true"
+                >●</span>
+                <IconCheck
+                  v-if="item.kind === kind"
+                  class="overlays-page__kind-check"
+                />
+              </button>
+            </li>
+          </ul>
+          <p
+            v-if="filteredItems.length === 0"
+            class="overlays-page__description"
+            role="status"
+          >
+            {{ t('overlayLibrary.empty') }}
+          </p>
         </BasePanel>
       </template>
       <template #canvas-toolbar>
@@ -295,6 +428,14 @@ onBeforeUnmount(() => store.dispose());
           >
             <IconExpandAll />
           </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.toggleGrid')"
+            size="sm"
+            :pressed="gridOn"
+            @click="gridOn = !gridOn"
+          >
+            <IconGrid />
+          </BaseIconButton>
         </div>
       </template>
       <template #canvas>
@@ -314,15 +455,45 @@ onBeforeUnmount(() => store.dispose());
         <span>{{ gatewayText }}</span>
       </template>
       <template #inspector>
-        <DesignInspector
-          data-guide="overlay-design"
+        <OverlayEditorPanel
+          v-model:panel="panelTab"
           class="overlays-page__inspector"
-          v-model:layer-selection="layerSelection"
-          :editor="editor"
-          :saving="saving"
-          :error="saveError"
-          :status="saved ? t('overlays.editor.saved') : ''"
-        />
+        >
+          <template #actions>
+            <BaseButton
+              v-if="narrow"
+              size="sm"
+              @click="closeEditor"
+            >
+              ← {{ t('overlays.widgets') }}
+            </BaseButton>
+            <BaseIconButton
+              v-else
+              :label="t('common.close')"
+              size="sm"
+              @click="closeEditor"
+            >
+              <IconClose />
+            </BaseIconButton>
+          </template>
+          <template #capas>
+            <LayersEditor
+              v-model:selected="layerSelection"
+              :editor="editor"
+              :show-details="false"
+            />
+          </template>
+          <template #propiedades>
+            <DesignInspector
+              data-guide="overlay-design"
+              v-model:layer-selection="layerSelection"
+              :editor="editor"
+              :saving="saving"
+              :error="saveError"
+              :status="saved ? t('overlays.editor.saved') : ''"
+            />
+          </template>
+        </OverlayEditorPanel>
       </template>
     </EditorWorkspace>
 

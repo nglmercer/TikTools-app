@@ -1,0 +1,27 @@
+/* src/web/features/edit-overlay-design/ui/OverlayEditorPanel.vue. */
+.overlay-editor-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.overlay-editor-panel .base-tabs__panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.overlay-editor-panel__pane {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.overlay-editor-panel__pane > * {
+  flex: 1;
+  min-height: 0;
+}
