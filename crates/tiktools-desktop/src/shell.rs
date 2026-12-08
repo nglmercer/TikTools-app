@@ -124,6 +124,12 @@ pub fn create_gtk_shell_window(
 
     let header = gtk::HeaderBar::new();
     header.set_title(Some(title));
+    // The app owns its title bar, so the buttons must not depend on the
+    // session's `gtk-decoration-layout`: GNOME defaults to close-only and
+    // GTK's own Wayland fallback is `menu:close`, which left the window with
+    // just the X. Pin the full set (same order as KDE's default) so minimize,
+    // maximize and close are always present.
+    header.set_decoration_layout(Some(":minimize,maximize,close"));
     header.set_show_close_button(true);
 
     let sidebar_button = gtk::Button::new();
