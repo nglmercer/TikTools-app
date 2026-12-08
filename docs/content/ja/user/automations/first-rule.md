@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "64e2d140d4c3150730dbfd25b908ed58cb44ff8d7471ddc719aa15637c24f83a"
-translationRevision: "d6fc6b7d68d8d6fc0e0cba5009226775265ef893aaae879427654727483fa712"
+sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
+translationRevision: "9c6295dd6af36e675cc1931bdbc797fad7c942ac7e4ee89b739e2e463dd3129b"
 order: 20
 ---
 
@@ -46,7 +46,7 @@ order: 20
 
 <DocSteps>
 
-1. **トリガーを選びます。** **イベント** を開き、`チャット確認イベント` を作成して `tiktok.chat` を選びます。
+1. **トリガーを選びます。** **イベント** を開き、`チャット確認イベント` を作成して `live.chat` を選びます。
 2. **アクションを関連付けます。** `チャット確認` だけを追加し、通常の全アクション実行モードを維持します。
 3. **基準となる動作を確認します。** 最初のサンプルテストではフィルターを空にします。後で実際の通信量を制限できるよう、全体のクールダウンを `10` 秒にします。
 4. **結果をテストします。** 保存し、変更のプレビューが表示されたら確認します。ログのアクションだけが関連付けられた状態で **テストを実行** を選び、返された実行結果とログを確認します。ホストが提供するサンプルで成功しても、TikTok への実接続の確認にはなりません。

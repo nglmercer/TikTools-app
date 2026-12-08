@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
-translationRevision: "1e396a47b89e8446f5e87233d2e7926b7f3bdd77e3b59669b110f6d058cb7ec1"
+sourceRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
+translationRevision: "75944c7fc463e45ab8b8d7f3df6b5bf04e6652dfb489521ba093c85565e3576f"
 order: 30
 ---
 
@@ -20,9 +20,9 @@ Transforme uma [regra de registro](first-rule.md) funcional em reações com cor
 
 ## Reconhecer um comando de chat {#match-a-chat-command}
 
-O host analisa comandos no estilo bot para você. Quando um comentário começa com um de `!` `/` `-` `.` `$` `>` `?` imediatamente seguido de uma palavra, o evento `tiktok.chat` carrega três campos extras: `event.data.command` (a palavra sem o prefixo, em minúsculas), `event.data.args` (tudo depois da palavra, sem espaços extras) e `event.data.prefix` (o caractere que o espectador usou). O chat comum não carrega nenhum deles, e o host os deriva do próprio comentário, então uma regra nunca remove prefixos nem compara maiúsculas manualmente.
+O host analisa comandos no estilo bot para você. Quando um comentário começa com um de `!` `/` `-` `.` `$` `>` `?` imediatamente seguido de uma palavra, o evento `live.chat` carrega três campos extras: `event.data.command` (a palavra sem o prefixo, em minúsculas), `event.data.args` (tudo depois da palavra, sem espaços extras) e `event.data.prefix` (o caractere que o espectador usou). O chat comum não carrega nenhum deles, e o host os deriva do próprio comentário, então uma regra nunca remove prefixos nem compara maiúsculas manualmente. O seletor lista a família genérica `live.*`: essas regras já recebem cada evento do TikTok de seu tipo, enquanto os acionadores `tiktok.*` específicos da plataforma e as regras salvas com eles continuam funcionando inalterados.
 
-Crie um evento `tiktok.chat` com `event.data.command` igual (`eq`) a `hello` — sem prefixo, em minúsculas. Registre:
+Crie um evento `live.chat` com `event.data.command` igual (`eq`) a `hello` — sem prefixo, em minúsculas. Registre:
 
 ```text
 Olá {{ event.user.uniqueId }}

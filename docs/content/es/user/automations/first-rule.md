@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "64e2d140d4c3150730dbfd25b908ed58cb44ff8d7471ddc719aa15637c24f83a"
-translationRevision: "d86c92b66fae2e8d36f8f9859178f10c40df4cbbbe84ffa9aa587e665f1e3204"
+sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
+translationRevision: "23ad6c342975c363d16c080841201134e9ee1898998f196725af1967cf19b39b"
 order: 20
 ---
 
@@ -46,7 +46,7 @@ Estas son las rutas normalizadas actuales del chat. `event.data.comment` contien
 
 <DocSteps>
 
-1. **Crea el disparador.** Abre **Eventos**, crea `Evento comprobar chat` y selecciona `tiktok.chat`.
+1. **Crea el disparador.** Abre **Eventos**, crea `Evento comprobar chat` y selecciona `live.chat`.
 2. **Vincula tu acción.** Añade únicamente `Comprobar chat` y conserva el modo normal de ejecutar todas las acciones.
 3. **Prepara la primera muestra.** Deja los filtros vacíos y configura una espera global de `10` segundos para limitar después el tráfico real.
 4. **Guarda y prueba.** Revisa cualquier vista previa de cambios. Con solo la acción de registro vinculada, utiliza su prueba e inspecciona la ejecución y el texto resultante. El host puede aportar una muestra; ese resultado no demuestra conectividad real con TikTok.

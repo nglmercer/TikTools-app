@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "64e2d140d4c3150730dbfd25b908ed58cb44ff8d7471ddc719aa15637c24f83a"
-translationRevision: "8cbcaeb5d1683cbf71a3593cc235d16f0c7d5a6b59412e20a93a1b046edb0136"
+sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
+translationRevision: "662434696a81e26e0afc00198f79d75e51db241d6fd943610d2cc20876586df9"
 order: 20
 ---
 
@@ -46,7 +46,7 @@ Verificação do chat: {{ event.user.uniqueId }} disse {{ event.data.comment }}
 
 <DocSteps>
 
-1. **Escolha o acionador.** Abra **Eventos**, crie `Evento de verificação do chat` e selecione `tiktok.chat`.
+1. **Escolha o acionador.** Abra **Eventos**, crie `Evento de verificação do chat` e selecione `live.chat`.
 2. **Vincule a ação.** Adicione apenas `Verificação do chat` e mantenha o modo normal de todas as ações.
 3. **Estabeleça uma referência.** Deixe os filtros vazios para o primeiro teste com amostra. Defina um intervalo de espera global de `10` segundos para limitar o tráfego real depois.
 4. **Teste o resultado.** Salve e revise qualquer prévia de alteração. Com apenas a ação de registro vinculada, use **Executar teste** e inspecione a execução retornada e o texto do registro. Uma amostra fornecida pelo host não comprova conectividade real com o TikTok.

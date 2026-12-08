@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
-translationRevision: "9e504b9bdb851a462777b882cd56598cf33f710abb6b2d306add7c34a1e43d20"
+sourceRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
+translationRevision: "3d0f5523d4996833e1ee56e2db7ff6a6fa8e8afd3667778fef481de1e790221d"
 order: 30
 ---
 
@@ -20,9 +20,9 @@ Transformer une [règle de journalisation](first-rule.md) fonctionnelle en réac
 
 ## Reconnaître une commande de chat {#match-a-chat-command}
 
-Le hôte analyse les commandes de style bot pour vous. Quand un commentaire commence par l'un de `!` `/` `-` `.` `$` `>` `?` immédiatement suivi d'un mot, l'événement `tiktok.chat` porte trois champs supplémentaires : `event.data.command` (le mot sans le préfixe, en minuscules), `event.data.args` (tout ce qui suit le mot, sans espaces superflus) et `event.data.prefix` (le caractère utilisé par le spectateur). Le chat ordinaire ne porte aucun d'eux, et le hôte les dérive du commentaire lui-même : une règle ne nettoie jamais les préfixes ni ne compare la casse à la main.
+Le hôte analyse les commandes de style bot pour vous. Quand un commentaire commence par l'un de `!` `/` `-` `.` `$` `>` `?` immédiatement suivi d'un mot, l'événement `live.chat` porte trois champs supplémentaires : `event.data.command` (le mot sans le préfixe, en minuscules), `event.data.args` (tout ce qui suit le mot, sans espaces superflus) et `event.data.prefix` (le caractère utilisé par le spectateur). Le chat ordinaire ne porte aucun d'eux, et le hôte les dérive du commentaire lui-même : une règle ne nettoie jamais les préfixes ni ne compare la casse à la main. Le sélecteur liste la famille générique `live.*` : ces règles reçoivent déjà chaque événement TikTok de leur type, tandis que les déclencheurs `tiktok.*` spécifiques et les règles enregistrées avec eux continuent de fonctionner telles quelles.
 
-Créez un événement `tiktok.chat` avec `event.data.command` égal (`eq`) à `hello` — sans préfixe, en minuscules. Journalisez :
+Créez un événement `live.chat` avec `event.data.command` égal (`eq`) à `hello` — sans préfixe, en minuscules. Journalisez :
 
 ```text
 Bonjour {{ event.user.uniqueId }}

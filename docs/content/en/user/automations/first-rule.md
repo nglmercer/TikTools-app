@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "64e2d140d4c3150730dbfd25b908ed58cb44ff8d7471ddc719aa15637c24f83a"
-translationRevision: "64e2d140d4c3150730dbfd25b908ed58cb44ff8d7471ddc719aa15637c24f83a"
+sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
+translationRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
 order: 20
 ---
 
@@ -46,7 +46,7 @@ Chat check: {{ event.user.uniqueId }} said {{ event.data.comment }}
 
 <DocSteps>
 
-1. **Choose the trigger.** Open **Events**, create `Chat check event` and select `tiktok.chat`.
+1. **Choose the trigger.** Open **Events**, create `Chat check event` and select `live.chat`.
 2. **Link the action.** Add only `Chat check` and keep the normal all-actions mode.
 3. **Establish a baseline.** Leave filters empty for the first sample test. Set a global cooldown of `10` seconds to bound real traffic later.
 4. **Test the result.** Save and review any change preview. With only the logging action linked, use **Test** and inspect the returned run and log text. A host-supplied sample does not establish real TikTok connectivity.

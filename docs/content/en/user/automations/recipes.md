@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
-translationRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
+sourceRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
+translationRevision: "a927e64c5b7edb066bcc7051b4b6d3912b6e5f8fb842c94982cb101ab30adcba"
 order: 30
 ---
 
@@ -20,9 +20,9 @@ Turn a working [logging rule](first-rule.md) into narrowly matched reactions. Yo
 
 ## Match a chat command {#match-a-chat-command}
 
-The host parses bot-style commands for you. When a comment starts with one of `!` `/` `-` `.` `$` `>` `?` immediately followed by a word, the `tiktok.chat` event carries three extra fields: `event.data.command` (the word without the prefix, lowercased), `event.data.args` (everything after the word, trimmed) and `event.data.prefix` (the character the viewer used). Plain chat carries none of them, and the host derives them from the comment itself, so a rule never strips prefixes or compares capitalization by hand.
+The host parses bot-style commands for you. When a comment starts with one of `!` `/` `-` `.` `$` `>` `?` immediately followed by a word, the `live.chat` event carries three extra fields: `event.data.command` (the word without the prefix, lowercased), `event.data.args` (everything after the word, trimmed) and `event.data.prefix` (the character the viewer used). Plain chat carries none of them, and the host derives them from the comment itself, so a rule never strips prefixes or compares capitalization by hand. The picker lists the generic `live.*` family: those rules already receive every TikTok event of their kind, while platform-specific `tiktok.*` triggers and rules saved with them keep working unchanged.
 
-Create a `tiktok.chat` event with `event.data.command` equals (`eq`) `hello` — no prefix, lowercase. Log:
+Create a `live.chat` event with `event.data.command` equals (`eq`) `hello` — no prefix, lowercase. Log:
 
 ```text
 Hello {{ event.user.uniqueId }}

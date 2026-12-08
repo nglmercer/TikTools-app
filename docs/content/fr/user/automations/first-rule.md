@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "64e2d140d4c3150730dbfd25b908ed58cb44ff8d7471ddc719aa15637c24f83a"
-translationRevision: "03fe13fccc8898ccfeebf51cdc1214e45378999a5a5fd3b769f547e3c9324f24"
+sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
+translationRevision: "076dc6c8d498c5ece5e7fa4586532f95b159ff646c35363217b00d4b12bc5171"
 order: 20
 ---
 
@@ -46,7 +46,7 @@ Vérification du chat : {{ event.user.uniqueId }} a dit {{ event.data.comment }}
 
 <DocSteps>
 
-1. **Choisissez le déclencheur.** Ouvrez **Événements**, créez `Événement de vérification du chat` et sélectionnez `tiktok.chat`.
+1. **Choisissez le déclencheur.** Ouvrez **Événements**, créez `Événement de vérification du chat` et sélectionnez `live.chat`.
 2. **Reliez l’action.** Ajoutez uniquement `Vérification du chat` et conservez le mode normal exécutant toutes les actions.
 3. **Établissez une référence.** Laissez les filtres vides pour le premier test sur échantillon. Définissez un délai global de `10` secondes pour limiter ensuite le trafic réel.
 4. **Testez le résultat.** Enregistrez et examinez tout aperçu de modification. Avec uniquement l’action de journalisation liée, utilisez **Lancer un test** et examinez l’exécution et le texte du journal renvoyés. Un échantillon fourni par l’hôte ne prouve pas une connexion réelle à TikTok.

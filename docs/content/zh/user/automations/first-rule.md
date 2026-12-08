@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "64e2d140d4c3150730dbfd25b908ed58cb44ff8d7471ddc719aa15637c24f83a"
-translationRevision: "0989da18e67a24c0253dd4b7839b49bae1db19a39de163f5bcc9abe8cfe882d0"
+sourceRevision: "76799e014c47443ac0da33384e6eaa8d5eed82d884d206ec91b9dd82bf888136"
+translationRevision: "d217ffda948a74729a9f27b9786bcc5846774426c6c637858947208eb3234e9f"
 order: 20
 ---
 
@@ -46,7 +46,7 @@ order: 20
 
 <DocSteps>
 
-1. **选择触发器。** 打开 **事件**，创建 `聊天检查事件`，并选择 `tiktok.chat`。
+1. **选择触发器。** 打开 **事件**，创建 `聊天检查事件`，并选择 `live.chat`。
 2. **关联操作。** 仅关联 `聊天检查`，保持常规的全部操作模式。
 3. **建立测试基准。** 首次样例测试时不设置筛选条件。将全局冷却时间设为 `10` 秒，以便之后限制真实流量。
 4. **测试结果。** 保存并查看显示的变更预览。确认仅关联日志操作后，使用 **运行测试**，检查返回的运行记录及日志文本。宿主提供的样例不能证明真实 TikTok 连接正常。
