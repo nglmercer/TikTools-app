@@ -1281,7 +1281,6 @@ export default {
       size: 'Taille',
       noLayers: 'Aucun calque. Ajoutez-en un pour commencer.',
     },
-    presets: { label: 'Préréglage', apply: 'Appliquer', remove: 'Supprimer', name: 'Nom du préréglage', save: 'Enregistrer le préréglage' },
   },
   packages: {
     errors: {

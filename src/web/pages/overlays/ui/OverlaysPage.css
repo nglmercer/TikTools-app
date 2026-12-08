@@ -1,5 +1,6 @@
 /* src/web/pages/overlays/ui/OverlaysPage.vue. */
 .overlays-page__doc-name { font-weight:var(--font-weight-semibold); }
+.overlays-page .editor-document-bar .base-button__label { display:none; }
 .overlays-page__mobile-nav { display:flex; align-items:center; gap:var(--space-1); }
 
 .overlays-page__widget-tools { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-3); }
@@ -55,7 +56,7 @@
 
 /* Floating canvas toolbar (cloud-style pill) + optional grid aid. */
 .overlays-page__workspace .editor-workspace__center { position:relative; }
-.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; bottom:var(--space-3); left:50%; transform:translateX(-50%); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
+.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; bottom:calc(var(--space-3) + 48px); left:50%; transform:translateX(-50%); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
 .overlays-page__workspace--grid .overlay-preview__canvas { background-image:linear-gradient(var(--color-border-subtle) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px); background-size:32px 32px; }
 
 .overlays-page__inspector .layers-editor { padding:var(--space-3); }

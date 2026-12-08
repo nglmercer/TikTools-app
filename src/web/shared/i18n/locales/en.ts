@@ -1279,7 +1279,6 @@ export default {
       size: 'Size',
       noLayers: 'No layers. Add one to start.',
     },
-    presets: { label: 'Preset', apply: 'Apply', remove: 'Delete', name: 'Preset name', save: 'Save preset' },
   },
   packages: {
     errors: {

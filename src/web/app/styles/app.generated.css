@@ -6025,10 +6025,6 @@
 .cloud-overlays__inspector { display:flex; flex-direction:column; gap:var(--space-3); min-height:0; overflow:auto; }
 .cloud-overlays__live { display:inline-flex; align-items:center; gap:var(--space-2); }
 .cloud-overlays__style-editor { display:grid; gap:var(--space-3); padding:var(--space-3); }
-.preset-bar { display:flex; flex-wrap:wrap; align-items:end; gap:var(--space-2); padding:var(--space-3); border-bottom:1px solid var(--color-border-subtle); }
-.preset-bar__field { display:grid; flex:1 1 150px; gap:var(--space-1); min-width:0; color:var(--color-text-muted); font-size:var(--font-size-sm); }
-.preset-bar__field--new { flex-basis:170px; }
-.preset-bar__select, .preset-bar__name { width:100%; min-width:0; }
 .cloud-overlay-stage { position:relative; width:100%; outline:none; touch-action:none; user-select:none; }
 .cloud-overlay-stage:focus-visible { border-radius:var(--radius-md); box-shadow:var(--focus-ring); }
 .cloud-overlay-stage .cloud-overlay-preview { max-width:none; }
@@ -8719,6 +8715,7 @@ button.explore-list__open:focus-visible {
 
 /* src/web/pages/overlays/ui/OverlaysPage.vue. */
 .overlays-page__doc-name { font-weight:var(--font-weight-semibold); }
+.overlays-page .editor-document-bar .base-button__label { display:none; }
 .overlays-page__mobile-nav { display:flex; align-items:center; gap:var(--space-1); }
 
 .overlays-page__widget-tools { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-3); }
@@ -8774,7 +8771,7 @@ button.explore-list__open:focus-visible {
 
 /* Floating canvas toolbar (cloud-style pill) + optional grid aid. */
 .overlays-page__workspace .editor-workspace__center { position:relative; }
-.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; bottom:var(--space-3); left:50%; transform:translateX(-50%); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
+.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; bottom:calc(var(--space-3) + 48px); left:50%; transform:translateX(-50%); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
 .overlays-page__workspace--grid .overlay-preview__canvas { background-image:linear-gradient(var(--color-border-subtle) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px); background-size:32px 32px; }
 
 .overlays-page__inspector .layers-editor { padding:var(--space-3); }

@@ -1279,7 +1279,6 @@ export default {
       size: "サイズ",
       noLayers: "レイヤーがありません。追加して始めてください。",
     },
-    presets: { label: 'プリセット', apply: '適用', remove: '削除', name: 'プリセット名', save: 'プリセットを保存' },
   },
   packages: {
     errors: {

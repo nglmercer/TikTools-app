@@ -168,7 +168,6 @@ onBeforeUnmount(() => {
             </template>
             {{ copied ? t('overlays.source.copied') : t('overlays.source.copy') }}
           </BaseButton>
-          <slot name="footer-actions" />
           <BaseIconButton
             :label="t('overlays.source.title')"
             :hint="t('overlays.source.note')"

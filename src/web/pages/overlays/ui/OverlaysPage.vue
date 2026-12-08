@@ -23,7 +23,15 @@ import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
+import type { Component } from 'vue';
+import IconChat from '@/shared/ui/icon/icons/IconChat.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
+import IconDiamond from '@/shared/ui/icon/icons/IconDiamond.vue';
+import IconGift from '@/shared/ui/icon/icons/IconGift.vue';
+import IconHeart from '@/shared/ui/icon/icons/IconHeart.vue';
+import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
+import IconTrophy from '@/shared/ui/icon/icons/IconTrophy.vue';
+import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
 import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
 import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
 import IconFilter from '@/shared/ui/icon/icons/IconFilter.vue';
@@ -86,6 +94,16 @@ const editor = useDesignEditor(kind, source, {
 });
 
 const items = computed(() => overlayKinds.map((value) => ({ kind: value, name: t(`overlays.kinds.${value}.name`) })));
+
+const KIND_ICONS: Record<OverlayKind, Component> = {
+  follow: markRaw(IconUsers),
+  gift: markRaw(IconGift),
+  chat: markRaw(IconChat),
+  share: markRaw(IconLink),
+  subscribe: markRaw(IconDiamond),
+  likes: markRaw(IconHeart),
+  ranking: markRaw(IconTrophy),
+};
 const tone = computed(() => gatewayTone(status.value?.state ?? null));
 const gatewayText = computed(() => {
   const current = status.value;
@@ -236,8 +254,6 @@ onBeforeUnmount(() => {
       :discard-label="t('overlays.editor.discard')"
       :save-label="saving ? t('overlays.editor.saving') : t('overlays.editor.save')"
       :disabled="saving"
-      :show-discard="false"
-      :show-save="false"
       @undo="editor.undo()"
       @redo="editor.redo()"
       @discard="confirmOpen = true"
@@ -275,7 +291,10 @@ onBeforeUnmount(() => {
             <IconPencil />
           </BaseIconButton>
         </span>
-        <IconLayers />
+        <component
+          :is="KIND_ICONS[kind]"
+          class="overlays-page__kind-icon"
+        />
         <strong class="overlays-page__doc-name">{{ kindName }}</strong>
       </template>
       <template #actions>
@@ -288,6 +307,7 @@ onBeforeUnmount(() => {
           v-if="cloudAvailable"
           data-guide="overlay-cloud-open"
           :aria-label="t('overlays.cloud')"
+          :title="t('overlayLibrary.browse')"
           aria-haspopup="dialog"
           @click="cloudOpen = true"
         >
@@ -312,6 +332,7 @@ onBeforeUnmount(() => {
           size="sm"
           :pressed="inspectorOpen"
           :aria-label="t('overlays.editor.title')"
+          :title="t('overlays.editor.title')"
           @click="inspectorOpen = !inspectorOpen"
         >
           <template #icon>
@@ -397,6 +418,10 @@ onBeforeUnmount(() => {
                 :aria-current="item.kind === kind"
                 @click="pickWidget(item.kind)"
               >
+                <component
+                  :is="KIND_ICONS[item.kind]"
+                  class="overlays-page__kind-icon"
+                />
                 <span class="overlays-page__kind-name">{{ item.name }}</span>
                 <span
                   v-if="item.kind === kind && editor.dirty.value"
@@ -477,29 +502,7 @@ onBeforeUnmount(() => {
           :kind="kind"
           :design="editor.draft.value"
           :zoom="zoom"
-        >
-          <template #footer-actions>
-            <BaseButton
-              size="sm"
-              :disabled="!editor.dirty.value || saving"
-              @click="confirmOpen = true"
-            >
-              <template #icon>
-                <IconClose />
-              </template>{{ t('overlays.editor.discard') }}
-            </BaseButton>
-            <BaseButton
-              size="sm"
-              variant="primary"
-              :disabled="!editor.dirty.value || saving"
-              @click="save"
-            >
-              <template #icon>
-                <IconCheck />
-              </template>{{ saving ? t('overlays.editor.saving') : t('overlays.editor.save') }}
-            </BaseButton>
-          </template>
-        </OverlayPreviewPanel>
+        />
       </template>
       <template #inspector>
         <OverlayEditorPanel

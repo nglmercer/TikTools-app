@@ -44,10 +44,6 @@
 .cloud-overlays__inspector { display:flex; flex-direction:column; gap:var(--space-3); min-height:0; overflow:auto; }
 .cloud-overlays__live { display:inline-flex; align-items:center; gap:var(--space-2); }
 .cloud-overlays__style-editor { display:grid; gap:var(--space-3); padding:var(--space-3); }
-.preset-bar { display:flex; flex-wrap:wrap; align-items:end; gap:var(--space-2); padding:var(--space-3); border-bottom:1px solid var(--color-border-subtle); }
-.preset-bar__field { display:grid; flex:1 1 150px; gap:var(--space-1); min-width:0; color:var(--color-text-muted); font-size:var(--font-size-sm); }
-.preset-bar__field--new { flex-basis:170px; }
-.preset-bar__select, .preset-bar__name { width:100%; min-width:0; }
 .cloud-overlay-stage { position:relative; width:100%; outline:none; touch-action:none; user-select:none; }
 .cloud-overlay-stage:focus-visible { border-radius:var(--radius-md); box-shadow:var(--focus-ring); }
 .cloud-overlay-stage .cloud-overlay-preview { max-width:none; }

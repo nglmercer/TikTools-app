@@ -1279,7 +1279,6 @@ export default {
       size: "大小",
       noLayers: "暂无图层。添加一个以开始。",
     },
-    presets: { label: '预设', apply: '应用', remove: '删除', name: '预设名称', save: '保存预设' },
   },
   packages: {
     errors: {

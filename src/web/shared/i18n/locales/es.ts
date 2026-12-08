@@ -1281,7 +1281,6 @@ export default {
       size: 'Tamaño',
       noLayers: 'No hay capas. Añade una para empezar.',
     },
-    presets: { label: 'Preset', apply: 'Aplicar', remove: 'Eliminar', name: 'Nombre del preset', save: 'Guardar preset' },
   },
   packages: {
     errors: {

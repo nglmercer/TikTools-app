@@ -19,7 +19,6 @@ import {
 } from '../lib/design-controls.ts';
 import type { DesignEditor } from '../model/use-design-editor.ts';
 import DesignControlRow from './DesignControlRow.vue';
-import PresetBar from './PresetBar.vue';
 import LayersEditor from './LayersEditor.vue';
 import TextLinesEditor from './TextLinesEditor.vue';
 
@@ -134,11 +133,6 @@ function onKeydown(event: KeyboardEvent): void {
         <IconMoreVertical />
       </BaseIconButton>
     </template>
-    <PresetBar
-      :kind="editor.kind.value"
-      :design="editor.draft.value"
-      @apply="editor.replaceDesign($event)"
-    />
     <BaseTabs
       v-model="section"
       class="design-inspector__tabs"
