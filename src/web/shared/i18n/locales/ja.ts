@@ -1276,6 +1276,7 @@ export default {
       size: "サイズ",
       noLayers: "レイヤーがありません。追加して始めてください。",
     },
+    presets: { label: 'プリセット', apply: '適用', remove: '削除', name: 'プリセット名', save: 'プリセットを保存' },
   },
   packages: {
     errors: {
@@ -2226,6 +2227,20 @@ export default {
     moveDown: '下へ移動',
     removeElement: '要素を削除',
     elementTypes: { widget: 'ウィジェット', text: 'テキスト', avatar: 'アバター', art: '画像' },
+    alignLeft: '左',
+    alignCenterX: '中央',
+    alignRight: '右',
+    alignTop: '上',
+    alignMiddle: '中央',
+    alignBottom: '下',
+    distributeX: '横に分布',
+    distributeY: '縦に分布',
+    bringToFront: '最前面へ',
+    sendToBack: '最背面へ',
+    style: { title: 'スタイル', textColor: '文字色', background: '背景', fontSize: '文字サイズ', fontWeight: '文字の太さ', textAlign: '文字揃え', radius: '角丸', borderWidth: '枠線の太さ', borderColor: '枠線の色', padding: '余白', shadow: '文字の影', reset: 'スタイルをリセット' },
+    textAlign: { left: '左', center: '中央', right: '右' },
+    livePreview: 'ライブプレビュー',
+    liveStatus: { live: 'ライブ', gap: '再接続中' },
   },
   menu: {
     file: "ファイル",

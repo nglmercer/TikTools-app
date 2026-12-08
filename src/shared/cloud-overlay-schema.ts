@@ -1,4 +1,5 @@
 import type { WidgetStyle } from '../widgets/sdk/template.ts';
+import { readElementStyle, type ElementStyle } from './element-style.ts';
 
 /**
  * Overlay schema version 1, as the Cloud checks it. The editor uses these rules to
@@ -25,7 +26,7 @@ const MAX_TEXT = 200;
 
 export type TextSource = { kind: 'static'; text: string } | { kind: 'field'; field: OverlayField };
 
-interface Box { id: string; x: number; y: number; width: number; height: number; opacity?: number }
+interface Box { id: string; x: number; y: number; width: number; height: number; opacity?: number; style?: ElementStyle }
 export interface TextElement extends Box { type: 'text'; source: TextSource }
 export interface AvatarElement extends Box { type: 'avatar' }
 export interface ArtElement extends Box { type: 'art'; assetId: string }
@@ -49,7 +50,7 @@ export interface OverlayDocument {
 export type OverlayProblem =
   | 'invalidTitle' | 'invalidCanvas' | 'tooManyElements' | 'invalidElementId' | 'duplicateElementId'
   | 'invalidGeometry' | 'invalidOpacity' | 'invalidSource' | 'missingAsset' | 'invalidElementType'
-  | 'invalidWidget';
+  | 'invalidWidget' | 'invalidStyle';
 
 /** Control characters other than newline are refused. */
 function hasControl(text: string): boolean {
@@ -83,6 +84,7 @@ export function validateOverlay(document: OverlayDocument): OverlayProblem[] {
       && element.x + element.width <= width && element.y + element.height <= height;
     if (!fits) problems.add('invalidGeometry');
     if (element.opacity !== undefined && (element.opacity < 0 || element.opacity > 1)) problems.add('invalidOpacity');
+    if (element.style !== undefined && readElementStyle(element.style) === null) problems.add('invalidStyle');
     if (element.type === 'text') {
       if (element.source.kind === 'static') {
         if (element.source.text.length > MAX_TEXT || hasControl(element.source.text)) {

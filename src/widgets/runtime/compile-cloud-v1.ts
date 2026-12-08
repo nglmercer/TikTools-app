@@ -12,6 +12,7 @@ import { OVERLAY_DOCUMENT_VERSION, overlayKinds } from './document.ts';
 import { readOverlayDocumentV2 } from './validate.ts';
 import { compileLegacyDocument } from './compile-legacy.ts';
 import { normalizeDesign } from '../sdk/design.ts';
+import { readElementStyle } from '../../shared/element-style.ts';
 
 /** v1 live field → v2 interpolation token template. */
 const FIELD_TEMPLATES: Record<string, string> = {
@@ -39,12 +40,15 @@ function isOverlayKind(value: unknown): value is OverlayKind {
 function compileElement(value: unknown): OverlayElement | null {
   if (!isRecord(value) || typeof value.id !== 'string') return null;
   if (!integer(value.x) || !integer(value.y) || !integer(value.width) || !integer(value.height)) return null;
+  const style = readElementStyle(value.style);
+  if (style === null) return null;
   const box = {
     x: value.x,
     y: value.y,
     width: value.width,
     height: value.height,
     ...(typeof value.opacity === 'number' ? { opacity: value.opacity } : {}),
+    ...(Object.keys(style).length > 0 ? { style } : {}),
   };
   const id = value.id;
   if (value.type === 'text') {

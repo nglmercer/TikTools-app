@@ -236,6 +236,13 @@ export function useDesignEditor(kind: Readonly<Ref<OverlayKind>>, source: Readon
     });
   }
 
+  /** Replaces the whole draft, used when applying a saved preset. */
+  function replaceDesign(design: WidgetStyle): void {
+    change('preset:apply', () => {
+      draft.value = cloneDesign(design);
+    });
+  }
+
   function resetDesign(): void {
     change('reset', () => {
       draft.value = {};
@@ -274,6 +281,7 @@ export function useDesignEditor(kind: Readonly<Ref<OverlayKind>>, source: Readon
     addLayer,
     sectionResetKeys,
     resetSection,
+    replaceDesign,
     resetDesign,
   };
 }

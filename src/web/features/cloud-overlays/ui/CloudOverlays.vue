@@ -4,13 +4,16 @@ import { failureText } from '@/shared/api/cloud-failure.ts';
 import { useI18n } from 'vue-i18n';
 import { OVERLAY_FIELDS, OVERLAY_KINDS, type OverlayElement, type OverlayKind } from '../../../../shared/cloud-overlay-schema.ts';
 import { useCloudOverlayStore } from '@/entities/overlay/model/cloud-overlay-store.ts';
+import { useLivePreview } from '../model/use-live-preview.ts';
 import { useBundlesStore } from '@/entities/cloud-bundles/model/bundles-store.ts';
-import CloudOverlayPreview from '@/entities/overlay/ui/CloudOverlayPreview.vue';
+import CloudOverlayStage from './CloudOverlayStage.vue';
 import CloudWidgetInspector from './CloudWidgetInspector.vue';
+import CloudElementStyleEditor from './CloudElementStyleEditor.vue';
 import CloudImageUpload from '@/features/cloud-bundles/ui/CloudImageUpload.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
+import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import EditorHistoryControls from '@/shared/ui/editor/EditorHistoryControls.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
@@ -27,6 +30,7 @@ import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 const { t, te } = useI18n();
 const overlay = useCloudOverlayStore();
 const bundles = useBundlesStore();
+const live = useLivePreview();
 const loadId = ref('');
 
 const kindOptions = computed(() => OVERLAY_KINDS.map((kind) => ({ value: kind, label: t(`cloudOverlays.kinds.${kind}`) })));
@@ -82,6 +86,18 @@ function moveSelected(direction: -1 | 1): void {
 
 function removeSelected(): void {
   if (overlay.selectionId) overlay.remove(overlay.selectionId);
+}
+
+function onSelect(id: string | null, additive: boolean): void {
+  overlay.select(id, additive);
+}
+
+function onPatch(updates: Parameters<typeof overlay.patchMany>[0]): void {
+  overlay.patchMany(updates);
+}
+
+function onRemove(ids: string[]): void {
+  for (const id of ids) overlay.remove(id);
 }
 
 function setStaticText(element: OverlayElement, text: string): void {
@@ -233,6 +249,18 @@ function setKind(value: string): void {
             {{ t('cloudOverlays.addWidget') }}
           </BaseButton>
         </div>
+        <div class="cloud-overlays__row cloud-overlays__align">
+          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('left')">{{ t('cloudOverlays.alignLeft') }}</BaseButton>
+          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('center-x')">{{ t('cloudOverlays.alignCenterX') }}</BaseButton>
+          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('right')">{{ t('cloudOverlays.alignRight') }}</BaseButton>
+          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('top')">{{ t('cloudOverlays.alignTop') }}</BaseButton>
+          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('middle')">{{ t('cloudOverlays.alignMiddle') }}</BaseButton>
+          <BaseButton size="sm" :disabled="overlay.selectionIds.length === 0" @click="overlay.align('bottom')">{{ t('cloudOverlays.alignBottom') }}</BaseButton>
+          <BaseButton size="sm" :disabled="overlay.selectionIds.length < 3" @click="overlay.distribute('x')">{{ t('cloudOverlays.distributeX') }}</BaseButton>
+          <BaseButton size="sm" :disabled="overlay.selectionIds.length < 3" @click="overlay.distribute('y')">{{ t('cloudOverlays.distributeY') }}</BaseButton>
+          <BaseButton size="sm" :disabled="!overlay.selectionId" @click="overlay.selectionId && overlay.reorder(overlay.selectionId, 'front')">{{ t('cloudOverlays.bringToFront') }}</BaseButton>
+          <BaseButton size="sm" :disabled="!overlay.selectionId" @click="overlay.selectionId && overlay.reorder(overlay.selectionId, 'back')">{{ t('cloudOverlays.sendToBack') }}</BaseButton>
+        </div>
         <BaseEmptyState
           v-if="elements.length === 0"
           :title="t('cloudOverlays.noElements')"
@@ -248,8 +276,8 @@ function setKind(value: string): void {
             <button
               type="button"
               class="cloud-overlays__layer"
-              :aria-pressed="overlay.selectionId === element.id"
-              @click="overlay.select(element.id)"
+              :aria-pressed="overlay.selectionIds.includes(element.id)"
+              @click="overlay.select(element.id, $event.shiftKey)"
             >
               <span class="cloud-overlays__layer-type">{{ t(`cloudOverlays.elementTypes.${element.type}`) }}</span>
               <span class="cloud-overlays__layer-id">{{ element.id }}</span>
@@ -263,11 +291,28 @@ function setKind(value: string): void {
         :title="t('cloudOverlays.previewTitle')"
         flush
       >
+        <template #actions>
+          <label class="cloud-overlays__live">
+            <BaseCheckbox
+              :model-value="live.enabled.value"
+              @update:model-value="live.set($event)"
+            />
+            {{ t('cloudOverlays.livePreview') }}
+            <span
+              v-if="live.status.value !== 'idle'"
+              class="cloud-overlays__note"
+            >{{ t(`cloudOverlays.liveStatus.${live.status.value}`) }}</span>
+          </label>
+        </template>
         <div class="cloud-overlays__preview">
-          <CloudOverlayPreview
+          <CloudOverlayStage
             :document="overlay.draft"
-            :selected-id="overlay.selectionId"
-            @select="overlay.select($event)"
+            :selected-ids="overlay.selectionIds"
+            :values="live.latest.value?.sticky ?? {}"
+            :disabled="overlay.saving"
+            @select="onSelect"
+            @patch="onPatch"
+            @remove="onRemove"
           />
         </div>
       </BasePanel>
@@ -434,6 +479,13 @@ function setKind(value: string): void {
             </p>
           </template>
         </fieldset>
+        </BasePanel>
+        <BasePanel
+          v-if="overlay.selected"
+          :title="t('cloudOverlays.style.title')"
+          flush
+        >
+          <CloudElementStyleEditor :element="overlay.selected" />
         </BasePanel>
         <CloudWidgetInspector
           v-if="overlay.selected && overlay.selected.type === 'widget'"

@@ -21,6 +21,7 @@ import { OVERLAY_DOCUMENT_VERSION, overlayKinds, rankingVisualizations } from '.
 import { normalizeDesign } from '../sdk/design.ts';
 import { textFields } from '../sdk/text.ts';
 import { presetDocument } from './presets.ts';
+import { readElementStyle } from '../../shared/element-style.ts';
 
 const ELEMENT_ID = /^[a-zA-Z0-9:_-]{1,80}$/;
 const COLOR = /^#[\da-f]{6}([\da-f]{2})?$/i;
@@ -132,7 +133,14 @@ function readElement(value: unknown, depth: number): OverlayElement | null {
   const name = typeof value.name === 'string' ? value.name.slice(0, 80) : undefined;
   const box = value.box !== undefined ? readBox(value.box) : undefined;
   if (value.box !== undefined && box === null) return null;
-  const base = { id, ...(name ? { name } : {}), ...(box ? { box } : {}) };
+  const style = readElementStyle(value.style);
+  if (style === null) return null;
+  const base = {
+    id,
+    ...(name ? { name } : {}),
+    ...(box ? { box } : {}),
+    ...(Object.keys(style).length > 0 ? { style } : {}),
+  };
   if (value.type === 'text') {
     if (typeof value.text !== 'string' || value.text.length > MAX_TEXT) return null;
     const field = typeof value.field === 'string' && (textFields as readonly string[]).includes(value.field)

@@ -1278,6 +1278,7 @@ export default {
       size: 'Taille',
       noLayers: 'Aucun calque. Ajoutez-en un pour commencer.',
     },
+    presets: { label: 'Préréglage', apply: 'Appliquer', remove: 'Supprimer', name: 'Nom du préréglage', save: 'Enregistrer le préréglage' },
   },
   packages: {
     errors: {
@@ -2228,6 +2229,20 @@ export default {
     moveDown: 'Descendre',
     removeElement: 'Supprimer l’élément',
     elementTypes: { widget: 'Widget', text: 'Texte', avatar: 'Avatar', art: 'Image' },
+    alignLeft: 'Gauche',
+    alignCenterX: 'Centre',
+    alignRight: 'Droite',
+    alignTop: 'Haut',
+    alignMiddle: 'Milieu',
+    alignBottom: 'Bas',
+    distributeX: 'Répartir ⇔',
+    distributeY: 'Répartir ⇕',
+    bringToFront: 'Avancer',
+    sendToBack: 'Reculer',
+    style: { title: 'Style', textColor: 'Couleur du texte', background: 'Fond', fontSize: 'Taille de police', fontWeight: 'Graisse', textAlign: 'Alignement', radius: 'Rayon', borderWidth: 'Épaisseur de bordure', borderColor: 'Couleur de bordure', padding: 'Marge intérieure', shadow: 'Ombre du texte', reset: 'Réinitialiser le style' },
+    textAlign: { left: 'Gauche', center: 'Centre', right: 'Droite' },
+    livePreview: 'Aperçu en direct',
+    liveStatus: { live: 'En direct', gap: 'Reconnexion' },
   },
   menu: {
     file: 'Fichier',

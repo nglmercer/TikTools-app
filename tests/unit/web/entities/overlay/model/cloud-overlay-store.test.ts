@@ -104,3 +104,64 @@ describe('overlay store', () => {
     expect(overlay.selectionId).toBe(defined(text).id);
   });
 });
+
+describe('overlay canvas editing', () => {
+  function editor() {
+    const { client } = createFakeControlClient(() => { throw new Error('unexpected'); });
+    const overlay = createStoreHarness(client).use(() => useCloudOverlayStore());
+    overlay.startNew('gift', 'Gift');
+    return overlay;
+  }
+
+  it('selects several elements and keeps the last one primary', () => {
+    const overlay = editor();
+    overlay.add('text');
+    const first = defined(overlay.draft.elements[0]).id;
+    overlay.add('avatar');
+    const second = defined(overlay.draft.elements[1]).id;
+    overlay.select(first, true);
+    expect(overlay.selectionIds).toEqual([second, first]);
+    expect(overlay.selectionId).toBe(first);
+    expect(overlay.selectedElements).toHaveLength(2);
+    overlay.select(first, true);
+    expect(overlay.selectionIds).toEqual([second]);
+  });
+
+  it('aligns the selection as one undoable step', () => {
+    const overlay = editor();
+    overlay.add('text');
+    overlay.add('text');
+    const [first, second] = overlay.draft.elements;
+    overlay.patch(defined(first).id, { x: 100 });
+    overlay.patch(defined(second).id, { x: 300 });
+    overlay.select(defined(first).id);
+    overlay.select(defined(second).id, true);
+    overlay.align('left');
+    expect(overlay.draft.elements.map((element) => element.x)).toEqual([100, 100]);
+    overlay.undo();
+    expect(overlay.draft.elements.map((element) => element.x)).toEqual([100, 300]);
+  });
+
+  it('distributes three elements with equal gaps', () => {
+    const overlay = editor();
+    overlay.add('text');
+    overlay.add('text');
+    overlay.add('text');
+    overlay.draft.elements.forEach((element, index) => overlay.patch(element.id, { x: index === 1 ? 100 : index * 200 }));
+    overlay.select(null);
+    for (const element of overlay.draft.elements) overlay.select(element.id, true);
+    overlay.distribute('x');
+    expect(overlay.draft.elements.map((element) => element.x)).toEqual([0, 200, 400]);
+  });
+
+  it('applies many boxes as one history entry', () => {
+    const overlay = editor();
+    overlay.add('text');
+    overlay.add('text');
+    const [first, second] = overlay.draft.elements;
+    overlay.patchMany({ [defined(first).id]: { x: 10 }, [defined(second).id]: { y: 20 } });
+    expect(overlay.draft.elements.map((element) => [element.x, element.y])).toEqual([[10, 0], [0, 20]]);
+    overlay.undo();
+    expect(overlay.draft.elements.map((element) => [element.x, element.y])).toEqual([[0, 0], [0, 0]]);
+  });
+});

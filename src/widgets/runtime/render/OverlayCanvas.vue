@@ -4,6 +4,7 @@ import type { OverlayDocumentV2, OverlayElement, OverlayItemState } from '../doc
 import { interpolateText } from '../../sdk/text.ts';
 import { styleVariables } from '../../sdk/template.ts';
 import OverlayItemCard from './OverlayItemCard.vue';
+import { elementStyleCss } from '../../../shared/element-style.ts';
 
 const props = defineProps<{
   document: OverlayDocumentV2;
@@ -97,9 +98,10 @@ function widgetItem(): OverlayItemState {
 function elementStyle(element: OverlayElement): CSSProperties {
   const layout = boxStyle(element);
 
+  const visual = elementStyleCss(element.style);
   return element.type === 'widget'
-    ? { ...layout, ...widgetChrome(element), ...styleVariables(element.document.style) }
-    : layout;
+    ? { ...layout, ...visual, ...widgetChrome(element), ...styleVariables(element.document.style) }
+    : { ...layout, ...visual };
 }
 
 // Live and sticky values

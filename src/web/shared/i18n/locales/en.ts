@@ -1276,6 +1276,7 @@ export default {
       size: 'Size',
       noLayers: 'No layers. Add one to start.',
     },
+    presets: { label: 'Preset', apply: 'Apply', remove: 'Delete', name: 'Preset name', save: 'Save preset' },
   },
   packages: {
     errors: {
@@ -2226,6 +2227,20 @@ export default {
     moveDown: 'Move down',
     removeElement: 'Remove element',
     elementTypes: { widget: 'Widget', text: 'Text', avatar: 'Avatar', art: 'Image' },
+    alignLeft: 'Left',
+    alignCenterX: 'Center',
+    alignRight: 'Right',
+    alignTop: 'Top',
+    alignMiddle: 'Middle',
+    alignBottom: 'Bottom',
+    distributeX: 'Distribute ⇔',
+    distributeY: 'Distribute ⇕',
+    bringToFront: 'Bring to front',
+    sendToBack: 'Send to back',
+    style: { title: 'Style', textColor: 'Text color', background: 'Background', fontSize: 'Font size', fontWeight: 'Font weight', textAlign: 'Text align', radius: 'Radius', borderWidth: 'Border width', borderColor: 'Border color', padding: 'Padding', shadow: 'Text shadow', reset: 'Reset style' },
+    textAlign: { left: 'Left', center: 'Center', right: 'Right' },
+    livePreview: 'Live preview',
+    liveStatus: { live: 'Live', gap: 'Reconnecting' },
   },
   menu: {
     file: 'File',

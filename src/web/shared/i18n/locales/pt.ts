@@ -1278,6 +1278,7 @@ export default {
       size: 'Tamanho',
       noLayers: 'Nenhuma camada. Adicione uma para começar.',
     },
+    presets: { label: 'Preset', apply: 'Aplicar', remove: 'Excluir', name: 'Nome do preset', save: 'Salvar preset' },
   },
   packages: {
     errors: {
@@ -2228,6 +2229,20 @@ export default {
     moveDown: 'Mover para baixo',
     removeElement: 'Remover elemento',
     elementTypes: { widget: 'Widget', text: 'Texto', avatar: 'Avatar', art: 'Imagem' },
+    alignLeft: 'Esquerda',
+    alignCenterX: 'Centro',
+    alignRight: 'Direita',
+    alignTop: 'Topo',
+    alignMiddle: 'Meio',
+    alignBottom: 'Base',
+    distributeX: 'Distribuir ⇔',
+    distributeY: 'Distribuir ⇕',
+    bringToFront: 'Trazer para frente',
+    sendToBack: 'Enviar para trás',
+    style: { title: 'Estilo', textColor: 'Cor do texto', background: 'Fundo', fontSize: 'Tamanho da fonte', fontWeight: 'Peso da fonte', textAlign: 'Alinhamento', radius: 'Raio', borderWidth: 'Largura da borda', borderColor: 'Cor da borda', padding: 'Preenchimento', shadow: 'Sombra do texto', reset: 'Redefinir estilo' },
+    textAlign: { left: 'Esquerda', center: 'Centro', right: 'Direita' },
+    livePreview: 'Pré-visualização ao vivo',
+    liveStatus: { live: 'Ao vivo', gap: 'Reconectando' },
   },
   menu: {
     file: 'Arquivo',

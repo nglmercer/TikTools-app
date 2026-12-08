@@ -20,6 +20,7 @@
  */
 
 import type { WidgetStyle, WidgetLayer } from '../sdk/template.ts';
+import type { ElementStyle } from '../../shared/element-style.ts';
 import type { TextField } from '../sdk/text.ts';
 
 export const OVERLAY_DOCUMENT_VERSION = 2;
@@ -148,6 +149,8 @@ interface ElementBase {
   name?: string;
   /** Canvas-mode geometry. Required in canvas layout, ignored in card mode. */
   box?: ElementBox;
+  /** Closed visual style, shared with Cloud overlay elements. */
+  style?: ElementStyle;
 }
 
 /**

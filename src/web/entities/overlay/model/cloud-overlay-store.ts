@@ -16,6 +16,7 @@ import {
   type OverlayKind,
 } from '../../../../shared/cloud-overlay-schema.ts';
 import { EditorHistory } from '../lib/editor-history.ts';
+import type { ElementStyle } from '../../../../shared/element-style.ts';
 
 const INPUT_COALESCE_MS = 800;
 
@@ -40,7 +41,8 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
   const saving = ref(false);
   const error = ref<string | null>(null);
   const copied = ref(false);
-  const selectionId = ref<string | null>(null);
+  const selectionIds = ref<string[]>([]);
+  const selectionId = computed<string | null>(() => selectionIds.value.at(-1) ?? null);
   const history = shallowRef(new EditorHistory<OverlayDocument>());
   const historyRevision = ref(0);
   const savedDocument = shallowRef<OverlayDocument>(cloneDocument(draft.value));
@@ -52,6 +54,9 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
   const canRedo = computed(() => (void historyRevision.value, history.value.canRedo));
   const selected = computed<OverlayElement | null>(
     () => draft.value.elements.find((element) => element.id === selectionId.value) ?? null,
+  );
+  const selectedElements = computed<OverlayElement[]>(
+    () => draft.value.elements.filter((element) => selectionIds.value.includes(element.id)),
   );
 
   function resetHistory(document: OverlayDocument): void {
@@ -66,7 +71,7 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
     draft.value = emptyOverlay(kind, title);
     overlayId.value = null;
     revision.value = null;
-    selectionId.value = null;
+    selectionIds.value = [];
     error.value = null;
     copied.value = false;
     resetHistory(draft.value);
@@ -78,7 +83,7 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
       draft.value = record.document;
       overlayId.value = record.id;
       revision.value = record.revision;
-      selectionId.value = record.document.elements[0]?.id ?? null;
+      selectionIds.value = record.document.elements[0] ? [record.document.elements[0].id] : [];
       error.value = null;
       copied.value = false;
       resetHistory(record.document);
@@ -113,9 +118,11 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
   /** Drops every unsaved change, returning to the last loaded or saved document. */
   function discard(): void {
     draft.value = cloneDocument(savedDocument.value);
-    selectionId.value = draft.value.elements.some((element) => element.id === selectionId.value)
-      ? selectionId.value
-      : draft.value.elements[0]?.id ?? null;
+    const available = new Set(draft.value.elements.map((element) => element.id));
+    const kept = selectionIds.value.filter((id) => available.has(id));
+    selectionIds.value = kept.length > 0
+      ? kept
+      : draft.value.elements[0] ? [draft.value.elements[0].id] : [];
     error.value = null;
     history.value = new EditorHistory<OverlayDocument>();
     historyRevision.value += 1;
@@ -126,9 +133,11 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
   function restore(next: OverlayDocument | null): void {
     if (!next) return;
     draft.value = next;
-    if (!draft.value.elements.some((element) => element.id === selectionId.value)) {
-      selectionId.value = draft.value.elements[0]?.id ?? null;
-    }
+    const available = new Set(draft.value.elements.map((element) => element.id));
+    const kept = selectionIds.value.filter((id) => available.has(id));
+    selectionIds.value = kept.length > 0
+      ? kept
+      : draft.value.elements[0] ? [draft.value.elements[0].id] : [];
     historyRevision.value += 1;
     lastKey = '';
   }
@@ -178,8 +187,18 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
     }
   }
 
-  function select(id: string | null): void {
-    selectionId.value = id;
+  function select(id: string | null, additive = false): void {
+    if (!id) {
+      selectionIds.value = [];
+      return;
+    }
+    if (!additive) {
+      selectionIds.value = [id];
+      return;
+    }
+    selectionIds.value = selectionIds.value.includes(id)
+      ? selectionIds.value.filter((item) => item !== id)
+      : [...selectionIds.value, id];
   }
 
   function setCanvas(width: number, height: number): void {
@@ -203,7 +222,8 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
   function add(type: OverlayElement['type']): void {
     change(`add:${type}`, () => {
       draft.value = addElement(draft.value, type);
-      selectionId.value = draft.value.elements.at(-1)?.id ?? null;
+      const added = draft.value.elements.at(-1)?.id;
+      selectionIds.value = added ? [added] : [];
     });
   }
 
@@ -216,7 +236,10 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
   function remove(id: string): void {
     change(`remove:${id}`, () => {
       draft.value = removeElement(draft.value, id);
-      if (selectionId.value === id) selectionId.value = draft.value.elements[0]?.id ?? null;
+      selectionIds.value = selectionIds.value.filter((item) => item !== id);
+      if (selectionIds.value.length === 0 && draft.value.elements[0]) {
+        selectionIds.value = [draft.value.elements[0].id];
+      }
     });
   }
 
@@ -241,6 +264,113 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
     });
   }
 
+  function patchStyle(id: string, update: Partial<ElementStyle>): void {
+    const target = draft.value.elements.find((element) => element.id === id);
+    if (!target) return;
+    const merged: ElementStyle = { ...target.style, ...update };
+    for (const key of Object.keys(merged)) {
+      if (Reflect.get(merged, key) === undefined) Reflect.deleteProperty(merged, key);
+    }
+    const hasStyle = Object.keys(merged).length > 0;
+    change(`style:${id}:${Object.keys(update).join(',')}`, () => {
+      draft.value = {
+        ...draft.value,
+        elements: draft.value.elements.map((element) =>
+          element.id === id ? { ...element, style: hasStyle ? merged : undefined } : element),
+      };
+    }, INPUT_COALESCE_MS);
+  }
+
+  function patchMany(
+    updates: Record<string, Partial<Pick<OverlayElement, 'x' | 'y' | 'width' | 'height' | 'opacity'>>>,
+  ): void {
+    const entries = Object.entries(updates);
+    if (entries.length === 0) return;
+    change(`patch-many:${entries.map(([id]) => id).join(',')}`, () => {
+      let document = draft.value;
+      for (const [id, update] of entries) document = updateElement(document, id, update);
+      draft.value = document;
+    });
+  }
+
+  type AlignKind = 'left' | 'center-x' | 'right' | 'top' | 'middle' | 'bottom';
+
+  function referenceBounds(): { x: number; y: number; width: number; height: number } {
+    const targets = selectedElements.value;
+    if (targets.length <= 1) return { x: 0, y: 0, ...draft.value.canvas };
+    const minX = Math.min(...targets.map((element) => element.x));
+    const minY = Math.min(...targets.map((element) => element.y));
+    const maxX = Math.max(...targets.map((element) => element.x + element.width));
+    const maxY = Math.max(...targets.map((element) => element.y + element.height));
+    return { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
+  }
+
+  function align(kind: AlignKind): void {
+    const ids = new Set(selectionIds.value);
+    if (ids.size === 0) return;
+    const bounds = referenceBounds();
+    change(`align:${kind}`, () => {
+      draft.value = {
+        ...draft.value,
+        elements: draft.value.elements.map((element) => {
+          if (!ids.has(element.id)) return element;
+          switch (kind) {
+            case 'left': return { ...element, x: bounds.x };
+            case 'center-x': return { ...element, x: Math.round(bounds.x + (bounds.width - element.width) / 2) };
+            case 'right': return { ...element, x: bounds.x + bounds.width - element.width };
+            case 'top': return { ...element, y: bounds.y };
+            case 'middle': return { ...element, y: Math.round(bounds.y + (bounds.height - element.height) / 2) };
+            case 'bottom': return { ...element, y: bounds.y + bounds.height - element.height };
+          }
+        }),
+      };
+    });
+  }
+
+  /** Equal gaps between the outermost selected elements on one axis. */
+  function distribute(axis: 'x' | 'y'): void {
+    const ids = new Set(selectionIds.value);
+    const targets = draft.value.elements.filter((element) => ids.has(element.id));
+    if (targets.length < 3) return;
+    const sorted = [...targets].sort((left, right) => axis === 'x' ? left.x - right.x : left.y - right.y);
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    if (!first || !last) return;
+    const start = axis === 'x' ? first.x : first.y;
+    const end = axis === 'x' ? last.x + last.width : last.y + last.height;
+    const total = sorted.reduce((sum, element) => sum + (axis === 'x' ? element.width : element.height), 0);
+    const gap = (end - start - total) / (sorted.length - 1);
+    const positions = new Map<string, number>();
+    let cursor = start;
+    for (const element of sorted) {
+      positions.set(element.id, Math.round(cursor));
+      cursor += (axis === 'x' ? element.width : element.height) + gap;
+    }
+    change(`distribute:${axis}`, () => {
+      draft.value = {
+        ...draft.value,
+        elements: draft.value.elements.map((element) => {
+          const position = positions.get(element.id);
+          if (position === undefined) return element;
+          return axis === 'x' ? { ...element, x: position } : { ...element, y: position };
+        }),
+      };
+    });
+  }
+
+  function reorder(id: string, to: 'front' | 'back'): void {
+    const index = draft.value.elements.findIndex((element) => element.id === id);
+    if (index < 0) return;
+    change(`reorder:${id}:${to}`, () => {
+      const elements = [...draft.value.elements];
+      const [element] = elements.splice(index, 1);
+      if (!element) return;
+      if (to === 'front') elements.push(element);
+      else elements.unshift(element);
+      draft.value = { ...draft.value, elements };
+    });
+  }
+
   return {
     draft,
     overlayId,
@@ -253,7 +383,9 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
     canUndo,
     canRedo,
     selected,
+    selectedElements,
     selectionId,
+    selectionIds,
     copyObsUrl,
     startNew,
     load,
@@ -269,6 +401,11 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
     patch,
     remove,
     replaceElement,
+    patchStyle,
+    patchMany,
+    align,
+    distribute,
+    reorder,
     move,
   };
 });

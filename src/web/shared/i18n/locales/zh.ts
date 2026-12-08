@@ -1276,6 +1276,7 @@ export default {
       size: "大小",
       noLayers: "暂无图层。添加一个以开始。",
     },
+    presets: { label: '预设', apply: '应用', remove: '删除', name: '预设名称', save: '保存预设' },
   },
   packages: {
     errors: {
@@ -2226,6 +2227,20 @@ export default {
     moveDown: '下移',
     removeElement: '删除元素',
     elementTypes: { widget: '小部件', text: '文本', avatar: '头像', art: '图片' },
+    alignLeft: '左对齐',
+    alignCenterX: '水平居中',
+    alignRight: '右对齐',
+    alignTop: '顶部对齐',
+    alignMiddle: '垂直居中',
+    alignBottom: '底部对齐',
+    distributeX: '水平分布',
+    distributeY: '垂直分布',
+    bringToFront: '置于顶层',
+    sendToBack: '置于底层',
+    style: { title: '样式', textColor: '文字颜色', background: '背景', fontSize: '字号', fontWeight: '字重', textAlign: '对齐', radius: '圆角', borderWidth: '边框宽度', borderColor: '边框颜色', padding: '内边距', shadow: '文字阴影', reset: '重置样式' },
+    textAlign: { left: '左', center: '居中', right: '右' },
+    livePreview: '实时预览',
+    liveStatus: { live: '实时', gap: '重新连接中' },
   },
   menu: {
     file: "文件",
