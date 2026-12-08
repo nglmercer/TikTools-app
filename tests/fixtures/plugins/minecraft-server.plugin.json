@@ -5,15 +5,27 @@
   "version": "1.0.0",
   "publisher": "tiktools",
   "license": "MIT",
-  "engines": { "tiktools": ">=0.3.3, <5.0.0" },
-  "categories": ["games", "integrations"],
+  "engines": {
+    "tiktools": ">=0.3.3, <5.0.0"
+  },
+  "categories": [
+    "games",
+    "integrations"
+  ],
   "repository": "https://github.com/nglmercer/plugins-example-tiktools",
   "description": "Drive a local Minecraft server through the CommandAPI mod over plain HTTP. No plugin code runs: the host interprets every action.",
   "longDescription": "Drive a local Minecraft server through the CommandAPI mod over plain HTTP. **No plugin code runs**: the host interprets every action.\n\n- Structured actions for items, mobs, effects, weather, and chat\n- The CommandAPI documents no health endpoint, so there is no connection probe: use Run test on an action (dry run) to preview the request\n- Start Minecraft with the mod and join a world first (commands fail while no world is loaded)",
   "icon": "terminal",
-  "tags": ["minecraft", "game", "commands", "server"],
+  "tags": [
+    "minecraft",
+    "game",
+    "commands",
+    "server"
+  ],
   "runtime": "declarative",
-  "capabilities": ["http.request"],
+  "capabilities": [
+    "http.request"
+  ],
   "permissions": [],
   "http": {
     "baseUrl": "{{ settings.serverUrl }}",
@@ -23,45 +35,182 @@
     {
       "id": "minecraft.server.give-item",
       "version": 1,
-      "title": {"default": "Give Item"},
-      "description": {"default": "Give an item to a player."},
+      "title": {
+        "default": "Give Item",
+        "i18key": "minecraft.server.give-item.title"
+      },
+      "description": {
+        "default": "Give an item to a player.",
+        "i18key": "minecraft.server.give-item.description"
+      },
       "tag": "minecraft",
       "icon": "gift",
       "category": "Items",
-      "requiredCapabilities": ["http.request"],
+      "requiredCapabilities": [
+        "http.request"
+      ],
       "fields": [
         {
           "key": "item",
-          "label": {"default": "Item"},
+          "label": {
+            "default": "Item",
+            "i18key": "minecraft.server.give-item.item.label"
+          },
           "kind": "select",
           "value": "minecraft:apple",
           "options": [
-            {"value": "minecraft:apple", "label": {"default": "Apple"}},
-            {"value": "minecraft:bread", "label": {"default": "Bread"}},
-            {"value": "minecraft:golden_apple", "label": {"default": "Golden Apple"}},
-            {"value": "minecraft:enchanted_golden_apple", "label": {"default": "Enchanted Golden Apple"}},
-            {"value": "minecraft:diamond", "label": {"default": "Diamond"}},
-            {"value": "minecraft:iron_ingot", "label": {"default": "Iron Ingot"}},
-            {"value": "minecraft:gold_ingot", "label": {"default": "Gold Ingot"}},
-            {"value": "minecraft:iron_sword", "label": {"default": "Iron Sword"}},
-            {"value": "minecraft:diamond_sword", "label": {"default": "Diamond Sword"}},
-            {"value": "minecraft:bow", "label": {"default": "Bow"}},
-            {"value": "minecraft:arrow", "label": {"default": "Arrow"}},
-            {"value": "minecraft:shield", "label": {"default": "Shield"}},
-            {"value": "minecraft:torch", "label": {"default": "Torch"}},
-            {"value": "minecraft:ender_pearl", "label": {"default": "Ender Pearl"}},
-            {"value": "minecraft:tnt", "label": {"default": "TNT"}},
-            {"value": "minecraft:elytra", "label": {"default": "Elytra"}},
-            {"value": "minecraft:totem_of_undying", "label": {"default": "Totem of Undying"}},
-            {"value": "minecraft:experience_bottle", "label": {"default": "Bottle o' Enchanting"}},
-            {"value": "minecraft:firework_rocket", "label": {"default": "Firework Rocket"}},
-            {"value": "minecraft:cooked_beef", "label": {"default": "Cooked Beef"}}
+            {
+              "value": "minecraft:apple",
+              "label": {
+                "default": "Apple",
+                "i18key": "minecraft.server.give-item.item.minecraft-apple"
+              }
+            },
+            {
+              "value": "minecraft:bread",
+              "label": {
+                "default": "Bread",
+                "i18key": "minecraft.server.give-item.item.minecraft-bread"
+              }
+            },
+            {
+              "value": "minecraft:golden_apple",
+              "label": {
+                "default": "Golden Apple",
+                "i18key": "minecraft.server.give-item.item.minecraft-golden_apple"
+              }
+            },
+            {
+              "value": "minecraft:enchanted_golden_apple",
+              "label": {
+                "default": "Enchanted Golden Apple",
+                "i18key": "minecraft.server.give-item.item.minecraft-enchanted_golden_apple"
+              }
+            },
+            {
+              "value": "minecraft:diamond",
+              "label": {
+                "default": "Diamond",
+                "i18key": "minecraft.server.give-item.item.minecraft-diamond"
+              }
+            },
+            {
+              "value": "minecraft:iron_ingot",
+              "label": {
+                "default": "Iron Ingot",
+                "i18key": "minecraft.server.give-item.item.minecraft-iron_ingot"
+              }
+            },
+            {
+              "value": "minecraft:gold_ingot",
+              "label": {
+                "default": "Gold Ingot",
+                "i18key": "minecraft.server.give-item.item.minecraft-gold_ingot"
+              }
+            },
+            {
+              "value": "minecraft:iron_sword",
+              "label": {
+                "default": "Iron Sword",
+                "i18key": "minecraft.server.give-item.item.minecraft-iron_sword"
+              }
+            },
+            {
+              "value": "minecraft:diamond_sword",
+              "label": {
+                "default": "Diamond Sword",
+                "i18key": "minecraft.server.give-item.item.minecraft-diamond_sword"
+              }
+            },
+            {
+              "value": "minecraft:bow",
+              "label": {
+                "default": "Bow",
+                "i18key": "minecraft.server.give-item.item.minecraft-bow"
+              }
+            },
+            {
+              "value": "minecraft:arrow",
+              "label": {
+                "default": "Arrow",
+                "i18key": "minecraft.server.give-item.item.minecraft-arrow"
+              }
+            },
+            {
+              "value": "minecraft:shield",
+              "label": {
+                "default": "Shield",
+                "i18key": "minecraft.server.give-item.item.minecraft-shield"
+              }
+            },
+            {
+              "value": "minecraft:torch",
+              "label": {
+                "default": "Torch",
+                "i18key": "minecraft.server.give-item.item.minecraft-torch"
+              }
+            },
+            {
+              "value": "minecraft:ender_pearl",
+              "label": {
+                "default": "Ender Pearl",
+                "i18key": "minecraft.server.give-item.item.minecraft-ender_pearl"
+              }
+            },
+            {
+              "value": "minecraft:tnt",
+              "label": {
+                "default": "TNT",
+                "i18key": "minecraft.server.give-item.item.minecraft-tnt"
+              }
+            },
+            {
+              "value": "minecraft:elytra",
+              "label": {
+                "default": "Elytra",
+                "i18key": "minecraft.server.give-item.item.minecraft-elytra"
+              }
+            },
+            {
+              "value": "minecraft:totem_of_undying",
+              "label": {
+                "default": "Totem of Undying",
+                "i18key": "minecraft.server.give-item.item.minecraft-totem_of_undying"
+              }
+            },
+            {
+              "value": "minecraft:experience_bottle",
+              "label": {
+                "default": "Bottle o' Enchanting",
+                "i18key": "minecraft.server.give-item.item.minecraft-experience_bottle"
+              }
+            },
+            {
+              "value": "minecraft:firework_rocket",
+              "label": {
+                "default": "Firework Rocket",
+                "i18key": "minecraft.server.give-item.item.minecraft-firework_rocket"
+              }
+            },
+            {
+              "value": "minecraft:cooked_beef",
+              "label": {
+                "default": "Cooked Beef",
+                "i18key": "minecraft.server.give-item.item.minecraft-cooked_beef"
+              }
+            }
           ],
-          "hint": {"default": "Curated item list. Anything else runs through the Run Command action."}
+          "hint": {
+            "default": "Curated item list. Anything else runs through the Run Command action.",
+            "i18key": "minecraft.server.give-item.item.hint"
+          }
         },
         {
           "key": "amount",
-          "label": {"default": "Amount"},
+          "label": {
+            "default": "Amount",
+            "i18key": "minecraft.server.give-item.amount.label"
+          },
           "kind": "number",
           "value": "1",
           "min": 1,
@@ -69,20 +218,43 @@
         },
         {
           "key": "target",
-          "label": {"default": "Target Player"},
+          "label": {
+            "default": "Target Player",
+            "i18key": "minecraft.server.give-item.target.label"
+          },
           "kind": "select",
           "value": "@p",
           "options": [
-            {"value": "@p", "label": {"default": "Nearest player"}},
-            {"value": "@a", "label": {"default": "All players"}},
-            {"value": "@r", "label": {"default": "Random player"}}
+            {
+              "value": "@p",
+              "label": {
+                "default": "Nearest player",
+                "i18key": "minecraft.server.give-item.target.at-p"
+              }
+            },
+            {
+              "value": "@a",
+              "label": {
+                "default": "All players",
+                "i18key": "minecraft.server.give-item.target.at-a"
+              }
+            },
+            {
+              "value": "@r",
+              "label": {
+                "default": "Random player",
+                "i18key": "minecraft.server.give-item.target.at-r"
+              }
+            }
           ]
         }
       ],
       "http": {
         "method": "POST",
         "path": "/api/chat",
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+          "Content-Type": "application/json"
+        },
         "body": "{\"text\": \"/give {{ config.target }} {{ config.item }} {{ config.amount }}\"}",
         "timeoutMs": 5000
       }
@@ -90,54 +262,187 @@
     {
       "id": "minecraft.server.spawn-mob",
       "version": 1,
-      "title": {"default": "Spawn Mob"},
-      "description": {"default": "Spawn a Minecraft entity near a player."},
+      "title": {
+        "default": "Spawn Mob",
+        "i18key": "minecraft.server.spawn-mob.title"
+      },
+      "description": {
+        "default": "Spawn a Minecraft entity near a player.",
+        "i18key": "minecraft.server.spawn-mob.description"
+      },
       "tag": "minecraft",
       "icon": "sparkles",
       "category": "Mobs",
-      "requiredCapabilities": ["http.request"],
+      "requiredCapabilities": [
+        "http.request"
+      ],
       "fields": [
         {
           "key": "entity",
-          "label": {"default": "Entity"},
+          "label": {
+            "default": "Entity",
+            "i18key": "minecraft.server.spawn-mob.entity.label"
+          },
           "kind": "select",
           "value": "minecraft:zombie",
           "options": [
-            {"value": "minecraft:zombie", "label": {"default": "Zombie"}},
-            {"value": "minecraft:skeleton", "label": {"default": "Skeleton"}},
-            {"value": "minecraft:creeper", "label": {"default": "Creeper"}},
-            {"value": "minecraft:spider", "label": {"default": "Spider"}},
-            {"value": "minecraft:enderman", "label": {"default": "Enderman"}},
-            {"value": "minecraft:witch", "label": {"default": "Witch"}},
-            {"value": "minecraft:slime", "label": {"default": "Slime"}},
-            {"value": "minecraft:pig", "label": {"default": "Pig"}},
-            {"value": "minecraft:cow", "label": {"default": "Cow"}},
-            {"value": "minecraft:sheep", "label": {"default": "Sheep"}},
-            {"value": "minecraft:chicken", "label": {"default": "Chicken"}},
-            {"value": "minecraft:wolf", "label": {"default": "Wolf"}},
-            {"value": "minecraft:villager", "label": {"default": "Villager"}},
-            {"value": "minecraft:iron_golem", "label": {"default": "Iron Golem"}},
-            {"value": "minecraft:blaze", "label": {"default": "Blaze"}},
-            {"value": "minecraft:ghast", "label": {"default": "Ghast"}}
+            {
+              "value": "minecraft:zombie",
+              "label": {
+                "default": "Zombie",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-zombie"
+              }
+            },
+            {
+              "value": "minecraft:skeleton",
+              "label": {
+                "default": "Skeleton",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-skeleton"
+              }
+            },
+            {
+              "value": "minecraft:creeper",
+              "label": {
+                "default": "Creeper",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-creeper"
+              }
+            },
+            {
+              "value": "minecraft:spider",
+              "label": {
+                "default": "Spider",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-spider"
+              }
+            },
+            {
+              "value": "minecraft:enderman",
+              "label": {
+                "default": "Enderman",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-enderman"
+              }
+            },
+            {
+              "value": "minecraft:witch",
+              "label": {
+                "default": "Witch",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-witch"
+              }
+            },
+            {
+              "value": "minecraft:slime",
+              "label": {
+                "default": "Slime",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-slime"
+              }
+            },
+            {
+              "value": "minecraft:pig",
+              "label": {
+                "default": "Pig",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-pig"
+              }
+            },
+            {
+              "value": "minecraft:cow",
+              "label": {
+                "default": "Cow",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-cow"
+              }
+            },
+            {
+              "value": "minecraft:sheep",
+              "label": {
+                "default": "Sheep",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-sheep"
+              }
+            },
+            {
+              "value": "minecraft:chicken",
+              "label": {
+                "default": "Chicken",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-chicken"
+              }
+            },
+            {
+              "value": "minecraft:wolf",
+              "label": {
+                "default": "Wolf",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-wolf"
+              }
+            },
+            {
+              "value": "minecraft:villager",
+              "label": {
+                "default": "Villager",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-villager"
+              }
+            },
+            {
+              "value": "minecraft:iron_golem",
+              "label": {
+                "default": "Iron Golem",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-iron_golem"
+              }
+            },
+            {
+              "value": "minecraft:blaze",
+              "label": {
+                "default": "Blaze",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-blaze"
+              }
+            },
+            {
+              "value": "minecraft:ghast",
+              "label": {
+                "default": "Ghast",
+                "i18key": "minecraft.server.spawn-mob.entity.minecraft-ghast"
+              }
+            }
           ]
         },
         {
           "key": "target",
-          "label": {"default": "Spawn Near"},
+          "label": {
+            "default": "Spawn Near",
+            "i18key": "minecraft.server.spawn-mob.target.label"
+          },
           "kind": "select",
           "value": "@p",
           "options": [
-            {"value": "@p", "label": {"default": "Nearest player"}},
-            {"value": "@a", "label": {"default": "All players"}},
-            {"value": "@r", "label": {"default": "Random player"}}
+            {
+              "value": "@p",
+              "label": {
+                "default": "Nearest player",
+                "i18key": "minecraft.server.spawn-mob.target.at-p"
+              }
+            },
+            {
+              "value": "@a",
+              "label": {
+                "default": "All players",
+                "i18key": "minecraft.server.spawn-mob.target.at-a"
+              }
+            },
+            {
+              "value": "@r",
+              "label": {
+                "default": "Random player",
+                "i18key": "minecraft.server.spawn-mob.target.at-r"
+              }
+            }
           ],
-          "hint": {"default": "The mob spawns at this player's position."}
+          "hint": {
+            "default": "The mob spawns at this player's position.",
+            "i18key": "minecraft.server.spawn-mob.target.hint"
+          }
         }
       ],
       "http": {
         "method": "POST",
         "path": "/api/chat",
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+          "Content-Type": "application/json"
+        },
         "body": "{\"text\": \"/execute at {{ config.target }} run summon {{ config.entity }} ~ ~ ~\"}",
         "timeoutMs": 5000
       }
@@ -145,38 +450,136 @@
     {
       "id": "minecraft.server.apply-effect",
       "version": 1,
-      "title": {"default": "Apply Effect"},
-      "description": {"default": "Apply a potion effect to a player."},
+      "title": {
+        "default": "Apply Effect",
+        "i18key": "minecraft.server.apply-effect.title"
+      },
+      "description": {
+        "default": "Apply a potion effect to a player.",
+        "i18key": "minecraft.server.apply-effect.description"
+      },
       "tag": "minecraft",
       "icon": "bolt",
       "category": "Effects",
-      "requiredCapabilities": ["http.request"],
+      "requiredCapabilities": [
+        "http.request"
+      ],
       "fields": [
         {
           "key": "effect",
-          "label": {"default": "Effect"},
+          "label": {
+            "default": "Effect",
+            "i18key": "minecraft.server.apply-effect.effect.label"
+          },
           "kind": "select",
           "value": "minecraft:speed",
           "options": [
-            {"value": "minecraft:speed", "label": {"default": "Speed"}},
-            {"value": "minecraft:slowness", "label": {"default": "Slowness"}},
-            {"value": "minecraft:strength", "label": {"default": "Strength"}},
-            {"value": "minecraft:jump_boost", "label": {"default": "Jump Boost"}},
-            {"value": "minecraft:regeneration", "label": {"default": "Regeneration"}},
-            {"value": "minecraft:resistance", "label": {"default": "Resistance"}},
-            {"value": "minecraft:fire_resistance", "label": {"default": "Fire Resistance"}},
-            {"value": "minecraft:water_breathing", "label": {"default": "Water Breathing"}},
-            {"value": "minecraft:invisibility", "label": {"default": "Invisibility"}},
-            {"value": "minecraft:night_vision", "label": {"default": "Night Vision"}},
-            {"value": "minecraft:health_boost", "label": {"default": "Health Boost"}},
-            {"value": "minecraft:absorption", "label": {"default": "Absorption"}},
-            {"value": "minecraft:glowing", "label": {"default": "Glowing"}},
-            {"value": "minecraft:luck", "label": {"default": "Luck"}}
+            {
+              "value": "minecraft:speed",
+              "label": {
+                "default": "Speed",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-speed"
+              }
+            },
+            {
+              "value": "minecraft:slowness",
+              "label": {
+                "default": "Slowness",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-slowness"
+              }
+            },
+            {
+              "value": "minecraft:strength",
+              "label": {
+                "default": "Strength",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-strength"
+              }
+            },
+            {
+              "value": "minecraft:jump_boost",
+              "label": {
+                "default": "Jump Boost",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-jump_boost"
+              }
+            },
+            {
+              "value": "minecraft:regeneration",
+              "label": {
+                "default": "Regeneration",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-regeneration"
+              }
+            },
+            {
+              "value": "minecraft:resistance",
+              "label": {
+                "default": "Resistance",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-resistance"
+              }
+            },
+            {
+              "value": "minecraft:fire_resistance",
+              "label": {
+                "default": "Fire Resistance",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-fire_resistance"
+              }
+            },
+            {
+              "value": "minecraft:water_breathing",
+              "label": {
+                "default": "Water Breathing",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-water_breathing"
+              }
+            },
+            {
+              "value": "minecraft:invisibility",
+              "label": {
+                "default": "Invisibility",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-invisibility"
+              }
+            },
+            {
+              "value": "minecraft:night_vision",
+              "label": {
+                "default": "Night Vision",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-night_vision"
+              }
+            },
+            {
+              "value": "minecraft:health_boost",
+              "label": {
+                "default": "Health Boost",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-health_boost"
+              }
+            },
+            {
+              "value": "minecraft:absorption",
+              "label": {
+                "default": "Absorption",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-absorption"
+              }
+            },
+            {
+              "value": "minecraft:glowing",
+              "label": {
+                "default": "Glowing",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-glowing"
+              }
+            },
+            {
+              "value": "minecraft:luck",
+              "label": {
+                "default": "Luck",
+                "i18key": "minecraft.server.apply-effect.effect.minecraft-luck"
+              }
+            }
           ]
         },
         {
           "key": "duration",
-          "label": {"default": "Duration (seconds)"},
+          "label": {
+            "default": "Duration (seconds)",
+            "i18key": "minecraft.server.apply-effect.duration.label"
+          },
           "kind": "number",
           "value": "30",
           "min": 1,
@@ -184,29 +587,58 @@
         },
         {
           "key": "amplifier",
-          "label": {"default": "Level"},
+          "label": {
+            "default": "Level",
+            "i18key": "minecraft.server.apply-effect.amplifier.label"
+          },
           "kind": "number",
           "value": "0",
           "min": 0,
           "max": 255,
-          "hint": {"default": "0 is level I, 1 is level II, and so on."}
+          "hint": {
+            "default": "0 is level I, 1 is level II, and so on.",
+            "i18key": "minecraft.server.apply-effect.amplifier.hint"
+          }
         },
         {
           "key": "target",
-          "label": {"default": "Target Player"},
+          "label": {
+            "default": "Target Player",
+            "i18key": "minecraft.server.apply-effect.target.label"
+          },
           "kind": "select",
           "value": "@p",
           "options": [
-            {"value": "@p", "label": {"default": "Nearest player"}},
-            {"value": "@a", "label": {"default": "All players"}},
-            {"value": "@r", "label": {"default": "Random player"}}
+            {
+              "value": "@p",
+              "label": {
+                "default": "Nearest player",
+                "i18key": "minecraft.server.apply-effect.target.at-p"
+              }
+            },
+            {
+              "value": "@a",
+              "label": {
+                "default": "All players",
+                "i18key": "minecraft.server.apply-effect.target.at-a"
+              }
+            },
+            {
+              "value": "@r",
+              "label": {
+                "default": "Random player",
+                "i18key": "minecraft.server.apply-effect.target.at-r"
+              }
+            }
           ]
         }
       ],
       "http": {
         "method": "POST",
         "path": "/api/chat",
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+          "Content-Type": "application/json"
+        },
         "body": "{\"text\": \"/effect give {{ config.target }} {{ config.effect }} {{ config.duration }} {{ config.amplifier }}\"}",
         "timeoutMs": 5000
       }
@@ -214,27 +646,59 @@
     {
       "id": "minecraft.server.change-weather",
       "version": 1,
-      "title": {"default": "Change Weather"},
-      "description": {"default": "Change the Minecraft weather."},
+      "title": {
+        "default": "Change Weather",
+        "i18key": "minecraft.server.change-weather.title"
+      },
+      "description": {
+        "default": "Change the Minecraft weather.",
+        "i18key": "minecraft.server.change-weather.description"
+      },
       "tag": "minecraft",
       "icon": "cloud",
       "category": "World",
-      "requiredCapabilities": ["http.request"],
+      "requiredCapabilities": [
+        "http.request"
+      ],
       "fields": [
         {
           "key": "weather",
-          "label": {"default": "Weather"},
+          "label": {
+            "default": "Weather",
+            "i18key": "minecraft.server.change-weather.weather.label"
+          },
           "kind": "select",
           "value": "clear",
           "options": [
-            {"value": "clear", "label": {"default": "Clear"}},
-            {"value": "rain", "label": {"default": "Rain"}},
-            {"value": "thunder", "label": {"default": "Thunderstorm"}}
+            {
+              "value": "clear",
+              "label": {
+                "default": "Clear",
+                "i18key": "minecraft.server.change-weather.weather.clear"
+              }
+            },
+            {
+              "value": "rain",
+              "label": {
+                "default": "Rain",
+                "i18key": "minecraft.server.change-weather.weather.rain"
+              }
+            },
+            {
+              "value": "thunder",
+              "label": {
+                "default": "Thunderstorm",
+                "i18key": "minecraft.server.change-weather.weather.thunder"
+              }
+            }
           ]
         },
         {
           "key": "duration",
-          "label": {"default": "Duration (seconds)"},
+          "label": {
+            "default": "Duration (seconds)",
+            "i18key": "minecraft.server.change-weather.duration.label"
+          },
           "kind": "number",
           "value": "300",
           "min": 1,
@@ -244,7 +708,9 @@
       "http": {
         "method": "POST",
         "path": "/api/chat",
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+          "Content-Type": "application/json"
+        },
         "body": "{\"text\": \"/weather {{ config.weather }} {{ config.duration }}\"}",
         "timeoutMs": 5000
       }
@@ -252,27 +718,43 @@
     {
       "id": "minecraft.server.send-message",
       "version": 1,
-      "title": {"default": "Send Message"},
-      "description": {"default": "Send a chat message to the server."},
+      "title": {
+        "default": "Send Message",
+        "i18key": "minecraft.server.send-message.title"
+      },
+      "description": {
+        "default": "Send a chat message to the server.",
+        "i18key": "minecraft.server.send-message.description"
+      },
       "tag": "minecraft",
       "icon": "chat",
       "category": "Chat",
-      "requiredCapabilities": ["http.request"],
+      "requiredCapabilities": [
+        "http.request"
+      ],
       "fields": [
         {
           "key": "message",
-          "label": {"default": "Message"},
+          "label": {
+            "default": "Message",
+            "i18key": "minecraft.server.send-message.message.label"
+          },
           "kind": "textarea",
           "value": "Hello from TikTok!",
           "template": true,
           "placeholder": "Thanks {{ event.user.nickname }}!",
-          "hint": {"default": "Sent as server chat (/say). Event placeholders render per event."}
+          "hint": {
+            "default": "Sent as server chat (/say). Event placeholders render per event.",
+            "i18key": "minecraft.server.send-message.message.hint"
+          }
         }
       ],
       "http": {
         "method": "POST",
         "path": "/api/chat",
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+          "Content-Type": "application/json"
+        },
         "body": "{\"text\": \"/say {{ config.message }}\"}",
         "timeoutMs": 5000
       }
@@ -280,27 +762,43 @@
     {
       "id": "minecraft.server.run-command",
       "version": 1,
-      "title": {"default": "Run Command"},
-      "description": {"default": "Execute an advanced raw command. Runs exactly as typed."},
+      "title": {
+        "default": "Run Command",
+        "i18key": "minecraft.server.run-command.title"
+      },
+      "description": {
+        "default": "Execute an advanced raw command. Runs exactly as typed.",
+        "i18key": "minecraft.server.run-command.description"
+      },
       "tag": "minecraft",
       "icon": "terminal",
       "category": "Advanced",
-      "requiredCapabilities": ["http.request"],
+      "requiredCapabilities": [
+        "http.request"
+      ],
       "fields": [
         {
           "key": "command",
-          "label": {"default": "Command"},
+          "label": {
+            "default": "Command",
+            "i18key": "minecraft.server.run-command.command.label"
+          },
           "kind": "text",
           "value": "/say Hello from TikTok!",
           "template": true,
           "placeholder": "/title @a title {\"text\":\"Hello!\"}",
-          "hint": {"default": "Advanced: runs exactly as typed, with no validation. Prefer the structured actions above."}
+          "hint": {
+            "default": "Advanced: runs exactly as typed, with no validation. Prefer the structured actions above.",
+            "i18key": "minecraft.server.run-command.command.hint"
+          }
         }
       ],
       "http": {
         "method": "POST",
         "path": "/api/chat",
-        "headers": {"Content-Type": "application/json"},
+        "headers": {
+          "Content-Type": "application/json"
+        },
         "body": "{\"text\": \"{{ config.command }}\"}",
         "timeoutMs": 5000
       }
@@ -325,6 +823,384 @@
           "placeholder": "http://127.0.0.1:8080"
         }
       }
+    }
+  },
+  "translations": {
+    "en": {
+      "minecraft.server.give-item.title": "Give Item",
+      "minecraft.server.give-item.description": "Give an item to a player.",
+      "minecraft.server.give-item.item.label": "Item",
+      "minecraft.server.give-item.item.hint": "Curated item list. Anything else runs through the Run Command action.",
+      "minecraft.server.give-item.item.minecraft-apple": "Apple",
+      "minecraft.server.give-item.item.minecraft-bread": "Bread",
+      "minecraft.server.give-item.item.minecraft-golden_apple": "Golden Apple",
+      "minecraft.server.give-item.item.minecraft-enchanted_golden_apple": "Enchanted Golden Apple",
+      "minecraft.server.give-item.item.minecraft-diamond": "Diamond",
+      "minecraft.server.give-item.item.minecraft-iron_ingot": "Iron Ingot",
+      "minecraft.server.give-item.item.minecraft-gold_ingot": "Gold Ingot",
+      "minecraft.server.give-item.item.minecraft-iron_sword": "Iron Sword",
+      "minecraft.server.give-item.item.minecraft-diamond_sword": "Diamond Sword",
+      "minecraft.server.give-item.item.minecraft-bow": "Bow",
+      "minecraft.server.give-item.item.minecraft-arrow": "Arrow",
+      "minecraft.server.give-item.item.minecraft-shield": "Shield",
+      "minecraft.server.give-item.item.minecraft-torch": "Torch",
+      "minecraft.server.give-item.item.minecraft-ender_pearl": "Ender Pearl",
+      "minecraft.server.give-item.item.minecraft-tnt": "TNT",
+      "minecraft.server.give-item.item.minecraft-elytra": "Elytra",
+      "minecraft.server.give-item.item.minecraft-totem_of_undying": "Totem of Undying",
+      "minecraft.server.give-item.item.minecraft-experience_bottle": "Bottle o' Enchanting",
+      "minecraft.server.give-item.item.minecraft-firework_rocket": "Firework Rocket",
+      "minecraft.server.give-item.item.minecraft-cooked_beef": "Cooked Beef",
+      "minecraft.server.give-item.amount.label": "Amount",
+      "minecraft.server.give-item.target.label": "Target Player",
+      "minecraft.server.give-item.target.at-p": "Nearest player",
+      "minecraft.server.give-item.target.at-a": "All players",
+      "minecraft.server.give-item.target.at-r": "Random player",
+      "minecraft.server.spawn-mob.title": "Spawn Mob",
+      "minecraft.server.spawn-mob.description": "Spawn a Minecraft entity near a player.",
+      "minecraft.server.spawn-mob.entity.label": "Entity",
+      "minecraft.server.spawn-mob.entity.minecraft-zombie": "Zombie",
+      "minecraft.server.spawn-mob.entity.minecraft-skeleton": "Skeleton",
+      "minecraft.server.spawn-mob.entity.minecraft-creeper": "Creeper",
+      "minecraft.server.spawn-mob.entity.minecraft-spider": "Spider",
+      "minecraft.server.spawn-mob.entity.minecraft-enderman": "Enderman",
+      "minecraft.server.spawn-mob.entity.minecraft-witch": "Witch",
+      "minecraft.server.spawn-mob.entity.minecraft-slime": "Slime",
+      "minecraft.server.spawn-mob.entity.minecraft-pig": "Pig",
+      "minecraft.server.spawn-mob.entity.minecraft-cow": "Cow",
+      "minecraft.server.spawn-mob.entity.minecraft-sheep": "Sheep",
+      "minecraft.server.spawn-mob.entity.minecraft-chicken": "Chicken",
+      "minecraft.server.spawn-mob.entity.minecraft-wolf": "Wolf",
+      "minecraft.server.spawn-mob.entity.minecraft-villager": "Villager",
+      "minecraft.server.spawn-mob.entity.minecraft-iron_golem": "Iron Golem",
+      "minecraft.server.spawn-mob.entity.minecraft-blaze": "Blaze",
+      "minecraft.server.spawn-mob.entity.minecraft-ghast": "Ghast",
+      "minecraft.server.spawn-mob.target.label": "Spawn Near",
+      "minecraft.server.spawn-mob.target.hint": "The mob spawns at this player's position.",
+      "minecraft.server.spawn-mob.target.at-p": "Nearest player",
+      "minecraft.server.spawn-mob.target.at-a": "All players",
+      "minecraft.server.spawn-mob.target.at-r": "Random player",
+      "minecraft.server.apply-effect.title": "Apply Effect",
+      "minecraft.server.apply-effect.description": "Apply a potion effect to a player.",
+      "minecraft.server.apply-effect.effect.label": "Effect",
+      "minecraft.server.apply-effect.effect.minecraft-speed": "Speed",
+      "minecraft.server.apply-effect.effect.minecraft-slowness": "Slowness",
+      "minecraft.server.apply-effect.effect.minecraft-strength": "Strength",
+      "minecraft.server.apply-effect.effect.minecraft-jump_boost": "Jump Boost",
+      "minecraft.server.apply-effect.effect.minecraft-regeneration": "Regeneration",
+      "minecraft.server.apply-effect.effect.minecraft-resistance": "Resistance",
+      "minecraft.server.apply-effect.effect.minecraft-fire_resistance": "Fire Resistance",
+      "minecraft.server.apply-effect.effect.minecraft-water_breathing": "Water Breathing",
+      "minecraft.server.apply-effect.effect.minecraft-invisibility": "Invisibility",
+      "minecraft.server.apply-effect.effect.minecraft-night_vision": "Night Vision",
+      "minecraft.server.apply-effect.effect.minecraft-health_boost": "Health Boost",
+      "minecraft.server.apply-effect.effect.minecraft-absorption": "Absorption",
+      "minecraft.server.apply-effect.effect.minecraft-glowing": "Glowing",
+      "minecraft.server.apply-effect.effect.minecraft-luck": "Luck",
+      "minecraft.server.apply-effect.duration.label": "Duration (seconds)",
+      "minecraft.server.apply-effect.amplifier.label": "Level",
+      "minecraft.server.apply-effect.amplifier.hint": "0 is level I, 1 is level II, and so on.",
+      "minecraft.server.apply-effect.target.label": "Target Player",
+      "minecraft.server.apply-effect.target.at-p": "Nearest player",
+      "minecraft.server.apply-effect.target.at-a": "All players",
+      "minecraft.server.apply-effect.target.at-r": "Random player",
+      "minecraft.server.change-weather.title": "Change Weather",
+      "minecraft.server.change-weather.description": "Change the Minecraft weather.",
+      "minecraft.server.change-weather.weather.label": "Weather",
+      "minecraft.server.change-weather.weather.clear": "Clear",
+      "minecraft.server.change-weather.weather.rain": "Rain",
+      "minecraft.server.change-weather.weather.thunder": "Thunderstorm",
+      "minecraft.server.change-weather.duration.label": "Duration (seconds)",
+      "minecraft.server.send-message.title": "Send Message",
+      "minecraft.server.send-message.description": "Send a chat message to the server.",
+      "minecraft.server.send-message.message.label": "Message",
+      "minecraft.server.send-message.message.hint": "Sent as server chat (/say). Event placeholders render per event.",
+      "minecraft.server.run-command.title": "Run Command",
+      "minecraft.server.run-command.description": "Execute an advanced raw command. Runs exactly as typed.",
+      "minecraft.server.run-command.command.label": "Command",
+      "minecraft.server.run-command.command.hint": "Advanced: runs exactly as typed, with no validation. Prefer the structured actions above."
+    },
+    "es": {
+      "minecraft.server.give-item.title": "Dar objeto",
+      "minecraft.server.give-item.description": "Dale un artículo a un jugador.",
+      "minecraft.server.give-item.item.label": "Artículo",
+      "minecraft.server.give-item.item.hint": "Lista de artículos seleccionada. Cualquier otra cosa se ejecuta mediante la acción Run Command.",
+      "minecraft.server.give-item.item.minecraft-apple": "Manzana",
+      "minecraft.server.give-item.item.minecraft-bread": "Pan",
+      "minecraft.server.give-item.item.minecraft-golden_apple": "Manzana Dorada",
+      "minecraft.server.give-item.item.minecraft-enchanted_golden_apple": "Manzana Dorada Encantada",
+      "minecraft.server.give-item.item.minecraft-diamond": "Diamante",
+      "minecraft.server.give-item.item.minecraft-iron_ingot": "Lingote de hierro",
+      "minecraft.server.give-item.item.minecraft-gold_ingot": "Lingote de oro",
+      "minecraft.server.give-item.item.minecraft-iron_sword": "Espada de Hierro",
+      "minecraft.server.give-item.item.minecraft-diamond_sword": "Diamond Sword",
+      "minecraft.server.give-item.item.minecraft-bow": "Arco",
+      "minecraft.server.give-item.item.minecraft-arrow": "Flecha",
+      "minecraft.server.give-item.item.minecraft-shield": "Escudo",
+      "minecraft.server.give-item.item.minecraft-torch": "Antorcha",
+      "minecraft.server.give-item.item.minecraft-ender_pearl": "Ender Pearl",
+      "minecraft.server.give-item.item.minecraft-tnt": "TNT",
+      "minecraft.server.give-item.item.minecraft-elytra": "Elytra",
+      "minecraft.server.give-item.item.minecraft-totem_of_undying": "Tótem de la Inmortalidad",
+      "minecraft.server.give-item.item.minecraft-experience_bottle": "Bottle o' Enchanting",
+      "minecraft.server.give-item.item.minecraft-firework_rocket": "Cohete de fuegos artificiales",
+      "minecraft.server.give-item.item.minecraft-cooked_beef": "Carne de vacuno cocida",
+      "minecraft.server.give-item.amount.label": "Cantidad",
+      "minecraft.server.give-item.target.label": "Jugador objetivo",
+      "minecraft.server.give-item.target.at-p": "Jugador más cercano",
+      "minecraft.server.give-item.target.at-a": "Todos los jugadores",
+      "minecraft.server.give-item.target.at-r": "Jugador aleatorio",
+      "minecraft.server.spawn-mob.title": "Generar criatura",
+      "minecraft.server.spawn-mob.description": "Genera una entidad de Minecraft cerca de un jugador.",
+      "minecraft.server.spawn-mob.entity.label": "Entidad",
+      "minecraft.server.spawn-mob.entity.minecraft-zombie": "Zombi",
+      "minecraft.server.spawn-mob.entity.minecraft-skeleton": "Esqueleto",
+      "minecraft.server.spawn-mob.entity.minecraft-creeper": "Creeper",
+      "minecraft.server.spawn-mob.entity.minecraft-spider": "Spider",
+      "minecraft.server.spawn-mob.entity.minecraft-enderman": "Enderman",
+      "minecraft.server.spawn-mob.entity.minecraft-witch": "Bruja",
+      "minecraft.server.spawn-mob.entity.minecraft-slime": "Slime",
+      "minecraft.server.spawn-mob.entity.minecraft-pig": "Cerdo",
+      "minecraft.server.spawn-mob.entity.minecraft-cow": "Vaca",
+      "minecraft.server.spawn-mob.entity.minecraft-sheep": "Ovejas",
+      "minecraft.server.spawn-mob.entity.minecraft-chicken": "Pollo",
+      "minecraft.server.spawn-mob.entity.minecraft-wolf": "Lobo",
+      "minecraft.server.spawn-mob.entity.minecraft-villager": "Villager",
+      "minecraft.server.spawn-mob.entity.minecraft-iron_golem": "Golem de Hierro",
+      "minecraft.server.spawn-mob.entity.minecraft-blaze": "Blaze",
+      "minecraft.server.spawn-mob.entity.minecraft-ghast": "Ghast",
+      "minecraft.server.spawn-mob.target.label": "Spawn Near",
+      "minecraft.server.spawn-mob.target.hint": "El mob aparece en la posición de este jugador.",
+      "minecraft.server.spawn-mob.target.at-p": "Jugador más cercano",
+      "minecraft.server.spawn-mob.target.at-a": "Todos los jugadores",
+      "minecraft.server.spawn-mob.target.at-r": "Jugador aleatorio",
+      "minecraft.server.apply-effect.title": "Aplicar efecto",
+      "minecraft.server.apply-effect.description": "Aplica un efecto de poción a un jugador.",
+      "minecraft.server.apply-effect.effect.label": "Efecto",
+      "minecraft.server.apply-effect.effect.minecraft-speed": "Velocidad",
+      "minecraft.server.apply-effect.effect.minecraft-slowness": "Lentitud",
+      "minecraft.server.apply-effect.effect.minecraft-strength": "Fuerza",
+      "minecraft.server.apply-effect.effect.minecraft-jump_boost": "Impulso de salto",
+      "minecraft.server.apply-effect.effect.minecraft-regeneration": "Regeneración",
+      "minecraft.server.apply-effect.effect.minecraft-resistance": "Resistencia",
+      "minecraft.server.apply-effect.effect.minecraft-fire_resistance": "Resistencia al fuego",
+      "minecraft.server.apply-effect.effect.minecraft-water_breathing": "Respiración Acuática",
+      "minecraft.server.apply-effect.effect.minecraft-invisibility": "Invisibilidad",
+      "minecraft.server.apply-effect.effect.minecraft-night_vision": "Visión nocturna",
+      "minecraft.server.apply-effect.effect.minecraft-health_boost": "Impulso de salud",
+      "minecraft.server.apply-effect.effect.minecraft-absorption": "Absorción",
+      "minecraft.server.apply-effect.effect.minecraft-glowing": "Brillando",
+      "minecraft.server.apply-effect.effect.minecraft-luck": "Suerte",
+      "minecraft.server.apply-effect.duration.label": "Duración (segundos)",
+      "minecraft.server.apply-effect.amplifier.label": "Nivel",
+      "minecraft.server.apply-effect.amplifier.hint": "0 es nivel I, 1 es nivel II, y así sucesivamente.",
+      "minecraft.server.apply-effect.target.label": "Jugador objetivo",
+      "minecraft.server.apply-effect.target.at-p": "Jugador más cercano",
+      "minecraft.server.apply-effect.target.at-a": "Todos los jugadores",
+      "minecraft.server.apply-effect.target.at-r": "Jugador aleatorio",
+      "minecraft.server.change-weather.title": "Cambiar el clima",
+      "minecraft.server.change-weather.description": "Cambia el clima de Minecraft.",
+      "minecraft.server.change-weather.weather.label": "Clima",
+      "minecraft.server.change-weather.weather.clear": "Claro",
+      "minecraft.server.change-weather.weather.rain": "Lluvia",
+      "minecraft.server.change-weather.weather.thunder": "Tormenta eléctrica",
+      "minecraft.server.change-weather.duration.label": "Duración (segundos)",
+      "minecraft.server.send-message.title": "Enviar mensaje",
+      "minecraft.server.send-message.description": "Envía un mensaje de chat al servidor.",
+      "minecraft.server.send-message.message.label": "Mensaje",
+      "minecraft.server.send-message.message.hint": "Enviado como chat del servidor (/say). Los marcadores de posición del evento se renderizan por evento.",
+      "minecraft.server.run-command.title": "Ejecutar comando",
+      "minecraft.server.run-command.description": "Ejecuta un comando avanzado literal. Se ejecuta exactamente como se escribió.",
+      "minecraft.server.run-command.command.label": "Mando",
+      "minecraft.server.run-command.command.hint": "Avanzado: funciona exactamente como se escribió, sin validación. Prefiero las acciones estructuradas anteriores."
+    },
+    "fr": {
+      "minecraft.server.give-item.title": "Donner un objet",
+      "minecraft.server.give-item.description": "Donnez un objet à un joueur.",
+      "minecraft.server.give-item.item.label": "Article",
+      "minecraft.server.give-item.item.hint": "Liste d’objets sélectionnés. Tout le reste passe par l’action Run Command.",
+      "minecraft.server.give-item.item.minecraft-apple": "Apple",
+      "minecraft.server.give-item.item.minecraft-bread": "Pain",
+      "minecraft.server.give-item.item.minecraft-golden_apple": "Pomme d’or",
+      "minecraft.server.give-item.item.minecraft-enchanted_golden_apple": "Pomme d’or enchantée",
+      "minecraft.server.give-item.item.minecraft-diamond": "Diamant",
+      "minecraft.server.give-item.item.minecraft-iron_ingot": "Lingot de fer",
+      "minecraft.server.give-item.item.minecraft-gold_ingot": "Lingot d’or",
+      "minecraft.server.give-item.item.minecraft-iron_sword": "Iron Sword",
+      "minecraft.server.give-item.item.minecraft-diamond_sword": "Diamond Sword",
+      "minecraft.server.give-item.item.minecraft-bow": "Arc",
+      "minecraft.server.give-item.item.minecraft-arrow": "Arrow",
+      "minecraft.server.give-item.item.minecraft-shield": "Bouclier",
+      "minecraft.server.give-item.item.minecraft-torch": "Torch",
+      "minecraft.server.give-item.item.minecraft-ender_pearl": "Ender Pearl",
+      "minecraft.server.give-item.item.minecraft-tnt": "TNT",
+      "minecraft.server.give-item.item.minecraft-elytra": "Elytra",
+      "minecraft.server.give-item.item.minecraft-totem_of_undying": "Totem de l’Immortel",
+      "minecraft.server.give-item.item.minecraft-experience_bottle": "Bottle o' Enchanting",
+      "minecraft.server.give-item.item.minecraft-firework_rocket": "Rocket-Fireworks",
+      "minecraft.server.give-item.item.minecraft-cooked_beef": "Bœuf cuit",
+      "minecraft.server.give-item.amount.label": "Montant",
+      "minecraft.server.give-item.target.label": "Joueur cible",
+      "minecraft.server.give-item.target.at-p": "Joueur le plus proche",
+      "minecraft.server.give-item.target.at-a": "Tous les joueurs",
+      "minecraft.server.give-item.target.at-r": "Joueur aléatoire",
+      "minecraft.server.spawn-mob.title": "Faire apparaître une créature",
+      "minecraft.server.spawn-mob.description": "Générez une entité Minecraft à proximité d'un joueur.",
+      "minecraft.server.spawn-mob.entity.label": "Entité",
+      "minecraft.server.spawn-mob.entity.minecraft-zombie": "Zombie",
+      "minecraft.server.spawn-mob.entity.minecraft-skeleton": "Squelette",
+      "minecraft.server.spawn-mob.entity.minecraft-creeper": "Creeper",
+      "minecraft.server.spawn-mob.entity.minecraft-spider": "Spider",
+      "minecraft.server.spawn-mob.entity.minecraft-enderman": "Enderman",
+      "minecraft.server.spawn-mob.entity.minecraft-witch": "Sorcière",
+      "minecraft.server.spawn-mob.entity.minecraft-slime": "Slime",
+      "minecraft.server.spawn-mob.entity.minecraft-pig": "Pig",
+      "minecraft.server.spawn-mob.entity.minecraft-cow": "Vache",
+      "minecraft.server.spawn-mob.entity.minecraft-sheep": "Moutons",
+      "minecraft.server.spawn-mob.entity.minecraft-chicken": "Poulet",
+      "minecraft.server.spawn-mob.entity.minecraft-wolf": "Loup",
+      "minecraft.server.spawn-mob.entity.minecraft-villager": "Villageois",
+      "minecraft.server.spawn-mob.entity.minecraft-iron_golem": "Iron Golem",
+      "minecraft.server.spawn-mob.entity.minecraft-blaze": "Blaze",
+      "minecraft.server.spawn-mob.entity.minecraft-ghast": "Ghast",
+      "minecraft.server.spawn-mob.target.label": "Spawn Near",
+      "minecraft.server.spawn-mob.target.hint": "Le groupe apparaît à la position de ce joueur.",
+      "minecraft.server.spawn-mob.target.at-p": "Joueur le plus proche",
+      "minecraft.server.spawn-mob.target.at-a": "Tous les joueurs",
+      "minecraft.server.spawn-mob.target.at-r": "Joueur aléatoire",
+      "minecraft.server.apply-effect.title": "Appliquer un effet",
+      "minecraft.server.apply-effect.description": "Applique un effet de potion à un joueur.",
+      "minecraft.server.apply-effect.effect.label": "Effet",
+      "minecraft.server.apply-effect.effect.minecraft-speed": "Vitesse",
+      "minecraft.server.apply-effect.effect.minecraft-slowness": "Lenteur",
+      "minecraft.server.apply-effect.effect.minecraft-strength": "Force",
+      "minecraft.server.apply-effect.effect.minecraft-jump_boost": "Boost de saut",
+      "minecraft.server.apply-effect.effect.minecraft-regeneration": "Régénération",
+      "minecraft.server.apply-effect.effect.minecraft-resistance": "Résistance",
+      "minecraft.server.apply-effect.effect.minecraft-fire_resistance": "Résistance au feu",
+      "minecraft.server.apply-effect.effect.minecraft-water_breathing": "Respiration aquatique",
+      "minecraft.server.apply-effect.effect.minecraft-invisibility": "Invisibilité",
+      "minecraft.server.apply-effect.effect.minecraft-night_vision": "Vision nocturne",
+      "minecraft.server.apply-effect.effect.minecraft-health_boost": "Health Boost",
+      "minecraft.server.apply-effect.effect.minecraft-absorption": "Absorption",
+      "minecraft.server.apply-effect.effect.minecraft-glowing": "Lumineux",
+      "minecraft.server.apply-effect.effect.minecraft-luck": "Chance",
+      "minecraft.server.apply-effect.duration.label": "Durée (secondes)",
+      "minecraft.server.apply-effect.amplifier.label": "Niveau",
+      "minecraft.server.apply-effect.amplifier.hint": "0 est niveau I, 1 est niveau II, et ainsi de suite.",
+      "minecraft.server.apply-effect.target.label": "Joueur cible",
+      "minecraft.server.apply-effect.target.at-p": "Joueur le plus proche",
+      "minecraft.server.apply-effect.target.at-a": "Tous les joueurs",
+      "minecraft.server.apply-effect.target.at-r": "Joueur aléatoire",
+      "minecraft.server.change-weather.title": "Changer la météo",
+      "minecraft.server.change-weather.description": "Change la météo de Minecraft.",
+      "minecraft.server.change-weather.weather.label": "Météo",
+      "minecraft.server.change-weather.weather.clear": "Clear",
+      "minecraft.server.change-weather.weather.rain": "Pluie",
+      "minecraft.server.change-weather.weather.thunder": "Orage",
+      "minecraft.server.change-weather.duration.label": "Durée (secondes)",
+      "minecraft.server.send-message.title": "Envoyer un message",
+      "minecraft.server.send-message.description": "Envoyez un message de discussion au serveur.",
+      "minecraft.server.send-message.message.label": "Message",
+      "minecraft.server.send-message.message.hint": "Envoyé en chat serveur (/say). Les placeholders d’événement sont rendus par événement.",
+      "minecraft.server.run-command.title": "Exécuter une commande",
+      "minecraft.server.run-command.description": "Exécute une commande brute avancée. Elle est exécutée exactement comme saisie.",
+      "minecraft.server.run-command.command.label": "Commandement",
+      "minecraft.server.run-command.command.hint": "Avancé : s’exécute exactement comme il est tapé, sans validation. Privilégiez les actions structurées ci-dessus."
+    },
+    "pt": {
+      "minecraft.server.give-item.title": "Dar item",
+      "minecraft.server.give-item.description": "Dê um item a um jogador.",
+      "minecraft.server.give-item.item.label": "Item",
+      "minecraft.server.give-item.item.hint": "Lista de itens selecionada. Qualquer outra coisa passa pela ação Run Command.",
+      "minecraft.server.give-item.item.minecraft-apple": "Apple",
+      "minecraft.server.give-item.item.minecraft-bread": "Pão",
+      "minecraft.server.give-item.item.minecraft-golden_apple": "Maçã Dourada",
+      "minecraft.server.give-item.item.minecraft-enchanted_golden_apple": "Maçã Dourada Encantada",
+      "minecraft.server.give-item.item.minecraft-diamond": "Diamante",
+      "minecraft.server.give-item.item.minecraft-iron_ingot": "Lingote de Ferro",
+      "minecraft.server.give-item.item.minecraft-gold_ingot": "Lingote de ouro",
+      "minecraft.server.give-item.item.minecraft-iron_sword": "Espada de Ferro",
+      "minecraft.server.give-item.item.minecraft-diamond_sword": "Diamond Sword",
+      "minecraft.server.give-item.item.minecraft-bow": "Arco",
+      "minecraft.server.give-item.item.minecraft-arrow": "Arrow",
+      "minecraft.server.give-item.item.minecraft-shield": "Escudo",
+      "minecraft.server.give-item.item.minecraft-torch": "Tocha",
+      "minecraft.server.give-item.item.minecraft-ender_pearl": "Ender Pearl",
+      "minecraft.server.give-item.item.minecraft-tnt": "TNT",
+      "minecraft.server.give-item.item.minecraft-elytra": "Elytra",
+      "minecraft.server.give-item.item.minecraft-totem_of_undying": "Totem da Inmortalidade",
+      "minecraft.server.give-item.item.minecraft-experience_bottle": "Bottle o' Enchanting",
+      "minecraft.server.give-item.item.minecraft-firework_rocket": "Foguete de Fogos de Artifício",
+      "minecraft.server.give-item.item.minecraft-cooked_beef": "Carne bovina cozida",
+      "minecraft.server.give-item.amount.label": "Valor",
+      "minecraft.server.give-item.target.label": "Jogador alvo",
+      "minecraft.server.give-item.target.at-p": "Jogador mais próximo",
+      "minecraft.server.give-item.target.at-a": "Todos os jogadores",
+      "minecraft.server.give-item.target.at-r": "Jogador aleatório",
+      "minecraft.server.spawn-mob.title": "Gerar criatura",
+      "minecraft.server.spawn-mob.description": "Gere uma entidade do Minecraft perto de um jogador.",
+      "minecraft.server.spawn-mob.entity.label": "Entidade",
+      "minecraft.server.spawn-mob.entity.minecraft-zombie": "Zumbi",
+      "minecraft.server.spawn-mob.entity.minecraft-skeleton": "Esqueleto",
+      "minecraft.server.spawn-mob.entity.minecraft-creeper": "Creeper",
+      "minecraft.server.spawn-mob.entity.minecraft-spider": "Spider",
+      "minecraft.server.spawn-mob.entity.minecraft-enderman": "Enderman",
+      "minecraft.server.spawn-mob.entity.minecraft-witch": "Bruxa",
+      "minecraft.server.spawn-mob.entity.minecraft-slime": "Slime",
+      "minecraft.server.spawn-mob.entity.minecraft-pig": "Pig",
+      "minecraft.server.spawn-mob.entity.minecraft-cow": "Vaca",
+      "minecraft.server.spawn-mob.entity.minecraft-sheep": "Ovelhas",
+      "minecraft.server.spawn-mob.entity.minecraft-chicken": "Frango",
+      "minecraft.server.spawn-mob.entity.minecraft-wolf": "Lobo",
+      "minecraft.server.spawn-mob.entity.minecraft-villager": "Villager",
+      "minecraft.server.spawn-mob.entity.minecraft-iron_golem": "Golem de Ferro",
+      "minecraft.server.spawn-mob.entity.minecraft-blaze": "Blaze",
+      "minecraft.server.spawn-mob.entity.minecraft-ghast": "Ghast",
+      "minecraft.server.spawn-mob.target.label": "Spawn Near",
+      "minecraft.server.spawn-mob.target.hint": "O mob aparece na posição desse jogador.",
+      "minecraft.server.spawn-mob.target.at-p": "Jogador mais próximo",
+      "minecraft.server.spawn-mob.target.at-a": "Todos os jogadores",
+      "minecraft.server.spawn-mob.target.at-r": "Jogador aleatório",
+      "minecraft.server.apply-effect.title": "Aplicar efeito",
+      "minecraft.server.apply-effect.description": "Aplique um efeito de poção a um jogador.",
+      "minecraft.server.apply-effect.effect.label": "Efeito",
+      "minecraft.server.apply-effect.effect.minecraft-speed": "Velocidade",
+      "minecraft.server.apply-effect.effect.minecraft-slowness": "Lentidão",
+      "minecraft.server.apply-effect.effect.minecraft-strength": "Força",
+      "minecraft.server.apply-effect.effect.minecraft-jump_boost": "Jump Boost",
+      "minecraft.server.apply-effect.effect.minecraft-regeneration": "Regeneração",
+      "minecraft.server.apply-effect.effect.minecraft-resistance": "Resistência",
+      "minecraft.server.apply-effect.effect.minecraft-fire_resistance": "Resistência ao fogo",
+      "minecraft.server.apply-effect.effect.minecraft-water_breathing": "Respiração Aquática",
+      "minecraft.server.apply-effect.effect.minecraft-invisibility": "Invisibilidade",
+      "minecraft.server.apply-effect.effect.minecraft-night_vision": "Visão noturna",
+      "minecraft.server.apply-effect.effect.minecraft-health_boost": "Health Boost",
+      "minecraft.server.apply-effect.effect.minecraft-absorption": "Absorção",
+      "minecraft.server.apply-effect.effect.minecraft-glowing": "Brilhando",
+      "minecraft.server.apply-effect.effect.minecraft-luck": "Sorte",
+      "minecraft.server.apply-effect.duration.label": "Duração (segundos)",
+      "minecraft.server.apply-effect.amplifier.label": "Nível",
+      "minecraft.server.apply-effect.amplifier.hint": "0 é nível I, 1 é nível II, e assim por diante.",
+      "minecraft.server.apply-effect.target.label": "Jogador alvo",
+      "minecraft.server.apply-effect.target.at-p": "Jogador mais próximo",
+      "minecraft.server.apply-effect.target.at-a": "Todos os jogadores",
+      "minecraft.server.apply-effect.target.at-r": "Jogador aleatório",
+      "minecraft.server.change-weather.title": "Alterar clima",
+      "minecraft.server.change-weather.description": "Muda o clima do Minecraft.",
+      "minecraft.server.change-weather.weather.label": "Clima",
+      "minecraft.server.change-weather.weather.clear": "Claro",
+      "minecraft.server.change-weather.weather.rain": "Chuva",
+      "minecraft.server.change-weather.weather.thunder": "Tempestade",
+      "minecraft.server.change-weather.duration.label": "Duração (segundos)",
+      "minecraft.server.send-message.title": "Enviar mensagem",
+      "minecraft.server.send-message.description": "Envie uma mensagem de bate-papo para o servidor.",
+      "minecraft.server.send-message.message.label": "Mensagem",
+      "minecraft.server.send-message.message.hint": "Enviado como chat do servidor (/say). Os marcadores de espaço para eventos renderizam por evento.",
+      "minecraft.server.run-command.title": "Executar comando",
+      "minecraft.server.run-command.description": "Executa um comando avançado literal. Ele é executado exatamente como digitado.",
+      "minecraft.server.run-command.command.label": "Comando",
+      "minecraft.server.run-command.command.hint": "Avançado: roda exatamente como digitado, sem validação. Prefira as ações estruturadas acima."
     }
   }
 }

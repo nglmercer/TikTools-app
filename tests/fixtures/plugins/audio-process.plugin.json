@@ -5,58 +5,166 @@
   "version": "0.2.0",
   "publisher": "tiktools",
   "license": "MIT",
-  "engines": { "tiktools": ">=0.3.3, <5.0.0" },
-  "categories": ["audio"],
+  "engines": {
+    "tiktools": ">=0.3.3, <5.0.0"
+  },
+  "categories": [
+    "audio"
+  ],
   "repository": "https://github.com/nglmercer/plugins-example-tiktools",
   "description": "A crash-isolated audio provider that plays existing audio files itself.",
   "longDescription": "Plays an existing audio file through the host mixer. The plugin only sends an `audio-play` intent — the host validates the path, type, and size before playback.\n\n- No bytes are copied or streamed by the plugin\n- Overlap policy: allow, restart, or drop",
   "icon": "audio",
-  "tags": ["audio", "action", "example"],
+  "tags": [
+    "audio",
+    "action",
+    "example"
+  ],
   "runtime": "process",
   "trust": "trusted",
   "entry": "tiktools-audio-process-plugin",
   "protocolVersion": 1,
-  "capabilities": ["audio.play"],
-  "capabilityProviders": [{"capability": "audio.play", "actionType": "audio.play.process"}],
-  "permissions": ["audio.output"],
+  "capabilities": [
+    "audio.play"
+  ],
+  "capabilityProviders": [
+    {
+      "capability": "audio.play",
+      "actionType": "audio.play.process"
+    }
+  ],
+  "permissions": [
+    "audio.output"
+  ],
   "actionTypes": [
     {
       "id": "audio.play.process",
       "version": 1,
-      "title": {"default": "Play a sound (process)", "i18key": "audio.play.process.title"},
-      "description": {"default": "Request host playback without copying the selected file.", "i18key": "audio.play.process.description"},
+      "title": {
+        "default": "Play a sound (process)",
+        "i18key": "audio.play.process.title"
+      },
+      "description": {
+        "default": "Request host playback without copying the selected file.",
+        "i18key": "audio.play.process.description"
+      },
       "tag": "audio",
-      "requiredCapabilities": ["audio.play"],
+      "requiredCapabilities": [
+        "audio.play"
+      ],
       "fields": [
         {
           "key": "filePath",
-          "label": {"default": "Audio file", "i18key": "audio.play.process.file.label"},
+          "label": {
+            "default": "Audio file",
+            "i18key": "audio.play.process.file.label"
+          },
           "kind": "media",
           "value": "",
-          "hint": {"default": "Only the canonical path is retained; the host validates it again before playback.", "i18key": "audio.play.process.file.hint"}
+          "hint": {
+            "default": "Only the canonical path is retained; the host validates it again before playback.",
+            "i18key": "audio.play.process.file.hint"
+          }
         },
         {
           "key": "volume",
-          "label": {"default": "Volume", "i18key": "audio.play.process.volume.label"},
+          "label": {
+            "default": "Volume",
+            "i18key": "audio.play.process.volume.label"
+          },
           "kind": "range",
           "value": "1",
           "min": 0,
           "max": 1,
           "step": 0.05,
-          "hint": {"default": "Silent on the left, full volume on the right.", "i18key": "audio.play.process.volume.hint"}
+          "hint": {
+            "default": "Silent on the left, full volume on the right.",
+            "i18key": "audio.play.process.volume.hint"
+          }
         },
         {
           "key": "overlap",
-          "label": {"default": "If already playing", "i18key": "audio.play.process.overlap.label"},
+          "label": {
+            "default": "If already playing",
+            "i18key": "audio.play.process.overlap.label"
+          },
           "kind": "select",
           "value": "allow",
           "options": [
-            {"value": "allow", "label": {"default": "Allow overlap", "i18key": "audio.play.process.overlap.allow"}},
-            {"value": "restart", "label": {"default": "Restart sound", "i18key": "audio.play.process.overlap.restart"}},
-            {"value": "drop", "label": {"default": "Drop new sound", "i18key": "audio.play.process.overlap.drop"}}
+            {
+              "value": "allow",
+              "label": {
+                "default": "Allow overlap",
+                "i18key": "audio.play.process.overlap.allow"
+              }
+            },
+            {
+              "value": "restart",
+              "label": {
+                "default": "Restart sound",
+                "i18key": "audio.play.process.overlap.restart"
+              }
+            },
+            {
+              "value": "drop",
+              "label": {
+                "default": "Drop new sound",
+                "i18key": "audio.play.process.overlap.drop"
+              }
+            }
           ]
         }
       ]
     }
-  ]
+  ],
+  "translations": {
+    "en": {
+      "audio.play.process.title": "Play a sound (process)",
+      "audio.play.process.description": "Request host playback without copying the selected file.",
+      "audio.play.process.file.label": "Audio file",
+      "audio.play.process.file.hint": "Only the canonical path is retained; the host validates it again before playback.",
+      "audio.play.process.volume.label": "Volume",
+      "audio.play.process.volume.hint": "Silent on the left, full volume on the right.",
+      "audio.play.process.overlap.label": "If already playing",
+      "audio.play.process.overlap.allow": "Allow overlap",
+      "audio.play.process.overlap.restart": "Restart sound",
+      "audio.play.process.overlap.drop": "Drop new sound"
+    },
+    "es": {
+      "audio.play.process.title": "Reproduce un sonido (proceso)",
+      "audio.play.process.description": "Solicitar reproducción del host sin copiar el archivo seleccionado.",
+      "audio.play.process.file.label": "Archivo de audio",
+      "audio.play.process.file.hint": "Solo se conserva el camino canónico; El host lo valida de nuevo antes de la reproducción.",
+      "audio.play.process.volume.label": "Volumen",
+      "audio.play.process.volume.hint": "Silencio a la izquierda, volumen a tope a la derecha.",
+      "audio.play.process.overlap.label": "Si ya estás jugando",
+      "audio.play.process.overlap.allow": "Permitir solapamiento",
+      "audio.play.process.overlap.restart": "Sonido de reinicio",
+      "audio.play.process.overlap.drop": "Lanza un sonido nuevo"
+    },
+    "fr": {
+      "audio.play.process.title": "Jouer un son (processus)",
+      "audio.play.process.description": "Demander la lecture de l’hôte sans copier le fichier sélectionné.",
+      "audio.play.process.file.label": "Fichier audio",
+      "audio.play.process.file.hint": "Seul le chemin canonique est conservé ; L’hôte le valide à nouveau avant la lecture.",
+      "audio.play.process.volume.label": "Volume",
+      "audio.play.process.volume.hint": "Silence à gauche, volume plein à droite.",
+      "audio.play.process.overlap.label": "Si je joue déjà",
+      "audio.play.process.overlap.allow": "Autoriser le chevauchement",
+      "audio.play.process.overlap.restart": "Son de redémarrage",
+      "audio.play.process.overlap.drop": "Lancer un nouveau son"
+    },
+    "pt": {
+      "audio.play.process.title": "Reproduzir um som (processo)",
+      "audio.play.process.description": "Solicite a reprodução do host sem copiar o arquivo selecionado.",
+      "audio.play.process.file.label": "Arquivo de áudio",
+      "audio.play.process.file.hint": "Apenas o caminho canônico é mantido; O host valida novamente antes da reprodução.",
+      "audio.play.process.volume.label": "Volume",
+      "audio.play.process.volume.hint": "Silencioso à esquerda, volume máximo à direita.",
+      "audio.play.process.overlap.label": "Se já estiver jogando",
+      "audio.play.process.overlap.allow": "Permitir sobreposição",
+      "audio.play.process.overlap.restart": "Reiniciar o som",
+      "audio.play.process.overlap.drop": "Coloque um som novo"
+    }
+  }
 }

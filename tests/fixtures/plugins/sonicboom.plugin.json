@@ -5,8 +5,13 @@
   "version": "1.0.0",
   "publisher": "tiktools",
   "license": "MIT",
-  "engines": { "tiktools": ">=0.3.3, <5.0.0" },
-  "categories": ["audio", "chat"],
+  "engines": {
+    "tiktools": ">=0.3.3, <5.0.0"
+  },
+  "categories": [
+    "audio",
+    "chat"
+  ],
   "repository": "https://github.com/nglmercer/plugins-example-tiktools",
   "description": "Speak chat and events through a local or remote SonicBoom TTS server. The plugin owns its backend policy and isolated UI; the host enforces capabilities and ownership.",
   "longDescription": "Speak chat and events through a local or remote SonicBoom TTS server over plain HTTP. The plugin backend owns TTS policy and the isolated UI; the host interprets HTTP actions and enforces capabilities.\n\n- Voices and audio outputs load live from the server\n- API tokens are required when server authentication is enabled, including loopback\n- Track server playback and skip, pause, resume or clear the queue",
@@ -144,7 +149,10 @@
         },
         "body": "{{ config.text }}",
         "bodyTransforms": [
-          { "op": "strip-prefix", "value": "{{ config.stripPrefix }}" }
+          {
+            "op": "strip-prefix",
+            "value": "{{ config.stripPrefix }}"
+          }
         ],
         "defaultsFromSettings": {
           "provider": [
@@ -245,10 +253,12 @@
       "id": "sonicboom.server.skip",
       "version": 1,
       "title": {
-        "default": "Skip current audio"
+        "default": "Skip current audio",
+        "i18key": "sonicboom.server.skip.title"
       },
       "description": {
-        "default": "Skip current audio on the SonicBoom server."
+        "default": "Skip current audio on the SonicBoom server.",
+        "i18key": "sonicboom.server.skip.description"
       },
       "tag": "tts",
       "requiredCapabilities": [
@@ -265,10 +275,12 @@
       "id": "sonicboom.server.pause",
       "version": 1,
       "title": {
-        "default": "Pause audio"
+        "default": "Pause audio",
+        "i18key": "sonicboom.server.pause.title"
       },
       "description": {
-        "default": "Pause audio on the SonicBoom server."
+        "default": "Pause audio on the SonicBoom server.",
+        "i18key": "sonicboom.server.pause.description"
       },
       "tag": "tts",
       "requiredCapabilities": [
@@ -285,10 +297,12 @@
       "id": "sonicboom.server.resume",
       "version": 1,
       "title": {
-        "default": "Resume audio"
+        "default": "Resume audio",
+        "i18key": "sonicboom.server.resume.title"
       },
       "description": {
-        "default": "Resume audio on the SonicBoom server."
+        "default": "Resume audio on the SonicBoom server.",
+        "i18key": "sonicboom.server.resume.description"
       },
       "tag": "tts",
       "requiredCapabilities": [
@@ -305,10 +319,12 @@
       "id": "sonicboom.server.stop",
       "version": 1,
       "title": {
-        "default": "Stop and clear audio queue"
+        "default": "Stop and clear audio queue",
+        "i18key": "sonicboom.server.stop.title"
       },
       "description": {
-        "default": "Stop and clear audio queue on the SonicBoom server."
+        "default": "Stop and clear audio queue on the SonicBoom server.",
+        "i18key": "sonicboom.server.stop.description"
       },
       "tag": "tts",
       "requiredCapabilities": [
@@ -325,10 +341,12 @@
       "id": "sonicboom.server.playback-status",
       "version": 1,
       "title": {
-        "default": "Track server audio playback"
+        "default": "Track server audio playback",
+        "i18key": "sonicboom.server.playback-status.title"
       },
       "description": {
-        "default": "Read a sanitized snapshot of the server audio queue."
+        "default": "Read a sanitized snapshot of the server audio queue.",
+        "i18key": "sonicboom.server.playback-status.description"
       },
       "tag": "tts",
       "requiredCapabilities": [
@@ -771,7 +789,17 @@
       "sonicboom.server.guide.speak.playNow.title": "Encolar o interrumpir",
       "sonicboom.server.guide.speak.playNow.description": "Actívalo para interrumpir la reproducción actual y hablar de inmediato. Déjalo desactivado para añadir el mensaje a la cola normal.",
       "sonicboom.server.guide.speak.permissions.title": "Revisa el acceso de red",
-      "sonicboom.server.guide.speak.permissions.description": "Esta acción necesita acceso HTTP al servidor SonicBoom. Revisa el permiso antes de activarla en una automatización en vivo."
+      "sonicboom.server.guide.speak.permissions.description": "Esta acción necesita acceso HTTP al servidor SonicBoom. Revisa el permiso antes de activarla en una automatización en vivo.",
+      "sonicboom.server.skip.title": "Saltar audio actual",
+      "sonicboom.server.skip.description": "Omita el audio actual en el servidor SonicBoom.",
+      "sonicboom.server.pause.title": "Pausar audio",
+      "sonicboom.server.pause.description": "Pausa el audio en el servidor SonicBoom.",
+      "sonicboom.server.resume.title": "Reanudar audio",
+      "sonicboom.server.resume.description": "Reanude el audio en el servidor SonicBoom.",
+      "sonicboom.server.stop.title": "Detener y vaciar la cola de audio",
+      "sonicboom.server.stop.description": "Detenga y borre la cola de audio en el servidor SonicBoom.",
+      "sonicboom.server.playback-status.title": "Monitorizar reproducción de audio del servidor",
+      "sonicboom.server.playback-status.description": "Lea una instantánea desinfectada de la cola de audio del servidor."
     },
     "fr": {
       "sonicboom.server.page.connection.intro": "Pointez TikTools vers un serveur SonicBoom, puis testez la connexion avant de créer des automatisations.",
@@ -812,7 +840,17 @@
       "sonicboom.server.guide.speak.playNow.title": "File ou interruption",
       "sonicboom.server.guide.speak.playNow.description": "Activez cette option pour interrompre la lecture en cours et parler immédiatement. Laissez-la désactivée pour ajouter le message à la file normale.",
       "sonicboom.server.guide.speak.permissions.title": "Vérifiez l’accès réseau",
-      "sonicboom.server.guide.speak.permissions.description": "Cette action nécessite un accès HTTP au serveur SonicBoom. Vérifiez la permission avant de l’activer dans une automatisation en direct."
+      "sonicboom.server.guide.speak.permissions.description": "Cette action nécessite un accès HTTP au serveur SonicBoom. Vérifiez la permission avant de l’activer dans une automatisation en direct.",
+      "sonicboom.server.skip.title": "Ignorer l'audio actuel",
+      "sonicboom.server.skip.description": "Ignorer l'audio actuel sur le serveur SonicBoom.",
+      "sonicboom.server.pause.title": "Mettre le son en pause",
+      "sonicboom.server.pause.description": "Mettez l'audio en pause sur le serveur SonicBoom.",
+      "sonicboom.server.resume.title": "Reprendre l'audio",
+      "sonicboom.server.resume.description": "Reprenez l'audio sur le serveur SonicBoom.",
+      "sonicboom.server.stop.title": "Arrêter et vider la file audio",
+      "sonicboom.server.stop.description": "Arrêtez et effacez la file d'attente audio sur le serveur SonicBoom.",
+      "sonicboom.server.playback-status.title": "Suivre la lecture audio du serveur",
+      "sonicboom.server.playback-status.description": "Lisez un instantané nettoyé de la file d’attente audio du serveur."
     },
     "ja": {
       "sonicboom.server.page.connection.intro": "TikToolsをSonicBoomサーバーに接続し、自動化を作成する前に接続をテストしてください。",
@@ -894,7 +932,17 @@
       "sonicboom.server.guide.speak.playNow.title": "Fila ou interrupção",
       "sonicboom.server.guide.speak.playNow.description": "Ative para interromper a reprodução atual e falar imediatamente. Deixe desativado para entrar na fila normal.",
       "sonicboom.server.guide.speak.permissions.title": "Revise o acesso de rede",
-      "sonicboom.server.guide.speak.permissions.description": "Esta ação precisa de acesso HTTP ao servidor SonicBoom. Revise a permissão antes de ativá-la em uma automação ao vivo."
+      "sonicboom.server.guide.speak.permissions.description": "Esta ação precisa de acesso HTTP ao servidor SonicBoom. Revise a permissão antes de ativá-la em uma automação ao vivo.",
+      "sonicboom.server.skip.title": "Pular áudio atual",
+      "sonicboom.server.skip.description": "Ignore o áudio atual no servidor SonicBoom.",
+      "sonicboom.server.pause.title": "Pausar áudio",
+      "sonicboom.server.pause.description": "Pausa o áudio no servidor SonicBoom.",
+      "sonicboom.server.resume.title": "Retomar áudio",
+      "sonicboom.server.resume.description": "Retome o áudio no servidor SonicBoom.",
+      "sonicboom.server.stop.title": "Parar e limpar a fila de áudio",
+      "sonicboom.server.stop.description": "Pare e limpe a fila de áudio no servidor SonicBoom.",
+      "sonicboom.server.playback-status.title": "Monitorar reprodução de áudio do servidor",
+      "sonicboom.server.playback-status.description": "Leia um snapshot sanitizado da fila de áudio do servidor."
     },
     "zh": {
       "sonicboom.server.page.connection.intro": "将 TikTools 指向 SonicBoom 服务器，然后在构建自动化之前测试连接。",
@@ -936,6 +984,33 @@
       "sonicboom.server.guide.speak.playNow.description": "启用后会打断当前播放并立即朗读。关闭则加入正常队列。",
       "sonicboom.server.guide.speak.permissions.title": "检查网络访问",
       "sonicboom.server.guide.speak.permissions.description": "此操作需要 HTTP 访问 SonicBoom 服务器。在直播自动化中启用前请检查权限。"
+    },
+    "en": {
+      "sonicboom.server.speak.title": "Speak with SonicBoom",
+      "sonicboom.server.speak.description": "Send text to the SonicBoom server for speech synthesis.",
+      "sonicboom.server.speak.text.label": "Text",
+      "sonicboom.server.speak.text.hint": "Spoken text. Event placeholders render before sending.",
+      "sonicboom.server.speak.provider.label": "TTS provider",
+      "sonicboom.server.speak.voice.label": "Voice",
+      "sonicboom.server.speak.voice.hint": "Voices load live from the server. Empty keeps the server default.",
+      "sonicboom.server.speak.language.label": "Language",
+      "sonicboom.server.speak.playNow.label": "Interrupt and play now",
+      "sonicboom.server.speak.stripPrefix.label": "Strip prefix",
+      "sonicboom.server.speak.stripPrefix.hint": "Remove this prefix (for example a chat command like !voice) from the start of the text before speaking. Placeholders render first.",
+      "sonicboom.server.set-output-device.title": "Set SonicBoom audio output",
+      "sonicboom.server.set-output-device.description": "Switch the audio output device used by the SonicBoom server for playback.",
+      "sonicboom.server.set-output-device.device.label": "Audio output",
+      "sonicboom.server.set-output-device.device.hint": "Outputs load live from the server. System Default always plays through the server's default device.",
+      "sonicboom.server.skip.title": "Skip current audio",
+      "sonicboom.server.skip.description": "Skip current audio on the SonicBoom server.",
+      "sonicboom.server.pause.title": "Pause audio",
+      "sonicboom.server.pause.description": "Pause audio on the SonicBoom server.",
+      "sonicboom.server.resume.title": "Resume audio",
+      "sonicboom.server.resume.description": "Resume audio on the SonicBoom server.",
+      "sonicboom.server.stop.title": "Stop and clear audio queue",
+      "sonicboom.server.stop.description": "Stop and clear audio queue on the SonicBoom server.",
+      "sonicboom.server.playback-status.title": "Track server audio playback",
+      "sonicboom.server.playback-status.description": "Read a sanitized snapshot of the server audio queue."
     }
   }
 }

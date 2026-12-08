@@ -5,8 +5,13 @@
   "version": "1.0.0",
   "publisher": "tiktools",
   "license": "MIT",
-  "engines": { "tiktools": ">=0.3.3, <5.0.0" },
-  "categories": ["games", "integrations"],
+  "engines": {
+    "tiktools": ">=0.3.3, <5.0.0"
+  },
+  "categories": [
+    "games",
+    "integrations"
+  ],
   "repository": "https://github.com/nglmercer/plugins-example-tiktools",
   "description": "Control PEAK gameplay through the local PEAKapi REST API.",
   "icon": "terminal",
@@ -136,10 +141,12 @@
       "id": "peak.game.spawn-item",
       "version": 1,
       "title": {
-        "default": "Spawn item"
+        "default": "Spawn item",
+        "i18key": "peak.game.spawn-item.title"
       },
       "description": {
-        "default": "Spawn an item. Requires host gameplay readiness."
+        "default": "Spawn an item. Requires host gameplay readiness.",
+        "i18key": "peak.game.spawn-item.description"
       },
       "tag": "peak",
       "icon": "terminal",
@@ -151,7 +158,8 @@
         {
           "key": "itemId",
           "label": {
-            "default": "Item"
+            "default": "Item",
+            "i18key": "peak.game.spawn-item.itemId.label"
           },
           "kind": "select",
           "value": "",
@@ -160,7 +168,8 @@
         {
           "key": "quantity",
           "label": {
-            "default": "Quantity (blank uses setting)"
+            "default": "Quantity (blank uses setting)",
+            "i18key": "peak.game.spawn-item.quantity.label"
           },
           "kind": "number",
           "value": "",
@@ -170,7 +179,8 @@
         {
           "key": "positionMode",
           "label": {
-            "default": "Position"
+            "default": "Position",
+            "i18key": "peak.game.spawn-item.positionMode.label"
           },
           "kind": "select",
           "value": "",
@@ -178,25 +188,29 @@
             {
               "value": "",
               "label": {
-                "default": "Use default"
+                "default": "Use default",
+                "i18key": "peak.game.spawn-item.positionMode.empty"
               }
             },
             {
               "value": "near_player",
               "label": {
-                "default": "Near player"
+                "default": "Near player",
+                "i18key": "peak.game.spawn-item.positionMode.near_player"
               }
             },
             {
               "value": "random_player",
               "label": {
-                "default": "Random player"
+                "default": "Random player",
+                "i18key": "peak.game.spawn-item.positionMode.random_player"
               }
             },
             {
               "value": "world_position",
               "label": {
-                "default": "World position"
+                "default": "World position",
+                "i18key": "peak.game.spawn-item.positionMode.world_position"
               }
             }
           ]
@@ -204,7 +218,8 @@
         {
           "key": "playerId",
           "label": {
-            "default": "Player (near player only)"
+            "default": "Player (near player only)",
+            "i18key": "peak.game.spawn-item.playerId.label"
           },
           "kind": "select",
           "value": "",
@@ -213,7 +228,8 @@
         {
           "key": "x",
           "label": {
-            "default": "X (world position only)"
+            "default": "X (world position only)",
+            "i18key": "peak.game.spawn-item.x.label"
           },
           "kind": "number",
           "value": "0",
@@ -223,7 +239,8 @@
         {
           "key": "y",
           "label": {
-            "default": "Y (world position only)"
+            "default": "Y (world position only)",
+            "i18key": "peak.game.spawn-item.y.label"
           },
           "kind": "number",
           "value": "0",
@@ -233,7 +250,8 @@
         {
           "key": "z",
           "label": {
-            "default": "Z (world position only)"
+            "default": "Z (world position only)",
+            "i18key": "peak.game.spawn-item.z.label"
           },
           "kind": "number",
           "value": "0",
@@ -323,10 +341,12 @@
       "id": "peak.game.spawn-entity",
       "version": 1,
       "title": {
-        "default": "Spawn entity"
+        "default": "Spawn entity",
+        "i18key": "peak.game.spawn-entity.title"
       },
       "description": {
-        "default": "Spawn a hostile or neutral entity. Requires host gameplay readiness and a game version that supports it."
+        "default": "Spawn a hostile or neutral entity. Requires host gameplay readiness and a game version that supports it.",
+        "i18key": "peak.game.spawn-entity.description"
       },
       "tag": "peak",
       "icon": "terminal",
@@ -338,7 +358,8 @@
         {
           "key": "entityId",
           "label": {
-            "default": "Entity"
+            "default": "Entity",
+            "i18key": "peak.game.spawn-entity.entityId.label"
           },
           "kind": "select",
           "value": "",
@@ -347,7 +368,8 @@
         {
           "key": "quantity",
           "label": {
-            "default": "Quantity (blank uses setting)"
+            "default": "Quantity (blank uses setting)",
+            "i18key": "peak.game.spawn-entity.quantity.label"
           },
           "kind": "number",
           "value": "",
@@ -357,7 +379,8 @@
         {
           "key": "positionMode",
           "label": {
-            "default": "Position"
+            "default": "Position",
+            "i18key": "peak.game.spawn-entity.positionMode.label"
           },
           "kind": "select",
           "value": "",
@@ -365,25 +388,29 @@
             {
               "value": "",
               "label": {
-                "default": "Use default"
+                "default": "Use default",
+                "i18key": "peak.game.spawn-entity.positionMode.empty"
               }
             },
             {
               "value": "near_player",
               "label": {
-                "default": "Near player"
+                "default": "Near player",
+                "i18key": "peak.game.spawn-entity.positionMode.near_player"
               }
             },
             {
               "value": "random_player",
               "label": {
-                "default": "Random player"
+                "default": "Random player",
+                "i18key": "peak.game.spawn-entity.positionMode.random_player"
               }
             },
             {
               "value": "world_position",
               "label": {
-                "default": "World position"
+                "default": "World position",
+                "i18key": "peak.game.spawn-entity.positionMode.world_position"
               }
             }
           ]
@@ -391,7 +418,8 @@
         {
           "key": "playerId",
           "label": {
-            "default": "Player (near player only)"
+            "default": "Player (near player only)",
+            "i18key": "peak.game.spawn-entity.playerId.label"
           },
           "kind": "select",
           "value": "",
@@ -400,7 +428,8 @@
         {
           "key": "x",
           "label": {
-            "default": "X (world position only)"
+            "default": "X (world position only)",
+            "i18key": "peak.game.spawn-entity.x.label"
           },
           "kind": "number",
           "value": "0",
@@ -410,7 +439,8 @@
         {
           "key": "y",
           "label": {
-            "default": "Y (world position only)"
+            "default": "Y (world position only)",
+            "i18key": "peak.game.spawn-entity.y.label"
           },
           "kind": "number",
           "value": "0",
@@ -420,7 +450,8 @@
         {
           "key": "z",
           "label": {
-            "default": "Z (world position only)"
+            "default": "Z (world position only)",
+            "i18key": "peak.game.spawn-entity.z.label"
           },
           "kind": "number",
           "value": "0",
@@ -430,7 +461,8 @@
         {
           "key": "lifetimeSeconds",
           "label": {
-            "default": "Lifetime in seconds"
+            "default": "Lifetime in seconds",
+            "i18key": "peak.game.spawn-entity.lifetimeSeconds.label"
           },
           "kind": "number",
           "value": "60",
@@ -527,10 +559,12 @@
       "id": "peak.game.spawn-hazard",
       "version": 1,
       "title": {
-        "default": "Spawn hazard"
+        "default": "Spawn hazard",
+        "i18key": "peak.game.spawn-hazard.title"
       },
       "description": {
-        "default": "Spawn an environmental hazard. Requires host gameplay readiness and a game version that supports it."
+        "default": "Spawn an environmental hazard. Requires host gameplay readiness and a game version that supports it.",
+        "i18key": "peak.game.spawn-hazard.description"
       },
       "tag": "peak",
       "icon": "terminal",
@@ -542,7 +576,8 @@
         {
           "key": "hazardId",
           "label": {
-            "default": "Hazard"
+            "default": "Hazard",
+            "i18key": "peak.game.spawn-hazard.hazardId.label"
           },
           "kind": "select",
           "value": "",
@@ -551,7 +586,8 @@
         {
           "key": "quantity",
           "label": {
-            "default": "Quantity (blank uses setting)"
+            "default": "Quantity (blank uses setting)",
+            "i18key": "peak.game.spawn-hazard.quantity.label"
           },
           "kind": "number",
           "value": "",
@@ -561,7 +597,8 @@
         {
           "key": "positionMode",
           "label": {
-            "default": "Position"
+            "default": "Position",
+            "i18key": "peak.game.spawn-hazard.positionMode.label"
           },
           "kind": "select",
           "value": "",
@@ -569,25 +606,29 @@
             {
               "value": "",
               "label": {
-                "default": "Use default"
+                "default": "Use default",
+                "i18key": "peak.game.spawn-hazard.positionMode.empty"
               }
             },
             {
               "value": "near_player",
               "label": {
-                "default": "Near player"
+                "default": "Near player",
+                "i18key": "peak.game.spawn-hazard.positionMode.near_player"
               }
             },
             {
               "value": "random_player",
               "label": {
-                "default": "Random player"
+                "default": "Random player",
+                "i18key": "peak.game.spawn-hazard.positionMode.random_player"
               }
             },
             {
               "value": "world_position",
               "label": {
-                "default": "World position"
+                "default": "World position",
+                "i18key": "peak.game.spawn-hazard.positionMode.world_position"
               }
             }
           ]
@@ -595,7 +636,8 @@
         {
           "key": "playerId",
           "label": {
-            "default": "Player (near player only)"
+            "default": "Player (near player only)",
+            "i18key": "peak.game.spawn-hazard.playerId.label"
           },
           "kind": "select",
           "value": "",
@@ -604,7 +646,8 @@
         {
           "key": "x",
           "label": {
-            "default": "X (world position only)"
+            "default": "X (world position only)",
+            "i18key": "peak.game.spawn-hazard.x.label"
           },
           "kind": "number",
           "value": "0",
@@ -614,7 +657,8 @@
         {
           "key": "y",
           "label": {
-            "default": "Y (world position only)"
+            "default": "Y (world position only)",
+            "i18key": "peak.game.spawn-hazard.y.label"
           },
           "kind": "number",
           "value": "0",
@@ -624,7 +668,8 @@
         {
           "key": "z",
           "label": {
-            "default": "Z (world position only)"
+            "default": "Z (world position only)",
+            "i18key": "peak.game.spawn-hazard.z.label"
           },
           "kind": "number",
           "value": "0",
@@ -634,7 +679,8 @@
         {
           "key": "lifetimeSeconds",
           "label": {
-            "default": "Lifetime in seconds"
+            "default": "Lifetime in seconds",
+            "i18key": "peak.game.spawn-hazard.lifetimeSeconds.label"
           },
           "kind": "number",
           "value": "60",
@@ -731,10 +777,12 @@
       "id": "peak.game.despawn-entity",
       "version": 1,
       "title": {
-        "default": "Despawn API owned object"
+        "default": "Despawn API owned object",
+        "i18key": "peak.game.despawn-entity.title"
       },
       "description": {
-        "default": "Despawn an object that PEAKapi created. Objects of the game are never touched."
+        "default": "Despawn an object that PEAKapi created. Objects of the game are never touched.",
+        "i18key": "peak.game.despawn-entity.description"
       },
       "tag": "peak",
       "icon": "terminal",
@@ -746,7 +794,8 @@
         {
           "key": "instanceId",
           "label": {
-            "default": "Spawned instance"
+            "default": "Spawned instance",
+            "i18key": "peak.game.despawn-entity.instanceId.label"
           },
           "kind": "select",
           "value": "",
@@ -783,10 +832,12 @@
       "id": "peak.game.clear-entities",
       "version": 1,
       "title": {
-        "default": "Clear API owned objects"
+        "default": "Clear API owned objects",
+        "i18key": "peak.game.clear-entities.title"
       },
       "description": {
-        "default": "Remove the objects PEAKapi created. Objects of the game or of other mods are never touched."
+        "default": "Remove the objects PEAKapi created. Objects of the game or of other mods are never touched.",
+        "i18key": "peak.game.clear-entities.description"
       },
       "tag": "peak",
       "icon": "terminal",
@@ -798,7 +849,8 @@
         {
           "key": "kind",
           "label": {
-            "default": "Kind"
+            "default": "Kind",
+            "i18key": "peak.game.clear-entities.kind.label"
           },
           "kind": "select",
           "value": "all",
@@ -806,19 +858,22 @@
             {
               "value": "all",
               "label": {
-                "default": "All"
+                "default": "All",
+                "i18key": "peak.game.clear-entities.kind.all"
               }
             },
             {
               "value": "entity",
               "label": {
-                "default": "Entities only"
+                "default": "Entities only",
+                "i18key": "peak.game.clear-entities.kind.entity"
               }
             },
             {
               "value": "hazard",
               "label": {
-                "default": "Hazards only"
+                "default": "Hazards only",
+                "i18key": "peak.game.clear-entities.kind.hazard"
               }
             }
           ]
@@ -843,5 +898,215 @@
       },
       "optionSources": {}
     }
-  ]
+  ],
+  "translations": {
+    "en": {
+      "peak.game.spawn-item.title": "Spawn item",
+      "peak.game.spawn-item.description": "Spawn an item. Requires host gameplay readiness.",
+      "peak.game.spawn-item.itemId.label": "Item",
+      "peak.game.spawn-item.quantity.label": "Quantity (blank uses setting)",
+      "peak.game.spawn-item.positionMode.label": "Position",
+      "peak.game.spawn-item.positionMode.empty": "Use default",
+      "peak.game.spawn-item.positionMode.near_player": "Near player",
+      "peak.game.spawn-item.positionMode.random_player": "Random player",
+      "peak.game.spawn-item.positionMode.world_position": "World position",
+      "peak.game.spawn-item.playerId.label": "Player (near player only)",
+      "peak.game.spawn-item.x.label": "X (world position only)",
+      "peak.game.spawn-item.y.label": "Y (world position only)",
+      "peak.game.spawn-item.z.label": "Z (world position only)",
+      "peak.game.spawn-entity.title": "Spawn entity",
+      "peak.game.spawn-entity.description": "Spawn a hostile or neutral entity. Requires host gameplay readiness and a game version that supports it.",
+      "peak.game.spawn-entity.entityId.label": "Entity",
+      "peak.game.spawn-entity.quantity.label": "Quantity (blank uses setting)",
+      "peak.game.spawn-entity.positionMode.label": "Position",
+      "peak.game.spawn-entity.positionMode.empty": "Use default",
+      "peak.game.spawn-entity.positionMode.near_player": "Near player",
+      "peak.game.spawn-entity.positionMode.random_player": "Random player",
+      "peak.game.spawn-entity.positionMode.world_position": "World position",
+      "peak.game.spawn-entity.playerId.label": "Player (near player only)",
+      "peak.game.spawn-entity.x.label": "X (world position only)",
+      "peak.game.spawn-entity.y.label": "Y (world position only)",
+      "peak.game.spawn-entity.z.label": "Z (world position only)",
+      "peak.game.spawn-entity.lifetimeSeconds.label": "Lifetime in seconds",
+      "peak.game.spawn-hazard.title": "Spawn hazard",
+      "peak.game.spawn-hazard.description": "Spawn an environmental hazard. Requires host gameplay readiness and a game version that supports it.",
+      "peak.game.spawn-hazard.hazardId.label": "Hazard",
+      "peak.game.spawn-hazard.quantity.label": "Quantity (blank uses setting)",
+      "peak.game.spawn-hazard.positionMode.label": "Position",
+      "peak.game.spawn-hazard.positionMode.empty": "Use default",
+      "peak.game.spawn-hazard.positionMode.near_player": "Near player",
+      "peak.game.spawn-hazard.positionMode.random_player": "Random player",
+      "peak.game.spawn-hazard.positionMode.world_position": "World position",
+      "peak.game.spawn-hazard.playerId.label": "Player (near player only)",
+      "peak.game.spawn-hazard.x.label": "X (world position only)",
+      "peak.game.spawn-hazard.y.label": "Y (world position only)",
+      "peak.game.spawn-hazard.z.label": "Z (world position only)",
+      "peak.game.spawn-hazard.lifetimeSeconds.label": "Lifetime in seconds",
+      "peak.game.despawn-entity.title": "Despawn API owned object",
+      "peak.game.despawn-entity.description": "Despawn an object that PEAKapi created. Objects of the game are never touched.",
+      "peak.game.despawn-entity.instanceId.label": "Spawned instance",
+      "peak.game.clear-entities.title": "Clear API owned objects",
+      "peak.game.clear-entities.description": "Remove the objects PEAKapi created. Objects of the game or of other mods are never touched.",
+      "peak.game.clear-entities.kind.label": "Kind",
+      "peak.game.clear-entities.kind.all": "All",
+      "peak.game.clear-entities.kind.entity": "Entities only",
+      "peak.game.clear-entities.kind.hazard": "Hazards only"
+    },
+    "es": {
+      "peak.game.spawn-item.title": "Generar objeto",
+      "peak.game.spawn-item.description": "Genera un objeto. Requiere que el juego del host esté listo.",
+      "peak.game.spawn-item.itemId.label": "Artículo",
+      "peak.game.spawn-item.quantity.label": "Cantidad (en blanco usa la configuración)",
+      "peak.game.spawn-item.positionMode.label": "Posición",
+      "peak.game.spawn-item.positionMode.empty": "Usar valor predeterminado",
+      "peak.game.spawn-item.positionMode.near_player": "Jugador cercano",
+      "peak.game.spawn-item.positionMode.random_player": "Jugador aleatorio",
+      "peak.game.spawn-item.positionMode.world_position": "Posición mundial",
+      "peak.game.spawn-item.playerId.label": "Jugador (solo jugador cercano)",
+      "peak.game.spawn-item.x.label": "X (solo posición mundial)",
+      "peak.game.spawn-item.y.label": "Y (solo posición mundial)",
+      "peak.game.spawn-item.z.label": "Z (solo posición mundial)",
+      "peak.game.spawn-entity.title": "Generar entidad",
+      "peak.game.spawn-entity.description": "Genera una entidad hostil o neutral. Requiere que el juego del host esté listo y una versión del juego compatible.",
+      "peak.game.spawn-entity.entityId.label": "Entidad",
+      "peak.game.spawn-entity.quantity.label": "Cantidad (en blanco usa la configuración)",
+      "peak.game.spawn-entity.positionMode.label": "Posición",
+      "peak.game.spawn-entity.positionMode.empty": "Usar valor predeterminado",
+      "peak.game.spawn-entity.positionMode.near_player": "Jugador cercano",
+      "peak.game.spawn-entity.positionMode.random_player": "Jugador aleatorio",
+      "peak.game.spawn-entity.positionMode.world_position": "Posición mundial",
+      "peak.game.spawn-entity.playerId.label": "Jugador (solo jugador cercano)",
+      "peak.game.spawn-entity.x.label": "X (solo posición mundial)",
+      "peak.game.spawn-entity.y.label": "Y (solo posición mundial)",
+      "peak.game.spawn-entity.z.label": "Z (solo posición mundial)",
+      "peak.game.spawn-entity.lifetimeSeconds.label": "Vida útil en segundos",
+      "peak.game.spawn-hazard.title": "Generar peligro",
+      "peak.game.spawn-hazard.description": "Genera un peligro ambiental. Requiere que el juego del host esté listo y una versión del juego compatible.",
+      "peak.game.spawn-hazard.hazardId.label": "Peligro",
+      "peak.game.spawn-hazard.quantity.label": "Cantidad (en blanco usa la configuración)",
+      "peak.game.spawn-hazard.positionMode.label": "Posición",
+      "peak.game.spawn-hazard.positionMode.empty": "Usar valor predeterminado",
+      "peak.game.spawn-hazard.positionMode.near_player": "Jugador cercano",
+      "peak.game.spawn-hazard.positionMode.random_player": "Jugador aleatorio",
+      "peak.game.spawn-hazard.positionMode.world_position": "Posición mundial",
+      "peak.game.spawn-hazard.playerId.label": "Jugador (solo jugador cercano)",
+      "peak.game.spawn-hazard.x.label": "X (solo posición mundial)",
+      "peak.game.spawn-hazard.y.label": "Y (solo posición mundial)",
+      "peak.game.spawn-hazard.z.label": "Z (solo posición mundial)",
+      "peak.game.spawn-hazard.lifetimeSeconds.label": "Vida útil en segundos",
+      "peak.game.despawn-entity.title": "Eliminar objeto creado por la API",
+      "peak.game.despawn-entity.description": "Elimina un objeto creado por PEAKapi. Los objetos del juego nunca se modifican.",
+      "peak.game.despawn-entity.instanceId.label": "Instancia generada",
+      "peak.game.clear-entities.title": "Eliminar objetos creados por la API",
+      "peak.game.clear-entities.description": "Elimina los objetos creados por PEAKapi. Los objetos del juego o de otros mods nunca se modifican.",
+      "peak.game.clear-entities.kind.label": "Amable",
+      "peak.game.clear-entities.kind.all": "Todos",
+      "peak.game.clear-entities.kind.entity": "Solo entidades",
+      "peak.game.clear-entities.kind.hazard": "Solo peligros"
+    },
+    "fr": {
+      "peak.game.spawn-item.title": "Faire apparaître un objet",
+      "peak.game.spawn-item.description": "Fait apparaître un objet. Nécessite que le jeu de l’hôte soit prêt.",
+      "peak.game.spawn-item.itemId.label": "Article",
+      "peak.game.spawn-item.quantity.label": "Quantité (l’espace vide utilise le réglage)",
+      "peak.game.spawn-item.positionMode.label": "Position",
+      "peak.game.spawn-item.positionMode.empty": "Utiliser par défaut",
+      "peak.game.spawn-item.positionMode.near_player": "Joueur proche",
+      "peak.game.spawn-item.positionMode.random_player": "Joueur aléatoire",
+      "peak.game.spawn-item.positionMode.world_position": "Position mondiale",
+      "peak.game.spawn-item.playerId.label": "Joueur (proche du joueur uniquement)",
+      "peak.game.spawn-item.x.label": "X (position mondiale uniquement)",
+      "peak.game.spawn-item.y.label": "Y (position mondiale uniquement)",
+      "peak.game.spawn-item.z.label": "Z (position mondiale uniquement)",
+      "peak.game.spawn-entity.title": "Faire apparaître une entité",
+      "peak.game.spawn-entity.description": "Fait apparaître une entité hostile ou neutre. Nécessite que le jeu de l’hôte soit prêt et une version du jeu compatible.",
+      "peak.game.spawn-entity.entityId.label": "Entité",
+      "peak.game.spawn-entity.quantity.label": "Quantité (l’espace vide utilise le réglage)",
+      "peak.game.spawn-entity.positionMode.label": "Position",
+      "peak.game.spawn-entity.positionMode.empty": "Utiliser par défaut",
+      "peak.game.spawn-entity.positionMode.near_player": "Joueur proche",
+      "peak.game.spawn-entity.positionMode.random_player": "Joueur aléatoire",
+      "peak.game.spawn-entity.positionMode.world_position": "Position mondiale",
+      "peak.game.spawn-entity.playerId.label": "Joueur (proche du joueur uniquement)",
+      "peak.game.spawn-entity.x.label": "X (position mondiale uniquement)",
+      "peak.game.spawn-entity.y.label": "Y (position mondiale uniquement)",
+      "peak.game.spawn-entity.z.label": "Z (position mondiale uniquement)",
+      "peak.game.spawn-entity.lifetimeSeconds.label": "Durée de vie en secondes",
+      "peak.game.spawn-hazard.title": "Faire apparaître un danger",
+      "peak.game.spawn-hazard.description": "Fait apparaître un danger environnemental. Nécessite que le jeu de l’hôte soit prêt et une version du jeu compatible.",
+      "peak.game.spawn-hazard.hazardId.label": "Danger",
+      "peak.game.spawn-hazard.quantity.label": "Quantité (l’espace vide utilise le réglage)",
+      "peak.game.spawn-hazard.positionMode.label": "Position",
+      "peak.game.spawn-hazard.positionMode.empty": "Utiliser par défaut",
+      "peak.game.spawn-hazard.positionMode.near_player": "Joueur proche",
+      "peak.game.spawn-hazard.positionMode.random_player": "Joueur aléatoire",
+      "peak.game.spawn-hazard.positionMode.world_position": "Position mondiale",
+      "peak.game.spawn-hazard.playerId.label": "Joueur (proche du joueur uniquement)",
+      "peak.game.spawn-hazard.x.label": "X (position mondiale uniquement)",
+      "peak.game.spawn-hazard.y.label": "Y (position mondiale uniquement)",
+      "peak.game.spawn-hazard.z.label": "Z (position mondiale uniquement)",
+      "peak.game.spawn-hazard.lifetimeSeconds.label": "Durée de vie en secondes",
+      "peak.game.despawn-entity.title": "Supprimer un objet créé par l’API",
+      "peak.game.despawn-entity.description": "Supprime un objet créé par PEAKapi. Les objets du jeu ne sont jamais modifiés.",
+      "peak.game.despawn-entity.instanceId.label": "Instance générée",
+      "peak.game.clear-entities.title": "Supprimer les objets créés par l’API",
+      "peak.game.clear-entities.description": "Supprime les objets créés par PEAKapi. Les objets du jeu ou d’autres mods ne sont jamais modifiés.",
+      "peak.game.clear-entities.kind.label": "Gentil",
+      "peak.game.clear-entities.kind.all": "Tous",
+      "peak.game.clear-entities.kind.entity": "Entités uniquement",
+      "peak.game.clear-entities.kind.hazard": "Risques uniquement"
+    },
+    "pt": {
+      "peak.game.spawn-item.title": "Gerar item",
+      "peak.game.spawn-item.description": "Gera um item. Requer que o jogo do host esteja pronto.",
+      "peak.game.spawn-item.itemId.label": "Item",
+      "peak.game.spawn-item.quantity.label": "Quantidade (em branco usa a configuração)",
+      "peak.game.spawn-item.positionMode.label": "Posição",
+      "peak.game.spawn-item.positionMode.empty": "Usar padrão",
+      "peak.game.spawn-item.positionMode.near_player": "Jogador próximo",
+      "peak.game.spawn-item.positionMode.random_player": "Jogador aleatório",
+      "peak.game.spawn-item.positionMode.world_position": "Posição mundial",
+      "peak.game.spawn-item.playerId.label": "Player (apenas perto do jogador)",
+      "peak.game.spawn-item.x.label": "X (apenas posição mundial)",
+      "peak.game.spawn-item.y.label": "Y (apenas posição mundial)",
+      "peak.game.spawn-item.z.label": "Z (apenas posição mundial)",
+      "peak.game.spawn-entity.title": "Gerar entidade",
+      "peak.game.spawn-entity.description": "Gera uma entidade hostil ou neutra. Requer que o jogo do host esteja pronto e uma versão do jogo compatível.",
+      "peak.game.spawn-entity.entityId.label": "Entidade",
+      "peak.game.spawn-entity.quantity.label": "Quantidade (em branco usa a configuração)",
+      "peak.game.spawn-entity.positionMode.label": "Posição",
+      "peak.game.spawn-entity.positionMode.empty": "Usar padrão",
+      "peak.game.spawn-entity.positionMode.near_player": "Jogador próximo",
+      "peak.game.spawn-entity.positionMode.random_player": "Jogador aleatório",
+      "peak.game.spawn-entity.positionMode.world_position": "Posição mundial",
+      "peak.game.spawn-entity.playerId.label": "Player (apenas perto do jogador)",
+      "peak.game.spawn-entity.x.label": "X (apenas posição mundial)",
+      "peak.game.spawn-entity.y.label": "Y (apenas posição mundial)",
+      "peak.game.spawn-entity.z.label": "Z (apenas posição mundial)",
+      "peak.game.spawn-entity.lifetimeSeconds.label": "Vida útil em segundos",
+      "peak.game.spawn-hazard.title": "Gerar perigo",
+      "peak.game.spawn-hazard.description": "Gera um perigo ambiental. Requer que o jogo do host esteja pronto e uma versão do jogo compatível.",
+      "peak.game.spawn-hazard.hazardId.label": "Hazard",
+      "peak.game.spawn-hazard.quantity.label": "Quantidade (em branco usa a configuração)",
+      "peak.game.spawn-hazard.positionMode.label": "Posição",
+      "peak.game.spawn-hazard.positionMode.empty": "Usar padrão",
+      "peak.game.spawn-hazard.positionMode.near_player": "Jogador próximo",
+      "peak.game.spawn-hazard.positionMode.random_player": "Jogador aleatório",
+      "peak.game.spawn-hazard.positionMode.world_position": "Posição mundial",
+      "peak.game.spawn-hazard.playerId.label": "Player (apenas perto do jogador)",
+      "peak.game.spawn-hazard.x.label": "X (apenas posição mundial)",
+      "peak.game.spawn-hazard.y.label": "Y (apenas posição mundial)",
+      "peak.game.spawn-hazard.z.label": "Z (apenas posição mundial)",
+      "peak.game.spawn-hazard.lifetimeSeconds.label": "Vida útil em segundos",
+      "peak.game.despawn-entity.title": "Remover objeto criado pela API",
+      "peak.game.despawn-entity.description": "Remove um objeto criado pelo PEAKapi. Os objetos do jogo nunca são alterados.",
+      "peak.game.despawn-entity.instanceId.label": "Instância gerada",
+      "peak.game.clear-entities.title": "Remover objetos criados pela API",
+      "peak.game.clear-entities.description": "Remove os objetos criados pelo PEAKapi. Objetos do jogo ou de outros mods nunca são alterados.",
+      "peak.game.clear-entities.kind.label": "Gentil",
+      "peak.game.clear-entities.kind.all": "Todos",
+      "peak.game.clear-entities.kind.entity": "Apenas entidades",
+      "peak.game.clear-entities.kind.hazard": "Apenas perigos"
+    }
+  }
 }
