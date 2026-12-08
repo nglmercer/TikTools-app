@@ -47,6 +47,9 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
             sample_data(ChatAutomationData {
                 comment: "Hello there".to_owned(),
                 emotes: Vec::new(),
+                command: None,
+                args: None,
+                prefix: None,
                 method: method(),
                 msg_id: msg_id(),
                 is_history: false,
@@ -342,6 +345,56 @@ fn coerce_pin_value(existing: Option<&Value>, value: &str) -> Value {
         },
         _ => Value::String(value.to_owned()),
     }
+}
+
+/// Keeps a chat event's comment coherent with a pinned `command`: the
+/// enrichment pipeline re-derives command fields from the comment, so a pin
+/// that only writes `data.command` would be stripped again against the
+/// sample's non-command comment. Rewriting the comment to the command shape
+/// makes the sample survive the authoritative parse unchanged. No-op when
+/// nothing command-shaped was pinned or the comment already agrees.
+pub(crate) fn cohere_chat_command_pin(event: &mut Value) {
+    if event.get("type").and_then(Value::as_str) != Some("tiktok.chat") {
+        return;
+    }
+    let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) else {
+        return;
+    };
+    let Some(command) = data
+        .get("command")
+        .and_then(Value::as_str)
+        .map(str::to_owned)
+    else {
+        return;
+    };
+    let comment = data
+        .get("comment")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    if crate::contracts::parse_chat_command(&comment)
+        .is_some_and(|parsed| parsed.command == command)
+    {
+        return;
+    }
+    let args = data
+        .get("args")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_owned();
+    let prefix = data
+        .get("prefix")
+        .and_then(Value::as_str)
+        .and_then(|pinned| pinned.chars().next())
+        .filter(|pinned| crate::contracts::CHAT_COMMAND_PREFIXES.contains(pinned))
+        .unwrap_or('!');
+    let rewritten = if args.is_empty() {
+        format!("{prefix}{command}")
+    } else {
+        format!("{prefix}{command} {args}")
+    };
+    data.insert("comment".to_owned(), Value::String(rewritten));
+    crate::contracts::apply_chat_command_fields(data);
 }
 
 /// Keeps a gift event's name/id pair coherent with the gift catalog after

@@ -1,8 +1,8 @@
 //! Closed rule/profile document validation and bounded list imports.
 use super::{
-    Map, Profile, ProfileEntry, RuleTemplate, RuleTemplateAction, RuleTemplateEvent,
-    RuleTemplateFilter, TemplateErrors, TemplateText, Value, MAX_ACTIONS, MAX_FILTERS,
-    MAX_IMPORT_DOCS, OPERATORS, PROFILE_VERSION, RULE_TEMPLATE_VERSION,
+    sole_params_span, Map, Profile, ProfileEntry, RuleTemplate, RuleTemplateAction,
+    RuleTemplateEvent, RuleTemplateFilter, TemplateErrors, TemplateText, Value, MAX_ACTIONS,
+    MAX_FILTERS, MAX_IMPORT_DOCS, OPERATORS, PROFILE_VERSION, RULE_TEMPLATE_VERSION,
 };
 
 fn read_text(value: Option<&Value>, max: usize) -> Option<String> {
@@ -252,7 +252,38 @@ pub fn parse_rule_template(value: &Value) -> Result<RuleTemplate, TemplateErrors
                     "event.filters allows at most {MAX_FILTERS} entries"
                 )),
             }
-            let cooldown_ms = raw.get("cooldownMs").and_then(Value::as_u64).unwrap_or(0);
+            // `cooldownMs` is milliseconds as a number — or, since rule
+            // params exist precisely so one template serves many setups, a
+            // single `{{ params.* }}` span resolving to the number at
+            // instantiation. Any other shape is an authoring error worth
+            // naming instead of silently dropping the cooldown to zero.
+            // Number coercion mirrors the web validator exactly: finite
+            // values floor, negatives clamp to zero.
+            let cooldown_ms = match raw.get("cooldownMs") {
+                None | Some(Value::Null) => Value::from(0),
+                Some(Value::Number(number)) => {
+                    Value::from(super::coerce_cooldown_number(number))
+                }
+                Some(Value::String(text)) => {
+                    let trimmed = text.trim();
+                    if sole_params_span(trimmed).is_some() {
+                        Value::String(trimmed.to_owned())
+                    } else {
+                        errors.push(
+                            "event.cooldownMs must be a non-negative number or a single {{ params.* }} span"
+                                .to_owned(),
+                        );
+                        Value::from(0)
+                    }
+                }
+                Some(_) => {
+                    errors.push(
+                        "event.cooldownMs must be a non-negative number or a single {{ params.* }} span"
+                            .to_owned(),
+                    );
+                    Value::from(0)
+                }
+            };
             let cooldown_scope = if raw.get("cooldownScope").and_then(Value::as_str) == Some("user")
             {
                 "user".to_owned()

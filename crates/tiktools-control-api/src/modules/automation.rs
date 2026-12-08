@@ -189,6 +189,15 @@ pub struct AutomationFireParams {
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "camelCase")]
+pub struct AutomationMatchParams {
+    /// Candidate envelope to explain matching for. Must carry a `type`;
+    /// chat command fields are re-derived from `data.comment` exactly like
+    /// the live pipeline does.
+    pub event: Value,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase")]
 pub struct AutomationTestParams {
     /// Test a saved record by id...
     #[serde(default)]
@@ -591,6 +600,19 @@ pub fn register(router: &mut ControlRouter) {
                 core.fire_automation_event(trigger, params.event.as_ref(), params.record.as_ref())
                     .await,
             )
+        },
+    );
+    router.register_typed::<AutomationMatchParams, Value, _, _>(
+        "automation.match",
+        "Explains which enabled event rules would match a candidate envelope, without executing anything: no actions, no cooldowns, no fired event",
+        false,
+        |core: Arc<AppCore>, params: AutomationMatchParams| async move {
+            if !params.event.is_object() {
+                return Err::<Value, ApiError>(ApiError::invalid_params(
+                    "automation.match `event` must be an object",
+                ));
+            }
+            Ok::<Value, ApiError>(core.automation_match_explain(&params.event))
         },
     );
     router.register_typed::<Empty, AutomationNodesResult, _, _>(

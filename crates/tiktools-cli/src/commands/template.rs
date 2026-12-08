@@ -729,6 +729,7 @@ async fn export_profile(
         .unwrap_or_default();
     let mut entries = Vec::new();
     let mut skipped = 0u64;
+    let mut skipped_events = Vec::new();
     for event in &events {
         let Some(event_id) = event.get("id").and_then(Value::as_str) else {
             continue;
@@ -754,6 +755,18 @@ async fn export_profile(
         }
         if exported.is_empty() {
             skipped += 1;
+            // An event whose actions cannot be resolved does not fit the
+            // profile shape (templates need at least one action), so it
+            // would be lost on restore. Name it instead of dropping it
+            // silently: the operator needs to know this export is not a
+            // complete backup.
+            if skipped_events.len() < 50 {
+                skipped_events.push(serde_json::json!({
+                    "id": event_id,
+                    "name": event.get("name").and_then(Value::as_str).unwrap_or_default(),
+                    "reason": "no resolvable actions",
+                }));
+            }
             continue;
         }
         entries.push(serde_json::json!({
@@ -788,7 +801,12 @@ async fn export_profile(
     parse_profile(&doc).map_err(|errors| invalid(errors.to_string()))?;
     std::fs::write(&out, serde_json::to_string_pretty(&doc).unwrap_or_default())
         .map_err(|error| invalid(format!("could not write {out}: {error}")))?;
-    result_value(serde_json::json!({"path": out, "entries": entries.len(), "skipped": skipped}))
+    result_value(serde_json::json!({
+        "path": out,
+        "entries": entries.len(),
+        "skipped": skipped,
+        "skippedEvents": skipped_events,
+    }))
 }
 
 #[cfg(test)]

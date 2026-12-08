@@ -159,6 +159,20 @@
     },
     "ChatAutomationData": {
       "properties": {
+        "args": {
+          "description": "Everything after the command token, trimmed — `vaundy` for\n`!play vaundy`. Empty string for a bare command. Absent on plain chat.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "command": {
+          "description": "Bot-style command token with no prefix, lowercased — `play` for\n`!play vaundy`. Present only when the comment is command-shaped; the\nhost derives it authoritatively from `comment`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "comment": {
           "type": "string",
           "x-native-source": {
@@ -196,6 +210,13 @@
         },
         "msgId": {
           "type": "string"
+        },
+        "prefix": {
+          "description": "The single character that introduced the command (`!`, `/`, `-`, `.`),\nfor rules that care which spelling their viewers use.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [

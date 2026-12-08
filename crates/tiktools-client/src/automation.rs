@@ -10,6 +10,7 @@ use serde_json::Value;
 use tiktools_control_api::modules::automation::{
     AutomationAdoptParams, AutomationContextParams, AutomationContextResult,
     AutomationCreateParams, AutomationDeleteResult, AutomationFireParams, AutomationGetParams,
+    AutomationMatchParams,
     AutomationListParams, AutomationListResult, AutomationManifestParams, AutomationNodesResult,
     AutomationReviewResult, AutomationRunsResult, AutomationScriptParams,
     AutomationSetEnablementParams, AutomationSetEnablementResult, AutomationTestParams,
@@ -38,6 +39,7 @@ pub(crate) const METHODS: &[&str] = &[
     AUTOMATION_SET_ENABLEMENT,
     AUTOMATION_CONTEXT,
     AUTOMATION_TEST,
+    AUTOMATION_MATCH,
     AUTOMATION_FIRE,
     AUTOMATION_NODES_LIST,
     AUTOMATION_SCRIPT_ANALYZE,
@@ -59,6 +61,7 @@ const AUTOMATION_DISABLE: &str = "automation.disable";
 const AUTOMATION_SET_ENABLEMENT: &str = "automation.set_enablement";
 const AUTOMATION_CONTEXT: &str = "automation.context";
 const AUTOMATION_TEST: &str = "automation.test";
+const AUTOMATION_MATCH: &str = "automation.match";
 const AUTOMATION_FIRE: &str = "automation.fire";
 const AUTOMATION_NODES_LIST: &str = "automation.nodes.list";
 const AUTOMATION_SCRIPT_ANALYZE: &str = "automation.script.analyze";
@@ -190,6 +193,15 @@ impl TikToolsClient {
         params: AutomationTestParams,
     ) -> Result<Value, ClientError> {
         self.call(AUTOMATION_TEST, params).await
+    }
+    /// Explains which enabled event rules would match a candidate envelope,
+    /// without executing anything.
+    /// RPC method `automation.match`.
+    pub async fn automation_match(
+        &self,
+        params: AutomationMatchParams,
+    ) -> Result<Value, ClientError> {
+        self.call(AUTOMATION_MATCH, params).await
     }
     /// Fires a synthetic event through the live pipeline: really triggers
     /// matching events and executes their actions (no dry run).

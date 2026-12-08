@@ -323,7 +323,9 @@ fn measure_event(
         }
     }
     m.key("cooldownMs")?;
-    m.raw(&Value::from(event.cooldown_ms), 1)?;
+    // The instantiated output coerces to a small integer, so measuring the
+    // raw (possibly parametric) input is a conservative overestimate.
+    m.raw(&event.cooldown_ms, 1)?;
     m.key("cooldownScope")?;
     m.string(&event.cooldown_scope, 1)?;
     m.key("actionIds")?;

@@ -177,6 +177,12 @@ impl AppCore {
         let admission_decisions = crate::decision_engine::read_event_decisions(event);
         let mut raw_event = event.clone();
         crate::decision_engine::strip_host_intel(&mut raw_event);
+        // Chat command fields are a pure function of the comment, so the host
+        // derives them here rather than trusting whatever a replayed or
+        // plugin-emitted envelope carries. Live envelopes already carry the
+        // same values from construction; this overwrite is a no-op for them
+        // and the authoritative parse for fired or emitted ones.
+        crate::contracts::canonicalize_chat_event(&mut raw_event);
         let mut outcomes = execute_processors(
             &invoker,
             &self.processor_state.health,

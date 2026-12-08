@@ -37,11 +37,14 @@ export interface AutomationUser {
 }
 
 export interface ChatAutomationData {
+  "args"?: string | null;
+  "command"?: string | null;
   "comment": string;
   "emotes"?: { "emoteType": number | null; "id": string; "imageUrl": string | null; "index": number | null; "packageId": string | null; "shortcode": string | null }[];
   "isHistory": boolean;
   "method": string;
   "msgId": string;
+  "prefix"?: string | null;
 }
 
 export interface ChatAutomationEmote {

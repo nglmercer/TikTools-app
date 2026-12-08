@@ -1,7 +1,7 @@
 //! Automation dispatch: test harnesses and live event fan-out.
 
 use super::context::ExecutionContext;
-use super::samples::{cohere_gift_pair, pin_event_to_record};
+use super::samples::{cohere_chat_command_pin, cohere_gift_pair, pin_event_to_record};
 use crate::helpers::now_millis;
 use crate::live_events::AutomationEvent;
 use crate::{sample_automation_event, AppCore};
@@ -228,6 +228,7 @@ impl AppCore {
         let pinned = pin_event_to_record(event, record);
         if !pinned.is_empty() {
             cohere_gift_pair(event, &pinned, &self.gift_catalog());
+            cohere_chat_command_pin(event);
         }
         pinned
     }
@@ -256,6 +257,11 @@ impl AppCore {
             event["timestamp"] = Value::from(now_millis());
             event["type"] = Value::String(trigger.to_owned());
         }
+        // Derive command fields before pinning: a pasted `!play xyz` comment
+        // parses truthfully, while a sample pinned to `command = play` keeps
+        // the pin — pinning shapes placeholders on purpose, parsing must not
+        // undo it against the sample's non-command comment.
+        crate::contracts::canonicalize_chat_event(&mut event);
         let pinned = self.pin_sample_to_record(&mut event, source, record);
 
         if !self.automation.runtime_event_record_matches(record, &event) {

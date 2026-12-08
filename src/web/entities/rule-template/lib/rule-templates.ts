@@ -40,7 +40,10 @@ export interface RuleTemplateEvent {
   trigger: string;
   filters: EventFilter[];
   matchMode?: 'and' | 'or';
-  cooldownMs: number;
+  /** Non-negative milliseconds, or a single `{{ params.* }}` span that
+   * resolves to the number at instantiation time. Mirrors the Rust
+   * validator, which rejects every other shape. */
+  cooldownMs: number | string;
   cooldownScope: CooldownScope;
   runMode: EventRunMode;
 }
@@ -82,6 +85,12 @@ function readLocalized(value: unknown, max: number): TemplateText | null {
   }
   return localized;
 }
+
+/** Exactly one `{{ params.* }}` span covering the whole string — the shape
+ * `cooldownMs` (and any future scalar creation-time field) uses to defer
+ * its value to instantiation. Mirrors `sole_params_span` in the Rust
+ * templates engine. */
+export const SOLE_PARAMS_PATTERN = /^\{\{\s*params\.([a-zA-Z0-9_.]+)\s*\}\}$/;
 
 export function substituteRuleParams(value: JsonValue, params: JsonObject): JsonValue {
   return boundedSubstitute(value, params);
@@ -228,9 +237,24 @@ export function parseRuleTemplate(value: unknown): ParseRuleTemplateResult {
         });
       }
     }
-    const cooldownMs = typeof raw['cooldownMs'] === 'number' && Number.isFinite(raw['cooldownMs'])
-      ? Math.max(0, Math.floor(raw['cooldownMs']))
-      : 0;
+    // Number: finite values floor, negatives clamp to zero. String: exactly
+    // one `{{ params.* }}` span, resolved at instantiation. Anything else is
+    // an authoring error — mirroring the Rust validator instead of silently
+    // dropping the cooldown.
+    let cooldownMs: number | string = 0;
+    const rawCooldown = raw['cooldownMs'];
+    if (typeof rawCooldown === 'number') {
+      cooldownMs = Number.isFinite(rawCooldown) ? Math.max(0, Math.floor(rawCooldown)) : 0;
+    } else if (typeof rawCooldown === 'string') {
+      const trimmed = rawCooldown.trim();
+      if (SOLE_PARAMS_PATTERN.test(trimmed)) {
+        cooldownMs = trimmed;
+      } else {
+        errors.push('event.cooldownMs must be a non-negative number or a single {{ params.* }} span');
+      }
+    } else if (rawCooldown !== undefined && rawCooldown !== null) {
+      errors.push('event.cooldownMs must be a non-negative number or a single {{ params.* }} span');
+    }
     const cooldownScope: CooldownScope = raw['cooldownScope'] === 'user' ? 'user' : 'global';
     const runMode: EventRunMode = raw['runMode'] === 'random' ? 'random' : 'all';
     const matchMode = raw['matchMode'] === 'or' ? 'or' : 'and';

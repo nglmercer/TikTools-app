@@ -4,7 +4,7 @@ use serde_json::Value;
 use tiktools_client::{ClientError, TikToolsClient};
 use tiktools_control_api::modules::automation::{
     AutomationCreateParams, AutomationFireParams, AutomationGetParams, AutomationListParams,
-    AutomationTestParams, AutomationUpdateParams,
+    AutomationMatchParams, AutomationTestParams, AutomationUpdateParams,
 };
 
 use super::args::{flag_value, parse_json_value, positional, required_record, split_first};
@@ -55,6 +55,9 @@ pub enum Command {
         event: Option<Value>,
         record: Option<Value>,
     },
+    Match {
+        event: Value,
+    },
 }
 
 const U_GET: &str = "automation get <id> [--kind event|action]";
@@ -85,6 +88,11 @@ pub(crate) const SPEC: DomainSpec = DomainSpec {
             "fire",
             "automation fire --trigger <type> [--event json] [--record json]",
             "fire a trigger manually",
+        ),
+        VerbSpec::new(
+            "match",
+            "automation match (--comment text [--user id] | --event json)",
+            "explain which events would match, without executing",
         ),
     ],
 };
@@ -160,6 +168,39 @@ pub fn parse(args: &[String]) -> Result<Command, CommandError> {
                 event,
                 record,
             })
+        }
+        "match" => {
+            let comment = flag_value(rest, "--comment");
+            let event = flag_value(rest, "--event")
+                .map(|raw| parse_json_value(&raw))
+                .transpose()?;
+            let event = match (comment, event) {
+                (Some(_), Some(_)) => {
+                    return Err("automation match takes --comment or --event, not both"
+                        .to_owned()
+                        .into())
+                }
+                (Some(comment), None) => {
+                    let mut data = serde_json::Map::new();
+                    data.insert("comment".to_owned(), Value::String(comment));
+                    let mut envelope = serde_json::Map::new();
+                    envelope.insert("type".to_owned(), Value::String("tiktok.chat".to_owned()));
+                    envelope.insert("data".to_owned(), Value::Object(data));
+                    if let Some(user) = flag_value(rest, "--user") {
+                        let mut user_object = serde_json::Map::new();
+                        user_object.insert("uniqueId".to_owned(), Value::String(user));
+                        envelope.insert("user".to_owned(), Value::Object(user_object));
+                    }
+                    Value::Object(envelope)
+                }
+                (None, Some(event)) => event,
+                (None, None) => {
+                    return Err("automation match needs --comment <text> or --event json"
+                        .to_owned()
+                        .into())
+                }
+            };
+            Ok(Command::Match { event })
         }
         other => Err(format!("unknown automation verb `{other}`").into()),
     }
@@ -254,5 +295,8 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
                 })
                 .await?,
         ),
+        Command::Match { event } => {
+            result_value(client.automation_match(AutomationMatchParams { event }).await?)
+        }
     }
 }

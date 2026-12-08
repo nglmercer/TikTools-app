@@ -218,18 +218,30 @@ impl AppCore {
         context: Option<&LiveContext>,
     ) -> Option<serde_json::Value> {
         let (event_type, data, user) = match &event.base {
-            tiktools_tiktok::events::CanonicalLiveEvent::Chat(chat) => (
-                "tiktok.chat",
-                serde_json::to_value(crate::contracts::ChatAutomationData {
-                    comment: chat.comment.clone(),
-                    emotes: automation_emotes(&chat.emotes),
-                    method: event.method().to_owned(),
-                    msg_id: event.msg_id().to_string(),
-                    is_history: event.is_history(),
-                })
-                .expect("chat automation data must serialize"),
-                Some(user_value(&chat.user)),
-            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::Chat(chat) => {
+                let parsed_command = crate::contracts::parse_chat_command(&chat.comment);
+                (
+                    "tiktok.chat",
+                    serde_json::to_value(crate::contracts::ChatAutomationData {
+                        comment: chat.comment.clone(),
+                        emotes: automation_emotes(&chat.emotes),
+                        command: parsed_command
+                            .as_ref()
+                            .map(|parsed| parsed.command.clone()),
+                        args: parsed_command
+                            .as_ref()
+                            .map(|parsed| parsed.args.clone()),
+                        prefix: parsed_command
+                            .as_ref()
+                            .map(|parsed| parsed.prefix.to_string()),
+                        method: event.method().to_owned(),
+                        msg_id: event.msg_id().to_string(),
+                        is_history: event.is_history(),
+                    })
+                    .expect("chat automation data must serialize"),
+                    Some(user_value(&chat.user)),
+                )
+            }
             tiktools_tiktok::events::CanonicalLiveEvent::EmoteChat(chat) => (
                 "tiktok.emote_chat",
                 serde_json::to_value(crate::contracts::EmoteChatAutomationData {

@@ -84,6 +84,22 @@ pub(super) fn instantiate_template_with_ids(
         &serde_json::to_value(&template.event.filters).unwrap_or(Value::Array(Vec::new())),
         params,
     );
+    // Params resolve here and only here: a span form of cooldownMs becomes
+    // the concrete number the runtime cooldown expects. Anything that does
+    // not coerce to a non-negative integer degrades to no cooldown rather
+    // than failing the instantiation the operator already configured.
+    let cooldown_ms = substitute_params(&template.event.cooldown_ms, params);
+    let cooldown_ms = match &cooldown_ms {
+        Value::Number(number) => super::coerce_cooldown_number(number),
+        Value::String(text) => text
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|value| value.is_finite())
+            .map(|value| value.floor().max(0.0) as u64)
+            .unwrap_or(0),
+        _ => 0,
+    };
     let mut event = serde_json::json!({
         "schemaVersion": 1,
         "id": event_id,
@@ -91,7 +107,7 @@ pub(super) fn instantiate_template_with_ids(
         "enabled": template.event.enabled,
         "trigger": template.event.trigger,
         "filters": filters,
-        "cooldownMs": template.event.cooldown_ms,
+        "cooldownMs": cooldown_ms,
         "cooldownScope": template.event.cooldown_scope,
         "actionIds": action_ids,
         "runMode": template.event.run_mode,

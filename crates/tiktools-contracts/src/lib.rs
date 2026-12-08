@@ -12,6 +12,12 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+mod chat_command;
+pub use chat_command::{
+    apply_chat_command_fields, canonicalize_chat_event, parse_chat_command, ChatCommand,
+    CHAT_COMMAND_PREFIXES,
+};
+
 pub mod tiktok;
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -87,6 +93,19 @@ pub struct ChatAutomationData {
     /// events and omitted from JSON when the signer found none.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub emotes: Vec<ChatAutomationEmote>,
+    /// Bot-style command token with no prefix, lowercased — `play` for
+    /// `!play vaundy`. Present only when the comment is command-shaped; the
+    /// host derives it authoritatively from `comment`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    /// Everything after the command token, trimmed — `vaundy` for
+    /// `!play vaundy`. Empty string for a bare command. Absent on plain chat.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<String>,
+    /// The single character that introduced the command (`!`, `/`, `-`, `.`),
+    /// for rules that care which spelling their viewers use.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub prefix: Option<String>,
     pub method: String,
     pub msg_id: String,
     pub is_history: bool,

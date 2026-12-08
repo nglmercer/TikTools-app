@@ -270,6 +270,69 @@ impl AppCore {
         self.fire_synthetic_event(trigger, event, record).await
     }
 
+    /// Explains which enabled event rules would match one candidate envelope
+    /// — the read-only twin of the fire path. Nothing executes: no actions
+    /// run, no cooldowns are claimed, no synthetic event enters the pipeline.
+    /// Chat command fields are re-derived from the comment exactly like the
+    /// live pipeline does, so a pasted `!play x` envelope explains the same
+    /// matching the real message would produce. Cooldown state and decision
+    /// suppression are runtime concerns and intentionally not simulated.
+    pub fn automation_match_explain(&self, event: &Value) -> Value {
+        let started = crate::helpers::now_millis();
+        let mut event = event.clone();
+        crate::contracts::canonicalize_chat_event(&mut event);
+        let Some(trigger) = event.get("type").and_then(Value::as_str) else {
+            return json!({
+                "status": "error",
+                "error": "invalid_params",
+                "summary": "automation.match needs the event envelope to carry a `type`.",
+                "matched": 0,
+                "events": [],
+            });
+        };
+        let matched = self.automation.matching_records(&event);
+        let events: Vec<Value> = matched
+            .iter()
+            .map(|record| {
+                let actions: Vec<Value> = record
+                    .actions
+                    .iter()
+                    .map(|action| {
+                        json!({
+                            "id": action.definition.get("id").and_then(Value::as_str).unwrap_or_default(),
+                            "name": action.definition.get("name").and_then(Value::as_str).unwrap_or_default(),
+                            "typeId": action.definition.get("typeId").and_then(Value::as_str).unwrap_or_default(),
+                        })
+                    })
+                    .collect();
+                json!({
+                    "id": record.definition.get("id").and_then(Value::as_str).unwrap_or_default(),
+                    "name": record.definition.get("name").and_then(Value::as_str).unwrap_or_default(),
+                    "captures": record.captures,
+                    "actions": actions,
+                })
+            })
+            .collect();
+        let summary = if events.is_empty() {
+            format!("No enabled event would match this {trigger} envelope.")
+        } else {
+            format!(
+                "{} event{} would match.",
+                events.len(),
+                if events.len() == 1 { "" } else { "s" }
+            )
+        };
+        json!({
+            "status": "ok",
+            "trigger": trigger,
+            "matched": events.len(),
+            "events": events,
+            "summary": summary,
+            "eventData": event.get("data").cloned().unwrap_or(Value::Null),
+            "durationMs": crate::helpers::now_millis().saturating_sub(started),
+        })
+    }
+
     pub async fn test_automation_action(
         self: &Arc<Self>,
         action: &Value,

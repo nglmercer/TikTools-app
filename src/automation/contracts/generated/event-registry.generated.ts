@@ -3,6 +3,17 @@
 export const EVENT_REGISTRY_VERSION = 9 as const;
 
 const SHARED_REGISTRY_1 = {
+  "args": "sample",
+  "command": "sample",
+  "comment": "Hello there",
+  "emotes": [],
+  "isHistory": false,
+  "method": "WebcastSampleMessage",
+  "msgId": "1",
+  "prefix": "sample"
+} as const;
+
+const SHARED_REGISTRY_2 = {
   "allCaps": false,
   "digits": 1,
   "elongated": false,
@@ -15,7 +26,7 @@ const SHARED_REGISTRY_1 = {
   "urls": 1
 } as const;
 
-const SHARED_REGISTRY_2 = {
+const SHARED_REGISTRY_3 = {
   "confusables": false,
   "detected": false,
   "flags": [],
@@ -26,8 +37,8 @@ const SHARED_REGISTRY_2 = {
   "score": 1
 } as const;
 
-const SHARED_REGISTRY_3 = {
-  "composition": SHARED_REGISTRY_1,
+const SHARED_REGISTRY_4 = {
+  "composition": SHARED_REGISTRY_2,
   "language": {
     "candidates": [],
     "confidence": 1,
@@ -35,7 +46,7 @@ const SHARED_REGISTRY_3 = {
   }
 } as const;
 
-const SHARED_REGISTRY_4 = {
+const SHARED_REGISTRY_5 = {
   "path": "event.user.avatarUrl",
   "tsType": "string | null",
   "kind": "string",
@@ -51,7 +62,7 @@ const SHARED_REGISTRY_4 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_5 = {
+const SHARED_REGISTRY_6 = {
   "path": "event.user.nickname",
   "tsType": "string",
   "kind": "string",
@@ -67,7 +78,7 @@ const SHARED_REGISTRY_5 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_6 = {
+const SHARED_REGISTRY_7 = {
   "path": "event.user.secUid",
   "tsType": "string",
   "kind": "string",
@@ -83,7 +94,7 @@ const SHARED_REGISTRY_6 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_7 = {
+const SHARED_REGISTRY_8 = {
   "path": "event.user.uniqueId",
   "tsType": "string",
   "kind": "string",
@@ -99,7 +110,7 @@ const SHARED_REGISTRY_7 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_8 = {
+const SHARED_REGISTRY_9 = {
   "path": "event.user.userId",
   "tsType": "string | null",
   "kind": "string",
@@ -115,7 +126,41 @@ const SHARED_REGISTRY_8 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_9 = {
+const SHARED_REGISTRY_10 = {
+  "path": "event.data.args",
+  "tsType": "string | null",
+  "kind": "string",
+  "optional": true,
+  "label": {
+    "en": "Args",
+    "es": "Args"
+  },
+  "hint": {
+    "en": "ChatAutomationData.args",
+    "es": "ChatAutomationData.args"
+  },
+  "sample": "sample",
+  "sourceField": "args"
+} as const;
+
+const SHARED_REGISTRY_11 = {
+  "path": "event.data.command",
+  "tsType": "string | null",
+  "kind": "string",
+  "optional": true,
+  "label": {
+    "en": "Command",
+    "es": "Command"
+  },
+  "hint": {
+    "en": "ChatAutomationData.command",
+    "es": "ChatAutomationData.command"
+  },
+  "sample": "sample",
+  "sourceField": "command"
+} as const;
+
+const SHARED_REGISTRY_12 = {
   "path": "event.data.comment",
   "tsType": "string",
   "kind": "string",
@@ -138,7 +183,7 @@ const SHARED_REGISTRY_9 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_10 = {
+const SHARED_REGISTRY_13 = {
   "path": "event.data.emotes",
   "tsType": "{ \"emoteType\": number | null; \"id\": string; \"imageUrl\": string | null; \"index\": number | null; \"packageId\": string | null; \"shortcode\": string | null }[]",
   "kind": "array",
@@ -161,7 +206,7 @@ const SHARED_REGISTRY_10 = {
   "sourceCardinality": "repeated"
 } as const;
 
-const SHARED_REGISTRY_11 = {
+const SHARED_REGISTRY_14 = {
   "path": "event.data.isHistory",
   "tsType": "boolean",
   "kind": "boolean",
@@ -178,7 +223,7 @@ const SHARED_REGISTRY_11 = {
   "sourceField": "isHistory"
 } as const;
 
-const SHARED_REGISTRY_12 = {
+const SHARED_REGISTRY_15 = {
   "path": "event.data.method",
   "tsType": "string",
   "kind": "string",
@@ -195,7 +240,7 @@ const SHARED_REGISTRY_12 = {
   "sourceField": "method"
 } as const;
 
-const SHARED_REGISTRY_13 = {
+const SHARED_REGISTRY_16 = {
   "path": "event.data.msgId",
   "tsType": "string",
   "kind": "string",
@@ -212,7 +257,24 @@ const SHARED_REGISTRY_13 = {
   "sourceField": "msgId"
 } as const;
 
-const SHARED_REGISTRY_14 = {
+const SHARED_REGISTRY_17 = {
+  "path": "event.data.prefix",
+  "tsType": "string | null",
+  "kind": "string",
+  "optional": true,
+  "label": {
+    "en": "Prefix",
+    "es": "Prefix"
+  },
+  "hint": {
+    "en": "ChatAutomationData.prefix",
+    "es": "ChatAutomationData.prefix"
+  },
+  "sample": "sample",
+  "sourceField": "prefix"
+} as const;
+
+const SHARED_REGISTRY_18 = {
   "path": "event.intel.processing.status",
   "tsType": "string",
   "kind": "string",
@@ -228,7 +290,7 @@ const SHARED_REGISTRY_14 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_15 = {
+const SHARED_REGISTRY_19 = {
   "path": "event.intel.user.nickname.language.candidates",
   "tsType": "JsonValue[] | null",
   "kind": "array",
@@ -244,7 +306,7 @@ const SHARED_REGISTRY_15 = {
   "sample": []
 } as const;
 
-const SHARED_REGISTRY_16 = {
+const SHARED_REGISTRY_20 = {
   "path": "event.intel.user.nickname.language.confidence",
   "tsType": "number",
   "kind": "number",
@@ -260,7 +322,7 @@ const SHARED_REGISTRY_16 = {
   "sample": 1
 } as const;
 
-const SHARED_REGISTRY_17 = {
+const SHARED_REGISTRY_21 = {
   "path": "event.intel.user.nickname.language.top",
   "tsType": "string",
   "kind": "string",
@@ -276,7 +338,7 @@ const SHARED_REGISTRY_17 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_18 = {
+const SHARED_REGISTRY_22 = {
   "path": "event.intel.user.nickname.normalized",
   "tsType": "string | null",
   "kind": "string",
@@ -292,7 +354,7 @@ const SHARED_REGISTRY_18 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_19 = {
+const SHARED_REGISTRY_23 = {
   "path": "event.intel.user.nickname.tts.confidence",
   "tsType": "number | null",
   "kind": "number",
@@ -308,7 +370,7 @@ const SHARED_REGISTRY_19 = {
   "sample": 1
 } as const;
 
-const SHARED_REGISTRY_20 = {
+const SHARED_REGISTRY_24 = {
   "path": "event.intel.user.nickname.tts.language",
   "tsType": "string | null",
   "kind": "string",
@@ -324,12 +386,12 @@ const SHARED_REGISTRY_20 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_21 = {
+const SHARED_REGISTRY_25 = {
   "en": "EventIntel.user.nickname.tts.pronunciation.confidence",
   "es": "EventIntel.user.nickname.tts.pronunciation.confidence"
 } as const;
 
-const SHARED_REGISTRY_22 = {
+const SHARED_REGISTRY_26 = {
   "path": "event.intel.user.nickname.tts.pronunciation.confidence",
   "tsType": "number | null",
   "kind": "number",
@@ -338,11 +400,11 @@ const SHARED_REGISTRY_22 = {
     "en": "Confidence",
     "es": "Confidence"
   },
-  "hint": SHARED_REGISTRY_21,
+  "hint": SHARED_REGISTRY_25,
   "sample": 1
 } as const;
 
-const SHARED_REGISTRY_23 = {
+const SHARED_REGISTRY_27 = {
   "path": "event.intel.user.nickname.tts.pronunciation.dialect",
   "tsType": "string | null",
   "kind": "string",
@@ -358,7 +420,7 @@ const SHARED_REGISTRY_23 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_24 = {
+const SHARED_REGISTRY_28 = {
   "path": "event.intel.user.nickname.tts.pronunciation.ipa",
   "tsType": "string | null",
   "kind": "string",
@@ -374,7 +436,7 @@ const SHARED_REGISTRY_24 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_25 = {
+const SHARED_REGISTRY_29 = {
   "path": "event.intel.user.nickname.tts.pronunciation.language",
   "tsType": "string | null",
   "kind": "string",
@@ -390,7 +452,7 @@ const SHARED_REGISTRY_25 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_26 = {
+const SHARED_REGISTRY_30 = {
   "path": "event.intel.user.nickname.tts.reason",
   "tsType": "string | null",
   "kind": "string",
@@ -406,7 +468,7 @@ const SHARED_REGISTRY_26 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_27 = {
+const SHARED_REGISTRY_31 = {
   "path": "event.intel.user.nickname.tts.source",
   "tsType": "string | null",
   "kind": "string",
@@ -422,7 +484,7 @@ const SHARED_REGISTRY_27 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_28 = {
+const SHARED_REGISTRY_32 = {
   "path": "event.intel.user.nickname.tts.speak",
   "tsType": "boolean",
   "kind": "boolean",
@@ -438,7 +500,7 @@ const SHARED_REGISTRY_28 = {
   "sample": false
 } as const;
 
-const SHARED_REGISTRY_29 = {
+const SHARED_REGISTRY_33 = {
   "path": "event.intel.user.nickname.tts.text",
   "tsType": "string",
   "kind": "string",
@@ -454,19 +516,29 @@ const SHARED_REGISTRY_29 = {
   "sample": "sample"
 } as const;
 
-const SHARED_REGISTRY_30 = {
+const SHARED_REGISTRY_34 = {
   "name": "emotes",
   "tsType": "{ \"emoteType\": number | null; \"id\": string; \"imageUrl\": string | null; \"index\": number | null; \"packageId\": string | null; \"shortcode\": string | null }[]",
   "optional": true
 } as const;
 
-const SHARED_REGISTRY_31 = [
+const SHARED_REGISTRY_35 = [
+  {
+    "name": "args",
+    "tsType": "string | null",
+    "optional": true
+  },
+  {
+    "name": "command",
+    "tsType": "string | null",
+    "optional": true
+  },
   {
     "name": "comment",
     "tsType": "string",
     "optional": false
   },
-  SHARED_REGISTRY_30,
+  SHARED_REGISTRY_34,
   {
     "name": "isHistory",
     "tsType": "boolean",
@@ -481,10 +553,15 @@ const SHARED_REGISTRY_31 = [
     "name": "msgId",
     "tsType": "string",
     "optional": false
+  },
+  {
+    "name": "prefix",
+    "tsType": "string | null",
+    "optional": true
   }
 ] as const;
 
-const SHARED_REGISTRY_32 = {
+const SHARED_REGISTRY_36 = {
   "confidence": 1,
   "language": "sample",
   "pronunciation": {
@@ -499,9 +576,9 @@ const SHARED_REGISTRY_32 = {
   "text": "sample"
 } as const;
 
-const SHARED_REGISTRY_33 = {
+const SHARED_REGISTRY_37 = {
   "casefolded": "sample",
-  "composition": SHARED_REGISTRY_1,
+  "composition": SHARED_REGISTRY_2,
   "language": {
     "candidates": [],
     "confidence": 1,
@@ -510,7 +587,7 @@ const SHARED_REGISTRY_33 = {
   "nfc": "sample",
   "nfkc": "sample",
   "normalized": "sample",
-  "obfuscation": SHARED_REGISTRY_2,
+  "obfuscation": SHARED_REGISTRY_3,
   "rebus": {
     "candidate": "sample",
     "confidence": 1,
@@ -524,7 +601,7 @@ const SHARED_REGISTRY_33 = {
     "score": 1
   },
   "truncated": false,
-  "tts": SHARED_REGISTRY_32,
+  "tts": SHARED_REGISTRY_36,
   "unicode": {
     "bidirectional": 1,
     "confusables": 1,
@@ -535,32 +612,32 @@ const SHARED_REGISTRY_33 = {
   }
 } as const;
 
-const SHARED_REGISTRY_34 = {
+const SHARED_REGISTRY_38 = {
   "language": {
     "candidates": [],
     "confidence": 1,
     "top": "sample"
   },
   "normalized": "sample",
-  "tts": SHARED_REGISTRY_32
+  "tts": SHARED_REGISTRY_36
 } as const;
 
-const SHARED_REGISTRY_35 = {
-  "nickname": SHARED_REGISTRY_34,
-  "uniqueId": SHARED_REGISTRY_3
+const SHARED_REGISTRY_39 = {
+  "nickname": SHARED_REGISTRY_38,
+  "uniqueId": SHARED_REGISTRY_4
 } as const;
 
-const SHARED_REGISTRY_36 = {
-  "comment": SHARED_REGISTRY_33,
+const SHARED_REGISTRY_40 = {
+  "comment": SHARED_REGISTRY_37,
   "decisions": [],
   "processing": {
     "status": "sample"
   },
   "providers": {},
-  "user": SHARED_REGISTRY_35
+  "user": SHARED_REGISTRY_39
 } as const;
 
-const SHARED_REGISTRY_37 = {
+const SHARED_REGISTRY_41 = {
   "aggregation": {
     "cumulative": 1,
     "diamonds": 1,
@@ -580,7 +657,7 @@ const SHARED_REGISTRY_37 = {
   "streakable": false
 } as const;
 
-const SHARED_REGISTRY_38 = {
+const SHARED_REGISTRY_42 = {
   "path": "event.data.aggregation",
   "tsType": "{ \"cumulative\": number; \"diamonds\": number; \"increment\": number } | null",
   "kind": "object",
@@ -601,7 +678,7 @@ const SHARED_REGISTRY_38 = {
   "sourceField": "aggregation"
 } as const;
 
-const SHARED_REGISTRY_39 = {
+const SHARED_REGISTRY_43 = {
   "path": "event.data.comboCount",
   "tsType": "number",
   "kind": "number",
@@ -624,7 +701,7 @@ const SHARED_REGISTRY_39 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_40 = {
+const SHARED_REGISTRY_44 = {
   "path": "event.data.diamondCount",
   "tsType": "number",
   "kind": "number",
@@ -647,7 +724,7 @@ const SHARED_REGISTRY_40 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_41 = {
+const SHARED_REGISTRY_45 = {
   "path": "event.data.giftIconUrl",
   "tsType": "string | null",
   "kind": "string",
@@ -664,7 +741,7 @@ const SHARED_REGISTRY_41 = {
   "sourceField": "giftIconUrl"
 } as const;
 
-const SHARED_REGISTRY_42 = {
+const SHARED_REGISTRY_46 = {
   "path": "event.data.giftId",
   "tsType": "string",
   "kind": "string",
@@ -687,7 +764,7 @@ const SHARED_REGISTRY_42 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_43 = {
+const SHARED_REGISTRY_47 = {
   "path": "event.data.giftName",
   "tsType": "string",
   "kind": "string",
@@ -710,7 +787,7 @@ const SHARED_REGISTRY_43 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_44 = {
+const SHARED_REGISTRY_48 = {
   "path": "event.data.groupId",
   "tsType": "string",
   "kind": "string",
@@ -733,7 +810,7 @@ const SHARED_REGISTRY_44 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_45 = {
+const SHARED_REGISTRY_49 = {
   "path": "event.data.isHistory",
   "tsType": "boolean",
   "kind": "boolean",
@@ -750,7 +827,7 @@ const SHARED_REGISTRY_45 = {
   "sourceField": "isHistory"
 } as const;
 
-const SHARED_REGISTRY_46 = {
+const SHARED_REGISTRY_50 = {
   "path": "event.data.method",
   "tsType": "string",
   "kind": "string",
@@ -767,7 +844,7 @@ const SHARED_REGISTRY_46 = {
   "sourceField": "method"
 } as const;
 
-const SHARED_REGISTRY_47 = {
+const SHARED_REGISTRY_51 = {
   "path": "event.data.msgId",
   "tsType": "string",
   "kind": "string",
@@ -784,7 +861,7 @@ const SHARED_REGISTRY_47 = {
   "sourceField": "msgId"
 } as const;
 
-const SHARED_REGISTRY_48 = {
+const SHARED_REGISTRY_52 = {
   "path": "event.data.repeatCount",
   "tsType": "number",
   "kind": "number",
@@ -807,7 +884,7 @@ const SHARED_REGISTRY_48 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_49 = {
+const SHARED_REGISTRY_53 = {
   "path": "event.data.repeatEnd",
   "tsType": "boolean",
   "kind": "boolean",
@@ -830,7 +907,7 @@ const SHARED_REGISTRY_49 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_50 = {
+const SHARED_REGISTRY_54 = {
   "path": "event.data.streakable",
   "tsType": "boolean",
   "kind": "boolean",
@@ -847,14 +924,14 @@ const SHARED_REGISTRY_50 = {
   "sourceField": "streakable"
 } as const;
 
-const SHARED_REGISTRY_51 = {
+const SHARED_REGISTRY_55 = {
   "name": "aggregation",
   "tsType": "{ \"cumulative\": number; \"diamonds\": number; \"increment\": number } | null",
   "optional": true
 } as const;
 
-const SHARED_REGISTRY_52 = [
-  SHARED_REGISTRY_51,
+const SHARED_REGISTRY_56 = [
+  SHARED_REGISTRY_55,
   {
     "name": "comboCount",
     "tsType": "number",
@@ -917,7 +994,7 @@ const SHARED_REGISTRY_52 = [
   }
 ] as const;
 
-const SHARED_REGISTRY_53 = {
+const SHARED_REGISTRY_57 = {
   "aggregation": {
     "global": {
       "previous": 1,
@@ -935,7 +1012,7 @@ const SHARED_REGISTRY_53 = {
   "total": 1
 } as const;
 
-const SHARED_REGISTRY_54 = {
+const SHARED_REGISTRY_58 = {
   "path": "event.data.aggregation",
   "tsType": "{ \"global\": { \"previous\": number; \"total\": number } | null; \"user\": { \"previous\": number; \"total\": number } | null } | null",
   "kind": "object",
@@ -961,7 +1038,7 @@ const SHARED_REGISTRY_54 = {
   "sourceField": "aggregation"
 } as const;
 
-const SHARED_REGISTRY_55 = {
+const SHARED_REGISTRY_59 = {
   "path": "event.data.count",
   "tsType": "number",
   "kind": "number",
@@ -984,7 +1061,7 @@ const SHARED_REGISTRY_55 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_56 = {
+const SHARED_REGISTRY_60 = {
   "path": "event.data.isHistory",
   "tsType": "boolean",
   "kind": "boolean",
@@ -1001,7 +1078,7 @@ const SHARED_REGISTRY_56 = {
   "sourceField": "isHistory"
 } as const;
 
-const SHARED_REGISTRY_57 = {
+const SHARED_REGISTRY_61 = {
   "path": "event.data.method",
   "tsType": "string",
   "kind": "string",
@@ -1018,7 +1095,7 @@ const SHARED_REGISTRY_57 = {
   "sourceField": "method"
 } as const;
 
-const SHARED_REGISTRY_58 = {
+const SHARED_REGISTRY_62 = {
   "path": "event.data.msgId",
   "tsType": "string",
   "kind": "string",
@@ -1035,7 +1112,7 @@ const SHARED_REGISTRY_58 = {
   "sourceField": "msgId"
 } as const;
 
-const SHARED_REGISTRY_59 = {
+const SHARED_REGISTRY_63 = {
   "path": "event.data.total",
   "tsType": "number",
   "kind": "number",
@@ -1058,14 +1135,14 @@ const SHARED_REGISTRY_59 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_60 = {
+const SHARED_REGISTRY_64 = {
   "name": "aggregation",
   "tsType": "{ \"global\": { \"previous\": number; \"total\": number } | null; \"user\": { \"previous\": number; \"total\": number } | null } | null",
   "optional": true
 } as const;
 
-const SHARED_REGISTRY_61 = [
-  SHARED_REGISTRY_60,
+const SHARED_REGISTRY_65 = [
+  SHARED_REGISTRY_64,
   {
     "name": "count",
     "tsType": "number",
@@ -1093,7 +1170,7 @@ const SHARED_REGISTRY_61 = [
   }
 ] as const;
 
-const SHARED_REGISTRY_62 = {
+const SHARED_REGISTRY_66 = {
   "path": "event.data.action",
   "tsType": "number",
   "kind": "number",
@@ -1116,7 +1193,7 @@ const SHARED_REGISTRY_62 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_63 = {
+const SHARED_REGISTRY_67 = {
   "path": "event.data.followCount",
   "tsType": "number",
   "kind": "number",
@@ -1139,7 +1216,7 @@ const SHARED_REGISTRY_63 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_64 = {
+const SHARED_REGISTRY_68 = {
   "path": "event.data.isHistory",
   "tsType": "boolean",
   "kind": "boolean",
@@ -1156,7 +1233,7 @@ const SHARED_REGISTRY_64 = {
   "sourceField": "isHistory"
 } as const;
 
-const SHARED_REGISTRY_65 = {
+const SHARED_REGISTRY_69 = {
   "path": "event.data.method",
   "tsType": "string",
   "kind": "string",
@@ -1173,7 +1250,7 @@ const SHARED_REGISTRY_65 = {
   "sourceField": "method"
 } as const;
 
-const SHARED_REGISTRY_66 = {
+const SHARED_REGISTRY_70 = {
   "path": "event.data.msgId",
   "tsType": "string",
   "kind": "string",
@@ -1190,7 +1267,7 @@ const SHARED_REGISTRY_66 = {
   "sourceField": "msgId"
 } as const;
 
-const SHARED_REGISTRY_67 = {
+const SHARED_REGISTRY_71 = {
   "path": "event.data.shareCount",
   "tsType": "number",
   "kind": "number",
@@ -1213,7 +1290,7 @@ const SHARED_REGISTRY_67 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_68 = [
+const SHARED_REGISTRY_72 = [
   {
     "name": "action",
     "tsType": "number",
@@ -1246,7 +1323,7 @@ const SHARED_REGISTRY_68 = [
   }
 ] as const;
 
-const SHARED_REGISTRY_69 = {
+const SHARED_REGISTRY_73 = {
   "path": "event.data.isHistory",
   "tsType": "boolean",
   "kind": "boolean",
@@ -1263,7 +1340,7 @@ const SHARED_REGISTRY_69 = {
   "sourceField": "isHistory"
 } as const;
 
-const SHARED_REGISTRY_70 = {
+const SHARED_REGISTRY_74 = {
   "path": "event.data.memberCount",
   "tsType": "number",
   "kind": "number",
@@ -1286,7 +1363,7 @@ const SHARED_REGISTRY_70 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_71 = {
+const SHARED_REGISTRY_75 = {
   "path": "event.data.method",
   "tsType": "string",
   "kind": "string",
@@ -1303,7 +1380,7 @@ const SHARED_REGISTRY_71 = {
   "sourceField": "method"
 } as const;
 
-const SHARED_REGISTRY_72 = {
+const SHARED_REGISTRY_76 = {
   "path": "event.data.msgId",
   "tsType": "string",
   "kind": "string",
@@ -1320,7 +1397,7 @@ const SHARED_REGISTRY_72 = {
   "sourceField": "msgId"
 } as const;
 
-const SHARED_REGISTRY_73 = [
+const SHARED_REGISTRY_77 = [
   {
     "name": "action",
     "tsType": "number",
@@ -1348,7 +1425,7 @@ const SHARED_REGISTRY_73 = [
   }
 ] as const;
 
-const SHARED_REGISTRY_74 = {
+const SHARED_REGISTRY_78 = {
   "path": "event.data.anonymous",
   "tsType": "number",
   "kind": "number",
@@ -1371,7 +1448,7 @@ const SHARED_REGISTRY_74 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_75 = {
+const SHARED_REGISTRY_79 = {
   "path": "event.data.isHistory",
   "tsType": "boolean",
   "kind": "boolean",
@@ -1388,7 +1465,7 @@ const SHARED_REGISTRY_75 = {
   "sourceField": "isHistory"
 } as const;
 
-const SHARED_REGISTRY_76 = {
+const SHARED_REGISTRY_80 = {
   "path": "event.data.method",
   "tsType": "string",
   "kind": "string",
@@ -1405,7 +1482,7 @@ const SHARED_REGISTRY_76 = {
   "sourceField": "method"
 } as const;
 
-const SHARED_REGISTRY_77 = {
+const SHARED_REGISTRY_81 = {
   "path": "event.data.msgId",
   "tsType": "string",
   "kind": "string",
@@ -1422,7 +1499,7 @@ const SHARED_REGISTRY_77 = {
   "sourceField": "msgId"
 } as const;
 
-const SHARED_REGISTRY_78 = {
+const SHARED_REGISTRY_82 = {
   "path": "event.data.popularity",
   "tsType": "number",
   "kind": "number",
@@ -1445,7 +1522,7 @@ const SHARED_REGISTRY_78 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_79 = {
+const SHARED_REGISTRY_83 = {
   "path": "event.data.totalUsers",
   "tsType": "number",
   "kind": "number",
@@ -1468,7 +1545,7 @@ const SHARED_REGISTRY_79 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_80 = {
+const SHARED_REGISTRY_84 = {
   "path": "event.data.viewers",
   "tsType": "number",
   "kind": "number",
@@ -1491,18 +1568,18 @@ const SHARED_REGISTRY_80 = {
   "sourceCardinality": "optional"
 } as const;
 
-const SHARED_REGISTRY_81 = [
-  SHARED_REGISTRY_74,
-  SHARED_REGISTRY_75,
-  SHARED_REGISTRY_76,
-  SHARED_REGISTRY_77,
+const SHARED_REGISTRY_85 = [
   SHARED_REGISTRY_78,
   SHARED_REGISTRY_79,
   SHARED_REGISTRY_80,
-  SHARED_REGISTRY_14
+  SHARED_REGISTRY_81,
+  SHARED_REGISTRY_82,
+  SHARED_REGISTRY_83,
+  SHARED_REGISTRY_84,
+  SHARED_REGISTRY_18
 ] as const;
 
-const SHARED_REGISTRY_82 = [
+const SHARED_REGISTRY_86 = [
   {
     "name": "anonymous",
     "tsType": "number",
@@ -1540,7 +1617,7 @@ const SHARED_REGISTRY_82 = [
   }
 ] as const;
 
-const SHARED_REGISTRY_83 = {
+const SHARED_REGISTRY_87 = {
   "path": "event.data.roomId",
   "tsType": "string",
   "kind": "string",
@@ -1557,7 +1634,7 @@ const SHARED_REGISTRY_83 = {
   "sourceField": "roomId"
 } as const;
 
-const SHARED_REGISTRY_84 = {
+const SHARED_REGISTRY_88 = {
   "path": "event.data.uniqueId",
   "tsType": "string",
   "kind": "string",
@@ -1574,23 +1651,23 @@ const SHARED_REGISTRY_84 = {
   "sourceField": "uniqueId"
 } as const;
 
-const SHARED_REGISTRY_85 = [
-  SHARED_REGISTRY_83,
-  SHARED_REGISTRY_84,
-  SHARED_REGISTRY_14
+const SHARED_REGISTRY_89 = [
+  SHARED_REGISTRY_87,
+  SHARED_REGISTRY_88,
+  SHARED_REGISTRY_18
 ] as const;
 
-const SHARED_REGISTRY_86 = [
-  SHARED_REGISTRY_62,
-  SHARED_REGISTRY_63,
-  SHARED_REGISTRY_64,
-  SHARED_REGISTRY_65,
+const SHARED_REGISTRY_90 = [
   SHARED_REGISTRY_66,
   SHARED_REGISTRY_67,
-  SHARED_REGISTRY_14
+  SHARED_REGISTRY_68,
+  SHARED_REGISTRY_69,
+  SHARED_REGISTRY_70,
+  SHARED_REGISTRY_71,
+  SHARED_REGISTRY_18
 ] as const;
 
-const SHARED_REGISTRY_87 = {
+const SHARED_REGISTRY_91 = {
   "actionId": "sample",
   "actionStatus": "pending",
   "competitionId": "sample",
@@ -1605,7 +1682,7 @@ const SHARED_REGISTRY_87 = {
   "winnerScore": 1
 } as const;
 
-const SHARED_REGISTRY_88 = {
+const SHARED_REGISTRY_92 = {
   "path": "event.data.actionId",
   "tsType": "string | null",
   "kind": "string",
@@ -1622,7 +1699,7 @@ const SHARED_REGISTRY_88 = {
   "sourceField": "actionId"
 } as const;
 
-const SHARED_REGISTRY_89 = {
+const SHARED_REGISTRY_93 = {
   "path": "event.data.actionStatus",
   "tsType": "\"pending\" | \"running\" | \"completed\" | \"failed\" | \"uncertain\" | null",
   "kind": "string",
@@ -1639,7 +1716,7 @@ const SHARED_REGISTRY_89 = {
   "sourceField": "actionStatus"
 } as const;
 
-const SHARED_REGISTRY_90 = {
+const SHARED_REGISTRY_94 = {
   "path": "event.data.competitionId",
   "tsType": "string",
   "kind": "string",
@@ -1656,7 +1733,7 @@ const SHARED_REGISTRY_90 = {
   "sourceField": "competitionId"
 } as const;
 
-const SHARED_REGISTRY_91 = {
+const SHARED_REGISTRY_95 = {
   "path": "event.data.creatorId",
   "tsType": "string",
   "kind": "string",
@@ -1673,7 +1750,7 @@ const SHARED_REGISTRY_91 = {
   "sourceField": "creatorId"
 } as const;
 
-const SHARED_REGISTRY_92 = {
+const SHARED_REGISTRY_96 = {
   "path": "event.data.generation",
   "tsType": "number",
   "kind": "number",
@@ -1690,7 +1767,7 @@ const SHARED_REGISTRY_92 = {
   "sourceField": "generation"
 } as const;
 
-const SHARED_REGISTRY_93 = {
+const SHARED_REGISTRY_97 = {
   "path": "event.data.optionId",
   "tsType": "string | null",
   "kind": "string",
@@ -1707,7 +1784,7 @@ const SHARED_REGISTRY_93 = {
   "sourceField": "optionId"
 } as const;
 
-const SHARED_REGISTRY_94 = {
+const SHARED_REGISTRY_98 = {
   "path": "event.data.rankingId",
   "tsType": "string",
   "kind": "string",
@@ -1724,7 +1801,7 @@ const SHARED_REGISTRY_94 = {
   "sourceField": "rankingId"
 } as const;
 
-const SHARED_REGISTRY_95 = {
+const SHARED_REGISTRY_99 = {
   "path": "event.data.roomId",
   "tsType": "string",
   "kind": "string",
@@ -1741,7 +1818,7 @@ const SHARED_REGISTRY_95 = {
   "sourceField": "roomId"
 } as const;
 
-const SHARED_REGISTRY_96 = {
+const SHARED_REGISTRY_100 = {
   "path": "event.data.selectionId",
   "tsType": "string | null",
   "kind": "string",
@@ -1758,7 +1835,7 @@ const SHARED_REGISTRY_96 = {
   "sourceField": "selectionId"
 } as const;
 
-const SHARED_REGISTRY_97 = {
+const SHARED_REGISTRY_101 = {
   "path": "event.data.selectionMode",
   "tsType": "\"highest_score\" | \"uniform_random\" | \"weighted_random\" | null",
   "kind": "string",
@@ -1775,7 +1852,7 @@ const SHARED_REGISTRY_97 = {
   "sourceField": "selectionMode"
 } as const;
 
-const SHARED_REGISTRY_98 = {
+const SHARED_REGISTRY_102 = {
   "path": "event.data.winnerId",
   "tsType": "string | null",
   "kind": "string",
@@ -1792,7 +1869,7 @@ const SHARED_REGISTRY_98 = {
   "sourceField": "winnerId"
 } as const;
 
-const SHARED_REGISTRY_99 = {
+const SHARED_REGISTRY_103 = {
   "path": "event.data.winnerScore",
   "tsType": "number | null",
   "kind": "number",
@@ -1809,11 +1886,7 @@ const SHARED_REGISTRY_99 = {
   "sourceField": "winnerScore"
 } as const;
 
-const SHARED_REGISTRY_100 = [
-  SHARED_REGISTRY_88,
-  SHARED_REGISTRY_89,
-  SHARED_REGISTRY_90,
-  SHARED_REGISTRY_91,
+const SHARED_REGISTRY_104 = [
   SHARED_REGISTRY_92,
   SHARED_REGISTRY_93,
   SHARED_REGISTRY_94,
@@ -1822,22 +1895,26 @@ const SHARED_REGISTRY_100 = [
   SHARED_REGISTRY_97,
   SHARED_REGISTRY_98,
   SHARED_REGISTRY_99,
-  SHARED_REGISTRY_14
+  SHARED_REGISTRY_100,
+  SHARED_REGISTRY_101,
+  SHARED_REGISTRY_102,
+  SHARED_REGISTRY_103,
+  SHARED_REGISTRY_18
 ] as const;
 
-const SHARED_REGISTRY_101 = {
+const SHARED_REGISTRY_105 = {
   "name": "actionStatus",
   "tsType": "\"pending\" | \"running\" | \"completed\" | \"failed\" | \"uncertain\" | null",
   "optional": true
 } as const;
 
-const SHARED_REGISTRY_102 = [
+const SHARED_REGISTRY_106 = [
   {
     "name": "actionId",
     "tsType": "string | null",
     "optional": true
   },
-  SHARED_REGISTRY_101,
+  SHARED_REGISTRY_105,
   {
     "name": "competitionId",
     "tsType": "string",
@@ -1912,17 +1989,11 @@ export const GENERATED_EVENT_REGISTRY = {
           "uniqueId": "usuario_demo",
           "userId": "1"
         },
-        "data": {
-          "comment": "Hello there",
-          "emotes": [],
-          "isHistory": false,
-          "method": "WebcastSampleMessage",
-          "msgId": "1"
-        },
+        "data": SHARED_REGISTRY_1,
         "intel": {
           "comment": {
             "casefolded": "sample",
-            "composition": SHARED_REGISTRY_1,
+            "composition": SHARED_REGISTRY_2,
             "language": {
               "candidates": [],
               "confidence": 0.9,
@@ -1931,7 +2002,7 @@ export const GENERATED_EVENT_REGISTRY = {
             "nfc": "sample",
             "nfkc": "sample",
             "normalized": "hello there",
-            "obfuscation": SHARED_REGISTRY_2,
+            "obfuscation": SHARED_REGISTRY_3,
             "rebus": {
               "candidate": "sample",
               "confidence": 1,
@@ -1997,12 +2068,11 @@ export const GENERATED_EVENT_REGISTRY = {
                 "text": "Viewer Demo"
               }
             },
-            "uniqueId": SHARED_REGISTRY_3
+            "uniqueId": SHARED_REGISTRY_4
           }
         }
       },
       "fields": [
-        SHARED_REGISTRY_4,
         SHARED_REGISTRY_5,
         SHARED_REGISTRY_6,
         SHARED_REGISTRY_7,
@@ -2012,6 +2082,10 @@ export const GENERATED_EVENT_REGISTRY = {
         SHARED_REGISTRY_11,
         SHARED_REGISTRY_12,
         SHARED_REGISTRY_13,
+        SHARED_REGISTRY_14,
+        SHARED_REGISTRY_15,
+        SHARED_REGISTRY_16,
+        SHARED_REGISTRY_17,
         {
           "path": "event.intel.comment.casefolded",
           "tsType": "string | null",
@@ -2777,21 +2851,21 @@ export const GENERATED_EVENT_REGISTRY = {
           },
           "sample": []
         },
-        SHARED_REGISTRY_14,
-        SHARED_REGISTRY_15,
-        SHARED_REGISTRY_16,
-        SHARED_REGISTRY_17,
         SHARED_REGISTRY_18,
         SHARED_REGISTRY_19,
         SHARED_REGISTRY_20,
+        SHARED_REGISTRY_21,
         SHARED_REGISTRY_22,
         SHARED_REGISTRY_23,
         SHARED_REGISTRY_24,
-        SHARED_REGISTRY_25,
         SHARED_REGISTRY_26,
         SHARED_REGISTRY_27,
         SHARED_REGISTRY_28,
         SHARED_REGISTRY_29,
+        SHARED_REGISTRY_30,
+        SHARED_REGISTRY_31,
+        SHARED_REGISTRY_32,
+        SHARED_REGISTRY_33,
         {
           "path": "event.intel.user.uniqueId.composition.allCaps",
           "tsType": "boolean | null",
@@ -2988,7 +3062,7 @@ export const GENERATED_EVENT_REGISTRY = {
           "sample": "sample"
         }
       ],
-      "sourceFields": SHARED_REGISTRY_31,
+      "sourceFields": SHARED_REGISTRY_35,
       "note": "Generated from ChatAutomationData JSON Schema."
     },
     "tiktok.emote_chat": {
@@ -3011,14 +3085,14 @@ export const GENERATED_EVENT_REGISTRY = {
           "method": "WebcastSampleMessage",
           "msgId": "1"
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_4,
         SHARED_REGISTRY_5,
         SHARED_REGISTRY_6,
         SHARED_REGISTRY_7,
         SHARED_REGISTRY_8,
+        SHARED_REGISTRY_9,
         {
           "path": "event.data.emotes",
           "tsType": "{ \"emoteType\": number | null; \"id\": string; \"imageUrl\": string | null; \"index\": number | null; \"packageId\": string | null; \"shortcode\": string | null }[]",
@@ -3089,24 +3163,24 @@ export const GENERATED_EVENT_REGISTRY = {
           "sample": "1",
           "sourceField": "msgId"
         },
-        SHARED_REGISTRY_15,
-        SHARED_REGISTRY_16,
-        SHARED_REGISTRY_17,
-        SHARED_REGISTRY_18,
         SHARED_REGISTRY_19,
         SHARED_REGISTRY_20,
+        SHARED_REGISTRY_21,
         SHARED_REGISTRY_22,
         SHARED_REGISTRY_23,
         SHARED_REGISTRY_24,
-        SHARED_REGISTRY_25,
         SHARED_REGISTRY_26,
         SHARED_REGISTRY_27,
         SHARED_REGISTRY_28,
         SHARED_REGISTRY_29,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_30,
+        SHARED_REGISTRY_31,
+        SHARED_REGISTRY_32,
+        SHARED_REGISTRY_33,
+        SHARED_REGISTRY_18
       ],
       "sourceFields": [
-        SHARED_REGISTRY_30,
+        SHARED_REGISTRY_34,
         {
           "name": "isHistory",
           "tsType": "boolean",
@@ -3139,19 +3213,15 @@ export const GENERATED_EVENT_REGISTRY = {
           "uniqueId": "usuario_demo",
           "userId": "1"
         },
-        "data": SHARED_REGISTRY_37,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_41,
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_4,
         SHARED_REGISTRY_5,
         SHARED_REGISTRY_6,
         SHARED_REGISTRY_7,
         SHARED_REGISTRY_8,
-        SHARED_REGISTRY_38,
-        SHARED_REGISTRY_39,
-        SHARED_REGISTRY_40,
-        SHARED_REGISTRY_41,
+        SHARED_REGISTRY_9,
         SHARED_REGISTRY_42,
         SHARED_REGISTRY_43,
         SHARED_REGISTRY_44,
@@ -3161,23 +3231,27 @@ export const GENERATED_EVENT_REGISTRY = {
         SHARED_REGISTRY_48,
         SHARED_REGISTRY_49,
         SHARED_REGISTRY_50,
-        SHARED_REGISTRY_15,
-        SHARED_REGISTRY_16,
-        SHARED_REGISTRY_17,
-        SHARED_REGISTRY_18,
+        SHARED_REGISTRY_51,
+        SHARED_REGISTRY_52,
+        SHARED_REGISTRY_53,
+        SHARED_REGISTRY_54,
         SHARED_REGISTRY_19,
         SHARED_REGISTRY_20,
+        SHARED_REGISTRY_21,
         SHARED_REGISTRY_22,
         SHARED_REGISTRY_23,
         SHARED_REGISTRY_24,
-        SHARED_REGISTRY_25,
         SHARED_REGISTRY_26,
         SHARED_REGISTRY_27,
         SHARED_REGISTRY_28,
         SHARED_REGISTRY_29,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_30,
+        SHARED_REGISTRY_31,
+        SHARED_REGISTRY_32,
+        SHARED_REGISTRY_33,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_52,
+      "sourceFields": SHARED_REGISTRY_56,
       "note": "Generated from GiftAutomationData JSON Schema."
     },
     "tiktok.like": {
@@ -3194,38 +3268,38 @@ export const GENERATED_EVENT_REGISTRY = {
           "uniqueId": "usuario_demo",
           "userId": "1"
         },
-        "data": SHARED_REGISTRY_53,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_57,
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_4,
         SHARED_REGISTRY_5,
         SHARED_REGISTRY_6,
         SHARED_REGISTRY_7,
         SHARED_REGISTRY_8,
-        SHARED_REGISTRY_54,
-        SHARED_REGISTRY_55,
-        SHARED_REGISTRY_56,
-        SHARED_REGISTRY_57,
+        SHARED_REGISTRY_9,
         SHARED_REGISTRY_58,
         SHARED_REGISTRY_59,
-        SHARED_REGISTRY_15,
-        SHARED_REGISTRY_16,
-        SHARED_REGISTRY_17,
-        SHARED_REGISTRY_18,
+        SHARED_REGISTRY_60,
+        SHARED_REGISTRY_61,
+        SHARED_REGISTRY_62,
+        SHARED_REGISTRY_63,
         SHARED_REGISTRY_19,
         SHARED_REGISTRY_20,
+        SHARED_REGISTRY_21,
         SHARED_REGISTRY_22,
         SHARED_REGISTRY_23,
         SHARED_REGISTRY_24,
-        SHARED_REGISTRY_25,
         SHARED_REGISTRY_26,
         SHARED_REGISTRY_27,
         SHARED_REGISTRY_28,
         SHARED_REGISTRY_29,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_30,
+        SHARED_REGISTRY_31,
+        SHARED_REGISTRY_32,
+        SHARED_REGISTRY_33,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_61,
+      "sourceFields": SHARED_REGISTRY_65,
       "note": "Generated from LikeAutomationData JSON Schema."
     },
     "tiktok.follow": {
@@ -3250,37 +3324,37 @@ export const GENERATED_EVENT_REGISTRY = {
           "msgId": "1",
           "shareCount": 1
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_4,
         SHARED_REGISTRY_5,
         SHARED_REGISTRY_6,
         SHARED_REGISTRY_7,
         SHARED_REGISTRY_8,
-        SHARED_REGISTRY_62,
-        SHARED_REGISTRY_63,
-        SHARED_REGISTRY_64,
-        SHARED_REGISTRY_65,
+        SHARED_REGISTRY_9,
         SHARED_REGISTRY_66,
         SHARED_REGISTRY_67,
-        SHARED_REGISTRY_15,
-        SHARED_REGISTRY_16,
-        SHARED_REGISTRY_17,
-        SHARED_REGISTRY_18,
+        SHARED_REGISTRY_68,
+        SHARED_REGISTRY_69,
+        SHARED_REGISTRY_70,
+        SHARED_REGISTRY_71,
         SHARED_REGISTRY_19,
         SHARED_REGISTRY_20,
+        SHARED_REGISTRY_21,
         SHARED_REGISTRY_22,
         SHARED_REGISTRY_23,
         SHARED_REGISTRY_24,
-        SHARED_REGISTRY_25,
         SHARED_REGISTRY_26,
         SHARED_REGISTRY_27,
         SHARED_REGISTRY_28,
         SHARED_REGISTRY_29,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_30,
+        SHARED_REGISTRY_31,
+        SHARED_REGISTRY_32,
+        SHARED_REGISTRY_33,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_68,
+      "sourceFields": SHARED_REGISTRY_72,
       "note": "Generated from SocialAutomationData JSON Schema."
     },
     "tiktok.share": {
@@ -3305,14 +3379,14 @@ export const GENERATED_EVENT_REGISTRY = {
           "msgId": "1",
           "shareCount": 1
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_4,
         SHARED_REGISTRY_5,
         SHARED_REGISTRY_6,
         SHARED_REGISTRY_7,
         SHARED_REGISTRY_8,
+        SHARED_REGISTRY_9,
         {
           "path": "event.data.action",
           "tsType": "number",
@@ -3335,28 +3409,28 @@ export const GENERATED_EVENT_REGISTRY = {
           "sourceProtoType": "int64",
           "sourceCardinality": "optional"
         },
-        SHARED_REGISTRY_63,
-        SHARED_REGISTRY_64,
-        SHARED_REGISTRY_65,
-        SHARED_REGISTRY_66,
         SHARED_REGISTRY_67,
-        SHARED_REGISTRY_15,
-        SHARED_REGISTRY_16,
-        SHARED_REGISTRY_17,
-        SHARED_REGISTRY_18,
+        SHARED_REGISTRY_68,
+        SHARED_REGISTRY_69,
+        SHARED_REGISTRY_70,
+        SHARED_REGISTRY_71,
         SHARED_REGISTRY_19,
         SHARED_REGISTRY_20,
+        SHARED_REGISTRY_21,
         SHARED_REGISTRY_22,
         SHARED_REGISTRY_23,
         SHARED_REGISTRY_24,
-        SHARED_REGISTRY_25,
         SHARED_REGISTRY_26,
         SHARED_REGISTRY_27,
         SHARED_REGISTRY_28,
         SHARED_REGISTRY_29,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_30,
+        SHARED_REGISTRY_31,
+        SHARED_REGISTRY_32,
+        SHARED_REGISTRY_33,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_68,
+      "sourceFields": SHARED_REGISTRY_72,
       "note": "Generated from SocialAutomationData JSON Schema."
     },
     "tiktok.join": {
@@ -3380,14 +3454,14 @@ export const GENERATED_EVENT_REGISTRY = {
           "method": "WebcastSampleMessage",
           "msgId": "1"
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_4,
         SHARED_REGISTRY_5,
         SHARED_REGISTRY_6,
         SHARED_REGISTRY_7,
         SHARED_REGISTRY_8,
+        SHARED_REGISTRY_9,
         {
           "path": "event.data.action",
           "tsType": "number",
@@ -3410,27 +3484,27 @@ export const GENERATED_EVENT_REGISTRY = {
           "sourceProtoType": "enum",
           "sourceCardinality": "optional"
         },
-        SHARED_REGISTRY_69,
-        SHARED_REGISTRY_70,
-        SHARED_REGISTRY_71,
-        SHARED_REGISTRY_72,
-        SHARED_REGISTRY_15,
-        SHARED_REGISTRY_16,
-        SHARED_REGISTRY_17,
-        SHARED_REGISTRY_18,
+        SHARED_REGISTRY_73,
+        SHARED_REGISTRY_74,
+        SHARED_REGISTRY_75,
+        SHARED_REGISTRY_76,
         SHARED_REGISTRY_19,
         SHARED_REGISTRY_20,
+        SHARED_REGISTRY_21,
         SHARED_REGISTRY_22,
         SHARED_REGISTRY_23,
         SHARED_REGISTRY_24,
-        SHARED_REGISTRY_25,
         SHARED_REGISTRY_26,
         SHARED_REGISTRY_27,
         SHARED_REGISTRY_28,
         SHARED_REGISTRY_29,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_30,
+        SHARED_REGISTRY_31,
+        SHARED_REGISTRY_32,
+        SHARED_REGISTRY_33,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_73,
+      "sourceFields": SHARED_REGISTRY_77,
       "note": "Generated from MemberAutomationData JSON Schema."
     },
     "tiktok.social": {
@@ -3455,14 +3529,14 @@ export const GENERATED_EVENT_REGISTRY = {
           "msgId": "1",
           "shareCount": 1
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_4,
         SHARED_REGISTRY_5,
         SHARED_REGISTRY_6,
         SHARED_REGISTRY_7,
         SHARED_REGISTRY_8,
+        SHARED_REGISTRY_9,
         {
           "path": "event.data.action",
           "tsType": "number",
@@ -3485,28 +3559,28 @@ export const GENERATED_EVENT_REGISTRY = {
           "sourceProtoType": "int64",
           "sourceCardinality": "optional"
         },
-        SHARED_REGISTRY_63,
-        SHARED_REGISTRY_64,
-        SHARED_REGISTRY_65,
-        SHARED_REGISTRY_66,
         SHARED_REGISTRY_67,
-        SHARED_REGISTRY_15,
-        SHARED_REGISTRY_16,
-        SHARED_REGISTRY_17,
-        SHARED_REGISTRY_18,
+        SHARED_REGISTRY_68,
+        SHARED_REGISTRY_69,
+        SHARED_REGISTRY_70,
+        SHARED_REGISTRY_71,
         SHARED_REGISTRY_19,
         SHARED_REGISTRY_20,
+        SHARED_REGISTRY_21,
         SHARED_REGISTRY_22,
         SHARED_REGISTRY_23,
         SHARED_REGISTRY_24,
-        SHARED_REGISTRY_25,
         SHARED_REGISTRY_26,
         SHARED_REGISTRY_27,
         SHARED_REGISTRY_28,
         SHARED_REGISTRY_29,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_30,
+        SHARED_REGISTRY_31,
+        SHARED_REGISTRY_32,
+        SHARED_REGISTRY_33,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_68,
+      "sourceFields": SHARED_REGISTRY_72,
       "note": "Generated from SocialAutomationData JSON Schema."
     },
     "tiktok.room_stats": {
@@ -3525,10 +3599,10 @@ export const GENERATED_EVENT_REGISTRY = {
           "totalUsers": 1,
           "viewers": 1
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_81,
-      "sourceFields": SHARED_REGISTRY_82,
+      "fields": SHARED_REGISTRY_85,
+      "sourceFields": SHARED_REGISTRY_86,
       "note": "Generated from RoomStatsAutomationData JSON Schema."
     },
     "tiktok.connected": {
@@ -3542,9 +3616,9 @@ export const GENERATED_EVENT_REGISTRY = {
           "roomId": "sample",
           "uniqueId": "sample"
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_85,
+      "fields": SHARED_REGISTRY_89,
       "sourceFields": [
         {
           "name": "roomId",
@@ -3570,9 +3644,9 @@ export const GENERATED_EVENT_REGISTRY = {
           "roomId": "sample",
           "uniqueId": "sample"
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_85,
+      "fields": SHARED_REGISTRY_89,
       "sourceFields": [
         {
           "name": "roomId",
@@ -3594,24 +3668,21 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "live.chat",
         "timestamp": 0,
-        "data": {
-          "comment": "Hello there",
-          "emotes": [],
-          "isHistory": false,
-          "method": "WebcastSampleMessage",
-          "msgId": "1"
-        },
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_1,
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_9,
         SHARED_REGISTRY_10,
         SHARED_REGISTRY_11,
         SHARED_REGISTRY_12,
         SHARED_REGISTRY_13,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_14,
+        SHARED_REGISTRY_15,
+        SHARED_REGISTRY_16,
+        SHARED_REGISTRY_17,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_31,
+      "sourceFields": SHARED_REGISTRY_35,
       "note": "Generated from ChatAutomationData JSON Schema."
     },
     "live.follow": {
@@ -3629,10 +3700,10 @@ export const GENERATED_EVENT_REGISTRY = {
           "msgId": "1",
           "shareCount": 1
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_86,
-      "sourceFields": SHARED_REGISTRY_68,
+      "fields": SHARED_REGISTRY_90,
+      "sourceFields": SHARED_REGISTRY_72,
       "note": "Generated from SocialAutomationData JSON Schema."
     },
     "live.subscription": {
@@ -3650,10 +3721,10 @@ export const GENERATED_EVENT_REGISTRY = {
           "msgId": "1",
           "shareCount": 1
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_86,
-      "sourceFields": SHARED_REGISTRY_68,
+      "fields": SHARED_REGISTRY_90,
+      "sourceFields": SHARED_REGISTRY_72,
       "note": "Generated from SocialAutomationData JSON Schema."
     },
     "live.gift": {
@@ -3663,14 +3734,10 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "live.gift",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_37,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_41,
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_38,
-        SHARED_REGISTRY_39,
-        SHARED_REGISTRY_40,
-        SHARED_REGISTRY_41,
         SHARED_REGISTRY_42,
         SHARED_REGISTRY_43,
         SHARED_REGISTRY_44,
@@ -3680,9 +3747,13 @@ export const GENERATED_EVENT_REGISTRY = {
         SHARED_REGISTRY_48,
         SHARED_REGISTRY_49,
         SHARED_REGISTRY_50,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_51,
+        SHARED_REGISTRY_52,
+        SHARED_REGISTRY_53,
+        SHARED_REGISTRY_54,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_52,
+      "sourceFields": SHARED_REGISTRY_56,
       "note": "Generated from GiftAutomationData JSON Schema."
     },
     "live.like": {
@@ -3692,19 +3763,19 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "live.like",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_53,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_57,
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
-        SHARED_REGISTRY_54,
-        SHARED_REGISTRY_55,
-        SHARED_REGISTRY_56,
-        SHARED_REGISTRY_57,
         SHARED_REGISTRY_58,
         SHARED_REGISTRY_59,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_60,
+        SHARED_REGISTRY_61,
+        SHARED_REGISTRY_62,
+        SHARED_REGISTRY_63,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_61,
+      "sourceFields": SHARED_REGISTRY_65,
       "note": "Generated from LikeAutomationData JSON Schema."
     },
     "live.share": {
@@ -3722,10 +3793,10 @@ export const GENERATED_EVENT_REGISTRY = {
           "msgId": "1",
           "shareCount": 1
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_86,
-      "sourceFields": SHARED_REGISTRY_68,
+      "fields": SHARED_REGISTRY_90,
+      "sourceFields": SHARED_REGISTRY_72,
       "note": "Generated from SocialAutomationData JSON Schema."
     },
     "live.join": {
@@ -3742,7 +3813,7 @@ export const GENERATED_EVENT_REGISTRY = {
           "method": "WebcastSampleMessage",
           "msgId": "1"
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
         {
@@ -3767,13 +3838,13 @@ export const GENERATED_EVENT_REGISTRY = {
           "sourceProtoType": "enum",
           "sourceCardinality": "optional"
         },
-        SHARED_REGISTRY_69,
-        SHARED_REGISTRY_70,
-        SHARED_REGISTRY_71,
-        SHARED_REGISTRY_72,
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_73,
+        SHARED_REGISTRY_74,
+        SHARED_REGISTRY_75,
+        SHARED_REGISTRY_76,
+        SHARED_REGISTRY_18
       ],
-      "sourceFields": SHARED_REGISTRY_73,
+      "sourceFields": SHARED_REGISTRY_77,
       "note": "Generated from MemberAutomationData JSON Schema."
     },
     "live.room_stats": {
@@ -3792,10 +3863,10 @@ export const GENERATED_EVENT_REGISTRY = {
           "totalUsers": 1,
           "viewers": 1
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_81,
-      "sourceFields": SHARED_REGISTRY_82,
+      "fields": SHARED_REGISTRY_85,
+      "sourceFields": SHARED_REGISTRY_86,
       "note": "Generated from RoomStatsAutomationData JSON Schema."
     },
     "live.connected": {
@@ -3809,9 +3880,9 @@ export const GENERATED_EVENT_REGISTRY = {
           "roomId": "sample",
           "uniqueId": "sample"
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_85,
+      "fields": SHARED_REGISTRY_89,
       "sourceFields": [
         {
           "name": "roomId",
@@ -3837,9 +3908,9 @@ export const GENERATED_EVENT_REGISTRY = {
           "roomId": "sample",
           "uniqueId": "sample"
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_85,
+      "fields": SHARED_REGISTRY_89,
       "sourceFields": [
         {
           "name": "roomId",
@@ -3869,7 +3940,7 @@ export const GENERATED_EVENT_REGISTRY = {
           "totalPoints": 1,
           "uniqueId": "sample"
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
         {
@@ -3968,7 +4039,7 @@ export const GENERATED_EVENT_REGISTRY = {
           "sample": "sample",
           "sourceField": "uniqueId"
         },
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_18
       ],
       "sourceFields": [
         {
@@ -4016,7 +4087,7 @@ export const GENERATED_EVENT_REGISTRY = {
           "emitType": "plugin.sample",
           "payload": {}
         },
-        "intel": SHARED_REGISTRY_36
+        "intel": SHARED_REGISTRY_40
       },
       "fields": [
         {
@@ -4067,7 +4138,7 @@ export const GENERATED_EVENT_REGISTRY = {
           "sample": {},
           "sourceField": "payload"
         },
-        SHARED_REGISTRY_14
+        SHARED_REGISTRY_18
       ],
       "sourceFields": [
         {
@@ -4095,11 +4166,11 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "competition.started",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_87,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_91,
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_100,
-      "sourceFields": SHARED_REGISTRY_102,
+      "fields": SHARED_REGISTRY_104,
+      "sourceFields": SHARED_REGISTRY_106,
       "note": "Generated from CompetitionAutomationData JSON Schema."
     },
     "competition.paused": {
@@ -4109,11 +4180,11 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "competition.paused",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_87,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_91,
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_100,
-      "sourceFields": SHARED_REGISTRY_102,
+      "fields": SHARED_REGISTRY_104,
+      "sourceFields": SHARED_REGISTRY_106,
       "note": "Generated from CompetitionAutomationData JSON Schema."
     },
     "competition.resumed": {
@@ -4123,11 +4194,11 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "competition.resumed",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_87,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_91,
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_100,
-      "sourceFields": SHARED_REGISTRY_102,
+      "fields": SHARED_REGISTRY_104,
+      "sourceFields": SHARED_REGISTRY_106,
       "note": "Generated from CompetitionAutomationData JSON Schema."
     },
     "competition.cancelled": {
@@ -4137,11 +4208,11 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "competition.cancelled",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_87,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_91,
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_100,
-      "sourceFields": SHARED_REGISTRY_102,
+      "fields": SHARED_REGISTRY_104,
+      "sourceFields": SHARED_REGISTRY_106,
       "note": "Generated from CompetitionAutomationData JSON Schema."
     },
     "competition.finished": {
@@ -4151,11 +4222,11 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "competition.finished",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_87,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_91,
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_100,
-      "sourceFields": SHARED_REGISTRY_102,
+      "fields": SHARED_REGISTRY_104,
+      "sourceFields": SHARED_REGISTRY_106,
       "note": "Generated from CompetitionAutomationData JSON Schema."
     },
     "competition.winner.selected": {
@@ -4165,11 +4236,11 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "competition.winner.selected",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_87,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_91,
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_100,
-      "sourceFields": SHARED_REGISTRY_102,
+      "fields": SHARED_REGISTRY_104,
+      "sourceFields": SHARED_REGISTRY_106,
       "note": "Generated from CompetitionAutomationData JSON Schema."
     },
     "competition.action.completed": {
@@ -4179,11 +4250,11 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "competition.action.completed",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_87,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_91,
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_100,
-      "sourceFields": SHARED_REGISTRY_102,
+      "fields": SHARED_REGISTRY_104,
+      "sourceFields": SHARED_REGISTRY_106,
       "note": "Generated from CompetitionAutomationData JSON Schema."
     },
     "competition.action.failed": {
@@ -4193,11 +4264,11 @@ export const GENERATED_EVENT_REGISTRY = {
         "id": "sample-event",
         "type": "competition.action.failed",
         "timestamp": 0,
-        "data": SHARED_REGISTRY_87,
-        "intel": SHARED_REGISTRY_36
+        "data": SHARED_REGISTRY_91,
+        "intel": SHARED_REGISTRY_40
       },
-      "fields": SHARED_REGISTRY_100,
-      "sourceFields": SHARED_REGISTRY_102,
+      "fields": SHARED_REGISTRY_104,
+      "sourceFields": SHARED_REGISTRY_106,
       "note": "Generated from CompetitionAutomationData JSON Schema."
     }
   }

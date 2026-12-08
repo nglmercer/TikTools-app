@@ -163,7 +163,25 @@ fn template_lines(result: &Value) -> Vec<String> {
         return lines;
     }
     if let Some(path) = result.get("path").and_then(Value::as_str) {
-        return vec![format!("wrote {path}")];
+        let mut lines = vec![format!("wrote {path}")];
+        // Profile exports drop events with no resolvable actions (the
+        // profile shape cannot represent them): surface exactly which ones
+        // instead of letting the operator trust an incomplete backup.
+        let skipped = result.get("skipped").and_then(Value::as_u64).unwrap_or(0);
+        if skipped > 0 {
+            lines.push(format!(
+                "warning: {skipped} event{} NOT exported (no resolvable actions):",
+                if skipped == 1 { "" } else { "s" }
+            ));
+            if let Some(entries) = result.get("skippedEvents").and_then(Value::as_array) {
+                for entry in entries {
+                    let name = entry.get("name").and_then(Value::as_str).unwrap_or("?");
+                    let id = entry.get("id").and_then(Value::as_str).unwrap_or("?");
+                    lines.push(format!("  - {name} ({id})"));
+                }
+            }
+        }
+        return lines;
     }
     if let Some(deleted) = result.get("deleted").and_then(Value::as_str) {
         return vec![format!("deleted {deleted}")];

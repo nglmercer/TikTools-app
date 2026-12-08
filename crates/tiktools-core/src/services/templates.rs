@@ -29,6 +29,20 @@ pub use bounded::{
     instantiate_template_bounded, TemplateInstantiationBudget, TemplateInstantiationError,
 };
 
+/// Millisecond coercion shared by validation and instantiation: finite
+/// numbers floor, negatives clamp to zero, exactly like the web mirror
+/// (`Math.max(0, Math.floor(x))` in `entities/rule-template`). Saturation
+/// keeps absurd magnitudes inside `u64` instead of wrapping.
+pub(crate) fn coerce_cooldown_number(number: &serde_json::Number) -> u64 {
+    number.as_u64().unwrap_or_else(|| {
+        number
+            .as_f64()
+            .filter(|value| value.is_finite())
+            .map(|value| value.floor().max(0.0) as u64)
+            .unwrap_or(0)
+    })
+}
+
 pub const RULE_TEMPLATE_VERSION: u64 = 1;
 pub const PROFILE_VERSION: u64 = 1;
 /// app.state key shared with the web gallery for user-imported templates.
@@ -89,8 +103,12 @@ pub struct RuleTemplateEvent {
     pub filters: Vec<RuleTemplateFilter>,
     #[serde(default, rename = "matchMode")]
     pub match_mode: String,
-    #[serde(rename = "cooldownMs")]
-    pub cooldown_ms: u64,
+    /// Non-negative milliseconds, or a single `{{ params.* }}` span that
+    /// resolves to one at instantiation time. Carried as a value so the
+    /// typed struct can hold either form; validation rejects everything
+    /// else.
+    #[serde(default, rename = "cooldownMs")]
+    pub cooldown_ms: Value,
     #[serde(rename = "cooldownScope")]
     pub cooldown_scope: String,
     #[serde(rename = "runMode")]

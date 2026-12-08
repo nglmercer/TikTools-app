@@ -2,6 +2,7 @@ import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
 import { createActionId, createEventId } from '../../../../automation/behavior/schema.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import type { AppliedRuleTemplate, RuleTemplate } from './rule-templates.ts';
+import { SOLE_PARAMS_PATTERN } from './rule-templates.ts';
 
 export const TEMPLATE_RECORD_BYTES = 256 * 1024;
 export const TEMPLATE_AGGREGATE_BYTES = 8 * 1024 * 1024;
@@ -9,7 +10,7 @@ const MAX_DEPTH = 64;
 const MAX_NODES = 65_536;
 const substitute = Symbol('template-substitution');
 const record = Symbol('template-record');
-const solePattern = /^\{\{\s*params\.([a-zA-Z0-9_.]+)\s*\}\}$/;
+const solePattern = SOLE_PARAMS_PATTERN;
 const spans = () => /\{\{\s*params\.([a-zA-Z0-9_.]+)\s*\}\}/g;
 interface Substitution { [substitute]: true; value: unknown; params: JsonObject }
 interface RecordPlan { [record]: true; value: unknown }
@@ -20,6 +21,23 @@ const invalid = (): never => { throw new ControlCallError('invalid_params', 'Tem
 const isSubstitution = (value: unknown): value is Substitution => !!value && typeof value === 'object' && Object.hasOwn(value, substitute);
 const isRecordPlan = (value: unknown): value is RecordPlan => !!value && typeof value === 'object' && Object.hasOwn(value, record);
 const expanding = (value: unknown, params: JsonObject): Substitution => ({ [substitute]: true, value, params });
+/** `cooldownMs` may defer to a creation-time param span; instantiation is
+ * where the number materializes. Coercion mirrors the Rust engine: finite
+ * numbers floor, negatives clamp, anything unresolvable degrades to no
+ * cooldown rather than failing the whole instantiation. */
+function resolveCooldownMs(cooldown: number | string, params: JsonObject): number {
+  const numeric = (value: unknown): number => {
+    if (typeof value === 'number' && Number.isFinite(value)) return Math.max(0, Math.floor(value));
+    if (typeof value === 'string') {
+      const parsed = Number(value.trim());
+      if (value.trim() !== '' && Number.isFinite(parsed)) return Math.max(0, Math.floor(parsed));
+    }
+    return 0;
+  };
+  if (typeof cooldown === 'number') return numeric(cooldown);
+  const sole = solePattern.exec(cooldown);
+  return numeric(sole ? lookup(params, sole[1] ?? '') : undefined);
+}
 const recorded = (value: unknown): RecordPlan => ({ [record]: true, value });
 
 function lookup(params: JsonObject, path: string): unknown {
@@ -173,7 +191,7 @@ export function instantiateBoundedTemplates(inputs: TemplateExpansionInput[]): A
         name: overrides.actionNames?.[index]?.trim() || expanding(action.name, params), typeId: action.typeId, enabled: action.enabled, config: expanding(action.config, params) });
     });
     const event = recorded({ schemaVersion: 1, id: createEventId(), name: overrides.eventName?.trim() || expanding(template.event.name, params),
-      enabled: template.event.enabled, trigger: template.event.trigger, filters: expanding(template.event.filters, params), cooldownMs: template.event.cooldownMs,
+      enabled: template.event.enabled, trigger: template.event.trigger, filters: expanding(template.event.filters, params), cooldownMs: resolveCooldownMs(template.event.cooldownMs, params),
       cooldownScope: template.event.cooldownScope, actionIds: ids, runMode: template.event.runMode, matchMode: template.event.matchMode });
     return { actions, event };
   });
