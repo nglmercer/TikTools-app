@@ -25,6 +25,7 @@ import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
 import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
+import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
 import IconFilter from '@/shared/ui/icon/icons/IconFilter.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
 import IconGrid from '@/shared/ui/icon/icons/IconGrid.vue';
@@ -66,12 +67,12 @@ const kindFilter = ref<'all' | OverlayKind>('all');
 const filterOpen = ref(false);
 const filterAnchor = shallowRef<HTMLElement | null>(null);
 const inspectorOpen = ref(false);
-const mobileEditor = ref(false);
+const mobileScreen = ref<'widgets' | 'preview' | 'editor'>('widgets');
 const panelTab = ref<OverlayPanelTab>('capas');
 const gridOn = ref(false);
 const narrowQuery = window.matchMedia('(max-width: 899px)');
 const narrow = ref(narrowQuery.matches);
-const inspectorVisible = computed(() => (narrow.value ? mobileEditor.value : inspectorOpen.value));
+const inspectorVisible = computed(() => (narrow.value ? mobileScreen.value === 'editor' : inspectorOpen.value));
 const zoomIndex = ref(2);
 const ZOOM_LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 const zoom = computed(() => ZOOM_LEVELS[zoomIndex.value] ?? 1);
@@ -127,18 +128,23 @@ function onFilterSelect(action: MenuAction): void {
 
 function openEditor(): void {
   panelTab.value = 'capas';
-  if (narrow.value) mobileEditor.value = true;
+  if (narrow.value) mobileScreen.value = 'editor';
   else inspectorOpen.value = true;
 }
 
 function pickWidget(next: OverlayKind): void {
-  // Pressing a widget deploys the editor (panel on desktop, screen on mobile).
-  openEditor();
+  // Desktop: pressing a widget deploys the editor panel. Mobile: it only
+  // moves forward to the preview; the editor is the next screen after that.
+  if (narrow.value) mobileScreen.value = 'preview';
+  else {
+    inspectorOpen.value = true;
+    panelTab.value = 'capas';
+  }
   requestKind(next);
 }
 
 function closeEditor(): void {
-  if (narrow.value) mobileEditor.value = false;
+  if (narrow.value) mobileScreen.value = 'preview';
   else inspectorOpen.value = false;
 }
 
@@ -149,7 +155,7 @@ watch(layerSelection, (id) => {
 
 function onNarrowChange(event: MediaQueryListEvent): void {
   narrow.value = event.matches;
-  if (!event.matches) mobileEditor.value = false;
+  if (!event.matches) mobileScreen.value = 'widgets';
 }
 
 function requestKind(next: OverlayKind): void {
@@ -217,56 +223,9 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="overlays-page"
-    :class="{ 'overlays-page--mobile-editing': narrow && mobileEditor }"
+    :class="{ 'overlays-page--mobile-editing': narrow && mobileScreen === 'editor' }"
     data-guide-scope="overlays"
   >
-    <header class="overlays-page__toolbar">
-      <div class="overlays-page__heading">
-        <IconLayers /><h1>{{ t('navigation.overlays') }}</h1>
-      </div>
-      <div class="overlays-page__actions">
-        <GuideButton
-          tour="overlay"
-          :capabilities="capabilities"
-          :task-state="() => ({ 'overlay.previewed': saved })"
-        />
-        <BaseButton
-          v-if="cloudAvailable"
-          data-guide="overlay-cloud-open"
-          :aria-label="t('overlays.cloud')"
-          aria-haspopup="dialog"
-          variant="primary"
-          @click="cloudOpen = true"
-        >
-          <template #icon>
-            <IconGlobe />
-          </template>{{ t('overlayLibrary.browse') }}
-        </BaseButton>
-      </div>
-      <span
-        class="overlays-page__gateway"
-        data-guide="overlay-gateway"
-        :class="`overlays-page__gateway--${tone}`"
-        role="status"
-        :title="gatewayHint || undefined"
-        :aria-description="gatewayHint || undefined"
-      >
-        <span
-          class="overlays-page__dot"
-          aria-hidden="true"
-        />
-        <span class="overlays-page__gateway-text">{{ gatewayText }}</span>
-      </span>
-      <BaseIconButton
-        :label="t('overlays.gateway.refresh')"
-        size="sm"
-        :disabled="refreshing"
-        @click="store.refresh()"
-      >
-        <IconRefresh />
-      </BaseIconButton>
-    </header>
-
     <EditorDocumentBar
       :dirty="editor.dirty.value"
       :can-undo="editor.canUndo.value"
@@ -277,15 +236,77 @@ onBeforeUnmount(() => {
       :discard-label="t('overlays.editor.discard')"
       :save-label="saving ? t('overlays.editor.saving') : t('overlays.editor.save')"
       :disabled="saving"
+      :show-discard="false"
+      :show-save="false"
       @undo="editor.undo()"
       @redo="editor.redo()"
       @discard="confirmOpen = true"
       @save="save"
     >
       <template #document>
+        <span
+          v-if="narrow"
+          class="overlays-page__mobile-nav"
+          role="group"
+          :aria-label="t('navigation.overlays')"
+        >
+          <BaseIconButton
+            :label="t('overlays.widgets')"
+            size="sm"
+            :pressed="mobileScreen === 'widgets'"
+            @click="mobileScreen = 'widgets'"
+          >
+            <IconLayers />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('overlays.preview.title')"
+            size="sm"
+            :pressed="mobileScreen === 'preview'"
+            @click="mobileScreen = 'preview'"
+          >
+            <IconEye />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('overlays.editor.title')"
+            size="sm"
+            :pressed="mobileScreen === 'editor'"
+            @click="openEditor"
+          >
+            <IconPencil />
+          </BaseIconButton>
+        </span>
+        <IconLayers />
         <strong class="overlays-page__doc-name">{{ kindName }}</strong>
       </template>
       <template #actions>
+        <GuideButton
+          tour="overlay"
+          :capabilities="capabilities"
+          :task-state="() => ({ 'overlay.previewed': saved })"
+        />
+        <BaseButton
+          v-if="cloudAvailable"
+          data-guide="overlay-cloud-open"
+          :aria-label="t('overlays.cloud')"
+          aria-haspopup="dialog"
+          @click="cloudOpen = true"
+        >
+          <template #icon>
+            <IconGlobe />
+          </template>{{ t('overlayLibrary.browse') }}
+        </BaseButton>
+        <BaseIconButton
+          class="overlays-page__gateway-btn"
+          :class="`overlays-page__gateway--${tone}`"
+          data-guide="overlay-gateway"
+          :label="gatewayText"
+          :hint="gatewayHint || gatewayText"
+          size="sm"
+          :disabled="refreshing"
+          @click="store.refresh()"
+        >
+          <IconRefresh />
+        </BaseIconButton>
         <BaseButton
           v-if="!narrow"
           size="sm"
@@ -323,7 +344,8 @@ onBeforeUnmount(() => {
       class="overlays-page__workspace"
       :class="{ 'overlays-page__workspace--grid': gridOn }"
       storage-key="local-overlays"
-      :sidebar-open="!(narrow && mobileEditor)"
+      :sidebar-open="!(narrow && mobileScreen !== 'widgets')"
+      :center-open="!(narrow && mobileScreen === 'widgets')"
       :inspector-open="inspectorVisible"
       :sidebar-resize-label="t('overlays.editor.resizeSidebar')"
       :inspector-resize-label="t('overlays.editor.resizeInspector')"
@@ -436,6 +458,16 @@ onBeforeUnmount(() => {
           >
             <IconGrid />
           </BaseIconButton>
+          <BaseButton
+            v-if="narrow && mobileScreen === 'preview'"
+            size="sm"
+            variant="primary"
+            @click="openEditor"
+          >
+            <template #icon>
+              <IconPencil />
+            </template>{{ t('overlays.editor.title') }}
+          </BaseButton>
         </div>
       </template>
       <template #canvas>
@@ -445,14 +477,29 @@ onBeforeUnmount(() => {
           :kind="kind"
           :design="editor.draft.value"
           :zoom="zoom"
-        />
-      </template>
-      <template #canvas-status>
-        <span>{{ t('overlays.preview.canvas') }}</span>
-        <span>{{ kindName }}</span>
-        <span v-if="editor.dirty.value">●</span>
-        <span class="overlays-page__status-space" />
-        <span>{{ gatewayText }}</span>
+        >
+          <template #footer-actions>
+            <BaseButton
+              size="sm"
+              :disabled="!editor.dirty.value || saving"
+              @click="confirmOpen = true"
+            >
+              <template #icon>
+                <IconClose />
+              </template>{{ t('overlays.editor.discard') }}
+            </BaseButton>
+            <BaseButton
+              size="sm"
+              variant="primary"
+              :disabled="!editor.dirty.value || saving"
+              @click="save"
+            >
+              <template #icon>
+                <IconCheck />
+              </template>{{ saving ? t('overlays.editor.saving') : t('overlays.editor.save') }}
+            </BaseButton>
+          </template>
+        </OverlayPreviewPanel>
       </template>
       <template #inspector>
         <OverlayEditorPanel
@@ -465,7 +512,7 @@ onBeforeUnmount(() => {
               size="sm"
               @click="closeEditor"
             >
-              ← {{ t('overlays.widgets') }}
+              ← {{ t('overlays.preview.title') }}
             </BaseButton>
             <BaseIconButton
               v-else

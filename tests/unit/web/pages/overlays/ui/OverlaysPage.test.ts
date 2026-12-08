@@ -54,7 +54,7 @@ async function openPropiedades(wrapper: Wrapper) {
 describe('OverlaysPage', () => {
   it('shows the gateway status and the redacted source url', async () => {
     const { wrapper } = await mountPage();
-    expect(wrapper.get('.overlays-page__gateway').text()).toContain('Ready on port 19999');
+    expect(wrapper.get('.overlays-page__gateway-btn').attributes('aria-label')).toContain('Ready on port 19999');
     expect(wrapper.get<HTMLInputElement>('#overlay-source-url').element.value).toBe(
       'http://127.0.0.1:19999/widgets/follow/#token=••••••••',
     );

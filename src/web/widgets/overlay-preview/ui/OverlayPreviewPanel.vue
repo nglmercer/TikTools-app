@@ -11,6 +11,8 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
 import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
+import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
+import IconEyeOff from '@/shared/ui/icon/icons/IconEyeOff.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
@@ -28,6 +30,7 @@ const { t } = useI18n();
 const store = useOverlaysStore();
 const replay = ref(0);
 const copied = ref(false);
+const showUrl = ref(false);
 const copyError = ref<string | null>(null);
 let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 const canvas = useTemplateRef('canvas');
@@ -105,7 +108,6 @@ onBeforeUnmount(() => {
     class="overlay-preview"
     header-layout="inline"
     :title="t('overlays.preview.title')"
-    :subtitle="t('overlays.preview.canvas')"
     flush
   >
     <template #actions>
@@ -142,19 +144,19 @@ onBeforeUnmount(() => {
           data-guide="overlay-ranking-source"
           v-model="rankingSource"
         />
-        <label
-          class="overlay-preview__label"
-          for="overlay-source-url"
-          :title="t('overlays.source.note')"
-        >{{ t('overlays.source.title') }}</label>
-        <div class="overlay-preview__url" data-guide="overlay-url">
+        <div
+          class="overlay-preview__url"
+          data-guide="overlay-url"
+        >
           <BaseTextField
+            v-show="showUrl"
             id="overlay-source-url"
             :model-value="url"
             readonly
             size="sm"
             spellcheck="false"
           />
+          <span class="overlay-preview__url-spacer" />
           <BaseButton
             size="sm"
             :disabled="!copyReady"
@@ -166,6 +168,17 @@ onBeforeUnmount(() => {
             </template>
             {{ copied ? t('overlays.source.copied') : t('overlays.source.copy') }}
           </BaseButton>
+          <slot name="footer-actions" />
+          <BaseIconButton
+            :label="t('overlays.source.title')"
+            :hint="t('overlays.source.note')"
+            size="sm"
+            :pressed="showUrl"
+            @click="showUrl = !showUrl"
+          >
+            <IconEyeOff v-if="showUrl" />
+            <IconEye v-else />
+          </BaseIconButton>
         </div>
         <p
           v-if="copyError"

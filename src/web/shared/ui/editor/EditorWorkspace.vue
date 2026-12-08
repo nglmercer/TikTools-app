@@ -10,9 +10,10 @@ const props = withDefaults(
     initialRightWidth?: number;
     /** Collapsing a panel removes its track so the canvas takes the space. */
     sidebarOpen?: boolean;
+    centerOpen?: boolean;
     inspectorOpen?: boolean;
   }>(),
-  { initialLeftWidth: 220, initialRightWidth: 340, sidebarOpen: true, inspectorOpen: true },
+  { initialLeftWidth: 220, initialRightWidth: 340, sidebarOpen: true, centerOpen: true, inspectorOpen: true },
 );
 
 const LEFT_MIN = 180;
@@ -60,7 +61,7 @@ function persistWidths(): void {
 const workspaceStyle = computed(() => {
   const tracks: string[] = [];
   if (props.sidebarOpen) tracks.push(`${leftWidth.value}px`, '8px');
-  tracks.push('minmax(0, 1fr)');
+  if (props.centerOpen) tracks.push('minmax(0, 1fr)');
   if (props.inspectorOpen) tracks.push('8px', `${rightWidth.value}px`);
   return { gridTemplateColumns: tracks.join(' ') };
 });
@@ -140,7 +141,10 @@ onBeforeUnmount(endResize);
       @dblclick="leftWidth = initialLeftWidth; persistWidths()"
       @keydown="resizeWithKeyboard('left', $event)"
     />
-    <div class="editor-workspace__center">
+    <div
+      v-if="centerOpen"
+      class="editor-workspace__center"
+    >
       <div
         v-if="$slots['canvas-toolbar']"
         class="editor-workspace__canvas-toolbar"

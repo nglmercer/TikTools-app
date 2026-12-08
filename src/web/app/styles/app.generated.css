@@ -5336,14 +5336,14 @@
   height: 360px;
 }
 
-.overlay-preview__label {
-  color: var(--color-text-muted);
-  font-size: var(--font-size-sm);
-}
-
 .overlay-preview__url {
   display: flex;
+  align-items: center;
   gap: var(--space-2);
+}
+
+.overlay-preview__url-spacer {
+  flex: 1;
 }
 
 .overlay-preview__url > :first-child {
@@ -5365,11 +5365,10 @@
   color: var(--color-danger-hover);
 }
 @media (width < 800px) {
+ .overlay-preview__url .base-button__label { display:none; }
  .overlay-preview { height:auto; }
  .overlay-preview__workarea { height:auto; min-height:160px; padding:var(--space-4); }
  .overlay-preview__url { flex-wrap:wrap; }
- .overlay-preview__url > :first-child { flex-basis:100%; }
- .overlay-preview__url > .base-button { width:100%; }
 }
 
 /* src/web/widgets/overlay-preview/ui/RankingSourceOptions.vue. */
@@ -8719,13 +8718,8 @@ button.explore-list__open:focus-visible {
 }
 
 /* src/web/pages/overlays/ui/OverlaysPage.vue. */
-.overlays-page__heading { display:flex; align-items:center; gap:var(--space-4); }
-.overlays-page__heading h1 { margin:0; font-size:var(--font-size-lg); font-weight:var(--font-weight-semibold); }
-.overlays-page__actions { display:flex; gap:var(--space-4); margin-left:auto; }
 .overlays-page__doc-name { font-weight:var(--font-weight-semibold); }
-
-.overlays-page__toolbar { flex-wrap:wrap; padding-bottom:var(--space-4); border-bottom:1px solid var(--color-border-subtle); }
-.overlays-page__gateway { flex-basis:auto; }
+.overlays-page__mobile-nav { display:flex; align-items:center; gap:var(--space-1); }
 
 .overlays-page__widget-tools { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-3); }
 .overlays-page__widget-tools > .base-text-field { flex:1; min-width:0; }
@@ -8748,62 +8742,12 @@ button.explore-list__open:focus-visible {
 
 
 
-.overlays-page__toolbar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-
-
-.overlays-page__gateway {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-3);
-  min-width: 0;
-  color: var(--color-text-muted);
-  white-space: nowrap;
-}
-
-.overlays-page__gateway-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.overlays-page__gateway-title {
-  color: var(--color-text);
-  font-weight: var(--font-weight-semibold);
-}
-
-.overlays-page__dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--color-text-subtle);
-}
-
-.overlays-page__gateway--ok .overlays-page__dot {
-  background: var(--color-success);
-}
-
-.overlays-page__gateway--busy .overlays-page__dot {
-  background: var(--color-warning);
-}
-
-.overlays-page__gateway--error .overlays-page__dot {
-  background: var(--color-danger);
-}
-
-.overlays-page__hint {
-  overflow: hidden;
-  color: var(--color-warning);
-  font-size: var(--font-size-sm);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
+/* Single gateway indicator: icon button whose tooltip carries the status. */
+.overlays-page__gateway-btn { position:relative; }
+.overlays-page__gateway-btn::after { content:''; position:absolute; top:2px; right:2px; width:7px; height:7px; border-radius:50%; background:var(--color-text-subtle); }
+.overlays-page__gateway--ok::after { background:var(--color-success); }
+.overlays-page__gateway--busy::after { background:var(--color-warning); }
+.overlays-page__gateway--error::after { background:var(--color-danger); }
 
 .overlays-page__error {
   display: flex;
@@ -8826,12 +8770,11 @@ button.explore-list__open:focus-visible {
   min-height: 0;
 }
 
-.overlays-page__status-space { margin-left:auto; }
 .overlays-page__canvas-tools { display:flex; align-items:center; gap:var(--space-1); }
 
 /* Floating canvas toolbar (cloud-style pill) + optional grid aid. */
 .overlays-page__workspace .editor-workspace__center { position:relative; }
-.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; top:var(--space-3); left:var(--space-3); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
+.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; bottom:var(--space-3); left:50%; transform:translateX(-50%); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
 .overlays-page__workspace--grid .overlay-preview__canvas { background-image:linear-gradient(var(--color-border-subtle) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px); background-size:32px 32px; }
 
 .overlays-page__inspector .layers-editor { padding:var(--space-3); }
@@ -8877,31 +8820,12 @@ button.explore-list__open:focus-visible {
     overflow-y: auto;
   }
 
-  /* Toolbar wraps: the gateway status shrinks and the hint gets its own line. */
-  .overlays-page__toolbar {
-    flex-wrap: wrap;
-    row-gap: var(--space-2);
-  }
-
-  .overlays-page__gateway {
-    flex: 1;
-  }
-
-  .overlays-page__hint {
-    flex-basis: 100%;
-    white-space: normal;
-  }
-
   .overlays-page__workspace {
     flex: none;
   }
 
-  .overlays-page__heading { display:none; }
-  .overlays-page__actions { margin-left:0; }
   .overlays-page__preview { min-height:300px; }
   .overlays-page__inspector { height:auto; min-height:360px; }
-  .overlays-page__gateway { flex-basis:calc(100% - 60px); order:2; }
-  .overlays-page__toolbar > .base-icon-button { order:3; }
 }
 
 /* src/web/pages/points/ui/PointsPage.vue. */
@@ -9374,11 +9298,43 @@ h3 {
 }
 
 @media (width < 900px) {
-  .editor-document-bar,
+  /* One compact icon-only row instead of stacked full-width text buttons. */
+  .editor-document-bar {
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    flex-wrap: wrap;
+  }
+
   .editor-document-bar__document,
   .editor-document-bar__actions {
-    align-items: stretch;
-    flex-direction: column;
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .editor-document-bar__document {
+    flex: 1;
+  }
+
+  .editor-document-bar__actions {
+    flex: none;
+    margin-left: auto;
+  }
+
+  .editor-document-bar .base-button__label {
+    display: none;
+  }
+
+  .editor-document-bar__dirty {
+    font-size: 0;
+  }
+
+  .editor-document-bar__dirty::before {
+    content: '●';
+    font-size: 10px;
+    color: var(--color-warning);
   }
 }
 

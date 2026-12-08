@@ -37,11 +37,43 @@
 }
 
 @media (width < 900px) {
-  .editor-document-bar,
+  /* One compact icon-only row instead of stacked full-width text buttons. */
+  .editor-document-bar {
+    align-items: center;
+    gap: var(--space-2);
+    padding: var(--space-2) var(--space-3);
+    flex-wrap: wrap;
+  }
+
   .editor-document-bar__document,
   .editor-document-bar__actions {
-    align-items: stretch;
-    flex-direction: column;
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .editor-document-bar__document {
+    flex: 1;
+  }
+
+  .editor-document-bar__actions {
+    flex: none;
+    margin-left: auto;
+  }
+
+  .editor-document-bar .base-button__label {
+    display: none;
+  }
+
+  .editor-document-bar__dirty {
+    font-size: 0;
+  }
+
+  .editor-document-bar__dirty::before {
+    content: '●';
+    font-size: 10px;
+    color: var(--color-warning);
   }
 }
 

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import EditorHistoryControls from '@/shared/ui/editor/EditorHistoryControls.vue';
+import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
+import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
 
 withDefaults(
   defineProps<{
@@ -14,8 +16,11 @@ withDefaults(
     saveLabel: string;
     disabled?: boolean;
     saveDisabled?: boolean;
+    /** Pages that render discard/save in a footer instead of the header pass false. */
+    showDiscard?: boolean;
+    showSave?: boolean;
   }>(),
-  { disabled: false, saveDisabled: false },
+  { disabled: false, saveDisabled: false, showDiscard: true, showSave: true },
 );
 
 const emit = defineEmits<{ undo: []; redo: []; discard: []; save: [] }>();
@@ -42,19 +47,25 @@ const emit = defineEmits<{ undo: []; redo: []; discard: []; save: [] }>();
       />
       <slot name="actions" />
       <BaseButton
+        v-if="showDiscard"
         size="sm"
         :disabled="!dirty || disabled"
         @click="emit('discard')"
       >
-        {{ discardLabel }}
+        <template #icon>
+          <IconClose />
+        </template>{{ discardLabel }}
       </BaseButton>
       <BaseButton
+        v-if="showSave"
         size="sm"
         variant="primary"
         :disabled="!dirty || disabled || saveDisabled"
         @click="emit('save')"
       >
-        {{ saveLabel }}
+        <template #icon>
+          <IconCheck />
+        </template>{{ saveLabel }}
       </BaseButton>
     </div>
   </div>
