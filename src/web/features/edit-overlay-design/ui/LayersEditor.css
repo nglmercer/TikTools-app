@@ -67,6 +67,8 @@
 }
 
 .layers-editor__range output {
+  opacity: 0.55;
+  transition: opacity var(--duration-fast) var(--ease-out);
   min-width: 48px;
   color: var(--color-text-muted);
   font-family: var(--font-family-mono);
@@ -75,3 +77,8 @@
 }
 
 .layers-editor__detail-head { display:flex; align-items:center; gap:var(--space-2); padding-bottom:var(--space-2); }
+
+.layers-editor__range:hover output,
+.layers-editor__range:focus-within output {
+  opacity: 1;
+}

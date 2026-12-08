@@ -38,6 +38,8 @@ const { focusIndex, select, onKeydown, setElement } = useRovingSelection(toRef(p
       :aria-checked="index === selectedIndex"
       :tabindex="index === focusIndex ? 0 : -1"
       :disabled="disabled || option.disabled"
+      :title="option.label"
+      :aria-label="option.label"
       @click="select(index)"
     >
       <component

@@ -50,3 +50,23 @@
   cursor: default;
 }
 
+.base-slider::-moz-range-track {
+  height: 4px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--slider-track);
+}
+
+.base-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--slider-progress);
+}
+
+.base-slider::-moz-range-thumb {
+  width: 10px;
+  height: 16px;
+  border: var(--border-width) solid var(--color-bg-app);
+  border-radius: var(--radius-sm);
+  background: var(--slider-thumb);
+}

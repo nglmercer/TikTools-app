@@ -11,6 +11,8 @@
 }
 
 .design-control__value {
+  opacity: 0.55;
+  transition: opacity var(--duration-fast) var(--ease-out);
   min-width: 48px;
   color: var(--color-text-muted);
   font-family: var(--font-family-mono);
@@ -18,3 +20,7 @@
   text-align: right;
 }
 
+.design-control__range:hover .design-control__value,
+.design-control__range:focus-within .design-control__value {
+  opacity: 1;
+}

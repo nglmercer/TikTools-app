@@ -100,6 +100,7 @@
   /* Mobile editing is a separate screen: compact preview on top, editor below. */
   .overlays-page--mobile-editing .editor-workspace__center { flex:none; }
   .overlays-page--mobile-editing .overlays-page__preview { min-height:280px; }
+  .overlays-page .overlay-editor-panel .base-segmented__label { display:none; }
 }
 @media (width < 800px) {
   .overlays-page {

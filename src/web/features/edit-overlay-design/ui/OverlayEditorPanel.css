@@ -25,3 +25,61 @@
   flex: 1;
   min-height: 0;
 }
+
+/* Editor controls row (close, name, save / type, history, discard). */
+.editor-controls {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.ec-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ec-row .base-button--primary {
+  flex: none;
+  white-space: nowrap;
+}
+
+.ec-name {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  min-height: var(--control-height-md);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-field);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.ec-type {
+  min-height: var(--control-height-sm);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-field);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* Embedded inspector: its own panel title repeats the tab label; drop it. */
+.overlay-editor-panel .design-inspector--embedded .base-panel__title {
+  display: none;
+}
+
+.overlay-editor-panel .design-inspector--embedded .base-panel__header {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.overlay-editor-panel .base-tabs__list {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}

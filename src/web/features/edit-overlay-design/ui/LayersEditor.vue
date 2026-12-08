@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, markRaw, ref, shallowRef, useId, watch } from 'vue';
+import { computed, markRaw, ref, shallowRef, useId, watch, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { WidgetLayer, WidgetTemplateToken } from '../../../../widgets/sdk/template.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -9,6 +9,7 @@ import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
 import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
+import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconGrip from '@/shared/ui/icon/icons/IconGrip.vue';
 import IconChevronUp from '@/shared/ui/icon/icons/IconChevronUp.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
@@ -60,8 +61,18 @@ const addMenu = computed<MenuEntry[]>(() =>
     ],
   })),
 );
+const SIDE_ICONS: Record<string, Component> = {
+  left: markRaw(IconChevronLeft),
+  right: markRaw(IconChevronRight),
+  top: markRaw(IconChevronUp),
+  bottom: markRaw(IconChevronDown),
+};
 const sides = computed(() =>
-  (['left', 'right', 'top', 'bottom'] as const).map((side) => ({ value: side, label: t(`overlays.editor.placements.${side}`) })),
+  (['left', 'right', 'top', 'bottom'] as const).map((side) => ({
+    value: side,
+    label: t(`overlays.editor.placements.${side}`),
+    icon: SIDE_ICONS[side],
+  })),
 );
 const fontSize = computed(() => layer.value?.fontSize ?? (layer.value?.field === 'name' ? 27 : 15));
 const fontWeight = computed(() => layer.value?.fontWeight ?? (layer.value?.field === 'name' ? 800 : 400));
@@ -98,7 +109,7 @@ function add(action: MenuAction): void {
 
 <template>
   <div class="layers-editor">
-    <div v-if="showList && !(masterDetail && detailOpen)" class="layers-editor__toolbar">
+    <div v-if="showList" class="layers-editor__toolbar">
       <BaseButton
         size="sm"
         aria-haspopup="menu"

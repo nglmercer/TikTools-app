@@ -32,7 +32,7 @@ import IconHeart from '@/shared/ui/icon/icons/IconHeart.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconTrophy from '@/shared/ui/icon/icons/IconTrophy.vue';
 import IconUsers from '@/shared/ui/icon/icons/IconUsers.vue';
-import IconClose from '@/shared/ui/icon/icons/IconClose.vue';
+import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
 import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
 import IconFilter from '@/shared/ui/icon/icons/IconFilter.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
@@ -265,6 +265,11 @@ onBeforeUnmount(() => {
       @save="save"
     >
       <template #document>
+      <component
+        :is="KIND_ICONS[kind]"
+        class="overlays-page__kind-icon"
+      />
+      <strong class="overlays-page__doc-name">{{ kindName }}</strong>
         <span
           v-if="narrow"
           class="overlays-page__mobile-nav"
@@ -296,11 +301,7 @@ onBeforeUnmount(() => {
             <IconPencil />
           </BaseIconButton>
         </span>
-        <component
-          :is="KIND_ICONS[kind]"
-          class="overlays-page__kind-icon"
-        />
-        <strong class="overlays-page__doc-name">{{ kindName }}</strong>
+
       </template>
       <template #actions>
         <GuideButton
@@ -517,11 +518,11 @@ onBeforeUnmount(() => {
           <template #actions>
             <BaseIconButton
               v-if="!narrow"
-              :label="t('common.close')"
+              :label="t('overlays.editor.title')"
               size="sm"
               @click="closeEditor"
             >
-              <IconClose />
+              <IconChevronRight />
             </BaseIconButton>
           </template>
           <template #capas>
@@ -535,6 +536,7 @@ onBeforeUnmount(() => {
             <DesignInspector
               hide-layers-section
               embedded
+              class="design-inspector--embedded"
               data-guide="overlay-design"
               v-model:layer-selection="layerSelection"
               :editor="editor"

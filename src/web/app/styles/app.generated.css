@@ -2619,6 +2619,26 @@
   cursor: default;
 }
 
+.base-slider::-moz-range-track {
+  height: 4px;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--slider-track);
+}
+
+.base-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: var(--radius-sm);
+  background: var(--slider-progress);
+}
+
+.base-slider::-moz-range-thumb {
+  width: 10px;
+  height: 16px;
+  border: var(--border-width) solid var(--color-bg-app);
+  border-radius: var(--radius-sm);
+  background: var(--slider-thumb);
+}
 /* src/web/shared/ui/spin-box/BaseSpinBox.vue. */
 .base-spin-box {
   display: inline-flex;
@@ -6502,6 +6522,8 @@
 }
 
 .design-control__value {
+  opacity: 0.55;
+  transition: opacity var(--duration-fast) var(--ease-out);
   min-width: 48px;
   color: var(--color-text-muted);
   font-family: var(--font-family-mono);
@@ -6509,6 +6531,10 @@
   text-align: right;
 }
 
+.design-control__range:hover .design-control__value,
+.design-control__range:focus-within .design-control__value {
+  opacity: 1;
+}
 /* src/web/features/edit-overlay-design/ui/DesignInspector.vue. */
 .design-inspector {
   height: 100%;
@@ -6576,6 +6602,64 @@
 .overlay-editor-panel__pane > * {
   flex: 1;
   min-height: 0;
+}
+
+/* Editor controls row (close, name, save / type, history, discard). */
+.editor-controls {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.ec-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.ec-row .base-button--primary {
+  flex: none;
+  white-space: nowrap;
+}
+
+.ec-name {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  min-height: var(--control-height-md);
+  padding: var(--space-2) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-field);
+  color: var(--color-text);
+  font: inherit;
+}
+
+.ec-type {
+  min-height: var(--control-height-sm);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-field);
+  color: var(--color-text);
+  font: inherit;
+}
+
+/* Embedded inspector: its own panel title repeats the tab label; drop it. */
+.overlay-editor-panel .design-inspector--embedded .base-panel__title {
+  display: none;
+}
+
+.overlay-editor-panel .design-inspector--embedded .base-panel__header {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+.overlay-editor-panel .base-tabs__list {
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 /* src/web/features/edit-overlay-design/ui/LayersEditor.vue. */
 .layers-editor__grip { flex:none; color:var(--color-text-subtle); }
@@ -6646,6 +6730,8 @@
 }
 
 .layers-editor__range output {
+  opacity: 0.55;
+  transition: opacity var(--duration-fast) var(--ease-out);
   min-width: 48px;
   color: var(--color-text-muted);
   font-family: var(--font-family-mono);
@@ -6654,6 +6740,11 @@
 }
 
 .layers-editor__detail-head { display:flex; align-items:center; gap:var(--space-2); padding-bottom:var(--space-2); }
+
+.layers-editor__range:hover output,
+.layers-editor__range:focus-within output {
+  opacity: 1;
+}
 /* src/web/features/edit-overlay-design/ui/TextLinesEditor.vue. */
 .text-lines {
   display: flex;
@@ -8816,6 +8907,7 @@ button.explore-list__open:focus-visible {
   /* Mobile editing is a separate screen: compact preview on top, editor below. */
   .overlays-page--mobile-editing .editor-workspace__center { flex:none; }
   .overlays-page--mobile-editing .overlays-page__preview { min-height:280px; }
+  .overlays-page .overlay-editor-panel .base-segmented__label { display:none; }
 }
 @media (width < 800px) {
   .overlays-page {

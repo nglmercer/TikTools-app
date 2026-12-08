@@ -1,7 +1,19 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue';
+import { computed, markRaw, useId, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { WidgetAlign, WidgetStyle } from '../../../../widgets/sdk/template.ts';
+import IconAlignCenterX from '@/shared/ui/icon/icons/IconAlignCenterX.vue';
+import IconAlignLeft from '@/shared/ui/icon/icons/IconAlignLeft.vue';
+import IconAlignRight from '@/shared/ui/icon/icons/IconAlignRight.vue';
+import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
+import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
+import IconChevronRight from '@/shared/ui/icon/icons/IconChevronRight.vue';
+import IconChevronUp from '@/shared/ui/icon/icons/IconChevronUp.vue';
+import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
+import IconMinus from '@/shared/ui/icon/icons/IconMinus.vue';
+import IconRows from '@/shared/ui/icon/icons/IconRows.vue';
+import IconStop from '@/shared/ui/icon/icons/IconStop.vue';
+import IconZap from '@/shared/ui/icon/icons/IconZap.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseColorField from '@/shared/ui/color-field/BaseColorField.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
@@ -27,12 +39,37 @@ const value = computed(() => props.control.get(props.design, props.defaults));
 const controlDisabled = computed(
   () => props.disabled || (props.control.kind === 'range' && props.control.disabled?.(props.design) === true),
 );
+const ALIGN_ICONS: Record<string, Component> = {
+  left: markRaw(IconAlignLeft),
+  center: markRaw(IconAlignCenterX),
+  right: markRaw(IconAlignRight),
+};
+const CHOICE_ICONS: Record<string, Component> = {
+  'slide-up': markRaw(IconChevronUp),
+  'slide-down': markRaw(IconChevronDown),
+  'slide-left': markRaw(IconChevronLeft),
+  'slide-right': markRaw(IconChevronRight),
+  pop: markRaw(IconZap),
+  fade: markRaw(IconEye),
+  none: markRaw(IconStop),
+  spring: markRaw(IconZap),
+  standard: markRaw(IconMinus),
+  linear: markRaw(IconRows),
+};
 const alignOptions = computed(() =>
-  (['left', 'center', 'right'] as const).map((option) => ({ value: option, label: t(`overlays.editor.align.${option}`) })),
+  (['left', 'center', 'right'] as const).map((option) => ({
+    value: option,
+    label: t(`overlays.editor.align.${option}`),
+    icon: ALIGN_ICONS[option],
+  })),
 );
 const choiceOptions = computed(() =>
   props.control.kind === 'choice'
-    ? props.control.options.map((option) => ({ value: option, label: t(`overlays.editor.${props.control.kind === 'choice' ? props.control.labelKey : ''}.${option}`) }))
+    ? props.control.options.map((option) => ({
+        value: option,
+        label: t(`overlays.editor.${props.control.kind === 'choice' ? props.control.labelKey : ''}.${option}`),
+        icon: CHOICE_ICONS[option],
+      }))
     : [],
 );
 const unitLabel = computed(() => (props.control.kind === 'range' ? props.control.unit : ''));
