@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, markRaw } from 'vue';
+import { computed, markRaw, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
@@ -20,7 +20,7 @@ import BaseTabs from '@/shared/ui/tabs/BaseTabs.vue';
  */
 type SettingsSection = 'general' | 'account';
 
-const sections: ReadonlyArray<{ id: SettingsSection; icon: typeof IconGear }> = [
+const sections: ReadonlyArray<{ id: SettingsSection; icon: Component }> = [
   { id: 'general', icon: markRaw(IconGear) },
   { id: 'account', icon: markRaw(IconGlobe) },
 ];

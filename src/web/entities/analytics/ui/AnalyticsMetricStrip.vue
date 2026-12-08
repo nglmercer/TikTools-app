@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, useTemplateRef } from 'vue';
+import { computed, useTemplateRef, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsDayRow, AnalyticsTotals } from '../../../../shared/messages.ts';
 import { formatCount } from '@/shared/lib/intl.ts';
@@ -33,7 +33,7 @@ const props = defineProps<{
 }>();
 
 const { t, locale } = useI18n();
-const icons: Record<AnalyticsMetric, typeof IconChat> = {
+const icons: Record<AnalyticsMetric, Component> = {
   chats: IconChat,
   gifts: IconCoins,
   likes: IconHeart,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, type Component } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { AnalyticsSummaryData } from '../../../../shared/messages.ts';
 import {
@@ -50,7 +50,7 @@ const hasHourly = computed(() =>
 const zoneSuffix = computed(() => formatZoneShort(locale.value));
 // Every option carries its metric icon tinted in the chart color, so the
 // picker itself is the legend — no separate swatch row repeating the labels.
-const metricIcons: Record<AnalyticsMetric, typeof IconChat> = {
+const metricIcons: Record<AnalyticsMetric, Component> = {
   chats: IconChat,
   gifts: IconCoins,
   likes: IconHeart,
