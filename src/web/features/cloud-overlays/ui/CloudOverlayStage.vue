@@ -30,6 +30,7 @@ const props = withDefaults(
 
 const emit = defineEmits<{
   select: [id: string | null, additive: boolean];
+  selectMany: [ids: string[]];
   patch: [updates: Record<string, Box>];
   remove: [ids: string[]];
 }>();
@@ -38,6 +39,7 @@ const SAMPLING = 6;
 const handles: readonly ResizeHandle[] = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
 const stage = useTemplateRef<HTMLElement>('stage');
 const drag = ref<DragState | null>(null);
+const marquee = ref<{ startX: number; startY: number; x: number; y: number; width: number; height: number } | null>(null);
 const primaryId = computed(() => props.selectedIds.at(-1) ?? null);
 
 function frameElement(): HTMLElement | null {
@@ -55,6 +57,27 @@ function isHandle(value: string | undefined): value is ResizeHandle {
 
 function clamp(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
+}
+
+function canvasPoint(event: PointerEvent): { x: number; y: number } | null {
+  const frame = frameElement();
+  if (!frame) return null;
+  const rect = frame.getBoundingClientRect();
+  const scale = rect.width / props.document.canvas.width;
+  if (!(scale > 0)) return null;
+  return { x: (event.clientX - rect.left) / scale, y: (event.clientY - rect.top) / scale };
+}
+
+function marqueeStyle(): Record<string, string> {
+  const rect = marquee.value;
+  if (!rect) return {};
+  const { canvas } = props.document;
+  return {
+    left: `${rect.x / canvas.width * 100}%`,
+    top: `${rect.y / canvas.height * 100}%`,
+    width: `${rect.width / canvas.width * 100}%`,
+    height: `${rect.height / canvas.height * 100}%`,
+  };
 }
 
 function element(id: string) {
@@ -138,6 +161,11 @@ function onPointerDown(event: PointerEvent): void {
   }
   if (!id) {
     emit('select', null, false);
+    const point = canvasPoint(event);
+    if (point) {
+      marquee.value = { startX: point.x, startY: point.y, x: point.x, y: point.y, width: 0, height: 0 };
+      stage.value?.setPointerCapture?.(event.pointerId);
+    }
     return;
   }
   if (event.shiftKey) {
@@ -149,6 +177,21 @@ function onPointerDown(event: PointerEvent): void {
 }
 
 function onPointerMove(event: PointerEvent): void {
+  if (marquee.value) {
+    const point = canvasPoint(event);
+    if (!point) return;
+    const start = marquee.value;
+    const x = clamp(Math.min(start.startX, point.x), 0, props.document.canvas.width);
+    const y = clamp(Math.min(start.startY, point.y), 0, props.document.canvas.height);
+    marquee.value = {
+      ...start,
+      x,
+      y,
+      width: clamp(Math.abs(point.x - start.startX), 0, props.document.canvas.width - x),
+      height: clamp(Math.abs(point.y - start.startY), 0, props.document.canvas.height - y),
+    };
+    return;
+  }
   const state = drag.value;
   if (!state) return;
   const dx = (event.clientX - state.startClientX) / state.scale;
@@ -263,6 +306,22 @@ function resizeBy(state: DragState, dx: number, dy: number): void {
 }
 
 function onPointerUp(event: PointerEvent): void {
+  if (marquee.value) {
+    const rect = marquee.value;
+    const ids = rect.width > 2 && rect.height > 2
+      ? props.document.elements
+        .filter((element) =>
+          element.x < rect.x + rect.width
+          && element.x + element.width > rect.x
+          && element.y < rect.y + rect.height
+          && element.y + element.height > rect.y)
+        .map((element) => element.id)
+      : [];
+    marquee.value = null;
+    stage.value?.releasePointerCapture?.(event.pointerId);
+    emit('selectMany', ids);
+    return;
+  }
   const state = drag.value;
   if (!state) return;
   const updates: Record<string, Box> = {};
@@ -346,6 +405,12 @@ function onKeydown(event: KeyboardEvent): void {
         :style="{ top: `${line / document.canvas.height * 100}%` }"
       />
     </div>
+    <div
+      v-if="marquee"
+      class="cloud-overlay-stage__marquee"
+      :style="marqueeStyle()"
+      aria-hidden="true"
+    />
     <div
       v-for="id in selectedIds"
       :key="id"

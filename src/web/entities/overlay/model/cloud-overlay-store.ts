@@ -187,6 +187,10 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
     }
   }
 
+  function selectMany(ids: string[]): void {
+    selectionIds.value = [...new Set(ids)];
+  }
+
   function select(id: string | null, additive = false): void {
     if (!id) {
       selectionIds.value = [];
@@ -394,6 +398,7 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
     undo,
     redo,
     select,
+    selectMany,
     setCanvas,
     setTitle,
     setKind,

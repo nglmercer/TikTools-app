@@ -311,6 +311,7 @@ function setKind(value: string): void {
             :values="live.latest.value?.sticky ?? {}"
             :disabled="overlay.saving"
             @select="onSelect"
+            @select-many="overlay.selectMany"
             @patch="onPatch"
             @remove="onRemove"
           />
