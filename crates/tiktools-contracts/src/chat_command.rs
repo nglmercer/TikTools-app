@@ -81,10 +81,15 @@ pub fn apply_chat_command_fields(data: &mut Map<String, Value>) {
 }
 
 /// Canonicalizes the command fields of one automation event value when it is
-/// a `tiktok.chat` envelope with an object payload. Other event types pass
-/// through untouched.
+/// a chat envelope with an object payload. Both `tiktok.chat` and the generic
+/// `live.chat` qualify: a rule stored with either trigger evaluates the same
+/// parsed fields. Other event types pass through untouched.
 pub fn canonicalize_chat_event(event: &mut Value) {
-    if event.get("type").and_then(Value::as_str) != Some("tiktok.chat") {
+    let chat = matches!(
+        event.get("type").and_then(Value::as_str),
+        Some("tiktok.chat") | Some("live.chat")
+    );
+    if !chat {
         return;
     }
     if let Some(data) = event.get_mut("data").and_then(Value::as_object_mut) {
@@ -213,5 +218,19 @@ mod tests {
         });
         canonicalize_chat_event(&mut event);
         assert!(event["data"].get("command").is_none());
+    }
+
+    #[test]
+    fn canonicalize_applies_to_the_generic_live_chat_type() {
+        // Rules stored with the generic trigger evaluate the same parsed
+        // fields, and the test harness rewrites a pasted envelope's type to
+        // the trigger under test — which is `live.chat` there.
+        let mut event = json!({
+            "type": "live.chat",
+            "data": {"comment": "!play vaundy"}
+        });
+        canonicalize_chat_event(&mut event);
+        assert_eq!(event["data"]["command"], "play");
+        assert_eq!(event["data"]["args"], "vaundy");
     }
 }
