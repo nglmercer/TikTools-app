@@ -8714,7 +8714,7 @@ button.explore-list__open:focus-visible {
 }
 
 /* src/web/pages/overlays/ui/OverlaysPage.vue. */
-.overlays-page__doc-name { font-weight:var(--font-weight-semibold); }
+.overlays-page__doc-name { font-weight:var(--font-weight-semibold); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .overlays-page .editor-document-bar .base-button__label { display:none; }
 .overlays-page__mobile-nav { display:flex; align-items:center; gap:var(--space-1); }
 

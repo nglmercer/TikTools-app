@@ -75,12 +75,13 @@ const kindFilter = ref<'all' | OverlayKind>('all');
 const filterOpen = ref(false);
 const filterAnchor = shallowRef<HTMLElement | null>(null);
 const inspectorOpen = ref(false);
-const mobileScreen = ref<'widgets' | 'preview' | 'editor'>('widgets');
+const mobileScreen = ref<'widgets' | 'preview'>('widgets');
+const mobilePanelOpen = ref(false);
 const panelTab = ref<OverlayPanelTab>('capas');
 const gridOn = ref(false);
 const narrowQuery = window.matchMedia('(max-width: 899px)');
 const narrow = ref(narrowQuery.matches);
-const inspectorVisible = computed(() => (narrow.value ? mobileScreen.value === 'editor' : inspectorOpen.value));
+const inspectorVisible = computed(() => (narrow.value ? mobileScreen.value === 'preview' && mobilePanelOpen.value : inspectorOpen.value));
 const zoomIndex = ref(2);
 const ZOOM_LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
 const zoom = computed(() => ZOOM_LEVELS[zoomIndex.value] ?? 1);
@@ -146,15 +147,19 @@ function onFilterSelect(action: MenuAction): void {
 
 function openEditor(): void {
   panelTab.value = 'capas';
-  if (narrow.value) mobileScreen.value = 'editor';
-  else inspectorOpen.value = true;
+  if (narrow.value) {
+    mobileScreen.value = 'preview';
+    mobilePanelOpen.value = true;
+  } else inspectorOpen.value = true;
 }
 
 function pickWidget(next: OverlayKind): void {
   // Desktop: pressing a widget deploys the editor panel. Mobile: it only
   // moves forward to the preview; the editor is the next screen after that.
-  if (narrow.value) mobileScreen.value = 'preview';
-  else {
+  if (narrow.value) {
+    mobileScreen.value = 'preview';
+    mobilePanelOpen.value = false;
+  } else {
     inspectorOpen.value = true;
     panelTab.value = 'capas';
   }
@@ -162,13 +167,13 @@ function pickWidget(next: OverlayKind): void {
 }
 
 function closeEditor(): void {
-  if (narrow.value) mobileScreen.value = 'preview';
+  if (narrow.value) mobilePanelOpen.value = false;
   else inspectorOpen.value = false;
 }
 
 watch(layerSelection, (id) => {
-  // Pressing a layer deploys the tab it needs instead of staying on the list.
-  if (id) panelTab.value = 'props';
+  // Desktop: pressing a layer deploys its details in the Capas tab itself.
+  if (id && !narrow.value) inspectorOpen.value = true;
 });
 
 function onNarrowChange(event: MediaQueryListEvent): void {
@@ -241,7 +246,7 @@ onBeforeUnmount(() => {
 <template>
   <div
     class="overlays-page"
-    :class="{ 'overlays-page--mobile-editing': narrow && mobileScreen === 'editor' }"
+    :class="{ 'overlays-page--mobile-editing': narrow && mobilePanelOpen }"
     data-guide-scope="overlays"
   >
     <EditorDocumentBar
@@ -285,7 +290,7 @@ onBeforeUnmount(() => {
           <BaseIconButton
             :label="t('overlays.editor.title')"
             size="sm"
-            :pressed="mobileScreen === 'editor'"
+            :pressed="mobilePanelOpen"
             @click="openEditor"
           >
             <IconPencil />
@@ -484,7 +489,7 @@ onBeforeUnmount(() => {
             <IconGrid />
           </BaseIconButton>
           <BaseButton
-            v-if="narrow && mobileScreen === 'preview'"
+            v-if="narrow && mobileScreen === 'preview' && !mobilePanelOpen"
             size="sm"
             variant="primary"
             @click="openEditor"
@@ -530,11 +535,11 @@ onBeforeUnmount(() => {
             <LayersEditor
               v-model:selected="layerSelection"
               :editor="editor"
-              :show-details="false"
             />
           </template>
           <template #propiedades>
             <DesignInspector
+              hide-layers-section
               data-guide="overlay-design"
               v-model:layer-selection="layerSelection"
               :editor="editor"

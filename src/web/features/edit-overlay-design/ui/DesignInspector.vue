@@ -34,8 +34,10 @@ const props = withDefaults(
     saving?: boolean;
     status?: string;
     error?: string | null;
+    /** The host panel already owns the layers list; hide the internal tab. */
+    hideLayersSection?: boolean;
   }>(),
-  { saving: false, status: '', error: null },
+  { saving: false, status: '', error: null, hideLayersSection: false },
 );
 
 const layerSelection = defineModel<string | null>('layerSelection', { default: null });
@@ -47,7 +49,11 @@ const optionsAnchor = shallowRef<HTMLElement | null>(null);
 
 const controls = computed(() => scalarControls(controlLabels((id) => t(`overlays.editor.controls.${id}`))));
 
-const sections = computed(() => props.editor.sections.value);
+const sections = computed(() =>
+  props.hideLayersSection
+    ? props.editor.sections.value.filter((entry) => entry.id !== 'layers')
+    : props.editor.sections.value,
+);
 const tabs = computed(() => sections.value.map((entry) => ({ value: entry.id, label: t(`overlays.editor.sections.${entry.id}`) })));
 const current = computed(() => sections.value.find((entry) => entry.id === section.value) ?? sections.value[0]);
 
@@ -85,7 +91,7 @@ watch(sections, (next) => {
 }, { immediate: true });
 
 watch(layerSelection, (id) => {
-  if (id) section.value = 'layers';
+  if (id && !props.hideLayersSection) section.value = 'layers';
 });
 
 function openOptions(event: MouseEvent): void {
