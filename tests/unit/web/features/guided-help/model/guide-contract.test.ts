@@ -10,7 +10,7 @@ import { automationActionExampleAvailable } from '../../../../../../src/web/feat
 import { ACCOUNT_STATE, ACTION_TYPE, defined } from '../../../../../shared/index.ts';
 
 /** Account-only tours: they need a signed-in workspace, so they are never offered by the demo. */
-const ACCOUNT_TOUR_IDS = ['backup', 'backupRestore', 'cloudOverlays'] as const;
+const ACCOUNT_TOUR_IDS = ['backup', 'backupRestore'] as const;
 /** Tours the public demo must not expose: the account-only ones plus the internal rankings view. */
 const NON_DEMO_TOUR_IDS = [...ACCOUNT_TOUR_IDS, 'rankings'] as const;
 /** Generic action editors, exempt from the specialized-tour example requirement. */

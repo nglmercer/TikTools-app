@@ -22,6 +22,7 @@ members = [
     "crates/tiktools-route-stub",
     "crates/tiktools-tls",
     "crates/tiktools-utilitycss",
+    "crates/tiktools-widget-template",
     "crates/cloud-client",
     "crates/cloud-contracts",
     "crates/tiktools-cloud-auth",

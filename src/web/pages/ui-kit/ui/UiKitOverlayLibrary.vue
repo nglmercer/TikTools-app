@@ -5,7 +5,6 @@ import { useI18n } from 'vue-i18n';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
-import OverlayLibraryPreview from '@/widgets/overlay-cloud/ui/OverlayLibraryPreview.vue';
 const { t } = useI18n();
 const open = ref(false);
 const file = ref<File | null>(null);
@@ -24,14 +23,8 @@ const file = ref<File | null>(null);
       :width="800"
     >
       <div class="library-kit__grid">
-        <OverlayLibraryPreview
-          kind="follow"
-          :label="t('overlayLibrary.preview', { name: t('overlays.kinds.follow.name') })"
-        />
-        <OverlayLibraryPreview
-          kind="gift"
-          :label="t('overlayLibrary.preview', { name: t('overlays.kinds.gift.name') })"
-        />
+        <p>{{ t('overlayLibrary.preview', { name: t('overlays.kinds.follow.name') }) }}</p>
+        <p>{{ t('overlayLibrary.preview', { name: t('overlays.kinds.gift.name') }) }}</p>
         <BaseEmptyState :title="t('overlayLibrary.empty')" />
         <BaseEmptyState
           :title="t('overlayLibrary.loading')"

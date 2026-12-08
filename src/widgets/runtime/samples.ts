@@ -86,7 +86,5 @@ export function samplesForBehavior(behavior: OverlayBehavior): unknown[] {
           },
         },
       }];
-    case 'static':
-      return [makeTestFollowEnvelope()];
   }
 }

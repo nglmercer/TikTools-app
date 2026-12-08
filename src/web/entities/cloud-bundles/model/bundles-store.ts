@@ -8,7 +8,7 @@ import { usePackagesStore } from '@/entities/plugin-package/model/packages-store
 import type { JobSnapshot } from '@/entities/plugin-package/api/package-types.ts';
 import { packagePreflight, uploadAsset, type AssetRecord, type PackagePreflight } from '../api/bundles-api.ts';
 import { useLibraryImport } from './use-library-import.ts';
-import { validateOverlay, type OverlayDocument } from '../../../../shared/cloud-overlay-schema.ts';
+import { isPlainRecord } from '@/shared/api/control-wire.ts';
 import {
   createJournal,
   nextPending,
@@ -166,17 +166,32 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
   }
 
   /**
-   * An overlay is applied by reading the pinned revision and checking it with the
-   * Cloud's rules. It then stays available in the overlay editor, which loads it by id
-   * and copies its OBS URL.
+   * A widget backup is applied by reading the pinned revision and restoring
+   * it as a local widget document. The host re-validates the template on
+   * save, so a backup that no longer compiles fails here instead of
+   * silently shipping a broken widget.
    */
   async function runOverlay(id: string, revision: number | null): Promise<Outcome> {
     if (revision === null) return { status: 'failed', message: 'the overlay has no revision' };
     try {
       const record = await client.call<{ revision: number; document: unknown }>('bundles.overlays.read', { id });
       if (record.revision !== revision) return { status: 'failed', message: 'the overlay changed since it was packaged' };
-      if (validateOverlay(record.document as OverlayDocument).length > 0) {
+      const document = record.document;
+      if (!isPlainRecord(document)
+        || typeof document.title !== 'string'
+        || !isPlainRecord(document.behavior)
+        || typeof document.behavior.type !== 'string'
+        || typeof document.template !== 'string'
+        || document.template.length > 32 * 1024) {
         return { status: 'failed', message: 'this overlay cannot be read by this version of the app' };
+      }
+      const saved = await client.call<{ diagnostics?: unknown }>('widgets.documentsSave', {
+        title: document.title,
+        behavior: document.behavior,
+        template: document.template,
+      });
+      if (Array.isArray(saved.diagnostics) && saved.diagnostics.length > 0) {
+        return { status: 'failed', message: 'this overlay no longer compiles in this version of the app' };
       }
       return { status: 'done' };
     } catch (failure) {

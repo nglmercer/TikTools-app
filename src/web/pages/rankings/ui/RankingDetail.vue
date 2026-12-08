@@ -35,7 +35,8 @@ const status = computed(() => {
 
 async function copyUrl(): Promise<void> {
   try {
-    const result = await client.call<{ ok: boolean }>('widgets.copyObsUrl', { widget: 'ranking', rankingId: props.ranking.id, visualization: visualization.value, showLabels: showLabels.value, showPercentages: showPercentages.value, showLegend: showLegend.value });
+    const document = await client.call<{ id: string }>('widgets.documentsEnsure', { kind: 'ranking', rankingId: props.ranking.id });
+    const result = await client.call<{ ok: boolean }>('widgets.copyDocumentUrl', { id: document.id });
     if (!result.ok) throw new Error(t('rankingsPage.detail.copyFailed'));
     emit('notify', t('rankingsPage.detail.copied'), false);
   } catch (failure) { emit('notify', errorMessage(failure), true); }

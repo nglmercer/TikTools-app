@@ -1,78 +1,3 @@
-#[test]
-fn copied_design_preserves_text_templates_and_hidden_lines() {
-    let result = super::portable_design(
-        r#"{"text":{"title":"","message":"Thanks {{name}}!","unknown":"drop"}}"#,
-    )
-    .unwrap();
-    let value: serde_json::Value = serde_json::from_str(&result).unwrap();
-    assert_eq!(
-        value,
-        serde_json::json!({"text":{"title":"","message":"Thanks {{name}}!"}})
-    );
-}
-#[test]
-fn copied_design_only_contains_portable_style_tokens() {
-    let result = super::portable_design(
-        r##"{"background":"#112233aa","accent":"url(evil)","radius":99,"token":"secret"}"##,
-    )
-    .unwrap();
-    let value: serde_json::Value = serde_json::from_str(&result).unwrap();
-    assert_eq!(
-        value,
-        serde_json::json!({"background": "#112233aa", "radius": 48.0})
-    );
-    assert!(super::portable_design("broken").is_none());
-    assert!(super::portable_design("{}").is_none());
-}
-#[test]
-fn copied_design_covers_layout_avatar_badge_and_hidden_text() {
-    let result = super::portable_design(
-        r##"{"hiddenText":["title","name","title","evil"],"borderColor":"#2a2a33","borderWidth":99,"shadow":false,"opacity":80,"padding":24,"gap":12,"align":"center","width":100,"avatar":{"visible":false,"size":64,"radius":12,"borderColor":"#ffffff","borderWidth":3,"evil":1},"badge":{"color":"#00dce8","fontSize":14,"fontWeight":750,"letterSpacing":2},"align2":"drop"}"##,
-    )
-    .unwrap();
-    let value: serde_json::Value = serde_json::from_str(&result).unwrap();
-    assert_eq!(
-        value,
-        serde_json::json!({
-            "hiddenText": ["title", "name"],
-            "borderColor": "#2a2a33",
-            "borderWidth": 8.0,
-            "shadow": false,
-            "opacity": 80.0,
-            "padding": 24.0,
-            "gap": 12.0,
-            "align": "center",
-            "width": 240.0,
-            "avatar": {"visible": false, "size": 64.0, "radius": 12.0, "borderColor": "#ffffff", "borderWidth": 3.0},
-            "badge": {"color": "#00dce8", "fontSize": 14.0, "fontWeight": 800.0, "letterSpacing": 2.0},
-        })
-    );
-    assert!(super::portable_design(r#"{"hiddenText":[]}"#).is_none());
-    assert!(super::portable_design(r#"{"hiddenText":"title"}"#).is_none());
-    assert!(super::portable_design(r#"{"align":"diagonal"}"#).is_none());
-}
-#[test]
-fn copied_design_preserves_motion_preferences() {
-    let result = super::portable_design(
-        r##"{"motion":{"preset":"slide-up","enterMs":650,"exitMs":300.4,"easing":"spring","staggerMs":50,"evil":"x"},"other":1}"##,
-    )
-    .unwrap();
-    let value: serde_json::Value = serde_json::from_str(&result).unwrap();
-    assert_eq!(
-        value,
-        serde_json::json!({
-            "motion": {"preset": "slide-up", "enterMs": 650.0, "exitMs": 300.0, "easing": "spring", "staggerMs": 50.0},
-        })
-    );
-    // Unknown presets and easings drop out; out-of-range durations clamp.
-    let result = super::portable_design(
-        r##"{"motion":{"preset":"warp","enterMs":99999,"easing":"bouncy"}}"##,
-    )
-    .unwrap();
-    let value: serde_json::Value = serde_json::from_str(&result).unwrap();
-    assert_eq!(value, serde_json::json!({"motion": {"enterMs": 2000.0}}));
-    assert!(super::portable_design(r#"{"motion":{"preset":"warp"}}"#).is_none());
-}
 use super::*;
 use crate::AppCore;
 use serde_json::Value;
@@ -251,51 +176,56 @@ fn widget_credential_rejects_placeholders_and_blanks() {
 }
 
 #[test]
-fn copy_rejects_bad_widgets_and_missing_credentials_before_clipboard() {
+fn documents_seed_defaults_and_round_trip_locally() {
     let (core, root) = core_with_gateway();
-    // Unknown widget kinds fail without touching settings or clipboard.
-    assert!(core.widgets_copy_obs_url("overlay").is_err());
-    assert!(core.widgets_copy_obs_url("").is_err());
-    // No stored credential: unavailable, never a placeholder URL.
-    write_settings(&root, &serde_json::json!({"port": 17452}));
-    let error = core.widgets_copy_obs_url("follow").unwrap_err();
-    assert!(error.to_string().contains("credential"));
-    assert!(!error.to_string().contains(SECRET_SETTING_PLACEHOLDER));
-    write_settings(
-        &root,
-        &serde_json::json!({"widgetToken": SECRET_SETTING_PLACEHOLDER}),
-    );
-    assert!(core.widgets_copy_obs_url("gift").is_err());
+    let summaries = core.widgets_documents_list().unwrap();
+    assert_eq!(summaries.len(), 8);
+    assert!(summaries
+        .iter()
+        .any(|doc| doc.id == "default-gift" && doc.behavior_type == "gift-combo"));
+
+    let saved = core
+        .widgets_documents_save(
+            None,
+            "My gift alert",
+            &serde_json::json!({"type": "gift-combo", "visibleMs": 3000, "comboTimeoutMs": 5000, "minDiamonds": 1}),
+            "<template><p>{{ name }} x{{ count }}</p></template>",
+        )
+        .unwrap();
+    assert!(saved.diagnostics.is_empty(), "{:?}", saved.diagnostics);
+    let loaded = core.widgets_documents_get(&saved.id).unwrap();
+    assert_eq!(loaded.title, "My gift alert");
+    assert!(loaded.template.contains("{{ count }}"));
+
+    // Invalid templates still save as drafts but report diagnostics.
+    let broken = core
+        .widgets_documents_save(
+            Some(&saved.id),
+            "My gift alert",
+            &serde_json::json!({"type": "gift-combo", "visibleMs": 3000, "comboTimeoutMs": 5000, "minDiamonds": 1}),
+            "<script setup>const x = 1</script><template><p>hi</p></template>",
+        )
+        .unwrap();
+    assert!(!broken.diagnostics.is_empty());
+
+    core.widgets_documents_delete(&saved.id).unwrap();
+    assert!(core.widgets_documents_get(&saved.id).is_err());
     std::fs::remove_dir_all(&root).ok();
 }
 
 #[test]
-fn copy_with_stored_credential_needs_a_display() {
+fn copy_document_url_requires_a_stored_credential() {
     let (core, root) = core_with_gateway();
-    write_settings(
-        &root,
-        &serde_json::json!({"widgetToken": "ttw_test_credential"}),
-    );
-    let result = core.widgets_copy_obs_url("follow");
-    if std::env::var_os("TIKTOOLS_TEST_CLIPBOARD").is_none() {
-        // Headless CI has no clipboard: the op must fail gracefully
-        // (typed error, no panic, no secret in the message), and must
-        // not write to any real clipboard. Set
-        // TIKTOOLS_TEST_CLIPBOARD=1 to assert the round-trip instead.
-        if std::env::var_os("DISPLAY").is_none() && std::env::var_os("WAYLAND_DISPLAY").is_none() {
-            let error = result.unwrap_err();
-            assert!(error.to_string().contains("clipboard"));
-            assert!(!error.to_string().contains("ttw_test_credential"));
-        }
-    } else {
-        result.expect("clipboard round-trip");
-        #[cfg(not(target_os = "android"))]
-        {
-            let mut clipboard = arboard::Clipboard::new().expect("clipboard");
-            let pasted = clipboard.get_text().expect("pasted text");
-            assert!(pasted.contains("/widgets/follow/#token="));
-        }
-    }
+    assert!(core.widgets_copy_document_url("missing").is_err());
+    assert!(core.widgets_copy_document_url("../evil").is_err());
+    let summaries = core.widgets_documents_list().unwrap();
+    // No stored credential: unavailable, never a placeholder URL.
+    write_settings(&root, &serde_json::json!({"port": 17452}));
+    let error = core
+        .widgets_copy_document_url(&summaries[0].id)
+        .unwrap_err();
+    assert!(error.to_string().contains("credential"));
+    assert!(!error.to_string().contains(SECRET_SETTING_PLACEHOLDER));
     std::fs::remove_dir_all(&root).ok();
 }
 

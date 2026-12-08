@@ -2,7 +2,9 @@
 
 use super::TikToolsClient;
 use tiktools_control_api::modules::widgets::{
-    WidgetsCopyCloudOverlayParams, WidgetsCopyParams, WidgetsCopyResult, WidgetsStatusResult,
+    WidgetDocument, WidgetDocumentSaveResult, WidgetDocumentSummary, WidgetsCopyResult,
+    WidgetsDocumentCreateParams, WidgetsDocumentEnsureParams, WidgetsDocumentIdParams,
+    WidgetsDocumentSaveParams, WidgetsStatusResult,
 };
 use tiktools_control_api::modules::Empty;
 use tiktools_control_api::ClientError;
@@ -12,13 +14,23 @@ use tiktools_control_api::ClientError;
 /// cannot drift apart; the parity test pins the list to the registry.
 pub(crate) const METHODS: &[&str] = &[
     WIDGETS_STATUS,
-    WIDGETS_COPY_OBS_URL,
-    WIDGETS_COPY_CLOUD_OVERLAY_URL,
+    WIDGETS_DOCUMENTS_LIST,
+    WIDGETS_DOCUMENTS_CREATE,
+    WIDGETS_DOCUMENTS_ENSURE,
+    WIDGETS_DOCUMENTS_GET,
+    WIDGETS_DOCUMENTS_SAVE,
+    WIDGETS_DOCUMENTS_DELETE,
+    WIDGETS_COPY_DOCUMENT_URL,
 ];
 
 const WIDGETS_STATUS: &str = "widgets.status";
-const WIDGETS_COPY_OBS_URL: &str = "widgets.copyObsUrl";
-const WIDGETS_COPY_CLOUD_OVERLAY_URL: &str = "widgets.copyCloudOverlayUrl";
+const WIDGETS_DOCUMENTS_LIST: &str = "widgets.documentsList";
+const WIDGETS_DOCUMENTS_CREATE: &str = "widgets.documentsCreate";
+const WIDGETS_DOCUMENTS_ENSURE: &str = "widgets.documentsEnsure";
+const WIDGETS_DOCUMENTS_GET: &str = "widgets.documentsGet";
+const WIDGETS_DOCUMENTS_SAVE: &str = "widgets.documentsSave";
+const WIDGETS_DOCUMENTS_DELETE: &str = "widgets.documentsDelete";
+const WIDGETS_COPY_DOCUMENT_URL: &str = "widgets.copyDocumentUrl";
 
 impl TikToolsClient {
     /// Resolves OBS widget readiness without touching the browser.
@@ -26,20 +38,57 @@ impl TikToolsClient {
     pub async fn widgets_status(&self) -> Result<WidgetsStatusResult, ClientError> {
         self.call(WIDGETS_STATUS, Empty::default()).await
     }
-    /// Copies one OBS Browser Source URL to the OS clipboard.
-    /// RPC method `widgets.copyObsUrl`.
-    pub async fn widgets_copy_obs_url(
-        &self,
-        params: WidgetsCopyParams,
-    ) -> Result<WidgetsCopyResult, ClientError> {
-        self.call(WIDGETS_COPY_OBS_URL, params).await
+    /// Lists local widget documents, seeding built-in defaults on first use.
+    /// RPC method `widgets.documentsList`.
+    pub async fn widgets_documents_list(&self) -> Result<Vec<WidgetDocumentSummary>, ClientError> {
+        self.call(WIDGETS_DOCUMENTS_LIST, Empty::default()).await
     }
-    /// Copies the OBS URL of a cloud overlay to the OS clipboard.
-    /// RPC method `widgets.copyCloudOverlayUrl`.
-    pub async fn widgets_copy_cloud_overlay_url(
+    /// Creates a local widget document from a starter template kind.
+    /// RPC method `widgets.documentsCreate`.
+    pub async fn widgets_documents_create(
         &self,
-        params: WidgetsCopyCloudOverlayParams,
+        params: WidgetsDocumentCreateParams,
+    ) -> Result<WidgetDocument, ClientError> {
+        self.call(WIDGETS_DOCUMENTS_CREATE, params).await
+    }
+    /// Finds (or creates) the ranking/reveal document for a ranking id.
+    /// RPC method `widgets.documentsEnsure`.
+    pub async fn widgets_documents_ensure(
+        &self,
+        params: WidgetsDocumentEnsureParams,
+    ) -> Result<WidgetDocument, ClientError> {
+        self.call(WIDGETS_DOCUMENTS_ENSURE, params).await
+    }
+    /// Reads one local widget document by id.
+    /// RPC method `widgets.documentsGet`.
+    pub async fn widgets_documents_get(
+        &self,
+        params: WidgetsDocumentIdParams,
+    ) -> Result<WidgetDocument, ClientError> {
+        self.call(WIDGETS_DOCUMENTS_GET, params).await
+    }
+    /// Saves a local widget document (validates and compiles the template).
+    /// RPC method `widgets.documentsSave`.
+    pub async fn widgets_documents_save(
+        &self,
+        params: WidgetsDocumentSaveParams,
+    ) -> Result<WidgetDocumentSaveResult, ClientError> {
+        self.call(WIDGETS_DOCUMENTS_SAVE, params).await
+    }
+    /// Deletes one local widget document.
+    /// RPC method `widgets.documentsDelete`.
+    pub async fn widgets_documents_delete(
+        &self,
+        params: WidgetsDocumentIdParams,
     ) -> Result<WidgetsCopyResult, ClientError> {
-        self.call(WIDGETS_COPY_CLOUD_OVERLAY_URL, params).await
+        self.call(WIDGETS_DOCUMENTS_DELETE, params).await
+    }
+    /// Copies the OBS Browser Source URL of a local widget document.
+    /// RPC method `widgets.copyDocumentUrl`.
+    pub async fn widgets_copy_document_url(
+        &self,
+        params: WidgetsDocumentIdParams,
+    ) -> Result<WidgetsCopyResult, ClientError> {
+        self.call(WIDGETS_COPY_DOCUMENT_URL, params).await
     }
 }

@@ -3,7 +3,7 @@ import { guideScope } from '../model/guide-vocabulary.ts';
 
 export default defineTour({
   id: 'overlayObs',
-  version: 1,
+  version: 2,
   route: '/overlays',
   scope: guideScope.overlays,
   tags: ['overlays'],
@@ -50,12 +50,12 @@ export default defineTour({
       zh: ['复制 OBS URL', '只有网关就绪后才复制源 URL，然后按所需大小粘贴到 OBS Browser Source。'],
     },
     design: {
-      es: ['Ajusta animación y apariencia', 'El editor incluye estilo de animación, duración, curva y retardo. Guarda antes de copiar una URL actualizada.'],
-      en: ['Tune motion and appearance', 'The design editor now includes animation style, duration, easing and stagger. Save before copying a refreshed URL.'],
-      pt: ['Ajuste movimento e aparência', 'O editor de design agora inclui estilo de animação, duração, easing e stagger. Salve antes de copiar uma URL atualizada.'],
-      fr: ['Réglez mouvement et apparence', 'L’éditeur de design inclut maintenant style d’animation, durée, easing et stagger. Enregistrez avant de copier une URL actualisée.'],
-      ja: ['動きと外観を調整', 'デザインエディターにはアニメーションスタイル、duration、easing、staggerがあります。更新したURLをコピーする前に保存します。'],
-      zh: ['调整动画和外观', '设计编辑器现在包含动画样式、时长、缓动和交错。复制更新后的 URL 前先保存。'],
+      es: ['Edita la plantilla', 'Ajusta la plantilla Vue y las opciones de comportamiento en local. Guarda antes de copiar una URL actualizada.'],
+      en: ['Edit the template', 'Adjust the Vue template and behavior options locally. Save before copying a refreshed URL.'],
+      pt: ['Edite o modelo', 'Ajuste o modelo Vue e as opções de comportamento localmente. Salve antes de copiar uma URL atualizada.'],
+      fr: ['Modifiez le modèle', 'Ajustez le modèle Vue et les options de comportement en local. Enregistrez avant de copier une URL actualisée.'],
+      ja: ['テンプレートを編集', 'Vue テンプレートと動作オプションをローカルで調整します。更新した URL をコピーする前に保存します。'],
+      zh: ['编辑模板', '在本地调整 Vue 模板和行为选项。复制更新后的 URL 前先保存。'],
     },
   },
   card: {

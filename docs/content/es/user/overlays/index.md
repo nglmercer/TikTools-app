@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "26bcb4d26dba7b2457a16f838ef827da815b07ebafea36dc5dcbb15f16969987"
-translationRevision: "5f36ad0bb27494212e8c474c996be85a740dd1928bc341a32f47a484b73bcd40"
+sourceRevision: "c2608142bd2ac49f50365f49d3582e49c24894023d05486cd43a3b6972094dfc"
+translationRevision: "5632e1cf973a6cb04cf59919ed7bf6830dfc027e0945e4ccaf4105beb512d12f"
 order: 10
 ---
 
@@ -28,9 +28,9 @@ Usa el editor de ejemplo para aprender los controles antes de configurar una emi
 
 <DocSteps>
 
-1. **Elige un widget.** Abre **Overlays**, lee el estado de la pasarela y elige seguidores, regalos, chat, compartidos, suscripciones, likes o ranking.
-2. **Hazlo legible.** Edita capas, texto visible, colores, espacios y opciones de avatar en el inspector de diseño. Comprueba el contraste y el tamaño del texto a la resolución real de tu emisión.
-3. **Inspecciona la vista previa.** Repite la vista previa y revisa el diseño. Usa Deshacer/Rehacer para las ediciones locales y luego **Guardar**. Cambiar de tipo de widget con modificaciones sin guardar solicita descartarlas.
+1. **Elige un documento de widget.** Abre **Overlays**, lee el estado de la pasarela y elige un documento, o crea uno desde una plantilla inicial (seguidores, regalos, chat, compartidos, suscripciones, likes, ranking o revelación).
+2. **Hazlo legible.** Edita la plantilla — HTML con clases Tailwind y valores como `{{name}}` o `{{count}}` (los botones de inserción ayudan) — y las opciones de comportamiento (tiempo visible, límites o ranking). Comprueba el contraste y el tamaño del texto a la resolución real de tu emisión.
+3. **Inspecciona la vista previa y guarda.** La vista previa reproduce eventos de muestra con el renderizador real. **Guardar** valida y compila la plantilla; los problemas aparecen en el panel. Cambiar de documento con modificaciones sin guardar solicita descartarlas.
 
 </DocSteps>
 
@@ -45,23 +45,23 @@ Usa el editor de ejemplo para aprender los controles antes de configurar una emi
 
 La pasarela predeterminada es `127.0.0.1:17452`. Una URL de loopback se refiere al equipo que ejecuta la fuente de navegador, así que copiarla a otro equipo no llega automáticamente a este host. Los widgets de ranking también requieren un ID de ranking seleccionado; consulta el [estado de los rankings](../points/rankings.md).
 
-## Utilizar la biblioteca Cloud {#use-the-cloud-library}
+## Respaldo en la nube {#use-the-cloud-library}
 
-Cuando el host expone las capacidades de overlays Cloud, abre la biblioteca desde Overlays. Consulta los diseños locales o **Mis overlays**, usa el editor para crear un overlay Cloud o abre un ID existente y revísalo. El editor Cloud admite texto, campos en directo, ilustraciones y dimensiones del lienzo; las subidas de imágenes usan su flujo aparte. Guardar un diseño local y crear o revisar uno en Cloud son operaciones distintas.
+La edición siempre ocurre en local. El botón **Respaldar en la nube** del editor guarda una copia del origen del documento (título, comportamiento y plantilla) como una revisión nueva en la nube. La nube nunca edita ni ejecuta plantillas; solo conserva respaldos que puedes restaurar en otro equipo desde la biblioteca Cloud.
 
-La ventana **Overlays Cloud** tiene hasta cuatro secciones: **Biblioteca** (los diseños integrados que puedes previsualizar), **Mis overlays** (tus overlays Cloud, ordenables por recientes o por nombre y que se abren con **Abrir en editor**), **Imágenes y paquetes** y **Editor Cloud**. Las dos últimas aparecen solo cuando el host las anuncia.
+Restaurar un respaldo (desde **Mis overlays** en la biblioteca Cloud, directamente o mediante un paquete) crea un documento local nuevo con el mismo contenido. El host vuelve a validar la plantilla al restaurar, así que un respaldo que ya no compila se reporta en lugar de romperse en silencio.
 
 - **Imágenes** sube un archivo PNG, JPG o WebP de entre 1 byte y 512 KiB e indica el ID de la imagen nueva con su tamaño. En el editor, un elemento **Añadir imagen** toma ese ID y **Usar la última imagen subida** lo rellena por ti.
 - **Comprobación de paquete** recibe un ID de paquete y **Comprobar** lista cada plugin, plantilla, perfil u overlay que contiene como Listo, Falta, No instalable, Cambió desde que se empaquetó o Sin registro activo. Comprobar no aplica nada. Si indica que el paquete se puede aplicar en este PC, **Aplicar paquete** lo ejecuta paso a paso; **Detener tras este paso** lo detiene y **Progreso de aplicación** muestra cada paso como En espera, En curso, Hecho, Fallido, Omitido o Interrumpido. Tras una interrupción, comprueba antes de reintentar y luego usa **Borrar este registro** para eliminar el registro.
-- En el **Editor Cloud**, **Copiar URL de OBS** copia una URL de fuente de navegador para el overlay Cloud. Si el diseño es demasiado grande para una URL, quita elementos o acorta el texto. La URL de un overlay Cloud y la URL de la pasarela local resuelven casos de recuperación distintos, así que verifica cuál debe usar tu escena de OBS.
+- **Respaldar** copia solo el origen del documento. Las imágenes dentro de las plantillas son imágenes dinámicas del evento (arte de regalos y avatares), así que no hay nada más que subir.
 
 ## Resultado esperado y estado {#expected-result-and-status}
 
-Están disponibles los diseños locales, los controles de la pasarela y los flujos de editor/biblioteca Cloud según las capacidades. Un adaptador compartido de **Cambios** para overlays no está disponible en esta versión. Valida el diseño en OBS y confirma la salida LIVE real en el sistema operativo previsto.
+Están disponibles los documentos locales, los controles de la pasarela y los respaldos Cloud según las capacidades. Valida el widget en OBS y confirma la salida LIVE real en el sistema operativo previsto.
 
 ## Recuperación {#recovery}
 
-Si falta salida, revisa el estado de la pasarela, los recursos, las credenciales, la URL de la fuente y el tipo de evento seleccionado. Ante un conflicto de revisión Cloud, carga la revisión actual antes de volver a editar. Informa de los errores de la pasarela mediante los [diagnósticos](../preferences/troubleshooting.md).
+Si falta salida, revisa el estado de la pasarela, las credenciales, la URL de la fuente y el documento seleccionado. Si la vista previa está en blanco, guarda el documento otra vez para que el host lo recompile. Informa de los errores de la pasarela mediante los [diagnósticos](../preferences/troubleshooting.md).
 
 <DocCallout title="La URL de la fuente contiene una credencial" tone="warning">
 

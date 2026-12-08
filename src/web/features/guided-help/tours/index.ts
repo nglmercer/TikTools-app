@@ -22,7 +22,6 @@ import automation_variables from './automation-variables.ts';
 import backup_restore from './backup-restore.ts';
 import backup from './backup.ts';
 import changes from './changes.ts';
-import cloud_overlays from './cloud-overlays.ts';
 import connection_recovery from './connection-recovery.ts';
 import connection from './connection.ts';
 import diagnostics from './diagnostics.ts';
@@ -59,7 +58,6 @@ export const tourModules = [
   plugin_setup,
   overlay,
   overlay_obs,
-  cloud_overlays,
   points,
   rankings,
   analytics,

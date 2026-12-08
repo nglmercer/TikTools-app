@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "26bcb4d26dba7b2457a16f838ef827da815b07ebafea36dc5dcbb15f16969987"
-translationRevision: "e50b31ce629084ca01f5d6a77bf331feb7af1432618ae179831b4ce4d338a27b"
+sourceRevision: "c2608142bd2ac49f50365f49d3582e49c24894023d05486cd43a3b6972094dfc"
+translationRevision: "b20ca21176ca1c13534862e1a171fc3f611213108fdbbe75261f985307317829"
 order: 10
 ---
 
@@ -28,9 +28,9 @@ Use o editor de exemplo para aprender os controles antes de configurar uma trans
 
 <DocSteps>
 
-1. **Escolha um widget.** Abra **Sobreposições**, leia o status do gateway e escolha seguidores, presentes, chat, compartilhamentos, assinaturas, curtidas ou ranking.
-2. **Deixe-o legível.** Edite camadas, texto visível, cores, espaçamento e opções de avatar no inspetor de design. Verifique contraste e tamanho do texto na resolução real da sua transmissão.
-3. **Inspecione a prévia.** Reproduza a prévia e revise o layout. Use Desfazer/Refazer para edições locais e depois **Salvar**. Trocar o tipo de widget com alterações não salvas solicita que você as descarte.
+1. **Escolha um documento de widget.** Abra **Sobreposições**, leia o status do gateway e escolha um documento, ou crie um a partir de um modelo inicial (seguidores, presentes, chat, compartilhamentos, assinaturas, curtidas, ranking ou revelação).
+2. **Deixe-o legível.** Edite o modelo — HTML com classes Tailwind e valores como `{{name}}` ou `{{count}}` (os botões de inserção ajudam) — e as opções de comportamento (tempo visível, limites ou ranking). Verifique contraste e tamanho do texto na resolução real da sua transmissão.
+3. **Inspecione a prévia e salve.** A prévia reproduz eventos de exemplo com o renderizador real. **Salvar** valida e compila o modelo; os problemas aparecem no painel. Trocar de documento com alterações não salvas solicita que você as descarte.
 
 </DocSteps>
 
@@ -45,23 +45,23 @@ Use o editor de exemplo para aprender os controles antes de configurar uma trans
 
 O gateway padrão é `127.0.0.1:17452`. Uma URL de loopback se refere ao computador que executa a fonte de navegador, portanto copiá-la para outro computador não alcança esse host automaticamente. Widgets de ranking também precisam de um ID de ranking selecionado; consulte o [status dos rankings](../points/rankings.md).
 
-## Use a biblioteca do Cloud {#use-the-cloud-library}
+## Backup na nuvem {#use-the-cloud-library}
 
-Quando o host expuser capacidades de overlays do Cloud, abra a biblioteca em Sobreposições. Navegue por designs locais ou **Meus overlays**, use o editor para criar um overlay do Cloud ou abra um ID existente e revise-o. O editor do Cloud aceita texto, campos ao vivo, imagens e dimensões de tela; envios de imagens usam seu fluxo separado. Salvar o design local e criar/revisar no Cloud são operações distintas.
+A edição acontece sempre localmente. O botão **Fazer backup na nuvem** do editor salva uma cópia do código-fonte do documento (título, comportamento e modelo) como uma nova revisão na nuvem. A nuvem nunca edita nem executa modelos; ela apenas mantém backups que você pode restaurar em outro computador pela biblioteca do Cloud.
 
-A janela **Overlays Cloud** tem até quatro seções: **Biblioteca** (os designs integrados que você pode visualizar), **Meus overlays** (seus overlays do Cloud, ordenáveis por recentes ou por nome e abertos com **Abrir no editor**), **Imagens e pacotes** e **Editor Cloud**. As duas últimas aparecem somente quando o host as anuncia.
+Restaurar um backup (de **Meus overlays** na biblioteca do Cloud, diretamente ou por um pacote) cria um novo documento local com o mesmo conteúdo. O host valida o modelo novamente ao restaurar, então um backup que não compila mais é reportado em vez de quebrar silenciosamente.
 
 - **Imagens** envia um arquivo PNG, JPG ou WebP de 1 byte a 512 KiB e informa o ID da nova imagem com seu tamanho. No editor, um elemento **Adicionar imagem** usa esse ID, e **Usar a última imagem enviada** o preenche para você.
 - **Verificação de pacote** recebe um ID de pacote e **Verificar** lista cada plugin, modelo, perfil ou overlay dele como Pronto, Ausente, Não instalável, Mudou desde que foi empacotado ou Sem registro ativo. Verificar não aplica nada. Se indicar que o pacote pode ser aplicado neste PC, **Aplicar pacote** o executa passo a passo; **Parar após esta etapa** o interrompe e **Progresso da aplicação** mostra cada passo como Aguardando, Em andamento, Concluído, Falhou, Ignorado ou Interrompido. Após uma interrupção, verifique antes de tentar de novo e depois use **Limpar este registro** para remover o log.
-- No **Editor Cloud**, **Copiar URL do OBS** copia uma URL de fonte de navegador para o overlay do Cloud. Se o design for grande demais para uma URL, remova elementos ou encurte o texto. A URL de um overlay do Cloud e a URL do gateway local resolvem casos de recuperação diferentes, então confirme qual delas sua cena do OBS deve usar.
+- **Fazer backup** copia apenas o código-fonte do documento. As imagens nos modelos são imagens dinâmicas do evento (arte de presentes e avatares), então não há mais nada para enviar.
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-Designs locais, controles de gateway e fluxos do editor/biblioteca do Cloud condicionados às capacidades estão disponíveis. Um adaptador compartilhado **Changes** de overlays não está disponível nesta versão. Valide o design no OBS e confirme a saída real da LIVE no sistema operacional pretendido.
+Documentos locais, controles de gateway e backups do Cloud condicionados às capacidades estão disponíveis. Valide o widget no OBS e confirme a saída real da LIVE no sistema operacional pretendido.
 
 ## Recuperação {#recovery}
 
-Para saída ausente, verifique estado do gateway, recursos, credenciais, URL da fonte e tipo de evento selecionado. Para um conflito de revisão no Cloud, recarregue a revisão atual antes de editar novamente. Informe erros do gateway pelos [diagnósticos](../preferences/troubleshooting.md).
+Para saída ausente, verifique estado do gateway, credenciais, URL da fonte e documento selecionado. Se a prévia estiver em branco, salve o documento novamente para o host recompilá-lo. Informe erros do gateway pelos [diagnósticos](../preferences/troubleshooting.md).
 
 <DocCallout title="A URL da fonte contém uma credencial" tone="warning">
 

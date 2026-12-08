@@ -7,10 +7,12 @@
 | --- | --- | --- | --- |
 | `items` | `readonly T[]` | Required | `—` |
 | `itemKey` | `(item: T) => K` | Required | `—` |
+| `reorderable` | `boolean` | Optional | `false` |
 
 Own events (native control attributes are forwarded according to the component):
 
 - `activate`: `[item: T]`
+- `reorder`: `[sourceIndex: number, targetIndex: number]`
 
 Models:
 

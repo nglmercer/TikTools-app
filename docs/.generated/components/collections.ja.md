@@ -7,10 +7,12 @@
 | --- | --- | --- | --- |
 | `items` | `readonly T[]` | 必須 | `—` |
 | `itemKey` | `(item: T) => K` | 必須 | `—` |
+| `reorderable` | `boolean` | 任意 | `false` |
 
 独自のイベント（ネイティブコントロールの属性はコンポーネントの仕様に従って転送されます）:
 
 - `activate`: `[item: T]`
+- `reorder`: `[sourceIndex: number, targetIndex: number]`
 
 モデル:
 

@@ -77,5 +77,13 @@ export const RPC = {
   pluginsPackagesInspect: 'plugins.packages.inspect',
   pluginsUpdatesList: 'plugins.updates.list',
   bundlesPackagesPreflight: 'bundles.packages.preflight',
+  widgetsStatus: 'widgets.status',
+  widgetsDocumentsList: 'widgets.documentsList',
+  widgetsDocumentsGet: 'widgets.documentsGet',
+  widgetsDocumentsCreate: 'widgets.documentsCreate',
+  widgetsDocumentsEnsure: 'widgets.documentsEnsure',
+  widgetsDocumentsSave: 'widgets.documentsSave',
+  widgetsDocumentsDelete: 'widgets.documentsDelete',
+  widgetsCopyDocumentUrl: 'widgets.copyDocumentUrl',
 } as const;
 export type Rpc = (typeof RPC)[keyof typeof RPC];

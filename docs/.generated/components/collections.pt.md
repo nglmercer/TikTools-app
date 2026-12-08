@@ -7,10 +7,12 @@
 | --- | --- | --- | --- |
 | `items` | `readonly T[]` | Obrigatória | `—` |
 | `itemKey` | `(item: T) => K` | Obrigatória | `—` |
+| `reorderable` | `boolean` | Opcional | `false` |
 
 Eventos próprios (os atributos de controles nativos são repassados conforme o componente):
 
 - `activate`: `[item: T]`
+- `reorder`: `[sourceIndex: number, targetIndex: number]`
 
 Modelos:
 

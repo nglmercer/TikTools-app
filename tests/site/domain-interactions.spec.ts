@@ -8,9 +8,6 @@ import { defined } from '../shared/index.ts';
 const DEMO_AUDIO = 'Demo Audio';
 const PLUGIN_OPEN = '.plugin-catalog__open';
 const CHANGES_VARIABLES = 'Changes · Variables';
-const OVERLAY_NAME = 'Fictional audience card';
-const OVERLAY_TEXT = 'Hello fictional viewers';
-const OVERLAY_REVISED_TEXT = 'Welcome fictional viewers';
 
 // Exercise the production Vue controls through the public demo transport. No
 // RPC injection, hidden host mutation, native bridge or substituted responses.
@@ -40,13 +37,6 @@ async function audioDetails(page: Page): Promise<Locator> {
   const details = page.locator('.plugin-details');
   await expect(details.getByRole('heading', { name: DEMO_AUDIO, exact: true })).toBeVisible();
   return details;
-}
-
-async function overlayLibrary(page: Page): Promise<Locator> {
-  await page.getByRole('button', { name: 'Cloud', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: t('overlayLibrary.title'), exact: true });
-  await expect(dialog).toBeVisible();
-  return dialog;
 }
 
 function greetingRow(page: Page): Locator {
@@ -141,51 +131,26 @@ test('plugin enablement and reversible installation round-trip through catalog a
   await expectSettled(page);
 });
 
-test('built-in overlay library selection changes the real preview without contacting OBS', async ({ page }) => {
-  await openDemo(page, 'overlays', 'overlay-library');
-  const library = await overlayLibrary(page);
-  await library.getByRole('searchbox', { name: t('overlayLibrary.search'), exact: true }).fill('Chat');
-  const card = library.locator('.overlay-library__card').filter({ hasText: t('overlays.kinds.chat.name') });
-  await expect(card).toHaveCount(1);
-  await card.click();
-  await expect(card).toHaveAttribute('aria-pressed', 'true');
-  await library.getByRole('button', { name: t('overlayLibrary.open'), exact: true }).click();
-  await expect(library).not.toBeVisible();
-  await expect(page.getByRole('textbox', { name: t('overlays.source.title'), exact: true })).toHaveValue(/\/widgets\/chat\//);
-  await expect(page.getByRole('button', { name: t('overlays.preview.replay'), exact: true })).toBeEnabled();
-  await page.getByRole('button', { name: t('overlays.preview.replay'), exact: true }).click();
-  await expect(page.locator('.overlay-preview')).toBeVisible();
-  await expectSettled(page);
-});
+test('local widget document editing saves and survives switching documents', async ({ page }) => {
+  await test.step('open the seeded gift document', async () => {
+    await openDemo(page, 'overlays', 'overlay-documents');
+    await page.getByRole('button', { name: /Gift alert/ }).click();
+    await expect(page.locator('textarea')).toHaveValue(/sent \{\{ gift \}\}/);
+  });
 
-test('Cloud overlay creation, revision and library reopen retain the edited document', async ({ page }) => {
-  await openDemo(page, 'overlays', 'overlay-create');
-  const library = await overlayLibrary(page);
-  await library.getByRole('button', { name: t('overlayLibrary.edit'), exact: true }).click();
-  const editor = library.locator('.cloud-overlays');
-  await editor.getByRole('textbox', { name: 'Name', exact: true }).fill(OVERLAY_NAME);
-  await editor.getByRole('button', { name: t('cloudOverlays.addText'), exact: true }).click();
-  await editor.getByRole('textbox', { name: 'Text', exact: true }).fill(OVERLAY_TEXT);
-  const width = editor.getByRole('textbox', { name: t('cloudOverlays.canvasWidth'), exact: true });
-  await width.fill('100');
-  await expect(editor.getByRole('button', { name: t('cloudOverlays.create'), exact: true })).toBeDisabled();
-  await width.fill('1920');
-  await editor.getByRole('button', { name: t('cloudOverlays.create'), exact: true }).click();
-  await expect(editor).toContainText(/Saved as .+, revision 1\./);
+  await test.step('edit the template and save it through the demo host', async () => {
+    await page.locator('textarea').fill('<template><p>Thanks {{ name }}!</p></template>');
+    await page.getByRole('button', { name: t('overlays.editor.save'), exact: true }).click();
+    await expect(page.getByText(t('overlays.editor.saved'), { exact: true })).toBeVisible();
+  });
 
-  await editor.getByRole('textbox', { name: 'Name', exact: true }).fill(`${OVERLAY_NAME} revised`);
-  await editor.getByRole('textbox', { name: 'Text', exact: true }).fill(OVERLAY_REVISED_TEXT);
-  await editor.getByRole('button', { name: t('cloudOverlays.saveRevision'), exact: true }).click();
-  await expect(editor).toContainText(/Saved as .+, revision 2\./);
-  await library.getByRole('button', { name: t('overlayLibrary.mine'), exact: true }).click();
-  const card = library.locator('.overlay-library__card').filter({ hasText: `${OVERLAY_NAME} revised` });
-  await expect(card).toContainText('Revision 2');
-  await card.click();
-  await library.getByRole('button', { name: t('overlayLibrary.open'), exact: true }).click();
-  await expect(editor.getByRole('textbox', { name: 'Name', exact: true })).toHaveValue(`${OVERLAY_NAME} revised`);
-  await expect(editor.getByRole('textbox', { name: 'Text', exact: true })).toHaveValue(OVERLAY_REVISED_TEXT);
-  await expect(editor).toContainText(/revision 2\./);
-  await expectSettled(page);
+  await test.step('switching away and back retains the saved template', async () => {
+    await page.getByRole('button', { name: /Chat message/ }).click();
+    await expect(page.locator('textarea')).toHaveValue(/: \{\{ message \}\}/);
+    await page.getByRole('button', { name: /Gift alert/ }).click();
+    await expect(page.locator('textarea')).toHaveValue(/Thanks \{\{ name \}\}!/);
+    await expectSettled(page);
+  });
 });
 
 test('Variables fence unsaved edits, then resolve to the reviewed Cloud value', async ({ page }) => {

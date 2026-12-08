@@ -18,6 +18,15 @@ function setup(handler: (method: string) => unknown) {
   return { store, calls };
 }
 
+const giftDocument = {
+  id: 'doc-1',
+  title: 'Gift alert',
+  behavior: { type: 'gift-combo', visibleMs: 4000, comboTimeoutMs: 8000, minDiamonds: 1 },
+  template: '<template><p>{{ name }}</p></template>',
+  css: '',
+  updatedAt: 7,
+};
+
 beforeEach(() => vi.useFakeTimers());
 afterEach(() => vi.useRealTimers());
 
@@ -25,7 +34,7 @@ describe('overlays store', () => {
   it('stores the parsed gateway status', async () => {
     const { store, calls } = setup(() => ({ state: 'ready', port: 19999, error: null }));
     await store.refresh();
-    expect(calls).toEqual([{ method: 'widgets.status', params: {} }]);
+    expect(calls).toEqual([{ method: RPC.widgetsStatus, params: {} }]);
     expect(store.status).toEqual({ state: 'ready', port: 19999, error: null });
     expect(store.refreshing).toBe(false);
   });
@@ -47,39 +56,61 @@ describe('overlays store', () => {
     store.dispose();
   });
 
-  it('delegates copying the source url to the host', async () => {
-    const { store, calls } = setup((method) => {
-      if (method === 'widgets.copyObsUrl') return { ok: true };
+  it('loads document summaries and opens one for editing', async () => {
+    const { store } = setup((method) => {
+      if (method === 'widgets.documentsList') {
+        return [{ id: 'doc-1', title: 'Gift alert', behaviorType: 'gift-combo', updatedAt: 7 }];
+      }
+      if (method === 'widgets.documentsGet') return giftDocument;
       return {};
     });
-    await expect(store.copySourceUrl('gift')).resolves.toEqual({ ok: true, message: '' });
-    expect(calls).toEqual([{ method: 'widgets.copyObsUrl', params: { widget: 'gift' } }]);
+    await store.loadDocuments();
+    expect(store.documents).toEqual([
+      { id: 'doc-1', title: 'Gift alert', behaviorType: 'gift-combo', updatedAt: 7 },
+    ]);
+    await expect(store.openDocument('doc-1')).resolves.toBe(true);
+    expect(store.current?.template).toContain('{{ name }}');
+  });
+
+  it('saves the draft through the host and keeps its diagnostics', async () => {
+    const { store, calls } = setup((method) => {
+      if (method === 'widgets.documentsSave') {
+        return { id: 'doc-1', diagnostics: [{ message: 'bad expression', line: 3, column: 5 }], updatedAt: 9 };
+      }
+      return {};
+    });
+    store.current = { ...giftDocument, behavior: { ...giftDocument.behavior } };
+    await expect(store.saveCurrent()).resolves.toBe(true);
+    expect(store.diagnostics).toEqual([{ message: 'bad expression', line: 3, column: 5 }]);
+    expect(store.current?.updatedAt).toBe(9);
+    expect(calls).toEqual([
+      {
+        method: 'widgets.documentsSave',
+        params: {
+          id: 'doc-1',
+          title: 'Gift alert',
+          behavior: giftDocument.behavior,
+          template: giftDocument.template,
+        },
+      },
+    ]);
+  });
+
+  it('delegates copying the document url to the host', async () => {
+    const { store, calls } = setup((method) => {
+      if (method === 'widgets.copyDocumentUrl') return { ok: true };
+      return {};
+    });
+    store.current = { ...giftDocument, behavior: { ...giftDocument.behavior } };
+    await expect(store.copyCurrentUrl()).resolves.toEqual({ ok: true, message: '' });
+    expect(calls).toEqual([{ method: 'widgets.copyDocumentUrl', params: { id: 'doc-1' } }]);
   });
 
   it('reports copy failures without token material', async () => {
     const { store } = setup(() => {
       throw new ControlCallError('unavailable', 'no widget credential is stored');
     });
-    await expect(store.copySourceUrl('follow')).resolves.toEqual({ ok: false, message: 'no widget credential is stored' });
-  });
-
-  it('loads designs and only updates them after a successful save', async () => {
-    let fail = false;
-    const { store, calls } = setup((method) => {
-      if (method === RPC.appStateGet) return { state: { 'widgets.design.follow': '{"radius":24}', 'widgets.design.chat': 'broken' } };
-      if (fail) throw new Error('storage unavailable');
-      return { ok: true };
-    });
-    await store.loadDesigns();
-    expect(store.designs.follow).toEqual({ radius: 24 });
-    expect(store.designs.chat).toEqual({});
-    await store.saveDesign('follow', { accent: '#112233', radius: 99 });
-    expect(calls.at(-1)).toEqual({
-      method: RPC.appStateSet,
-      params: { key: 'widgets.design.follow', value: '{"accent":"#112233","radius":48}' },
-    });
-    fail = true;
-    await expect(store.saveDesign('follow', {})).rejects.toThrow('storage unavailable');
-    expect(store.designs.follow).toEqual({ accent: '#112233', radius: 48 });
+    store.current = { ...giftDocument, behavior: { ...giftDocument.behavior } };
+    await expect(store.copyCurrentUrl()).resolves.toEqual({ ok: false, message: 'no widget credential is stored' });
   });
 });

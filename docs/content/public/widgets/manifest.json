@@ -1,0 +1,82 @@
+{
+  "version": 1,
+  "templates": [
+    {
+      "kind": "follow",
+      "title": "Follow alert",
+      "template": "follow.vue",
+      "behavior": {
+        "type": "alert",
+        "event": "follow",
+        "visibleMs": 4000
+      }
+    },
+    {
+      "kind": "gift",
+      "title": "Gift alert",
+      "template": "gift.vue",
+      "behavior": {
+        "type": "gift-combo",
+        "visibleMs": 4000,
+        "comboTimeoutMs": 8000,
+        "minDiamonds": 1
+      }
+    },
+    {
+      "kind": "chat",
+      "title": "Chat message",
+      "template": "chat.vue",
+      "behavior": {
+        "type": "chat-list",
+        "limit": 6
+      }
+    },
+    {
+      "kind": "share",
+      "title": "Share alert",
+      "template": "share.vue",
+      "behavior": {
+        "type": "alert",
+        "event": "share",
+        "visibleMs": 4000
+      }
+    },
+    {
+      "kind": "subscribe",
+      "title": "Subscribe alert",
+      "template": "subscribe.vue",
+      "behavior": {
+        "type": "alert",
+        "event": "subscribe",
+        "visibleMs": 5000
+      }
+    },
+    {
+      "kind": "likes",
+      "title": "Top likes",
+      "template": "likes.vue",
+      "behavior": {
+        "type": "leaderboard",
+        "limit": 5
+      }
+    },
+    {
+      "kind": "ranking",
+      "title": "Ranking",
+      "template": "ranking.vue",
+      "behavior": {
+        "type": "ranking",
+        "rankingId": "preview"
+      }
+    },
+    {
+      "kind": "reveal",
+      "title": "Winner reveal",
+      "template": "reveal.vue",
+      "behavior": {
+        "type": "reveal",
+        "rankingId": "preview"
+      }
+    }
+  ]
+}

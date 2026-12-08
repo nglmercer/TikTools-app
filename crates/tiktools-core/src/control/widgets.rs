@@ -7,15 +7,14 @@
 //! redacted state (or an OS clipboard write) crosses back to the UI. Tokens
 //! never appear in logs, errors, or RPC results.
 
-mod design;
-mod obs;
+mod documents;
 mod probe;
 mod settings;
 mod status;
 
-use design::portable_design;
 #[cfg(test)]
-use obs::percent_encode_fragment;
+use documents::percent_encode_fragment;
+pub use documents::{WidgetDocument, WidgetDocumentSaveResult, WidgetDocumentSummary};
 #[cfg(test)]
 use probe::parse_http_status;
 use probe::probe_gateway;
@@ -27,18 +26,6 @@ use serde::Serialize;
 
 pub const GATEWAY_PLUGIN_ID: &str = "tiktools.event-gateway";
 pub const GATEWAY_DEFAULT_PORT: u16 = 17_452;
-
-/// OBS widget names served by the gateway (`/widgets/<kind>/`). Keep in sync
-/// with the gateway route allowlist and `GATEWAY_WIDGET_KINDS`.
-const VALID_WIDGETS: &[&str] = &[
-    "follow",
-    "gift",
-    "chat",
-    "share",
-    "subscribe",
-    "likes",
-    "ranking",
-];
 
 const PROBE_WIDGETS: &[&str] = &[
     "follow",
@@ -90,15 +77,6 @@ pub struct WidgetsStatusResult {
 #[serde(rename_all = "camelCase")]
 pub struct WidgetsCopyResult {
     pub ok: bool,
-}
-
-/// Optional display flags of a ranking widget URL; `None` leaves the widget
-/// default untouched.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
-pub struct ObsRankingDisplay {
-    pub show_labels: Option<bool>,
-    pub show_percentages: Option<bool>,
-    pub show_legend: Option<bool>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

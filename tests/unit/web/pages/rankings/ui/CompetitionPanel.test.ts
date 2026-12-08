@@ -245,10 +245,9 @@ describe('competition controls', () => {
     expect(wrapper.text()).toContain(t('competitionsPanel.lifecycle.draft'));
     await defined(wrapper.findAll('button').find((item) => item.text() === t('competitionsPanel.operate.copyReveal'))).trigger('click');
     await flushPromises();
-    expect(calls.find((call) => call.method === 'widgets.copyObsUrl')?.params).toEqual({
-      widget: 'ranking',
+    expect(calls.find((call) => call.method === RPC.widgetsDocumentsEnsure)?.params).toEqual({
+      kind: 'reveal',
       rankingId: 'vote',
-      visualization: 'roulette',
       competitionId: 'poll',
     });
     await defined(wrapper.findAll('button').find((item) => item.text() === t('competitionsPanel.operate.start'))).trigger('click');

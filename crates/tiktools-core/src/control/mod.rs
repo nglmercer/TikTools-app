@@ -176,7 +176,8 @@ pub use processors::ProcessorOutcomeDto;
 pub use rankings::{ContributionOutcome, ExternalContribution};
 pub use system::{DoctorCheck, DoctorReport};
 pub use widgets::{
-    ObsRankingDisplay, WidgetsCopyResult, WidgetsState, WidgetsStatusResult, GATEWAY_PLUGIN_ID,
+    WidgetDocument, WidgetDocumentSaveResult, WidgetDocumentSummary, WidgetsCopyResult,
+    WidgetsState, WidgetsStatusResult, GATEWAY_PLUGIN_ID,
 };
 
 /// Machine-readable operation failure. The control API maps this 1:1 onto

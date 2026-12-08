@@ -73,7 +73,6 @@ export const guideTargets = {
   'overlay-design': { zone: 'editor', ...leftStart },
   'overlay-url': { zone: 'editor', ...bottomStart },
   'overlay-gateway': { zone: 'toolbar', ...bottomStart },
-  'overlay-cloud-open': { zone: 'toolbar', ...bottomEnd },
 
   // Points, analytics and diagnostics.
   'points-rules': { zone: 'list', ...rightStart },

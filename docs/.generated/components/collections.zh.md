@@ -7,10 +7,12 @@
 | --- | --- | --- | --- |
 | `items` | `readonly T[]` | 必需 | `—` |
 | `itemKey` | `(item: T) => K` | 必需 | `—` |
+| `reorderable` | `boolean` | 可选 | `false` |
 
 组件自身的事件（原生控件属性按组件约定透传）:
 
 - `activate`: `[item: T]`
+- `reorder`: `[sourceIndex: number, targetIndex: number]`
 
 模型:
 

@@ -19,23 +19,3 @@ Modèles:
 Aucun v-model propre.
 
 Slots: `leading`, `status`, `subtitle`, `actions`, `default`, `footer`.
-
-### OverlayLibraryPreview.vue
-
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/widgets/overlay-cloud/ui/OverlayLibraryPreview.vue)
-
-| Propriété | Type | Présence | Valeur par défaut |
-| --- | --- | --- | --- |
-| `kind` | `OverlayKind` | Obligatoire | `—` |
-| `design` | `WidgetStyle` | Facultative | `undefined` |
-| `label` | `string` | Obligatoire | `—` |
-
-Événements propres (les attributs des contrôles natifs sont transmis selon le composant):
-
-Aucun événement propre déclaré.
-
-Modèles:
-
-Aucun v-model propre.
-
-Slots: —.

@@ -1,4 +1,3 @@
-import { translator } from '@/shared/i18n/test-message.ts';
 import { enableAutoUnmount } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -8,8 +7,6 @@ import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { SchemaFieldDescriptor } from '../../../../../../src/web/shared/ui/schema-form/lib/schema-fields.ts';
 import SchemaFieldControl from '../../../../../../src/web/shared/ui/schema-form/SchemaFieldControl.vue';
 import { defined } from '../../../../../shared/index.ts';
-
-const t = translator();
 
 enableAutoUnmount(afterEach);
 const field = (patch: Partial<SchemaFieldDescriptor> = {}): SchemaFieldDescriptor => ({
@@ -29,7 +26,7 @@ it('keeps an empty text value empty instead of casting it to boolean true', () =
 it('anchors variable suggestions to the control and inserts into the current text', async () => {
   const wrapper = mountWithPlugins(SchemaFieldControl, { attachTo: document.body, props: {
     field: field({ template: true }), value: 'Hello ', controlId: 'text-field',
-    suggestions: [{ value: 'event.user.uniqueId', label: t('overlays.editor.fields.name') }],
+    suggestions: [{ value: 'event.user.uniqueId', label: 'Viewer name' }],
   } });
   await wrapper.get('button').trigger('click');
   expect(wrapper.getComponent(BaseMenu).props('anchor')).toBeInstanceOf(HTMLElement);

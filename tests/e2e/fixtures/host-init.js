@@ -94,6 +94,18 @@
     },
     retained: [{ version: '1.1.0', retainedAt: 1700000000 }],
   });
+  const widgetDefaults = {
+    follow: { title: 'Follow alert', behavior: { type: 'alert', event: 'follow', visibleMs: 4000 }, template: '<template><p>{{ name }} just followed!</p></template>' },
+    gift: { title: 'Gift alert', behavior: { type: 'gift-combo', visibleMs: 4000, comboTimeoutMs: 8000, minDiamonds: 1 }, template: '<template><p>{{ name }} sent {{ gift }} x{{ count }}</p></template>' },
+    chat: { title: 'Chat message', behavior: { type: 'chat-list', limit: 6 }, template: '<template><p>{{ name }}: {{ message }}</p></template>' },
+    share: { title: 'Share alert', behavior: { type: 'alert', event: 'share', visibleMs: 4000 }, template: '<template><p>{{ name }} shared the LIVE!</p></template>' },
+    subscribe: { title: 'Subscribe alert', behavior: { type: 'alert', event: 'subscribe', visibleMs: 5000 }, template: '<template><p>{{ name }} just subscribed!</p></template>' },
+    likes: { title: 'Top likes', behavior: { type: 'leaderboard', limit: 5 }, template: '<template><ol><li v-for="row in rows" :key="row.rank">{{ row.name }}</li></ol></template>' },
+    ranking: { title: 'Ranking', behavior: { type: 'ranking', rankingId: 'preview' }, template: '<template><ol><li v-for="row in rows" :key="row.rank">{{ row.label }}</li></ol></template>' },
+    reveal: { title: 'Winner reveal', behavior: { type: 'reveal', rankingId: 'preview' }, template: '<template><p>{{ winner }}</p></template>' },
+  };
+  const widgetDocuments = new Map(Object.entries(widgetDefaults).map(([kind, doc]) => [`default-${kind}`, { id: `default-${kind}`, ...structuredClone(doc), updatedAt: 1700000000 }]));
+  let widgetSequence = 0;
   const installedPluginIds = () => Array.from(new Set([
     ...(state.automationSnapshot?.plugins ?? []).map((plugin) => plugin?.descriptor?.id).filter(Boolean),
     ...Object.keys(state.pluginSettings ?? {}),
@@ -169,6 +181,38 @@
     },
     'processors.status': () => ({ processors: state.processors }),
     'widgets.status': () => ({ state: 'missing', port: 17452, error: null }),
+    'widgets.documentsList': () => [...widgetDocuments.values()].map((doc) => ({ id: doc.id, title: doc.title, behaviorType: doc.behavior.type, updatedAt: doc.updatedAt })),
+    'widgets.documentsGet': (params) => {
+      const doc = widgetDocuments.get(params.id);
+      if (!doc) throw { code: 'not_found', message: 'Widget document not found' };
+      return structuredClone(doc);
+    },
+    'widgets.documentsCreate': (params) => {
+      const seed = widgetDefaults[params.kind];
+      if (!seed) throw { code: 'invalid_params', message: 'Unknown widget kind' };
+      const doc = { id: `doc-${++widgetSequence}`, ...structuredClone(seed), updatedAt: 1700000000 };
+      widgetDocuments.set(doc.id, doc);
+      return structuredClone(doc);
+    },
+    'widgets.documentsSave': (params) => {
+      const doc = { id: params.id, title: params.title, behavior: params.behavior, template: params.template, updatedAt: 1700000001 };
+      widgetDocuments.set(doc.id, doc);
+      return { id: doc.id, diagnostics: [], updatedAt: doc.updatedAt };
+    },
+    'widgets.documentsDelete': (params) => {
+      widgetDocuments.delete(params.id);
+      return { ok: true };
+    },
+    'widgets.documentsEnsure': (params) => {
+      const found = [...widgetDocuments.values()].find((doc) => doc.behavior.type === params.kind && doc.behavior.rankingId === params.rankingId);
+      if (found) return structuredClone(found);
+      const seed = widgetDefaults[params.kind];
+      if (!seed) throw { code: 'invalid_params', message: 'Unknown widget kind' };
+      const doc = { id: `doc-${++widgetSequence}`, ...structuredClone(seed), behavior: { ...structuredClone(seed.behavior), rankingId: params.rankingId }, updatedAt: 1700000000 };
+      widgetDocuments.set(doc.id, doc);
+      return structuredClone(doc);
+    },
+    'widgets.copyDocumentUrl': () => ({ ok: true }),
     // Staging calls are fire-and-forget in the app; accept them silently.
     'catalog.items': (params) => catalogPage(state.catalog?.items, params),
     'catalog.mine': (params) => catalogPage(state.catalog?.mine ?? [], params),

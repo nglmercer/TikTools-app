@@ -205,7 +205,7 @@ describe('public demo host', () => {
         'creators.recent',
         RPC.globalsList,
         'processors.status',
-        'widgets.status',
+        RPC.widgetsStatus,
       ])
         expect(await client.call(method, {})).toBeDefined();
       expect(client.diagnostics?.().pending).toBe(0);

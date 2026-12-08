@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "26bcb4d26dba7b2457a16f838ef827da815b07ebafea36dc5dcbb15f16969987"
-translationRevision: "26bcb4d26dba7b2457a16f838ef827da815b07ebafea36dc5dcbb15f16969987"
+sourceRevision: "c2608142bd2ac49f50365f49d3582e49c24894023d05486cd43a3b6972094dfc"
+translationRevision: "c2608142bd2ac49f50365f49d3582e49c24894023d05486cd43a3b6972094dfc"
 order: 10
 ---
 
@@ -28,9 +28,9 @@ Use the sample editor to learn the controls before configuring a broadcast. Its 
 
 <DocSteps>
 
-1. **Choose a widget.** Open **Overlays**, read the gateway status and choose follow, gift, chat, share, subscribe, likes or ranking.
-2. **Make it readable.** Edit layers, visible text, colors, spacing and avatar options in the design inspector. Check contrast and text size at your actual broadcast resolution.
-3. **Inspect the preview.** Replay the preview and review the layout. Use Undo/Redo for local edits, then **Save**. Switching widget kind with unsaved changes asks you to discard them.
+1. **Choose a widget document.** Open **Overlays**, read the gateway status and pick a document, or create one from a starter template (follow, gift, chat, share, subscribe, likes, ranking or reveal).
+2. **Make it readable.** Edit the template — HTML with Tailwind classes and values such as `{{name}}` or `{{count}}` (the insert-value chips help) — and the behavior options (visible time, limits or ranking). Check contrast and text size at your actual broadcast resolution.
+3. **Inspect the preview and save.** The preview replays sample events with the real renderer. **Save** validates and compiles the template; problems are listed in the panel. Switching documents with unsaved changes asks you to discard them.
 
 </DocSteps>
 
@@ -45,23 +45,23 @@ Use the sample editor to learn the controls before configuring a broadcast. Its 
 
 The default gateway is `127.0.0.1:17452`. A loopback URL refers to the computer running the browser source, so copying it to another computer does not reach this host automatically. Ranking widgets also need a selected ranking ID; see [ranking status](../points/rankings.md).
 
-## Use the Cloud library {#use-the-cloud-library}
+## Back up to the Cloud {#use-the-cloud-library}
 
-When the host exposes Cloud overlay capabilities, open the library from Overlays. Browse local designs or **My overlays**, use the editor to create a Cloud overlay, or open an existing ID and revise it. The Cloud editor supports text, live fields, artwork and canvas dimensions; image uploads use their separate flow. Local design saving and Cloud create/revise are distinct operations.
+Editing always happens locally. The editor's **Back up to cloud** button stores a copy of the document source (title, behavior and template) as a new cloud revision. The cloud never edits or runs templates; it only keeps backups you can restore on another computer from the cloud library.
 
-The **Cloud overlays** window has up to four sections: **Library** (the built-in designs you can preview), **My overlays** (your Cloud overlays, sortable by recent or name and opened with **Open in editor**), **Images & packages** and **Cloud editor**. The last two appear only when the host announces them.
+Restoring a backup (from **My overlays** in the cloud library, directly or through a package) creates a new local document with the same content. The host validates the template again on restore, so a backup that no longer compiles is reported instead of silently breaking.
 
 - **Images** uploads one PNG, JPG or WebP file of 1 byte to 512 KiB and reports the new image ID with its size. In the editor, an **Add image** element takes that ID, and **Use last uploaded image** fills it in for you.
 - **Package check** takes a package ID and **Check** lists each plugin, template, profile or overlay in it as Ready, Missing, Not installable, Changed since it was packaged or No active registry. Checking applies nothing. If it reports that the package can be applied on this PC, **Apply package** runs it step by step; **Stop after this step** halts it and **Apply progress** shows each step as Waiting, Running, Done, Failed, Skipped or Interrupted. After an interruption, check before retrying, then use **Clear this record** to remove the log.
-- In the **Cloud editor**, **Copy OBS URL** copies a browser-source URL for the Cloud overlay. If the design is too large for a URL, remove elements or shorten the text. A Cloud overlay URL and the local gateway URL cover different recovery cases, so verify which one your OBS scene should use.
+- **Back up copies** only the document source. Images inside templates are dynamic event images (gift artwork and avatars), so there is nothing else to upload.
 
 ## Expected result and status {#expected-result-and-status}
 
-Local designs, gateway controls and capability-gated Cloud editor/library flows are available. A shared overlay **Changes** adapter is not available in this version. Validate the design in OBS and confirm real LIVE output on the intended operating system.
+Local widget documents, gateway controls and capability-gated Cloud backups are available. Validate the widget in OBS and confirm real LIVE output on the intended operating system.
 
 ## Recovery {#recovery}
 
-For missing output, check gateway state, assets, credentials, source URL and selected event kind. For a Cloud revision conflict, reload the current revision before editing again. Report gateway errors through [diagnostics](../preferences/troubleshooting.md).
+For missing output, check gateway state, credentials, source URL and selected document. If the preview is blank, save the document again so the host recompiles it. Report gateway errors through [diagnostics](../preferences/troubleshooting.md).
 
 <DocCallout title="The source URL contains a credential" tone="warning">
 

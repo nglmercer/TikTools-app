@@ -22,7 +22,6 @@ import { ChatController } from '../../shared/chat-controller.ts';
 import { NativeLikesController } from '../../shared/native-likes-controller.ts';
 import { RankingController, type RankingSnapshot } from '../../shared/ranking-controller.ts';
 import { RevealController, type RevealResult } from '../../shared/reveal-controller.ts';
-import { liveFieldsFrom } from '../../shared/cloud-overlay-fields.ts';
 import {
   DEFAULT_FOLLOW_VISIBLE_MS,
   DEFAULT_GIFT_COMBO_TIMEOUT_MS,
@@ -31,21 +30,24 @@ import {
   DEFAULT_SHARE_VISIBLE_MS,
   DEFAULT_SUBSCRIBE_VISIBLE_MS,
 } from '../../shared/config.ts';
-import type { WidgetController } from '../../sdk/template.ts';
+/** The controller surface every behavior machine exposes to the gateway. */
+export interface WidgetController {
+  handleEnvelope(envelope: import('../../shared/event-types.ts').DomainEventEnvelope): unknown;
+  clear(): void;
+  dispose(): void;
+}
 
 /** Unified renderer-facing state. The shape depends on the behavior family:
  * - `alerts`: zero or one visible item (alert queue and gift combos share it)
  * - `list`: bounded append-only rows (chat)
  * - `board`: ranked rows plus integrity flag (likes leaderboard)
- * - `ranking`/`reveal`: validated host snapshots for the closed chart renderers
- * - `static`: sticky latest-event field values (cloud-overlay v1 semantics) */
+ * - `ranking`/`reveal`: validated host snapshots fed to the template as rows */
 export type BehaviorState =
   | { type: 'alerts'; current: OverlayItemState | null }
   | { type: 'list'; items: OverlayItemState[] }
   | { type: 'board'; items: OverlayItemState[]; degraded: boolean }
   | { type: 'ranking'; snapshot: RankingSnapshot | null }
-  | { type: 'reveal'; result: RevealResult | null }
-  | { type: 'static'; values: Record<string, string>; avatarUrl: string | null; avatarName: string };
+  | { type: 'reveal'; result: RevealResult | null };
 
 export interface BehaviorInstance {
   controller: WidgetController;
@@ -57,17 +59,6 @@ const ALERT_DEFAULTS: Record<'follow' | 'share' | 'subscribe', { visibleMs: numb
   share: { visibleMs: DEFAULT_SHARE_VISIBLE_MS, logScope: 'share' },
   subscribe: { visibleMs: DEFAULT_SUBSCRIBE_VISIBLE_MS, logScope: 'subscribe' },
 };
-
-/** Sticky-field tracker for static documents: mirrors the legacy cloud-overlay
- * runtime (no history filtering, no dedupe, values never cleared). */
-class StaticFieldController implements WidgetController {
-  constructor(private readonly apply: (envelope: import('../../shared/event-types.ts').DomainEventEnvelope) => void) {}
-  handleEnvelope(envelope: import('../../shared/event-types.ts').DomainEventEnvelope): void {
-    this.apply(envelope);
-  }
-  clear(): void {}
-  dispose(): void {}
-}
 
 export function createBehavior(behavior: OverlayBehavior, clock?: WidgetClock): BehaviorInstance {
   switch (behavior.type) {
@@ -190,20 +181,6 @@ export function createBehavior(behavior: OverlayBehavior, clock?: WidgetClock): 
       const controller = new RevealController(behavior.rankingId, (result: RevealResult | null) => {
         state.value = { type: 'reveal', result };
       }, behavior.competitionId);
-      return { controller, state };
-    }
-    case 'static': {
-      const state = shallowRef<BehaviorState>({ type: 'static', values: {}, avatarUrl: null, avatarName: '' });
-      const controller = new StaticFieldController((envelope) => {
-        const fields = liveFieldsFrom(envelope);
-        if (!fields) return;
-        const current = state.value;
-        if (current.type !== 'static') return;
-        state.value = {
-          ...current,
-          values: { ...current.values, ...fields },
-        };
-      });
       return { controller, state };
     }
   }

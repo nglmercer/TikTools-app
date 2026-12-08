@@ -1,11 +1,15 @@
-import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
 import { isPlainRecord as isRecord } from '@/shared/api/control-wire.ts';
 
 export const GATEWAY_DEFAULT_HOST = '127.0.0.1';
 export const GATEWAY_DEFAULT_PORT = 17452;
-export const REDACTED_TOKEN = '••••••••';
 
-export const overlayKinds: readonly OverlayKind[] = ['follow', 'gift', 'chat', 'share', 'subscribe', 'likes', 'ranking'];
+/** Starter kinds the editor can create local widget documents from. */
+export const widgetKinds = ['follow', 'gift', 'chat', 'share', 'subscribe', 'likes', 'ranking', 'reveal'] as const;
+export type WidgetKind = (typeof widgetKinds)[number];
+
+export function isWidgetKind(value: unknown): value is WidgetKind {
+  return typeof value === 'string' && (widgetKinds as readonly string[]).includes(value);
+}
 
 export type GatewayState =
   | 'missing'
@@ -33,18 +37,6 @@ const gatewayStates: readonly GatewayState[] = [
   'unreachable',
   'ready',
 ];
-
-export function isOverlayKind(value: unknown): value is OverlayKind {
-  return typeof value === 'string' && (overlayKinds as readonly string[]).includes(value);
-}
-
-export function redactedSourceUrl(port: number, kind: OverlayKind): string {
-  return `http://${GATEWAY_DEFAULT_HOST}:${port}/widgets/${kind}/#token=${REDACTED_TOKEN}`;
-}
-
-export function canCopySourceUrl(state: GatewayState | null): boolean {
-  return state !== null && state !== 'missing' && state !== 'credential-unavailable';
-}
 
 export type GatewayTone = 'ok' | 'busy' | 'error' | 'off';
 

@@ -43,6 +43,7 @@ export interface RunningGateway {
   port: number;
   baseUrl: string;
   dataDir: string;
+  widgetsDir: string;
   token: string;
   widgetToken: string;
   sendEvent: (envelope: unknown) => void;
@@ -195,7 +196,7 @@ export async function startGateway(): Promise<RunningGateway> {
     await rm(sandbox, { recursive: true, force: true });
   };
 
-  return { port, baseUrl, dataDir, token, widgetToken, sendEvent, stop };
+  return { port, baseUrl, dataDir, widgetsDir: join(layout, 'dist', 'widgets'), token, widgetToken, sendEvent, stop };
 }
 
 /** Reads the staged gateway settings (proves host/plugin file agreement). */

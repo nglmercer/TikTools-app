@@ -1,0 +1,17 @@
+[package]
+name = "tiktools-widget-template"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Restricted Vue template validation and compilation for TikTools widgets"
+publish = false
+
+[dependencies]
+schemars.workspace = true
+serde = { workspace = true, features = ["derive"] }
+serde_json.workspace = true
+tiktools-utilitycss = { path = "../tiktools-utilitycss" }
+utilitycss-compiler = { git = "https://github.com/nglmercer/tailwind-rs", rev = "3e9fcf201af5053e6e380eb88f67ebbed7d44ac5" }
+utilitycss-span = { git = "https://github.com/nglmercer/tailwind-rs", rev = "3e9fcf201af5053e6e380eb88f67ebbed7d44ac5" }
+vize_atelier_sfc = { git = "https://github.com/nglmercer/vize", rev = "f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4", default-features = false }

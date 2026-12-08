@@ -7,7 +7,6 @@ import type { AnalyticsTotals, UiEvent } from '../../../shared/messages.ts';
 import type { RequestMetadata, ResourceVersion } from '@/shared/api/control-contracts.ts';
 import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-variable.ts';
 import { isRuntimeVariable, variableText } from '@/entities/runtime-global/lib/runtime-variable.ts';
-import { emptyOverlay, readOverlayDocument, type OverlayDocument } from '../../../shared/cloud-overlay-schema.ts';
 import type { ScenarioId, DemoLocale } from '../scenarios.ts';
 import { scenarioState, DEMO_AT } from '../fixtures/scenario-state.ts';
 import { demoActivity } from '../fixtures/audience.ts';
@@ -65,7 +64,21 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   const sessionLikes = new Map<string, number>();
   const board = () => [...state.leaderboard].sort((left, right) => Number(right.points) - Number(left.points));
   const overlayId = '00000000-0000-4000-8000-000000000001';
-  const overlays = new Map<string, { id: string; revision: number; status: string; document: OverlayDocument }>([[overlayId, { id: overlayId, revision: 1, status: 'draft', document: { ...emptyOverlay('chat', 'Demo chat'), elements: [{ id: 'text-1', type: 'text', x: 20, y: 20, width: 600, height: 80, source: { kind: 'field', field: 'chat.message' } }] } }]]);
+  const overlays = new Map<string, { id: string; revision: number; status: string; document: Record<string, unknown> }>([[overlayId, { id: overlayId, revision: 1, status: 'draft', document: { title: 'Demo chat', kind: 'chat', behavior: { type: 'chat-list', limit: 6 }, template: '<template><p>{{ name }}: {{ message }}</p></template>' } }]]);
+  const demoWidgetDefaults: Record<string, { title: string; behavior: Record<string, unknown>; template: string }> = {
+    follow: { title: 'Follow alert', behavior: { type: 'alert', event: 'follow', visibleMs: 4000 }, template: '<template><p>{{ name }} just followed!</p></template>' },
+    gift: { title: 'Gift alert', behavior: { type: 'gift-combo', visibleMs: 4000, comboTimeoutMs: 8000, minDiamonds: 1 }, template: '<template><p>{{ name }} sent {{ gift }} x{{ count }}</p></template>' },
+    chat: { title: 'Chat message', behavior: { type: 'chat-list', limit: 6 }, template: '<template><p>{{ name }}: {{ message }}</p></template>' },
+    share: { title: 'Share alert', behavior: { type: 'alert', event: 'share', visibleMs: 4000 }, template: '<template><p>{{ name }} shared the LIVE!</p></template>' },
+    subscribe: { title: 'Subscribe alert', behavior: { type: 'alert', event: 'subscribe', visibleMs: 5000 }, template: '<template><p>{{ name }} just subscribed!</p></template>' },
+    likes: { title: 'Top likes', behavior: { type: 'leaderboard', limit: 5 }, template: '<template><ol><li v-for="row in rows" :key="row.rank">{{ row.name }} x{{ row.count }}</li></ol></template>' },
+    ranking: { title: 'Ranking', behavior: { type: 'ranking', rankingId: 'preview' }, template: '<template><ol><li v-for="row in rows" :key="row.rank">{{ row.label }} {{ row.score }}</li></ol></template>' },
+    reveal: { title: 'Winner reveal', behavior: { type: 'reveal', rankingId: 'preview' }, template: '<template><p>{{ winner }}</p></template>' },
+  };
+  const widgetDocuments = new Map<string, { id: string; title: string; behavior: Record<string, unknown>; template: string; updatedAt: number }>(
+    Object.entries(demoWidgetDefaults).map(([kind, doc]) => [`default-${kind}`, { id: `default-${kind}`, ...clone(doc), updatedAt: DEMO_AT }]),
+  );
+  let widgetSequence = 0;
   const resource = (kind: string, id: string): ResourceVersion => ({ kind: 'automation', scope: kind, id, revision: versions.get(`${kind}:${id}`) ?? (rows(kind).some((r) => r.id === id) ? '1' : '0') });
   function rows(kind: string): Array<LiveAction | LiveEvent> {
     if (kind !== 'action' && kind !== 'event') throw new DemoRpcError('invalid_params', 'Expected action or event.');
@@ -408,11 +421,27 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   add('sync.v2.stagePluginSettings', () => null);
   add('automation.set_enablement', (p) => { if (!Array.isArray(p.updates) || p.updates.length > 200) throw new DemoRpcError('invalid_params', 'Invalid enablement batch.'); let updated = 0; const missing: Array<{ kind: string; id: string }> = []; for (const value of p.updates) { const update = objectParams(value); const kind = bounded(update.kind, 'kind'); const id = bounded(update.id, 'id'); const row = rows(kind).find((r) => r.id === id); if (!row) missing.push({ kind, id }); else { row.enabled = update.enabled === true; updated++; } } return { updated, missing }; });
   add('widgets.status', () => ({ state: 'ready', port: 17452, error: null }));
-  add('widgets.copyObsUrl', () => ({ ok: true, simulated: true })); add('widgets.copyCloudOverlayUrl', () => ({ ok: true, simulated: true }));
+  add('widgets.documentsList', () => [...widgetDocuments.values()].map((doc) => ({ id: doc.id, title: doc.title, behaviorType: String(doc.behavior.type ?? ''), updatedAt: doc.updatedAt })));
+  add('widgets.documentsGet', (p) => { const doc = widgetDocuments.get(bounded(p.id, 'id')); if (!doc) throw new DemoRpcError('not_found', 'Widget document not found.'); return clone(doc); });
+  add('widgets.documentsCreate', (p) => { const kind = bounded(p.kind, 'kind'); const seed = demoWidgetDefaults[kind]; if (!seed) throw new DemoRpcError('invalid_params', 'Unknown widget kind.'); const id = `demo-doc-${++widgetSequence}`; const doc = { id, ...clone(seed), updatedAt: DEMO_AT }; widgetDocuments.set(id, doc); return clone(doc); });
+  add('widgets.documentsSave', (p) => { const id = bounded(p.id, 'id'); const doc = { id, title: bounded(p.title, 'title', 120), behavior: objectParams(p.behavior), template: bounded(p.template, 'template', 32768), updatedAt: DEMO_AT }; widgetDocuments.set(id, doc); return { id, diagnostics: [], updatedAt: DEMO_AT }; });
+  add('widgets.documentsDelete', (p) => { widgetDocuments.delete(bounded(p.id, 'id')); return { ok: true }; });
+  add('widgets.documentsEnsure', (p) => {
+    const kind = bounded(p.kind, 'kind');
+    const rankingId = bounded(p.rankingId, 'rankingId');
+    const found = [...widgetDocuments.values()].find((doc) => doc.behavior.type === kind && doc.behavior.rankingId === rankingId);
+    if (found) return clone(found);
+    const seed = demoWidgetDefaults[kind];
+    if (!seed) throw new DemoRpcError('invalid_params', 'Unknown widget kind.');
+    const doc = { id: `demo-doc-${++widgetSequence}`, ...clone(seed), behavior: { ...seed.behavior, rankingId }, updatedAt: DEMO_AT };
+    widgetDocuments.set(doc.id, doc);
+    return clone(doc);
+  });
+  add('widgets.copyDocumentUrl', () => ({ ok: true, simulated: true }));
   add('bundles.assets.list', () => ({ items: [], nextCursor: null }));
-  add('bundles.overlays.list', () => ({ items: [...overlays.values()].map((o) => ({ id: o.id, kind: o.document.kind, name: o.document.title, revision: o.revision, status: o.status, createdAt: new Date(DEMO_AT).toISOString(), updatedAt: new Date(DEMO_AT).toISOString(), elementCount: o.document.elements.length })), nextCursor: null }));
+  add('bundles.overlays.list', () => ({ items: [...overlays.values()].map((o) => ({ id: o.id, kind: String(o.document.kind ?? 'chat'), name: String(o.document.title ?? 'Overlay'), revision: o.revision, status: o.status, createdAt: new Date(DEMO_AT).toISOString(), updatedAt: new Date(DEMO_AT).toISOString(), elementCount: 1 })), nextCursor: null }));
   add('bundles.overlays.read', (p) => { const row = overlays.get(String(p.id)); if (!row) throw new DemoRpcError('not_found', 'Overlay not found.'); return row; });
-  for (const operation of ['create', 'revise']) add(`bundles.overlays.${operation}`, (p) => { const document = readOverlayDocument(clone(objectParams(p.document))); if (!document) throw new DemoRpcError('invalid_params', 'Invalid overlay document.'); const id = operation === 'create' ? `00000000-0000-4000-8000-${String(++overlaySequence).padStart(12, '0')}` : bounded(p.id, 'id'); const before = overlays.get(id); if (operation === 'revise' && (!before || before.revision !== p.expectedRevision)) throw new DemoRpcError('revision_conflict', 'Overlay changed.'); if (overlays.size >= 20) fail('Demo overlay limit reached.'); const row = { id, document, revision: (before?.revision ?? 0) + 1, status: 'draft' }; overlays.set(id, row); return { id, revision: row.revision, status: row.status }; });
+  for (const operation of ['create', 'revise']) add(`bundles.overlays.${operation}`, (p) => { const document = clone(objectParams(p.document)); if (typeof document.title !== 'string' || document.title.trim() === '') throw new DemoRpcError('invalid_params', 'Invalid overlay document.'); const id = operation === 'create' ? `00000000-0000-4000-8000-${String(++overlaySequence).padStart(12, '0')}` : bounded(p.id, 'id'); const before = overlays.get(id); if (operation === 'revise' && (!before || before.revision !== p.expectedRevision)) throw new DemoRpcError('revision_conflict', 'Overlay changed.'); if (overlays.size >= 20) fail('Demo overlay limit reached.'); const row = { id, document, revision: (before?.revision ?? 0) + 1, status: 'draft' }; overlays.set(id, row); return { id, revision: row.revision, status: row.status }; });
   add('bundles.overlays.delete', (p) => { overlays.delete(String(p.id)); return { id: p.id, deleted: true }; });
   add('teams.accessible.list', () => ({ items: [] })); add('teams.hosts.list', () => ({ items: [] })); add('teams.devices.list', () => ({ items: [] }));
   add('teams.host.status', () => ({ state: 'stopped', hostId: null, lastError: null }));

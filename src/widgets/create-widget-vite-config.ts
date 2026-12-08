@@ -1,8 +1,26 @@
 import vue from '@vitejs/plugin-vue';
-import { basename, resolve } from 'node:path';
-import { defineConfig, type UserConfig } from 'vite';
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { basename, dirname, join, resolve } from 'node:path';
+import { defineConfig, type Plugin, type UserConfig } from 'vite';
 
 const WIDGET_KIND = /^[a-z][a-z0-9-]*$/;
+
+/**
+ * Emits the vendored Vue runtime as `vue.js` next to the bundle. Compiled
+ * widget templates (built by the host's vize pipeline) import bare `vue`;
+ * the page importmap resolves that specifier to this asset.
+ */
+function vueRuntimeAsset(): Plugin {
+  return {
+    name: 'tiktools-vue-runtime-asset',
+    generateBundle() {
+      const vueEntry = createRequire(import.meta.url).resolve('vue');
+      const source = readFileSync(join(dirname(vueEntry), 'dist/vue.runtime.esm-browser.prod.js'));
+      this.emitFile({ type: 'asset', fileName: 'vue.js', source });
+    },
+  };
+}
 
 /**
  * Vite configuration shared by the standalone OBS widgets under
@@ -26,7 +44,7 @@ export function createWidgetViteConfig(widgetRoot: string, kind: string): UserCo
   return defineConfig({
     root: widgetRoot,
     base: './',
-    plugins: [vue()],
+    plugins: [vue(), vueRuntimeAsset()],
     build: {
       outDir: resolve(widgetRoot, '..', '..', '..', 'dist', 'widgets', kind),
       emptyOutDir: true,

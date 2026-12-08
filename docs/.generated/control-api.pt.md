@@ -304,8 +304,13 @@
 | [`ui.feed.backfill`](#rpc-ui-feed-backfill) | false | false | false | — | false |
 | [`ui.feed.browser`](#rpc-ui-feed-browser) | false | false | false | — | false |
 | [`ui.feed.creator`](#rpc-ui-feed-creator) | false | false | false | — | false |
-| [`widgets.copyCloudOverlayUrl`](#rpc-widgets-copy-cloud-overlay-url) | true | false | true | — | false |
-| [`widgets.copyObsUrl`](#rpc-widgets-copy-obs-url) | true | false | true | — | false |
+| [`widgets.copyDocumentUrl`](#rpc-widgets-copy-document-url) | true | false | true | — | false |
+| [`widgets.documentsCreate`](#rpc-widgets-documents-create) | true | false | true | — | false |
+| [`widgets.documentsDelete`](#rpc-widgets-documents-delete) | true | false | true | — | false |
+| [`widgets.documentsEnsure`](#rpc-widgets-documents-ensure) | true | false | true | — | false |
+| [`widgets.documentsGet`](#rpc-widgets-documents-get) | false | false | false | — | false |
+| [`widgets.documentsList`](#rpc-widgets-documents-list) | false | false | false | — | false |
+| [`widgets.documentsSave`](#rpc-widgets-documents-save) | true | false | true | — | false |
 | [`widgets.status`](#rpc-widgets-status) | false | false | false | — | false |
 | [`workflows.delete`](#rpc-workflows-delete) | true | true | false | compare-and-set | true |
 | [`workflows.disable`](#rpc-workflows-disable) | true | false | false | compare-and-set | true |
@@ -26428,6 +26433,11 @@ Validated plugin UI assets for local transports
     },
     "pluginId": {
       "type": "string"
+    },
+    "styleCache": {
+      "default": "",
+      "description": "Install-time compiled-artifact cache (`__tiktools/sfc/**`, scoped\nstylesheets). Local transports serve host resources from here; the\ndesktop asset server resolves the same directory through core.",
+      "type": "string"
     }
   },
   "required": [
@@ -36363,12 +36373,12 @@ Creator-scoped bounded LIVE history
 
 :::
 
-### widgets.copyCloudOverlayUrl {#rpc-widgets-copy-cloud-overlay-url}
+### widgets.copyDocumentUrl {#rpc-widgets-copy-document-url}
 
 Descrição do contrato:
 
 ```text
-Copies the OBS Browser Source URL of a cloud overlay, with its widget credential, to the OS clipboard
+Copies the OBS Browser Source URL of a local widget document to the OS clipboard; the URL is never returned
 ```
 
 `{"sideEffect":true,"destructive":false,"requiresDesktop":true,"concurrency":null,"durableCommands":false}`
@@ -36378,17 +36388,15 @@ Copies the OBS Browser Source URL of a cloud overlay, with its widget credential
 ```json contract-schema
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "additionalProperties": false,
   "properties": {
-    "overlay": {
-      "description": "base64url JSON of the cloud overlay document, at most 6000 characters.",
+    "id": {
       "type": "string"
     }
   },
   "required": [
-    "overlay"
+    "id"
   ],
-  "title": "WidgetsCopyCloudOverlayParams",
+  "title": "WidgetsDocumentIdParams",
   "type": "object"
 }
 ```
@@ -36415,12 +36423,140 @@ Copies the OBS Browser Source URL of a cloud overlay, with its widget credential
 
 :::
 
-### widgets.copyObsUrl {#rpc-widgets-copy-obs-url}
+### widgets.documentsCreate {#rpc-widgets-documents-create}
 
 Descrição do contrato:
 
 ```text
-Copies one OBS Browser Source URL (with its widget credential) to the OS clipboard; the URL is never returned
+Creates a local widget document from the built-in starter template of a kind
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":true,"concurrency":null,"durableCommands":false}`
+
+::: details Parâmetros
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "kind": {
+      "type": "string"
+    },
+    "rankingId": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "kind"
+  ],
+  "title": "WidgetsDocumentCreateParams",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Resultado
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "behavior": true,
+    "css": {
+      "default": "",
+      "description": "Compiled utility CSS from the last successful save (empty when the\ntemplate does not compile or the stylesheet exceeds the stored cap).\nThe editor preview renders with it; OBS always loads the artifact file.",
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "template": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "behavior",
+    "template",
+    "updatedAt"
+  ],
+  "title": "WidgetDocument",
+  "type": "object"
+}
+```
+
+:::
+
+### widgets.documentsDelete {#rpc-widgets-documents-delete}
+
+Descrição do contrato:
+
+```text
+Deletes one local widget document and its compiled artifacts
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":true,"concurrency":null,"durableCommands":false}`
+
+::: details Parâmetros
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "title": "WidgetsDocumentIdParams",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Resultado
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "ok": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "ok"
+  ],
+  "title": "WidgetsCopyResult",
+  "type": "object"
+}
+```
+
+:::
+
+### widgets.documentsEnsure {#rpc-widgets-documents-ensure}
+
+Descrição do contrato:
+
+```text
+Finds (or creates) the ranking/reveal document for a ranking id
 ```
 
 `{"sideEffect":true,"destructive":false,"requiresDesktop":true,"concurrency":null,"durableCommands":false}`
@@ -36438,49 +36574,18 @@ Copies one OBS Browser Source URL (with its widget credential) to the OS clipboa
         "null"
       ]
     },
+    "kind": {
+      "type": "string"
+    },
     "rankingId": {
-      "default": null,
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "showLabels": {
-      "default": null,
-      "type": [
-        "boolean",
-        "null"
-      ]
-    },
-    "showLegend": {
-      "default": null,
-      "type": [
-        "boolean",
-        "null"
-      ]
-    },
-    "showPercentages": {
-      "default": null,
-      "type": [
-        "boolean",
-        "null"
-      ]
-    },
-    "visualization": {
-      "default": null,
-      "type": [
-        "string",
-        "null"
-      ]
-    },
-    "widget": {
       "type": "string"
     }
   },
   "required": [
-    "widget"
+    "kind",
+    "rankingId"
   ],
-  "title": "WidgetsCopyParams",
+  "title": "WidgetsDocumentEnsureParams",
   "type": "object"
 }
 ```
@@ -36493,14 +36598,280 @@ Copies one OBS Browser Source URL (with its widget credential) to the OS clipboa
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "properties": {
-    "ok": {
-      "type": "boolean"
+    "behavior": true,
+    "css": {
+      "default": "",
+      "description": "Compiled utility CSS from the last successful save (empty when the\ntemplate does not compile or the stylesheet exceeds the stored cap).\nThe editor preview renders with it; OBS always loads the artifact file.",
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "template": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
     }
   },
   "required": [
-    "ok"
+    "id",
+    "title",
+    "behavior",
+    "template",
+    "updatedAt"
   ],
-  "title": "WidgetsCopyResult",
+  "title": "WidgetDocument",
+  "type": "object"
+}
+```
+
+:::
+
+### widgets.documentsGet {#rpc-widgets-documents-get}
+
+Descrição do contrato:
+
+```text
+One local widget document by id
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Parâmetros
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id"
+  ],
+  "title": "WidgetsDocumentIdParams",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Resultado
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "behavior": true,
+    "css": {
+      "default": "",
+      "description": "Compiled utility CSS from the last successful save (empty when the\ntemplate does not compile or the stylesheet exceeds the stored cap).\nThe editor preview renders with it; OBS always loads the artifact file.",
+      "type": "string"
+    },
+    "id": {
+      "type": "string"
+    },
+    "template": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "title",
+    "behavior",
+    "template",
+    "updatedAt"
+  ],
+  "title": "WidgetDocument",
+  "type": "object"
+}
+```
+
+:::
+
+### widgets.documentsList {#rpc-widgets-documents-list}
+
+Descrição do contrato:
+
+```text
+Local widget documents (template + behavior), seeding built-in defaults on first use
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Parâmetros
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Empty `{}` params shared by read-only methods.",
+  "title": "Empty",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Resultado
+
+```json contract-schema
+{
+  "$defs": {
+    "WidgetDocumentSummary": {
+      "properties": {
+        "behaviorType": {
+          "type": "string"
+        },
+        "id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "behaviorType",
+        "updatedAt"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "items": {
+    "$ref": "#/$defs/WidgetDocumentSummary"
+  },
+  "title": "Array_of_WidgetDocumentSummary",
+  "type": "array"
+}
+```
+
+:::
+
+### widgets.documentsSave {#rpc-widgets-documents-save}
+
+Descrição do contrato:
+
+```text
+Saves a local widget document: validates the template (vize) and compiles utility CSS
+```
+
+`{"sideEffect":true,"destructive":false,"requiresDesktop":true,"concurrency":null,"durableCommands":false}`
+
+::: details Parâmetros
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "behavior": true,
+    "id": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "template": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "title",
+    "behavior",
+    "template"
+  ],
+  "title": "WidgetsDocumentSaveParams",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Resultado
+
+```json contract-schema
+{
+  "$defs": {
+    "WidgetDiagnostic": {
+      "properties": {
+        "column": {
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "line": {
+          "format": "uint",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "message": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "message"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "css": {
+      "type": "string"
+    },
+    "diagnostics": {
+      "items": {
+        "$ref": "#/$defs/WidgetDiagnostic"
+      },
+      "type": "array"
+    },
+    "id": {
+      "type": "string"
+    },
+    "updatedAt": {
+      "format": "uint64",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "diagnostics",
+    "css",
+    "updatedAt"
+  ],
+  "title": "WidgetDocumentSaveResult",
   "type": "object"
 }
 ```

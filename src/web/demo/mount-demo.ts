@@ -125,7 +125,7 @@ export async function bootDemo(options: ReturnType<typeof parseDemoOptions>, sto
     'connection.connected': host.state.liveStatus.connected,
     'automation.saved': host.wasSuccessful('automation.create') || host.wasSuccessful('automation.update'),
     'plugin.installed': host.wasSuccessful('plugins.install.set') && host.pluginInstalled(),
-    'overlay.previewed': host.wasSuccessful('widgets.copyObsUrl') || host.wasSuccessful('bundles.overlays.create'),
+    'overlay.previewed': host.wasSuccessful('widgets.copyDocumentUrl') || host.wasSuccessful('widgets.documentsSave') || host.wasSuccessful('bundles.overlays.create'),
     'points.reviewed': host.wasSuccessful('points.config.set') || host.wasSuccessful('points.adjust'),
     'changes.reviewed': host.state.variableComparisons?.length === 0,
     'diagnostics.inspected': diagnosticLog.entries.value.some((entry) => entry.id === diagnosticView.selectedId.value),
