@@ -68,6 +68,7 @@ pub fn compile_plugin_styles(
         boundary,
         PLUGIN_IGNORED_DIRECTORIES,
         input.scope.as_deref(),
+        &[],
     )
     .map_err(|cause| error(format!("plugin {}: {cause}", input.plugin_id)))?;
     let errors: Vec<String> = build

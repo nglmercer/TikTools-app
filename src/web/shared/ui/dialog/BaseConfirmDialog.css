@@ -1,0 +1,10 @@
+/* src/web/shared/ui/dialog/BaseConfirmDialog.vue. */
+.base-confirm-dialog__message {
+  margin: 0;
+  line-height: var(--line-height-normal);
+}
+
+.base-confirm-dialog__extra {
+  margin-top: var(--space-4);
+}
+

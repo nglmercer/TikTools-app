@@ -1,0 +1,66 @@
+/* Plugin jobs panel. */
+.plugin-jobs {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plugin-jobs__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--control-height-lg);
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border: var(--border-width) solid var(--color-border-subtle);
+  background: var(--color-bg-panel);
+}
+
+.plugin-jobs__item--succeeded {
+  border-color: var(--color-success);
+}
+
+.plugin-jobs__item--failed {
+  border-color: var(--color-danger);
+}
+
+.plugin-jobs__icon {
+  color: var(--color-accent);
+}
+
+.plugin-jobs__label {
+  flex: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.plugin-jobs__status {
+  flex: none;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.plugin-jobs__item--failed .plugin-jobs__status {
+  flex: 1;
+  min-width: 0;
+  font-family: inherit;
+  overflow-wrap: anywhere;
+}
+
+.plugin-jobs__bar {
+  flex: 1;
+  min-width: 60px;
+  height: 6px;
+}
+
+/* Without a bar the name takes the width, so the outcome and the button stay at the end. */
+.plugin-jobs__item:not(:has(.plugin-jobs__bar)) .plugin-jobs__label {
+  flex: 1;
+}
+

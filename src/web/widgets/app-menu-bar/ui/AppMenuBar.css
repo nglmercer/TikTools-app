@@ -1,0 +1,20 @@
+/* src/web/widgets/app-menu-bar/ui/AppMenuBar.vue. */
+.app-menu-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-4);
+  height: var(--chrome-height);
+  padding: 0 var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  background: var(--color-bg-panel);
+  font-family: var(--font-family);
+}
+
+.app-menu-bar__title {
+  margin-left: auto;
+  padding-right: var(--space-4);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-sm);
+}
+

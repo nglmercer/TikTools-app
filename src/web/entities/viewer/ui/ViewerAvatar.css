@@ -1,0 +1,26 @@
+/* src/web/entities/viewer/ui/ViewerAvatar.vue. */
+.viewer-avatar {
+  display: inline-flex;
+  flex: none;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--color-bg-control);
+}
+
+.viewer-avatar__image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.viewer-avatar__initials {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  color: var(--color-bg-app);
+  font-family: var(--font-family);
+  font-weight: var(--font-weight-semibold);
+}
+

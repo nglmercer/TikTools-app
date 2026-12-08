@@ -1,0 +1,28 @@
+/* src/web/features/cloud-account/ui/CloudBackupSection.vue. */
+.backup-section__file { display: none; }
+.backup-section__tabs .base-tabs__bar { padding: 0 var(--space-3); }
+.backup-section { container-type: inline-size; flex: 1; }
+.backup-section .base-panel__body { display: flex; flex-direction: column; }
+.backup-section__tabs { flex: none; }
+.backup-section__list { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.backup-section__pane { display: grid; gap: var(--space-3); padding: var(--space-4); }
+.backup-section__hint { display: flex; align-items: center; gap: var(--space-3); margin: 0; color: var(--color-text-muted); font-size: var(--font-size-sm); }
+.backup-section__create { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.backup-section__name { flex: 1 1 200px; min-width: 0; }
+.backup-section__quota { font-variant-numeric: tabular-nums; }
+.backup-section__quota--full { color: var(--color-danger-hover); }
+.backup-section__message { margin: 0; padding: var(--space-3) var(--space-4); font-size: var(--font-size-sm); }
+.backup-section__message--error { color: var(--color-danger); }
+.backup-section__message--done { color: var(--color-success); }
+.backup-section__note { display: flex; align-items: center; gap: var(--space-3); margin: 0; padding: var(--space-2) var(--space-4); color: var(--color-text-subtle); font-size: var(--font-size-sm); }
+@container (width < 480px) {
+  .backup-section__tabs .base-tabs__list { display: grid; flex: 1; grid-template-columns: 1fr 1fr; }
+  .backup-section__tabs .base-tabs__tab { justify-content: center; min-height: 44px; }
+  .backup-section__create { flex-direction: column; }
+  .backup-section__name { flex: none; width: 100%; }
+  .backup-section__create .base-button, .backup-section__name input { min-height: 44px; }
+  .backup-section__create .base-button { justify-content: center; }
+  .backup-section__pane .backup-action__control, .backup-section__pane .backup-action__control .base-button { width: 100%; }
+  .backup-section__pane .backup-action__control .base-button { min-height: 44px; justify-content: center; }
+}
+

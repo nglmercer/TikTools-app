@@ -1,0 +1,38 @@
+/* Semantic recipes for host-side plugin management surfaces. */
+.ui-plugin-page-shell {
+  @apply flex min-w-0 min-h-0 flex-1 flex-col p-[var(--space-4)];
+  /* Declarative plugin CSS shares this document. Layout containment keeps fixed
+     and absolutely positioned descendants inside the plugin page, while paint
+     containment clips transformed or otherwise overflowing visual output. The
+     plugin scope itself is nested below this host-controlled boundary. */
+  contain: layout paint;
+  isolation: isolate;
+}
+
+.ui-plugins-page-shell {
+  @apply flex min-w-0 min-h-0 flex-1 flex-col gap-[var(--space-4)] p-[var(--space-4)];
+}
+
+.ui-plugin-panel-fill {
+  @apply flex-1;
+}
+
+.ui-plugin-page-body {
+  @apply grid w-full max-w-[1280px] grid-cols-[repeat(auto-fit,minmax(min(100%,340px),1fr))] items-start gap-[var(--space-5)];
+}
+
+.ui-plugin-banner {
+  @apply m-0 flex flex-none items-center gap-[var(--space-3)] rounded-[var(--radius-sm)] border border-solid border-[var(--color-border)] px-[var(--space-4)] py-[var(--space-3)];
+}
+
+.ui-plugin-banner-error {
+  @apply border-[var(--color-danger)] text-[var(--color-danger-hover)];
+}
+
+@media (width < 900px) {
+  .ui-plugin-page-shell,
+  .ui-plugins-page-shell {
+    padding: var(--space-3);
+  }
+}
+

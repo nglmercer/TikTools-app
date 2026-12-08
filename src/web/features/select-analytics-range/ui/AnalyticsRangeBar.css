@@ -1,0 +1,67 @@
+/* src/web/features/select-analytics-range/ui/AnalyticsRangeBar.vue. */
+.range-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.range-bar__custom {
+  position: relative;
+}
+
+.range-bar__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-field);
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.range-bar__trigger:hover,
+.range-bar__trigger[aria-expanded='true'] {
+  border-color: var(--color-border-strong);
+}
+
+.range-bar__caret {
+  width: 12px;
+  height: 12px;
+  color: var(--color-text-subtle);
+}
+
+.range-bar__popover {
+  position: absolute;
+  z-index: var(--z-dropdown);
+  top: calc(100% + var(--space-2));
+  right: 0;
+  padding: var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+  box-shadow: var(--shadow-popup);
+}
+
+@media (width < 720px) {
+  /* Inside the merged header the bar scrolls horizontally as one unit —
+     wrapping would drop the custom-range trigger onto the tab row. */
+  .range-bar {
+    flex-wrap: nowrap;
+  }
+}
+
+@media (width < 600px) {
+  .range-bar__popover {
+    position: fixed;
+    right: var(--space-4);
+    left: var(--space-4);
+  }
+}
+

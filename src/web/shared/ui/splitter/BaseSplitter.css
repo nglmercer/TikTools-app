@@ -1,0 +1,52 @@
+/* src/web/shared/ui/splitter/BaseSplitter.vue. */
+.base-splitter {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+.base-splitter--vertical {
+  flex-direction: column;
+}
+
+.base-splitter__pane {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.base-splitter__pane--fill {
+  flex: 1 1 0;
+}
+
+.base-splitter__handle {
+  flex: none;
+  background: transparent;
+  outline: none;
+  touch-action: none;
+  transition: background-color var(--duration-fast);
+}
+
+.base-splitter--horizontal > .base-splitter__handle {
+  width: 4px;
+  cursor: col-resize;
+}
+
+.base-splitter--vertical > .base-splitter__handle {
+  height: 4px;
+  cursor: row-resize;
+}
+
+.base-splitter__handle:hover,
+.base-splitter__handle:focus-visible,
+.base-splitter--dragging > .base-splitter__handle {
+  background: var(--color-accent);
+}
+
+.base-splitter--dragging {
+  user-select: none;
+}
+

@@ -1,0 +1,44 @@
+/* src/web/shared/ui/color-field/BaseColorField.vue. */
+.base-color-field {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--control-height-md);
+  padding: 0 var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-field);
+}
+
+.base-color-field:focus-within {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.base-color-field--disabled {
+  border-color: var(--color-border-subtle);
+}
+
+.base-color-field__swatch {
+  width: 20px;
+  height: 18px;
+  padding: 0;
+  border: var(--border-width) solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.base-color-field__text {
+  width: 80px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  outline: none;
+  box-shadow: none;
+}
+

@@ -1,0 +1,31 @@
+/* src/web/shared/ui/menu/BaseMenuBar.vue. */
+.base-menu-bar {
+  display: flex;
+  align-items: stretch;
+  height: var(--control-height-md);
+}
+
+.base-menu-bar__item {
+  padding: 0 var(--space-4);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-regular);
+  cursor: default;
+  outline: none;
+  transform: none;
+}
+
+.base-menu-bar__item:hover,
+.base-menu-bar__item:focus-visible {
+  background: var(--color-bg-hover);
+}
+
+.base-menu-bar__item[aria-expanded='true'] {
+  background: var(--color-bg-selected);
+  color: var(--color-text-on-accent);
+}
+

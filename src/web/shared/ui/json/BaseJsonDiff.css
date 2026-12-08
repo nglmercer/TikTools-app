@@ -1,0 +1,69 @@
+/* src/web/shared/ui/json/BaseJsonDiff.vue. */
+.base-json-diff {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-json-bg);
+}
+
+.base-json-diff__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-1);
+  min-height: calc(var(--control-height-sm) + var(--space-2));
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.base-json-diff__stats {
+  flex: 1;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.base-json-diff__notice {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.base-json-diff__scroll {
+  min-height: 0;
+  max-height: var(--base-json-max-height, none);
+  overflow: auto;
+  color: var(--color-text);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+  outline: none;
+}
+
+.base-json-diff__scroll:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--color-border-focus);
+}
+
+.base-json-diff__heads {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.base-json-diff__heads {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-bg-panel-header);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+  color: var(--color-text-muted);
+  font-family: var(--font-family);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.base-json-diff__heads span {
+  padding: var(--space-2) var(--space-4);
+}
+

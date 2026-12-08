@@ -1,0 +1,6 @@
+/* src/web/features/edit-automation-event/ui/ConditionTemplateDialog.vue. */
+.condition-template__lead {
+  margin: 0 0 var(--space-5);
+  color: var(--color-text-muted);
+}
+

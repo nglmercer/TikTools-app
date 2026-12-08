@@ -1,0 +1,48 @@
+/* src/web/features/configure-points/ui/PointsRulesPanel.vue. */
+.points-rules__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.points-rules__table {
+  width: 100%;
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-collapse: collapse;
+}
+
+.points-rules__table th {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: var(--border-width) solid var(--color-border);
+  background: var(--color-bg-panel-header);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  text-align: left;
+}
+
+.points-rules__table td {
+  padding: var(--space-2) var(--space-4);
+}
+
+.points-rules__table tr + tr td {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.points-rules__row--off td:first-child {
+  color: var(--color-text-muted);
+}
+
+.points-rules__rate {
+  width: 120px;
+}
+
+.points-rules__saved {
+  color: var(--color-success);
+  font-size: var(--font-size-sm);
+}
+
+.points-rules__spacer {
+  flex: 1;
+}
+

@@ -481,6 +481,57 @@ fn authored_recipe_names_are_not_scanned_as_utilities() {
 }
 
 #[test]
+fn excluded_subtrees_are_not_scanned() {
+    let root = std::env::temp_dir().join(format!(
+        "tiktools-utilitycss-exclude-{}",
+        std::process::id()
+    ));
+    let included = root.join("included");
+    let excluded = root.join("excluded");
+    fs::create_dir_all(&included).unwrap();
+    fs::create_dir_all(&excluded).unwrap();
+    fs::write(included.join("Included.vue"), r#"<div class="flex"></div>"#).unwrap();
+    fs::write(excluded.join("Excluded.vue"), r#"<div class="grid"></div>"#).unwrap();
+
+    let build = compile_inputs_with_stylesheets_and_excludes(
+        std::slice::from_ref(&root),
+        None,
+        &[],
+        std::slice::from_ref(&excluded),
+    )
+    .unwrap();
+
+    assert!(build.css.contains(".flex{display:flex;}"), "{}", build.css);
+    assert!(!build.css.contains(".grid{"), "{}", build.css);
+    assert_eq!(build.sources, 1);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn missing_exclude_paths_are_errors() {
+    let root = std::env::temp_dir().join(format!(
+        "tiktools-utilitycss-exclude-missing-{}",
+        std::process::id()
+    ));
+    fs::create_dir_all(&root).unwrap();
+    fs::write(root.join("View.vue"), r#"<div class="flex"></div>"#).unwrap();
+
+    let error = compile_inputs_with_stylesheets_and_excludes(
+        std::slice::from_ref(&root),
+        None,
+        &[],
+        &[root.join("does-not-exist")],
+    )
+    .unwrap_err();
+
+    assert!(
+        error.to_string().contains("exclude path does not exist"),
+        "{error}"
+    );
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn unknown_apply_utilities_are_fatal_diagnostics() {
     let root =
         std::env::temp_dir().join(format!("tiktools-utilitycss-error-{}", std::process::id()));

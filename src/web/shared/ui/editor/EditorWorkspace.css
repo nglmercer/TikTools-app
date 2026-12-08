@@ -1,0 +1,124 @@
+/* src/web/shared/ui/editor/EditorWorkspace.vue. */
+.editor-workspace {
+  position: relative;
+  display: grid;
+  flex: 1;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor-workspace--resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
+.editor-workspace__panel,
+.editor-workspace__center,
+.editor-workspace__canvas {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.editor-workspace__canvas,
+.editor-workspace__panel > *,
+.editor-workspace__canvas > * {
+  flex: 1;
+  min-height: 0;
+}
+
+.editor-workspace__separator {
+  position: relative;
+  z-index: 2;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.editor-workspace__separator::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+  content: '';
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.editor-workspace__separator:hover::after,
+.editor-workspace__separator:focus-visible::after,
+.editor-workspace--resizing .editor-workspace__separator::after {
+  background: var(--color-accent);
+}
+
+.editor-workspace__separator:focus-visible {
+  outline: none;
+}
+
+.editor-workspace__resize-badge {
+  position: absolute;
+  top: var(--space-3);
+  z-index: 4;
+  padding: var(--space-1) var(--space-2);
+  border: var(--border-width) solid var(--color-border-selected);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-panel);
+  box-shadow: var(--shadow-popup);
+  color: var(--color-text);
+  font-size: var(--font-size-sm);
+  pointer-events: none;
+}
+
+.editor-workspace__status {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-top: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.editor-workspace__status > * {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.editor-workspace__canvas-toolbar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-bottom: var(--space-2);
+  padding: var(--space-2);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+}
+
+@media (width < 900px) {
+  .editor-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    overflow: visible;
+  }
+
+  .editor-workspace__separator {
+    display: none;
+  }
+
+  .editor-workspace__panel,
+  .editor-workspace__center,
+  .editor-workspace__canvas {
+    flex: none;
+  }
+}

@@ -1,0 +1,50 @@
+/* src/web/shared/ui/alert/BaseAlert.vue. */
+.base-alert {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+}
+
+.base-alert__title {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.base-alert__body {
+  margin-top: var(--space-2);
+  font-weight: var(--font-weight-regular);
+}
+
+.base-alert--error {
+  border-color: var(--color-danger);
+  color: var(--color-danger-hover);
+}
+
+.base-alert--warning {
+  border-color: var(--color-warning);
+  color: var(--color-warning);
+}
+
+.base-alert--ok {
+  border-color: var(--color-success);
+  color: var(--color-success);
+}
+
+.base-alert--info {
+  color: var(--color-text-muted);
+}
+
+.base-alert--compact {
+  padding: var(--space-2) var(--space-3);
+  font-size: var(--font-size-sm);
+}
+
+.base-alert--compact .base-alert__title {
+  font-weight: var(--font-weight-regular);
+}
+
+.base-alert--compact .base-alert__body {
+  margin-top: var(--space-1);
+}
+

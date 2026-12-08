@@ -1,0 +1,4 @@
+/* src/web/features/recover-owner-library/ui/OwnerLibraryReview.vue. */
+.library-changes .base-dialog__body { display: grid; gap: 12px; min-width: 0; align-content: start; }
+.library-changes__operation { margin: 0; }
+

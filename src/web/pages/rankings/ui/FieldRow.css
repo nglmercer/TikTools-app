@@ -1,0 +1,4 @@
+/* src/web/pages/rankings/ui/FieldRow.vue. */
+.field-row { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-3); }
+.field-row > :where(.base-form-row) { flex: 1; min-width: min(140px, 100%); }
+

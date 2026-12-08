@@ -1,0 +1,86 @@
+/* src/web/entities/live-event/ui/EventCard.vue. */
+.event-card {
+  --event-accent: var(--color-border-strong);
+
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-left: 3px solid var(--event-accent);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-field);
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 64px;
+}
+
+.event-card--gift { --event-accent: var(--color-chart-2); }
+.event-card--like { --event-accent: var(--color-chart-3); }
+.event-card--social { --event-accent: var(--color-chart-4); }
+.event-card--chat { --event-accent: var(--color-accent); }
+.event-card--selected { background: var(--color-bg-selected); border-color: var(--color-border-selected); }
+
+.event-card__body { display: grid; flex: 1; min-width: 0; gap: var(--space-1); }
+/* The gift art is its own grid cell on the right, centered across both lines,
+   so it stays at 22px instead of making the card taller. */
+.event-card__body--gift { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.event-card__body--gift .event-card__head { grid-column: 1; grid-row: 1; }
+.event-card__body--gift .event-card__content { grid-column: 1; grid-row: 2; }
+.event-card__body--gift .event-card__gift { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+.event-card__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.event-card__author,
+.event-card__content {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.event-card__author { font-size: var(--font-size-sm); font-weight: var(--font-weight-semibold); }
+.event-card__author:hover { text-decoration: underline; }
+.event-card__content { font-size: var(--font-size-md); overflow-wrap: anywhere; }
+.event-card__content:hover { color: var(--color-text-muted); }
+.event-card__author:focus-visible,
+.event-card__content:focus-visible { box-shadow: var(--focus-ring); }
+/* The timestamp is an overlay so showing it never shifts the card contents. */
+.event-role-badge {
+  flex: none;
+  padding: 1px 4px;
+  border-radius: var(--radius-sm);
+  font-size: 9px;
+  font-weight: var(--font-weight-bold);
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+.event-role-badge--moderator { color: var(--color-success-text, #35c759); background: color-mix(in srgb, currentColor 14%, transparent); }
+.event-role-badge--subscriber { color: var(--color-accent); background: var(--color-accent-soft); }
+
+.event-card__time {
+  position: absolute;
+  top: var(--space-1);
+  right: var(--space-2);
+  z-index: 1;
+  padding: 1px var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-panel-header);
+  color: var(--color-text);
+  font-size: var(--font-size-xs);
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast);
+}
+.event-card:hover .event-card__time,
+.event-card:focus-within .event-card__time { opacity: 1; }
+.event-card__gift { flex: none; width: 22px; height: 22px; object-fit: contain; }
+@media (prefers-reduced-motion: reduce) {
+  .event-card__time { transition: none; }
+}
+

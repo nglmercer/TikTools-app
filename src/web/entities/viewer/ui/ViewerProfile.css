@@ -1,0 +1,85 @@
+/* src/web/entities/viewer/ui/ViewerProfile.vue. */
+.viewer-profile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.viewer-profile__identity {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.viewer-profile__names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.viewer-profile__handle {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.viewer-profile__level {
+  padding: var(--space-1) var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+.viewer-profile__badge {
+  align-self: flex-start;
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-chart-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-chart-3);
+  font-size: var(--font-size-sm);
+}
+
+.viewer-profile__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.viewer-profile__stat {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-raised);
+}
+
+.viewer-profile__stat dd {
+  margin: 0;
+  font-size: var(--font-size-lg);
+  font-weight: var(--font-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-profile__stat dt {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.viewer-profile__empty {
+  margin: 0;
+  color: var(--color-text-subtle);
+}
+
+.viewer-profile__seen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-sm);
+}
+

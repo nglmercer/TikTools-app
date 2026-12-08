@@ -1,0 +1,5 @@
+/* Plugin iframe shell. */
+.plugin-frame {
+  @apply block h-full w-full bg-[var(--color-bg-app)];
+  border: 0;
+}

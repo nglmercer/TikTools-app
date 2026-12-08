@@ -1,0 +1,59 @@
+/* Plugin versions pane. */
+.versions-pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.versions-pane__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.versions-pane__facts dt {
+  color: var(--color-text-muted);
+}
+
+.versions-pane__facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.versions-pane__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.versions-pane__list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.versions-pane__list li > .versions-pane__muted {
+  flex: 1;
+}
+
+.versions-pane__current {
+  color: var(--color-success);
+}
+
+.versions-pane__mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.versions-pane__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}

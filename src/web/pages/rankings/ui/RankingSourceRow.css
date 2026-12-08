@@ -1,0 +1,7 @@
+/* src/web/pages/rankings/ui/RankingSourceRow.vue. */
+.source-row { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+.source-row__main { display: flex; align-items: center; gap: var(--space-3); }
+.source-row__main > :first-child { flex: 1; font-weight: 600; }
+.source-row__weight { width: 110px; }
+.source-row__rule { margin-bottom: var(--space-2); }
+

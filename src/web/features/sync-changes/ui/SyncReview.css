@@ -1,0 +1,62 @@
+/* src/web/features/sync-changes/ui/SyncReview.vue. */
+.sync-review {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  padding: var(--space-3) var(--space-5) var(--space-4);
+  gap: var(--space-2);
+}
+
+.sync-review__workspace {
+  flex: none;
+}
+
+.sync-review__sendbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sync-review__all {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.sync-review__send {
+  margin-left: auto;
+}
+
+.sync-review__side {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.sync-review__side--local {
+  color: var(--color-text-accent);
+}
+
+.sync-review__side--remote {
+  color: var(--color-text-success);
+}
+
+.sync-review__side--conflict {
+  color: var(--color-text-warning);
+}
+
+.sync-review__check {
+  flex: none;
+}
+
+.sync-review__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+}
+

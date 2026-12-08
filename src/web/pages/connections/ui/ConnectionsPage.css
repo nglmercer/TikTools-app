@@ -1,0 +1,37 @@
+/* src/web/pages/connections/ui/ConnectionsPage.vue. */
+.connections-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+.connections-page__top {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(360px, 1fr) minmax(0, 1.5fr);
+  gap: var(--space-4);
+  min-height: 360px;
+}
+
+/* The lower panel is where navigation happens (list -> server settings), so it takes the remaining height. */
+.connections-page__servers {
+  flex: 1 0 auto;
+  min-height: 260px;
+}
+
+.connections-page .connections-page__live > .base-panel__body,
+.connections-page .connections-page__explorer > .base-panel__body {
+  overflow: visible;
+}
+
+@media (width < 1100px) {
+  .connections-page__top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+

@@ -1,0 +1,76 @@
+/* src/web/features/edit-overlay-design/ui/LayersEditor.vue. */
+.layers-editor__grip { flex:none; color:var(--color-text-subtle); }
+.layers-editor__empty-detail { margin:0; color:var(--color-text-muted); font-size:var(--font-size-sm); }
+.base-list__item[draggable="true"] { cursor:grab; }
+.base-list__item[draggable="true"]:active { cursor:grabbing; }
+
+.layers-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.layers-editor__hint {
+  margin: 0;
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.layers-editor__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.layers-editor__spacer {
+  flex: 1;
+}
+
+.layers-editor__list {
+  max-height: 220px;
+  border: var(--border-width) solid var(--color-border-subtle);
+}
+
+.layers-editor__number {
+  min-width: 18px;
+  color: var(--color-text-subtle);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.layers-editor__name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.layers-editor__kind {
+  opacity: 0.7;
+  font-size: var(--font-size-sm);
+}
+
+.layers-editor__tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.layers-editor__range {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.layers-editor__range > :first-child {
+  flex: 1;
+}
+
+.layers-editor__range output {
+  min-width: 48px;
+  color: var(--color-text-muted);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  text-align: right;
+}
+

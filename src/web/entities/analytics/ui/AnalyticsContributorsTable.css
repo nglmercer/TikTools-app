@@ -1,0 +1,63 @@
+/* src/web/entities/analytics/ui/AnalyticsContributorsTable.vue. */
+.contributors-table {
+  overflow-x: auto;
+}
+
+.contributors-table__rank {
+  color: var(--color-text-subtle);
+  font-variant-numeric: tabular-nums;
+}
+
+.contributors-table__viewer {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.contributors-table__avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.contributors-table__avatar--fallback {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-bg-control);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+}
+
+.contributors-table__share {
+  position: relative;
+  display: inline-block;
+  min-width: 44px;
+  font-variant-numeric: tabular-nums;
+}
+
+.contributors-table__share-bar {
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--color-chart-1);
+  opacity: .8;
+}
+
+@media (width < 720px) {
+  .contributors-table td:nth-child(3),
+  .contributors-table th:nth-child(3),
+  .contributors-table td:nth-child(4),
+  .contributors-table th:nth-child(4),
+  .contributors-table td:nth-child(5),
+  .contributors-table th:nth-child(5) {
+    display: none;
+  }
+}
+

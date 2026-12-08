@@ -1,0 +1,28 @@
+/* src/web/shared/ui/notification/BaseNotification.vue. */
+.base-notification {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  background: var(--color-bg-app);
+  color: var(--color-text);
+  box-shadow: var(--shadow-popup);
+}
+.base-notification--error { border-color: var(--color-danger); }
+.base-notification--warning { border-color: var(--color-warning); }
+.base-notification--ok { border-color: var(--color-success); }
+.base-notification__content { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.base-notification__action, .base-notification__dismiss {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.base-notification__action { display: flex; flex-direction: column; gap: var(--space-2); width: 100%; text-align: left; }
+.base-notification__actions { display: inline-flex; gap: var(--space-3); margin-inline-start: var(--space-3); }
+.base-notification__actions .base-notification__hint { padding: 0; border: 0; background: transparent; color: inherit; cursor: pointer; }
+.base-notification__hint { text-decoration: underline; }
+.base-notification__dismiss { font-size: 1.25em; line-height: 1; }
+

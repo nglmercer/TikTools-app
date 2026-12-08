@@ -1,0 +1,6 @@
+/* src/web/features/manage-rule-profiles/ui/ProfileImportDialog.vue. */
+.profile-import__lead {
+  margin: 0;
+  color: var(--color-text-muted);
+}
+

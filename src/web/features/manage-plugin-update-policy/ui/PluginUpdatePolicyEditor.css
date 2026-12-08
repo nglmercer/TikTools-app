@@ -1,0 +1,7 @@
+/* Plugin update policy editor. */
+.plugin-update-policy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+

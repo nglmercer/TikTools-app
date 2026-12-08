@@ -1,0 +1,49 @@
+/* src/web/widgets/automation-runs/ui/AutomationRunsPanel.vue. */
+.automation-runs__table {
+  height: 180px;
+}
+
+.automation-runs__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.automation-runs__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-success);
+}
+
+.automation-runs__status--error {
+  color: var(--color-danger-hover);
+}
+
+.automation-runs__status--error .automation-runs__dot {
+  background: var(--color-danger);
+}
+
+.automation-runs__badge {
+  margin-left: var(--space-2);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-control);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.automation-runs__result {
+  display: block;
+  overflow: hidden;
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.automation-runs__empty {
+  margin: 0;
+  color: var(--color-text-subtle);
+}
+

@@ -1,0 +1,110 @@
+/* src/web/widgets/live-feed/ui/LiveFeedPanel.vue. */
+.live-feed {
+  position: relative;
+}
+
+.live-feed .base-panel__header {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-3);
+}
+
+.live-feed .base-panel__actions {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  margin-left: auto;
+}
+
+.live-feed__search {
+  flex: 1;
+  min-width: 120px;
+  max-width: 300px;
+}
+
+.live-feed__filter {
+  flex: 0 0 132px;
+}
+
+.live-feed__filter .base-combo-box,
+.live-feed__filter .base-combo-box__trigger {
+  width: 100%;
+}
+
+.live-feed__controls {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.live-feed .base-empty-state {
+  min-height: 100%;
+  justify-content: center;
+}
+
+.live-feed__stream {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  /* The feed pins the scroll itself; native anchoring would fight it. */
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+}
+
+.live-feed__jump {
+  position: absolute;
+  bottom: 44px;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: var(--shadow-popup);
+}
+
+.live-feed__count {
+  padding: 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.live-feed__hint {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+@media (width < 900px) {
+  .live-feed .base-panel__header {
+    flex-wrap: wrap;
+  }
+
+  .live-feed .base-panel__actions {
+    flex: 1 1 100%;
+    flex-wrap: wrap;
+    margin-left: 0;
+  }
+
+  .live-feed__filter {
+    flex: 0 0 112px;
+  }
+
+  .live-feed__search {
+    flex: 1;
+    min-width: 64px;
+    max-width: none;
+  }
+
+  .live-feed__controls {
+    gap: var(--space-1);
+  }
+
+  .live-feed .base-empty-state {
+    padding: var(--space-3);
+  }
+
+  .live-feed__stream {
+    min-height: 0;
+  }
+}
+

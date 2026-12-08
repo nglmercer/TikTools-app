@@ -1,0 +1,15 @@
+/* src/web/shared/ui/markdown/BaseMarkdown.vue. */
+.base-markdown {
+  color: var(--color-text);
+  line-height: var(--line-height-normal);
+}
+
+.base-markdown p,
+.base-markdown ul {
+  margin: 0 0 var(--space-4);
+}
+
+.base-markdown ul {
+  padding-left: var(--space-6);
+}
+

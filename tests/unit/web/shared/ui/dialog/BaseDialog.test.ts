@@ -67,7 +67,7 @@ describe('BaseDialog', () => {
   });
 
   it('lets the body contribute its content size while remaining scrollable', () => {
-    const styles = readFileSync('src/web/app/styles/app-recipes.css', 'utf8');
+    const styles = readFileSync('src/web/shared/ui/dialog/BaseDialog.css', 'utf8');
     expect(styles).toMatch(/\.base-dialog__body\s*\{[^}]*flex:\s*1 1 auto/);
     expect(styles).toMatch(/\.base-dialog__body\s*\{[^}]*min-height:\s*0/);
     expect(styles).toMatch(/\.base-dialog__body\s*\{[^}]*overflow:\s*auto/);

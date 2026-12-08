@@ -1,0 +1,53 @@
+/* src/web/shared/ui/file-drop/BaseFileDrop.vue. */
+.base-file-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-5);
+  border: var(--border-width) dashed var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-field);
+  color: var(--color-text);
+  text-align: center;
+  outline: none;
+}
+
+.base-file-drop:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.base-file-drop--dragging {
+  border-color: var(--color-accent);
+  background: var(--color-bg-selected);
+}
+
+.base-file-drop--disabled {
+  opacity: 0.6;
+}
+
+.base-file-drop__title {
+  margin: 0;
+  font-weight: var(--font-weight-semibold);
+}
+
+.base-file-drop__hint,
+.base-file-drop__notice {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.base-file-drop__notice {
+  color: var(--color-warning);
+}
+
+.base-file-drop__actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.base-file-drop__input {
+  display: none;
+}
+

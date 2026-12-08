@@ -73,6 +73,40 @@ pub fn discover_sources(inputs: &[PathBuf]) -> Result<Vec<PathBuf>, UtilityCssEr
     discover_sources_with_ignores(inputs, IGNORED_DIRECTORIES)
 }
 
+/// Discovers supported source files, dropping every file under an excluded path.
+///
+/// Exclusion is by canonical path prefix, so a bundle whose scan roots are a
+/// superset of another bundle's roots can carve the other's subtrees out
+/// instead of generating the same utilities twice. Missing exclude paths are
+/// errors: a typo must fail the build rather than silently scan everything.
+pub fn discover_sources_with_excludes(
+    inputs: &[PathBuf],
+    ignored: &[&str],
+    excludes: &[PathBuf],
+) -> Result<Vec<PathBuf>, UtilityCssError> {
+    let files = discover_sources_with_ignores(inputs, ignored)?;
+    if excludes.is_empty() {
+        return Ok(files);
+    }
+    let mut boundaries = Vec::with_capacity(excludes.len());
+    for exclude in excludes {
+        let canonical = std::fs::canonicalize(exclude).map_err(|io| {
+            error(format!(
+                "utility CSS exclude path does not exist: {}: {io}",
+                exclude.display()
+            ))
+        })?;
+        boundaries.push(canonical);
+    }
+    Ok(files
+        .into_iter()
+        .filter(|file| {
+            let canonical = std::fs::canonicalize(file).unwrap_or_else(|_| file.clone());
+            !boundaries.iter().any(|bound| canonical.starts_with(bound))
+        })
+        .collect())
+}
+
 /// Discovery with an explicit ignore list: plugin packages ship their compiled UI under
 /// `ui/dist`, so plugin compilation passes a list without `dist`, while host development
 /// scanning keeps ignoring build outputs.

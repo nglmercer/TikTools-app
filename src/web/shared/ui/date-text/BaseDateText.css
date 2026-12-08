@@ -1,0 +1,19 @@
+/* src/web/shared/ui/date-text/BaseDateText.vue. */
+.base-date-text {
+  font-variant-numeric: tabular-nums;
+}
+
+.base-date-text__compact {
+  display: none;
+}
+
+@media (width < 600px) {
+  .base-date-text__full {
+    display: none;
+  }
+
+  .base-date-text__compact {
+    display: inline;
+  }
+}
+

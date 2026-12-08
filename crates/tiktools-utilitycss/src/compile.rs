@@ -12,7 +12,7 @@ use utilitycss_stylesheet::{
 };
 
 use crate::diagnostics::{collect_diagnostics, error, UtilityBuild, UtilityCssError};
-use crate::discover::{discover_sources_with_ignores, IGNORED_DIRECTORIES};
+use crate::discover::{discover_sources_with_excludes, IGNORED_DIRECTORIES};
 use crate::extract::{
     extract_static_candidates, semantic_recipe_classes, without_css_comments, StaticExtractionMode,
 };
@@ -211,6 +211,26 @@ pub fn compile_inputs_with_stylesheets(
         None,
         IGNORED_DIRECTORIES,
         None,
+        &[],
+    )
+}
+
+/// Like [`compile_inputs_with_stylesheets`], but source files under every
+/// excluded path are not scanned, so overlapping bundle roots stay disjoint.
+pub fn compile_inputs_with_stylesheets_and_excludes(
+    inputs: &[PathBuf],
+    stylesheet: Option<&Path>,
+    post_stylesheets: &[PathBuf],
+    excludes: &[PathBuf],
+) -> Result<UtilityBuild, UtilityCssError> {
+    compile_pipeline(
+        inputs,
+        stylesheet,
+        post_stylesheets,
+        None,
+        IGNORED_DIRECTORIES,
+        None,
+        excludes,
     )
 }
 
@@ -225,8 +245,9 @@ pub(crate) fn compile_pipeline(
     boundary: Option<&Path>,
     ignored: &[&str],
     scope: Option<&str>,
+    excludes: &[PathBuf],
 ) -> Result<UtilityBuild, UtilityCssError> {
-    let files = discover_sources_with_ignores(inputs, ignored)?;
+    let files = discover_sources_with_excludes(inputs, ignored, excludes)?;
     let stylesheet_content = stylesheet
         .map(|path| {
             fs::read_to_string(path)

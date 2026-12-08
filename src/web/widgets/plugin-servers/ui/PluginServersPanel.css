@@ -1,0 +1,72 @@
+/* Plugin servers panel. */
+.plugin-servers {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.plugin-servers__item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: var(--control-height-lg);
+  padding: 0 var(--space-4);
+}
+
+.plugin-servers__item + .plugin-servers__item {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.plugin-servers__item:nth-child(even) {
+  background: var(--color-bg-panel-header);
+}
+
+.plugin-servers__item:hover {
+  background: var(--color-bg-hover);
+}
+
+/* The open button stretches over the whole row; the status stays clickable above it. */
+.plugin-servers__open {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--control-height-lg);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.plugin-servers__open::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+
+.plugin-servers__open:focus-visible {
+  outline: var(--border-width) solid var(--color-border-focus);
+  outline-offset: calc(var(--border-width) * -1);
+}
+
+.plugin-servers__name {
+  overflow-wrap: anywhere;
+}
+
+.plugin-servers__status {
+  position: relative;
+  z-index: 1;
+  flex: none;
+}
+
+.plugin-servers__chevron {
+  flex: none;
+  color: var(--color-text-muted);
+}
+
+.plugin-servers__detail {
+  padding: var(--space-4);
+}
+

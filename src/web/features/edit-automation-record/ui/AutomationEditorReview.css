@@ -1,0 +1,12 @@
+/* src/web/features/edit-automation-record/ui/AutomationEditorReview.vue. */
+@media (width < 800px) {
+  .automation-review-dialog .base-dialog__footer { flex-direction: column; align-items: stretch; }
+  .automation-review-dialog .base-dialog__spacer { display: none; }
+  .automation-review-dialog .base-dialog__footer .base-button {
+    height: auto;
+    min-height: var(--control-height-md);
+    padding: var(--space-2) var(--space-3);
+    white-space: normal;
+  }
+}
+

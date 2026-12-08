@@ -1,0 +1,74 @@
+/* Remote plugin details. */
+.remote-details {
+  flex: 1;
+}
+
+.remote-details__pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.remote-details__muted {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.remote-details__facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+
+.remote-details__facts dt {
+  color: var(--color-text-muted);
+}
+
+.remote-details__facts dd {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.remote-details__chip {
+  padding: 0 var(--space-3);
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-bg-control);
+  line-height: 20px;
+}
+
+.remote-details__mono {
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+}
+
+.remote-details__releases {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.remote-details__release {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.remote-details__release > .remote-details__muted {
+  flex: 1;
+}
+
+.remote-details__flag {
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+}
+

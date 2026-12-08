@@ -1,0 +1,8 @@
+/* src/web/pages/rankings/ui/EntityList.vue. */
+.entity-list { list-style: none; margin: 0; padding: var(--space-1); display: grid; gap: 2px; }
+.entity-list__item { display: grid; gap: 2px; width: 100%; text-align: left; padding: var(--space-2) var(--space-3); color: inherit; background: transparent; border: 1px solid transparent; border-radius: var(--radius-sm); cursor: pointer; }
+.entity-list__item:hover { background: var(--color-bg-control); }
+.entity-list__item--active { background: var(--color-bg-control); border-color: var(--color-accent, #3b82f6); }
+.entity-list__item span { font-size: 12px; color: var(--color-text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entity-list__empty { margin: 0; padding: var(--space-3); color: var(--color-text-muted); }
+

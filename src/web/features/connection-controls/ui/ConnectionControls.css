@@ -1,0 +1,6 @@
+/* src/web/features/connection-controls/ui/ConnectionControls.vue. */
+.connection-controls {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+

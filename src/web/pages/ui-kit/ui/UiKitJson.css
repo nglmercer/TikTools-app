@@ -1,0 +1,43 @@
+/* src/web/pages/ui-kit/ui/UiKitJson.vue. */
+.ui-kit-json {
+  display: flex;
+  flex-direction: column;
+  border: var(--border-width) solid var(--color-border-subtle);
+  background: var(--color-bg-panel);
+}
+
+.ui-kit-json__header {
+  padding: var(--space-3) var(--space-4);
+  background: var(--color-bg-panel-header);
+  font-weight: var(--font-weight-semibold);
+}
+
+.ui-kit-json__body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.ui-kit-json__body--diffs {
+  grid-template-columns: repeat(auto-fit, minmax(min(480px, 100%), 1fr));
+  padding-top: 0;
+}
+
+.ui-kit-json__body > div {
+  min-width: 0;
+}
+
+.ui-kit-json__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+h3 {
+  margin: 0 0 var(--space-3);
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+}
+

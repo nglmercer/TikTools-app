@@ -1,0 +1,26 @@
+/* src/web/entities/analytics/ui/AnalyticsFacts.vue. */
+.session-list {
+  margin: 0;
+}
+
+.session-list__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-5);
+  padding: var(--space-3) var(--space-1);
+}
+
+.session-list__row + .session-list__row {
+  border-top: var(--border-width) solid var(--color-border-subtle);
+}
+
+.session-list__row dt {
+  color: var(--color-text-muted);
+}
+
+.session-list__row dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--font-weight-semibold);
+}
+

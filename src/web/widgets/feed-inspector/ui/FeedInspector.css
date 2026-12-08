@@ -1,0 +1,140 @@
+/* src/web/widgets/feed-inspector/ui/FeedInspector.vue. */
+/* Bottom-sheet grab handle on phones. */
+@media (width < 700px) {
+  .feed-inspector .base-panel__header {
+    position: relative;
+    padding-top: var(--space-4);
+    touch-action: none;
+  }
+
+  .feed-inspector .base-panel__header::before {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: var(--color-border-strong);
+    content: '';
+    transform: translateX(-50%);
+  }
+}
+
+.feed-inspector__tabs {
+  height: 100%;
+  padding-top: var(--space-2);
+}
+
+.feed-inspector__tabs .base-tabs__list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  flex: 1;
+  width: 100%;
+  gap: 0;
+}
+
+.feed-inspector__tabs .base-tabs__tab {
+  justify-content: center;
+  min-width: 0;
+  padding-inline: var(--space-2);
+}
+
+.feed-inspector__body {
+  height: 100%;
+  padding: var(--space-4);
+  overflow-y: auto;
+}
+
+.feed-inspector__viewer-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-5);
+}
+
+/* Equal-width tabs that fill the panel. */
+.feed-inspector__viewer-filter {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.feed-inspector__viewer-filter .base-segmented__option {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+}
+
+.feed-inspector__empty {
+  margin: 0;
+  color: var(--color-text-subtle);
+}
+
+.feed-inspector__messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.feed-inspector__heading {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
+}
+
+.feed-inspector__count {
+  color: var(--color-text-muted);
+}
+
+.feed-inspector__list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.feed-inspector__message {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-4);
+  width: 100%;
+  min-height: 28px;
+  padding: var(--space-1) var(--space-3);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-text);
+  font-family: var(--font-family);
+  font-size: var(--font-size-md);
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transform: none;
+}
+
+.feed-inspector__message:hover {
+  background: var(--color-bg-hover);
+}
+
+.feed-inspector__message:focus-visible {
+  box-shadow: var(--focus-ring);
+}
+
+.feed-inspector__message-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.feed-inspector__message-time {
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-xs);
+}
+

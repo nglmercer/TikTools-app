@@ -1,0 +1,47 @@
+/* src/web/shared/ui/editor/EditorDocumentBar.vue. */
+.editor-document-bar {
+  display: flex;
+  flex: none;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--color-border-subtle);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-panel);
+}
+
+.editor-document-bar__document,
+.editor-document-bar__actions {
+  display: flex;
+  align-items: end;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.editor-document-bar__document {
+  flex: 1;
+}
+
+.editor-document-bar__actions {
+  flex: none;
+  align-items: center;
+}
+
+.editor-document-bar__dirty {
+  align-self: center;
+  color: var(--color-warning);
+  font-size: var(--font-size-sm);
+  white-space: nowrap;
+}
+
+@media (width < 900px) {
+  .editor-document-bar,
+  .editor-document-bar__document,
+  .editor-document-bar__actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+

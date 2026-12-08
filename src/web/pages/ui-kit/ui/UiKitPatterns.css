@@ -1,0 +1,10 @@
+/* src/web/pages/ui-kit/ui/UiKitPatterns.vue. */
+.kit-patterns { display:grid; gap:var(--space-6); padding:var(--space-6); min-width:0; }
+.kit-patterns h1 { font-size:var(--font-size-lg); margin:0; }
+.kit-patterns p { line-height:var(--line-height-normal); }
+.kit-patterns__states { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-6); }
+.kit-patterns__workspace { min-height:240px; }
+.kit-patterns__items { display:flex; flex-direction:column; gap:var(--space-2); padding:var(--space-4); }
+.kit-patterns__detail { padding:var(--space-6); }
+.kit-patterns__detail h2 { font-size:var(--font-size-md); }
+

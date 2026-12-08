@@ -1,0 +1,37 @@
+/* src/web/shared/ui/schema-form/BaseSchemaForm.vue. */
+.base-schema-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.base-schema-form--compact {
+  gap: var(--space-3);
+}
+.base-schema-form__section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.base-schema-form__header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block-start: 4px;
+}
+
+.base-schema-form__section-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-muted, inherit);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.base-schema-form__section-hint {
+  font-size: 0.8rem;
+  color: var(--text-muted, inherit);
+  opacity: 0.8;
+}
+

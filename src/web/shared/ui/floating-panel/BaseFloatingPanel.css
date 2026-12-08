@@ -1,0 +1,8 @@
+/* src/web/shared/ui/floating-panel/BaseFloatingPanel.vue. */
+.base-floating-panel { position: fixed; z-index: var(--z-floating); display: flex; flex-direction: column; background: var(--color-bg-panel); color: var(--color-text); border: var(--border-width) solid var(--color-border-strong); border-radius: var(--radius-md); box-shadow: var(--shadow-popup); overflow: hidden; }
+.base-floating-panel__header { display: flex; flex: none; align-items: center; gap: var(--space-2); padding: var(--space-2); background: var(--color-bg-panel-header); border-bottom: var(--border-width) solid var(--color-border-subtle); }
+.base-floating-panel__move { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-width: 0; min-height: var(--control-height-lg); padding: var(--space-2) var(--space-3); border: 0; background: transparent; color: inherit; font: inherit; text-align: left; touch-action: none; cursor: move; }
+.base-floating-panel__move:focus-visible { outline: var(--border-width) solid var(--color-border-focus); box-shadow: var(--focus-ring); }
+.base-floating-panel__body { display: flex; flex-direction: column; min-height: 0; overflow: auto; }
+@media (any-pointer: coarse) { .base-floating-panel__move { min-height: var(--control-height-touch); } }
+

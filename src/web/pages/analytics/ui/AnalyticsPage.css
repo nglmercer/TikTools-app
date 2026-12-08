@@ -1,0 +1,136 @@
+/* src/web/pages/analytics/ui/AnalyticsPage.vue. */
+.analytics-page {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--space-6);
+  overflow-y: auto;
+}
+
+.analytics-page__tabs {
+  flex: 1;
+  min-height: 0;
+}
+
+.analytics-page__tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-top: var(--space-5);
+}
+
+.analytics-page__sessions-empty {
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--color-text-subtle);
+  font-size: var(--font-size-sm);
+}
+
+.analytics-page__heading {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.analytics-page__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: -0.01em;
+}
+
+.analytics-page__controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: center;
+  gap: var(--space-4);
+  margin-left: auto;
+}
+
+.analytics-page__empty {
+  min-height: 320px;
+}
+
+.analytics-page__main {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(280px, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+  /* The tab panel stretches to the viewport height; without this the default
+     align-content distributes the surplus into the auto rows themselves,
+     opening dead gaps between the panels. */
+  align-content: start;
+}
+
+.analytics-page__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+@media (width >= 1100px) {
+  /* The main column is far taller than the sidebar; pinning it keeps the
+     key facts and KPI totals visible while scrolling the charts, instead
+     of leaving a blank column trailing the content. */
+  .analytics-page__side {
+    position: sticky;
+    top: var(--space-4);
+  }
+}
+
+.analytics-page__activity {
+  min-width: 0;
+}
+
+.analytics-page__contributors {
+  flex: none;
+  min-height: 240px;
+}
+
+.analytics-page__search {
+  width: 220px;
+  max-width: 100%;
+}
+
+@media (width < 1100px) {
+  .analytics-page {
+    padding: var(--space-4);
+  }
+
+  .analytics-page__main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (width < 720px) {
+  .analytics-page {
+    gap: var(--space-4);
+    padding: var(--space-4);
+  }
+
+  .analytics-page__controls {
+    width: 100%;
+  }
+
+  .analytics-page__controls {
+    flex-wrap: nowrap;
+  }
+
+  .analytics-page__controls > :first-child {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .analytics-page__search {
+    width: 100%;
+  }
+}
+

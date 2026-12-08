@@ -19,6 +19,11 @@
  *    that remain after the typed-contract migration (host transport unions, generated literals,
  *    payloads validated downstream). Counts may shrink but never grow; a new boundary needs the
  *    same justification — validate the value or construct it instead of asserting it.
+ * 6. Recipe modules (the per-component stylesheets assembled by
+ *    scripts/generate-utility-css.ts) must not use `@import`, and one selector
+ *    may be defined by only one module per bundle: cross-module redefinition
+ *    makes the manifest order a silent cascade fight. The one intentional
+ *    app-bundle override is baselined below and may only shrink.
  *
  * If oxlint gains selector/plugin support for these (or vize grows native
  * template-element rules), this script should retire in their favor; track
@@ -26,6 +31,11 @@
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import {
+  APP_RECIPE_MODULES,
+  GUIDED_HELP_RECIPE_MODULES,
+  PLUGIN_RECIPE_MODULES,
+} from './lib/utility-css-bundles.ts';
 import * as sharedTokens from '../tests/shared/index.ts';
 
 const root = process.cwd();
@@ -72,12 +82,92 @@ for (const scope of ['src']) {
 // carry style blocks, and runtime code may import only generated artifacts.
 for (const file of walk(join(root, 'src/web'))) {
   if (file.endsWith('.vue') && readFileSync(file, 'utf8').includes('<style')) {
-    problems.push(`${file} move component styles into app-recipes.css instead of a Vue style block`);
+    problems.push(`${file} move component styles into the co-located recipe module for this component (registered in scripts/lib/utility-css-bundles.ts) instead of a Vue style block`);
   }
   if (!/\.(?:ts|vue)$/.test(file)) continue;
   const source = readFileSync(file, 'utf8');
   for (const match of source.matchAll(/import\s+['"]([^'"]+\.css)['"]/g)) {
     if (!match[1]!.endsWith('.generated.css')) problems.push(`${file} import generated utility CSS artifacts instead of authored stylesheet ${match[1]}`);
+  }
+}
+
+// Recipe modules: no @import composition (the generator assembles modules in
+// manifest order) and no selector defined by two modules of one bundle.
+const RECIPE_BUNDLES: Record<string, readonly string[]> = {
+  app: APP_RECIPE_MODULES,
+  plugin: PLUGIN_RECIPE_MODULES,
+  'guided-help': GUIDED_HELP_RECIPE_MODULES,
+};
+// Intentional cross-module overrides, keyed `<bundle>:<selector>`. Shrink only.
+const DUPLICATE_SELECTOR_BASELINE = new Set(['app:.app-layout__content']);
+
+function recipeSelectors(content: string): string[] {
+  const selectors: string[] = [];
+  const enclosing: string[] = [];
+  let segmentStart = 0;
+  let quote: string | null = null;
+  let escaped = false;
+  let inComment = false;
+  for (let index = 0; index < content.length; index += 1) {
+    const character = content[index]!;
+    if (inComment) {
+      if (character === '*' && content[index + 1] === '/') {
+        inComment = false;
+        index += 1;
+      }
+      continue;
+    }
+    if (quote !== null) {
+      if (escaped) escaped = false;
+      else if (character === '\\') escaped = true;
+      else if (character === quote) quote = null;
+      continue;
+    }
+    if (character === '/' && content[index + 1] === '*') {
+      inComment = true;
+      index += 1;
+      continue;
+    }
+    if (character === '"' || character === "'") {
+      quote = character;
+      continue;
+    }
+    if (character === '{') {
+      const prelude = content
+        .slice(segmentStart, index)
+        .replace(/\/\*[\s\S]*?\*\//g, ' ')
+        .trim()
+        .replace(/\s+/g, ' ');
+      if (prelude && !prelude.startsWith('@') && !enclosing.some((parent) => parent.startsWith('@keyframes'))) {
+        selectors.push(prelude);
+      }
+      enclosing.push(prelude);
+      segmentStart = index + 1;
+    } else if (character === '}') {
+      enclosing.pop();
+      segmentStart = index + 1;
+    } else if (character === ';') {
+      segmentStart = index + 1;
+    }
+  }
+  return selectors;
+}
+
+for (const [bundle, modules] of Object.entries(RECIPE_BUNDLES)) {
+  const ownerBySelector = new Map<string, string>();
+  for (const modulePath of modules) {
+    const content = readFileSync(join(root, modulePath), 'utf8');
+    if (/@import\b/.test(content.replace(/\/\*[\s\S]*?\*\//g, ''))) {
+      problems.push(`${modulePath} recipe modules must not use @import; register the module in scripts/lib/utility-css-bundles.ts instead`);
+    }
+    for (const selector of recipeSelectors(content)) {
+      const owner = ownerBySelector.get(selector);
+      if (owner === undefined) {
+        ownerBySelector.set(selector, modulePath);
+      } else if (owner !== modulePath && !DUPLICATE_SELECTOR_BASELINE.has(`${bundle}:${selector}`)) {
+        problems.push(`${modulePath} redefines selector \`${selector}\` already defined in ${owner}; define each selector in its owning component's module`);
+      }
+    }
   }
 }
 
