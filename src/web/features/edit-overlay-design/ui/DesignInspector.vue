@@ -36,8 +36,10 @@ const props = withDefaults(
     error?: string | null;
     /** The host panel already owns the layers list; hide the internal tab. */
     hideLayersSection?: boolean;
+    /** Embedded in a host panel that already labels this tab; skip the title. */
+    embedded?: boolean;
   }>(),
-  { saving: false, status: '', error: null, hideLayersSection: false },
+  { saving: false, status: '', error: null, hideLayersSection: false, embedded: false },
 );
 
 const layerSelection = defineModel<string | null>('layerSelection', { default: null });
@@ -124,7 +126,7 @@ function onKeydown(event: KeyboardEvent): void {
   <BasePanel
     class="design-inspector"
     header-layout="inline"
-    :title="t('overlays.editor.title')"
+    :title="embedded ? '' : t('overlays.editor.title')"
     flush
     @keydown="onKeydown"
   >

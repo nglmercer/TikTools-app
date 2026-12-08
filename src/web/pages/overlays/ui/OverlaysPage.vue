@@ -291,7 +291,7 @@ onBeforeUnmount(() => {
             :label="t('overlays.editor.title')"
             size="sm"
             :pressed="mobilePanelOpen"
-            @click="openEditor"
+            @click="mobilePanelOpen ? closeEditor() : openEditor()"
           >
             <IconPencil />
           </BaseIconButton>
@@ -515,15 +515,8 @@ onBeforeUnmount(() => {
           class="overlays-page__inspector"
         >
           <template #actions>
-            <BaseButton
-              v-if="narrow"
-              size="sm"
-              @click="closeEditor"
-            >
-              ← {{ t('overlays.preview.title') }}
-            </BaseButton>
             <BaseIconButton
-              v-else
+              v-if="!narrow"
               :label="t('common.close')"
               size="sm"
               @click="closeEditor"
@@ -535,11 +528,13 @@ onBeforeUnmount(() => {
             <LayersEditor
               v-model:selected="layerSelection"
               :editor="editor"
+              master-detail
             />
           </template>
           <template #propiedades>
             <DesignInspector
               hide-layers-section
+              embedded
               data-guide="overlay-design"
               v-model:layer-selection="layerSelection"
               :editor="editor"

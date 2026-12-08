@@ -60,6 +60,12 @@
 .overlays-page__workspace--grid .overlay-preview__canvas { background-image:linear-gradient(var(--color-border-subtle) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px); background-size:32px 32px; }
 
 .overlays-page__inspector .layers-editor { padding:var(--space-3); }
+
+/* Narrow editor panel: stack label above control and let segmented rows wrap. */
+.overlays-page .overlay-editor-panel .base-form-grid { grid-template-columns:minmax(0, 1fr); gap:var(--space-2); }
+.overlays-page .overlay-editor-panel .base-segmented { flex-wrap:wrap; height:auto; max-width:100%; }
+.overlays-page .overlay-editor-panel .base-segmented__option { flex:1 1 auto; }
+.overlays-page .overlay-editor-panel .base-slider { min-width:0; }
 .overlays-page__zoom { min-width:44px; color:var(--color-text-muted); font-size:var(--font-size-sm); text-align:center; font-variant-numeric:tabular-nums; }
 
 .overlays-page__kinds {

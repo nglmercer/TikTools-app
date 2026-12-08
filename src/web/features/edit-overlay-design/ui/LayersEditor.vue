@@ -8,6 +8,7 @@ import BaseColorField from '@/shared/ui/color-field/BaseColorField.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
+import IconChevronLeft from '@/shared/ui/icon/icons/IconChevronLeft.vue';
 import IconGrip from '@/shared/ui/icon/icons/IconGrip.vue';
 import IconChevronUp from '@/shared/ui/icon/icons/IconChevronUp.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
@@ -25,7 +26,9 @@ const props = withDefaults(defineProps<{
   editor: DesignEditor;
   showList?: boolean;
   showDetails?: boolean;
-}>(), { showList: true, showDetails: true });
+  /** List first; clicking a layer opens its details with an in-component back button. */
+  masterDetail?: boolean;
+}>(), { showList: true, showDetails: true, masterDetail: false });
 
 const selected = defineModel<string | null>('selected', { default: null });
 
@@ -34,6 +37,10 @@ type Side = NonNullable<WidgetLayer['placement']>;
 const { t } = useI18n();
 const id = useId();
 const addOpen = ref(false);
+const detailOpen = ref(false);
+watch(selected, (id) => {
+  if (props.masterDetail && id) detailOpen.value = true;
+});
 const addAnchor = shallowRef<HTMLElement | null>(null);
 
 const layers = computed(() => props.editor.layers.value);
@@ -91,7 +98,7 @@ function add(action: MenuAction): void {
 
 <template>
   <div class="layers-editor">
-    <div v-if="showList" class="layers-editor__toolbar">
+    <div v-if="showList && !(masterDetail && detailOpen)" class="layers-editor__toolbar">
       <BaseButton
         size="sm"
         aria-haspopup="menu"
@@ -129,7 +136,7 @@ function add(action: MenuAction): void {
       </BaseIconButton>
     </div>
     <BaseList
-      v-if="showList"
+      v-if="showList && !(masterDetail && detailOpen)"
       v-model:selected="selected"
       class="layers-editor__list"
       :items="layers"
@@ -148,8 +155,22 @@ function add(action: MenuAction): void {
         {{ t('overlays.editor.noLayers') }}
       </template>
     </BaseList>
+    <div
+      v-if="masterDetail && detailOpen && layer"
+      class="layers-editor__detail-head"
+    >
+      <BaseButton
+        size="sm"
+        variant="ghost"
+        @click="detailOpen = false"
+      >
+        <template #icon>
+          <IconChevronLeft />
+        </template>{{ layer.name }}
+      </BaseButton>
+    </div>
     <BaseFormGrid
-      v-if="layer && showDetails"
+      v-if="layer && showDetails && (!masterDetail || detailOpen)"
       class="layers-editor__details"
     >
       <BaseFormRow
