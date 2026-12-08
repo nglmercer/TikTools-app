@@ -46,6 +46,7 @@
 | [`automation.library.sync.replace_unreadable`](#rpc-automation-library-sync-replace-unreadable) | true | false | false | exclusive-transition | false |
 | [`automation.list`](#rpc-automation-list) | false | false | false | — | false |
 | [`automation.manifest.get`](#rpc-automation-manifest-get) | false | false | false | — | false |
+| [`automation.match`](#rpc-automation-match) | false | false | false | — | false |
 | [`automation.nodes.list`](#rpc-automation-nodes-list) | false | false | false | — | false |
 | [`automation.review`](#rpc-automation-review) | false | false | false | — | false |
 | [`automation.runs`](#rpc-automation-runs) | false | false | false | — | false |
@@ -8079,6 +8080,47 @@ Owner-only exact definition and delegated effect manifest preview; never approva
     "id"
   ],
   "title": "AutomationManifestParams",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Résultat
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnyValue"
+}
+```
+
+:::
+
+### automation.match {#rpc-automation-match}
+
+Description du contrat:
+
+```text
+Explains which enabled event rules would match a candidate envelope, without executing anything: no actions, no cooldowns, no fired event
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Paramètres
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "event": {
+      "description": "Candidate envelope to explain matching for. Must carry a `type`;\nchat command fields are re-derived from `data.comment` exactly like\nthe live pipeline does."
+    }
+  },
+  "required": [
+    "event"
+  ],
+  "title": "AutomationMatchParams",
   "type": "object"
 }
 ```

@@ -10,3 +10,4 @@
 | `tiktools automation disable <id> [--kind event&#124;action]` | disable a rule |
 | `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | dry-run a rule against a sample event |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | fire a trigger manually |
+| `tiktools automation match (--comment text [--user id] &#124; --event json)` | explain which events would match, without executing |

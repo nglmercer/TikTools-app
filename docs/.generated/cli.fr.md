@@ -155,6 +155,7 @@
 | `tiktools automation disable <id> [--kind event&#124;action]` | désactiver une règle |
 | `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | tester une règle à blanc contre un événement d'exemple |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | déclencher un déclencheur manuellement |
+| `tiktools automation match (--comment text [--user id] &#124; --event json)` | explain which events would match, without executing |
 
 ### `tiktools globals` — globales clé/valeur partagées entre plugins
 

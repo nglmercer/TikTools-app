@@ -10,3 +10,4 @@
 | `tiktools automation disable <id> [--kind event&#124;action]` | desactivar una regla |
 | `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | probar una regla en seco contra un evento de muestra |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | disparar un trigger manualmente |
+| `tiktools automation match (--comment text [--user id] &#124; --event json)` | explain which events would match, without executing |
