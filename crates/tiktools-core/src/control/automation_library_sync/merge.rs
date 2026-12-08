@@ -1,6 +1,7 @@
 //! Three-way merge of the local library, the Cloud snapshot and the sync base.
 
-use super::*;
+use serde_json::Value;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
 #[derive(Debug, Default, PartialEq, Eq)]
