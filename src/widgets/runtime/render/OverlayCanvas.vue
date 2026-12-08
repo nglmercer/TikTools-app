@@ -1,11 +1,5 @@
 <script setup lang="ts">
-/**
- * Canvas-mode renderer: absolutely positioned elements inside a fixed-size
- * canvas, scaled by percentage so OBS matches the editor at any source size.
- * Text templates interpolate from the provided item state (alert lifecycle)
- * or the sticky static values map.
- */
-import { computed } from 'vue';
+import { computed, type CSSProperties } from 'vue';
 import type { OverlayDocumentV2, OverlayElement, OverlayItemState } from '../document.ts';
 import { interpolateText } from '../../sdk/text.ts';
 import { styleVariables } from '../../sdk/template.ts';
@@ -14,46 +8,72 @@ import OverlayItemCard from './OverlayItemCard.vue';
 const props = defineProps<{
   document: OverlayDocumentV2;
   item: OverlayItemState | null;
-  /** Sticky latest-event values (dotted legacy keys) for static behavior. */
   stickyValues?: Record<string, string>;
 }>();
 
-const canvas = computed(() => props.document.layout.mode === 'canvas' ? props.document.layout : null);
+// Canvas configuration
+const canvas = computed(() => {
+  const layout = props.document.layout;
+  return layout.mode === 'canvas' ? layout : null;
+});
 
-const frameStyle = computed(() => {
-  if (!canvas.value) return {};
+const frameStyle = computed<CSSProperties>(() => {
+  const layout = canvas.value;
+
+  if (!layout) return {};
+
   return {
-    position: 'relative' as const,
+    position: 'relative',
     width: '100%',
-    aspectRatio: `${canvas.value.width} / ${canvas.value.height}`,
+    aspectRatio: `${layout.width} / ${layout.height}`,
   };
 });
 
-function boxStyle(element: OverlayElement): Record<string, string> {
-  if (!canvas.value || !element.box) return { display: 'none' };
+// Layout helpers
+const toPercent = (value: number, total: number): string =>
+  `${(value / total) * 100}%`;
+
+function boxStyle(element: OverlayElement): CSSProperties {
+  const layout = canvas.value;
+  const box = element.box;
+
+  if (!layout || !box || layout.width <= 0 || layout.height <= 0) {
+    return { display: 'none' };
+  }
+
   return {
     position: 'absolute',
-    left: `${element.box.x / canvas.value.width * 100}%`,
-    top: `${element.box.y / canvas.value.height * 100}%`,
-    width: `${element.box.width / canvas.value.width * 100}%`,
-    height: `${element.box.height / canvas.value.height * 100}%`,
+    left: toPercent(box.x, layout.width),
+    top: toPercent(box.y, layout.height),
+    width: toPercent(box.width, layout.width),
+    height: toPercent(box.height, layout.height),
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden',
-    opacity: String(element.box.opacity ?? 1),
+    opacity: box.opacity ?? 1,
   };
 }
 
-/** Card chrome of an embedded widget, from the design it was compiled with. */
-function widgetChrome(element: OverlayElement): Record<string, string> {
+// Widget appearance
+function widgetChrome(element: OverlayElement): CSSProperties {
   if (element.type !== 'widget') return {};
+
   const design = element.design ?? {};
-  const borderWidth = typeof design.borderWidth === 'number' ? design.borderWidth : 0;
+  const borderWidth = typeof design.borderWidth === 'number'
+    ? design.borderWidth
+    : 0;
+
   return {
-    background: typeof design.background === 'string' ? design.background : 'transparent',
-    borderRadius: typeof design.radius === 'number' ? `${design.radius}px` : '0',
-    border: borderWidth > 0 ? `${borderWidth}px solid ${design.borderColor ?? 'transparent'}` : 'none',
+    background: typeof design.background === 'string'
+      ? design.background
+      : 'transparent',
+    borderRadius: typeof design.radius === 'number'
+      ? `${design.radius}px`
+      : '0',
+    border: borderWidth > 0
+      ? `${borderWidth}px solid ${design.borderColor ?? 'transparent'}`
+      : 'none',
   };
 }
 
@@ -74,18 +94,19 @@ function widgetItem(): OverlayItemState {
   };
 }
 
-function elementStyle(element: OverlayElement): Record<string, string> {
-  const box = boxStyle(element);
+function elementStyle(element: OverlayElement): CSSProperties {
+  const layout = boxStyle(element);
+
   return element.type === 'widget'
-    ? { ...box, ...widgetChrome(element), ...styleVariables(element.document.style) }
-    : box;
+    ? { ...layout, ...widgetChrome(element), ...styleVariables(element.document.style) }
+    : layout;
 }
 
-/** Token values prefer the live item (alert lifecycle); static behavior
- * falls back to the sticky latest-event map with legacy key mapping. */
-function tokens(): Record<string, string> {
+// Live and sticky values
+const tokenValues = computed<Record<string, string>>(() => {
   const item = props.item;
   const sticky = props.stickyValues ?? {};
+
   return {
     name: item?.displayName ?? sticky['viewer.name'] ?? '',
     username: item?.uniqueId ?? sticky['viewer.handle'] ?? '',
@@ -95,23 +116,36 @@ function tokens(): Record<string, string> {
     message: item?.text ?? sticky['chat.message'] ?? '',
     rank: item?.rank?.toLocaleString('en-US') ?? '',
     score: item?.score?.toLocaleString('en-US') ?? '',
-    percent: item?.fraction !== undefined ? `${(item.fraction * 100).toFixed(1)}%` : '',
+    percent: item?.fraction !== undefined
+      ? `${(item.fraction * 100).toFixed(1)}%`
+      : '',
     label: item?.label ?? '',
     points: sticky['points.total'] ?? '',
   };
-}
+});
 
-function text(element: OverlayElement): string {
+// Text rendering
+function resolveText(element: OverlayElement): string {
   if (element.type !== 'text') return '';
-  return interpolateText(element.text, tokens());
+  return interpolateText(element.text, tokenValues.value);
 }
 
-function avatarInitial(): string {
-  const source = tokens().name ?? '';
-  return source.trim().charAt(0).toUpperCase();
+function textStyle(element: OverlayElement): CSSProperties {
+  if (element.type !== 'text') return {};
+
+  return {
+    color: element.color || 'var(--widget-textColor, #f5f5f7)',
+    fontSize: element.fontSize ? `${element.fontSize}px` : undefined,
+    fontWeight: element.fontWeight || undefined,
+  };
 }
 
+// Avatar
 const avatarUrl = computed(() => props.item?.avatarUrl ?? null);
+
+const avatarInitial = computed(() =>
+  tokenValues.value.name?.trim().charAt(0).toUpperCase() || ''
+);
 </script>
 
 <template>
@@ -125,16 +159,19 @@ const avatarUrl = computed(() => props.item?.avatarUrl ?? null);
     >
       <span
         v-if="element.type === 'text'"
-        :style="{
-          color: element.color || 'var(--widget-textColor, #f5f5f7)',
-          fontSize: element.fontSize ? `${element.fontSize}px` : undefined,
-          fontWeight: element.fontWeight || undefined,
-        }"
-      >{{ text(element) }}</span>
+        :style="textStyle(element)"
+      >{{ resolveText(element) }}</span>
+
       <div v-else-if="element.type === 'avatar'" class="overlay-canvas-avatar">
-        <img v-if="avatarUrl" :src="avatarUrl" alt="" referrerpolicy="no-referrer" />
-        <span v-else>{{ avatarInitial() }}</span>
+        <img
+          v-if="avatarUrl"
+          :src="avatarUrl"
+          alt=""
+          referrerpolicy="no-referrer"
+        />
+        <span v-else>{{ avatarInitial }}</span>
       </div>
+
       <div v-else-if="element.type === 'widget'" class="overlay-canvas-widget">
         <OverlayItemCard
           :document="element.document"
