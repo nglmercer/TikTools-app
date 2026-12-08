@@ -3,6 +3,8 @@
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
 
+use super::*;
+
 #[cfg(any(all(feature = "cloud-auth", feature = "persistence"), test))]
 #[derive(Debug, Default, PartialEq, Eq)]
 pub(super) struct LibraryMerge {

@@ -225,12 +225,8 @@ impl AppCore {
                     serde_json::to_value(crate::contracts::ChatAutomationData {
                         comment: chat.comment.clone(),
                         emotes: automation_emotes(&chat.emotes),
-                        command: parsed_command
-                            .as_ref()
-                            .map(|parsed| parsed.command.clone()),
-                        args: parsed_command
-                            .as_ref()
-                            .map(|parsed| parsed.args.clone()),
+                        command: parsed_command.as_ref().map(|parsed| parsed.command.clone()),
+                        args: parsed_command.as_ref().map(|parsed| parsed.args.clone()),
                         prefix: parsed_command
                             .as_ref()
                             .map(|parsed| parsed.prefix.to_string()),

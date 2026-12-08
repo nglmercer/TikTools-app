@@ -1,6 +1,7 @@
 
 import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
 import { boundedSubstitute, instantiateBoundedTemplates } from './bounded-expansion.ts';
+import { SOLE_PARAMS_PATTERN } from './template-spans.ts';
 import type {
   CooldownScope,
   EventFilter,
@@ -86,11 +87,7 @@ function readLocalized(value: unknown, max: number): TemplateText | null {
   return localized;
 }
 
-/** Exactly one `{{ params.* }}` span covering the whole string — the shape
- * `cooldownMs` (and any future scalar creation-time field) uses to defer
- * its value to instantiation. Mirrors `sole_params_span` in the Rust
- * templates engine. */
-export const SOLE_PARAMS_PATTERN = /^\{\{\s*params\.([a-zA-Z0-9_.]+)\s*\}\}$/;
+export { SOLE_PARAMS_PATTERN } from './template-spans.ts';
 
 export function substituteRuleParams(value: JsonValue, params: JsonObject): JsonValue {
   return boundedSubstitute(value, params);

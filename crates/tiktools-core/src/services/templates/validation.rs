@@ -261,9 +261,7 @@ pub fn parse_rule_template(value: &Value) -> Result<RuleTemplate, TemplateErrors
             // values floor, negatives clamp to zero.
             let cooldown_ms = match raw.get("cooldownMs") {
                 None | Some(Value::Null) => Value::from(0),
-                Some(Value::Number(number)) => {
-                    Value::from(super::coerce_cooldown_number(number))
-                }
+                Some(Value::Number(number)) => Value::from(super::coerce_cooldown_number(number)),
                 Some(Value::String(text)) => {
                     let trimmed = text.trim();
                     if sole_params_span(trimmed).is_some() {

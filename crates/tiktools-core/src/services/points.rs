@@ -40,7 +40,10 @@ mod viewer;
 mod writer;
 
 pub(crate) use helpers::valid_viewer_id;
-use helpers::{clean_unique_id, new_viewer_state, nonnegative_or_one, now_millis, round_points, update_existing_viewer};
+use helpers::{
+    clean_unique_id, new_viewer_state, nonnegative_or_one, now_millis, round_points,
+    update_existing_viewer,
+};
 #[cfg(feature = "persistence")]
 use writer::{queue_wait_timeout, run_points_writer};
 

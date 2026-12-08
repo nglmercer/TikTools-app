@@ -2,7 +2,7 @@ import type { JsonObject, JsonValue } from '../../../../automation/types.ts';
 import { createActionId, createEventId } from '../../../../automation/behavior/schema.ts';
 import { ControlCallError } from '@/shared/api/control-client.ts';
 import type { AppliedRuleTemplate, RuleTemplate } from './rule-templates.ts';
-import { SOLE_PARAMS_PATTERN } from './rule-templates.ts';
+import { SOLE_PARAMS_PATTERN } from './template-spans.ts';
 
 export const TEMPLATE_RECORD_BYTES = 256 * 1024;
 export const TEMPLATE_AGGREGATE_BYTES = 8 * 1024 * 1024;
