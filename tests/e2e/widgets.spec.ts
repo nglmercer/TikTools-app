@@ -89,7 +89,6 @@ test('gift layers can be removed, undone, and restored with redo', async ({ page
 
 test('card styles preview, discard, save per widget, and reset', async ({ page }) => {
   const capture = await openOverlays(page);
-  await page.getByRole('tab', { name: t('overlays.editor.sections.card'), exact: true }).click();
   const background = page.getByRole('textbox', { name: t('overlays.editor.controls.background'), exact: true });
   await background.fill('#112233');
   await background.press('Enter');

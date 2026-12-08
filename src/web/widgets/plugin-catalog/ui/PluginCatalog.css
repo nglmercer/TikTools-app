@@ -23,7 +23,7 @@
   flex: 1;
 }
 
-.plugin-catalog__tabs .base-tabs__bar {
+.plugin-catalog__tabs .base-tabs__list, .plugin-catalog__tabs .base-tabs__actions {
   padding: var(--space-2) var(--space-3) 0;
   background: var(--color-bg-panel-header);
 }

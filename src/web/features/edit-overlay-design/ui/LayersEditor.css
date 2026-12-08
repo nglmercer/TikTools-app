@@ -84,7 +84,8 @@
   text-align: right;
 }
 
-.layers-editor__detail-head { display:flex; align-items:center; gap:var(--space-2); padding-bottom:var(--space-2); }
+.layers-editor__detail-head { display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-2); padding-bottom:var(--space-2); }
+.layers-editor__detail-head > :not(.layers-editor__spacer) { flex:none; }
 
 .layers-editor__range:hover output,
 .layers-editor__range:focus-within output {

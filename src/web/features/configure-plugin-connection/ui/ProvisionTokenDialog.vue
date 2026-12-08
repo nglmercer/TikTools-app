@@ -5,6 +5,7 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseDialog from '@/shared/ui/dialog/BaseDialog.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
+import BasePasswordField from '@/shared/ui/text-field/BasePasswordField.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 
 const props = defineProps<{
@@ -77,10 +78,9 @@ function submit(): void {
           for="provision-password"
           :label="t('plugins.provision.adminPassword')"
         >
-          <BaseTextField
+          <BasePasswordField
             id="provision-password"
             v-model="password"
-            type="password"
             autocomplete="current-password"
             :disabled="working"
             @keydown.enter="submit"

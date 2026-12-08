@@ -1,24 +1,37 @@
 <script setup lang="ts">
-import { useId } from 'vue';
+import { computed, useId, useSlots } from 'vue';
 import { BASE_PANEL_CLASSES } from './base-panel-classes.ts';
 
-defineProps<{
+const props = defineProps<{
   title: string;
   subtitle?: string;
   flush?: boolean;
   headerLayout?: 'auto' | 'inline' | 'stacked';
 }>();
 
+const slots = useSlots();
 const titleId = useId();
+// A panel embedded under a host heading passes an empty title; with no
+// header content either, the empty header row only wastes space and
+// squeezes the body (its tabs were clipped under the host tab bar).
+const showHeader = computed(
+  () =>
+    Boolean(props.title.trim())
+    || Boolean(props.subtitle)
+    || Boolean(slots.leading || slots.status || slots.subtitle || slots.actions),
+);
 </script>
 
 <template>
   <section
     class="base-panel"
     :class="`base-panel--${headerLayout ?? 'auto'}`"
-    :aria-labelledby="titleId"
+    :aria-labelledby="showHeader ? titleId : undefined"
   >
-    <header class="base-panel__header">
+    <header
+      v-if="showHeader"
+      class="base-panel__header"
+    >
       <slot name="leading" />
       <h2
         :id="titleId"

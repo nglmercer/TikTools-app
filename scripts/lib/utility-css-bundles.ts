@@ -122,6 +122,7 @@ export const APP_RECIPE_MODULES = [
   'src/web/widgets/overlay-cloud/ui/OverlayCloudPanel.css',
   'src/web/widgets/overlay-cloud/ui/OverlayLibraryPreview.css',
   'src/web/widgets/overlay-preview/ui/OverlayPreviewPanel.css',
+  'src/web/widgets/overlay-preview/ui/SourceUrlButton.css',
   'src/web/widgets/overlay-preview/ui/RankingSourceOptions.css',
   'src/web/widgets/points-leaderboard/ui/PointsLeaderboardPanel.css',
   'src/web/shared/diagnostics/DiagnosticsLog.css',

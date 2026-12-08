@@ -1,6 +1,6 @@
 /* src/web/features/cloud-account/ui/CloudBackupSection.vue. */
 .backup-section__file { display: none; }
-.backup-section__tabs .base-tabs__bar { padding: 0 var(--space-3); }
+.backup-section__tabs .base-tabs__list, .backup-section__tabs .base-tabs__actions { padding-inline: var(--space-3); }
 .backup-section { container-type: inline-size; flex: 1; }
 .backup-section .base-panel__body { display: flex; flex-direction: column; }
 .backup-section__tabs { flex: none; }

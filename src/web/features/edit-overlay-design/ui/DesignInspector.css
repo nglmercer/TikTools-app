@@ -7,6 +7,16 @@
   height: 100%;
 }
 
+/* The options menu closes the tab row at the far right instead of
+   sitting next to the last tab; the list keeps at least a tab's width. */
+.design-inspector__tabs .base-tabs__actions {
+  margin-left: auto;
+}
+
+.design-inspector__tabs .base-tabs__list {
+  min-width: 0;
+}
+
 .design-inspector__body {
   box-sizing: border-box;
   display: flex;
@@ -24,6 +34,28 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+}
+
+/* Embedded stacked layout: one options row, then each section divided
+   by its own heading instead of a nested tab row. */
+.design-inspector__head {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+}
+
+.design-inspector__section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.design-inspector__section-title {
+  margin: 0;
+  color: var(--color-text);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-semibold);
 }
 
 .design-inspector__status {

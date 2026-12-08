@@ -8,7 +8,7 @@ import BaseKeyValueEditor from '@/shared/ui/key-value/BaseKeyValueEditor.vue';
 import BaseSlider from '@/shared/ui/slider/BaseSlider.vue';
 import BaseSpinBox from '@/shared/ui/spin-box/BaseSpinBox.vue';
 import BaseTagsInput from '@/shared/ui/tags-input/BaseTagsInput.vue';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BasePasswordField from '@/shared/ui/text-field/BasePasswordField.vue';
 import { numericValue, stringList, stringRecord } from './lib/schema-fields.ts';
 import type { SchemaFieldControlProps } from './lib/schema-control-props.ts';
 import { useSchemaFieldInput } from './lib/use-schema-field-input.ts';
@@ -68,13 +68,11 @@ const { text } = input;
     @update:model-value="emit('update', $event)"
   />
 
-  <BaseTextField
+  <BasePasswordField
     v-else-if="field.kind === 'secret'"
     :id="controlId"
     :model-value="text"
-    type="password"
     autocomplete="current-password"
-    revealable
     :invalid="invalid"
     :disabled="disabled"
     @update:model-value="emit('update', $event)"
@@ -88,7 +86,7 @@ const { text } = input;
         :size="14"
       />
     </template>
-  </BaseTextField>
+  </BasePasswordField>
 
   <span
     v-else-if="field.kind === 'range'"

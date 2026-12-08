@@ -44,18 +44,18 @@ async function selectKind(wrapper: Wrapper, name: string) {
   await item.trigger('click');
 }
 
-async function openPropiedades(wrapper: Wrapper) {
-  const tab = defined(
-    wrapper.findAll('.overlay-editor-panel button').find((button) => button.text().trim() === t('overlays.editor.title')),
-  );
-  await tab.trigger('click');
+async function readSourceUrl(wrapper: Wrapper): Promise<string> {
+  await wrapper.get(`button[aria-label="${t('overlays.source.title')}"]`).trigger('click');
+  const value = wrapper.get<HTMLInputElement>('#overlay-source-url').element.value;
+  await wrapper.get('.source-url-dialog button[aria-label="Close"]').trigger('click');
+  return value;
 }
 
 describe('OverlaysPage', () => {
   it('shows the gateway status and the redacted source url', async () => {
     const { wrapper } = await mountPage();
     expect(wrapper.get('.overlays-page__gateway-btn').attributes('aria-label')).toContain('Ready on port 19999');
-    expect(wrapper.get<HTMLInputElement>('#overlay-source-url').element.value).toBe(
+    expect(await readSourceUrl(wrapper)).toBe(
       'http://127.0.0.1:19999/widgets/follow/#token=••••••••',
     );
   });
@@ -75,14 +75,14 @@ describe('OverlaysPage', () => {
 
   it('opens the overlay library in a modal and returns to the retained design', async () => {
     const { wrapper } = await mountPage([RPC.bundlesOverlaysCreate, RPC.bundlesPackagesPreflight]);
-    const source = wrapper.get<HTMLInputElement>('#overlay-source-url').element.value;
+    const source = await readSourceUrl(wrapper);
     await wrapper.get('button[aria-label="Cloud"]').trigger('click');
     expect(wrapper.get('dialog.overlay-library').attributes('open')).toBeDefined();
     expect(wrapper.findAll('.overlay-library__card')).toHaveLength(7);
     expect(wrapper.get('.overlays-page__workspace').isVisible()).toBe(true);
     await wrapper.get('.overlay-library button[aria-label="Close"]').trigger('click');
     expect(wrapper.find('.overlay-library__card').exists()).toBe(false);
-    expect(wrapper.get<HTMLInputElement>('#overlay-source-url').element.value).toBe(source);
+    expect(await readSourceUrl(wrapper)).toBe(source);
   });
 
   it('shows only the Cloud feature the host announced', async () => {
@@ -103,7 +103,7 @@ describe('OverlaysPage', () => {
     expect(buttonByText(wrapper, t('overlayLibrary.open')).attributes('disabled')).toBeUndefined();
     await buttonByText(wrapper, t('overlayLibrary.open')).trigger('click');
     expect(wrapper.find('.overlay-library__card').exists()).toBe(false);
-    expect(wrapper.get<HTMLInputElement>('#overlay-source-url').element.value).toContain('/widgets/gift/');
+    expect(await readSourceUrl(wrapper)).toContain('/widgets/gift/');
   });
 
   it('clears selection when search hides the selected overlay', async () => {
@@ -117,6 +117,7 @@ describe('OverlaysPage', () => {
 
   it('copies the source url through the host', async () => {
     const { wrapper, calls } = await mountPage();
+    await wrapper.get(`button[aria-label="${t('overlays.source.title')}"]`).trigger('click');
     await buttonByText(wrapper, t('overlays.source.copy')).trigger('click');
     await flushPromises();
     expect(calls.find((call) => call.method === 'widgets.copyObsUrl')?.params).toEqual({ widget: 'follow' });
@@ -127,8 +128,6 @@ describe('OverlaysPage', () => {
     const { wrapper, calls } = await mountPage();
     expect(buttonByText(wrapper, t('overlays.editor.save')).attributes('disabled')).toBeDefined();
     await selectKind(wrapper, t('overlays.kinds.follow.name'));
-    await openPropiedades(wrapper);
-    await buttonByText(wrapper, t('overlays.editor.sections.card')).trigger('click');
     const shadow = defined(wrapper.findAll('.design-inspector input[type="checkbox"]')[0]);
     await shadow.setValue(false);
     expect(buttonByText(wrapper, t('overlays.editor.save')).attributes('disabled')).toBeUndefined();
@@ -143,20 +142,18 @@ describe('OverlaysPage', () => {
   it('asks before switching away from unsaved changes', async () => {
     const { wrapper } = await mountPage();
     await selectKind(wrapper, t('overlays.kinds.follow.name'));
-    await openPropiedades(wrapper);
-    await buttonByText(wrapper, t('overlays.editor.sections.card')).trigger('click');
     await defined(wrapper.findAll('.design-inspector input[type="checkbox"]')[0]).setValue(false);
     await selectKind(wrapper, t('overlays.kinds.gift.name'));
     expect(document.body.textContent).toContain(t('overlays.editor.discardTitle'));
     defined(Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find((button) => button.textContent?.trim() === 'Discard')).click();
     await nextTick();
-    expect(wrapper.get<HTMLInputElement>('#overlay-source-url').element.value).toContain('/widgets/gift/');
+    expect(await readSourceUrl(wrapper)).toContain('/widgets/gift/');
   });
 
   it('switches directly when nothing changed and remembers the choice', async () => {
     const { wrapper } = await mountPage();
     await selectKind(wrapper, t('overlays.kinds.chat.name'));
-    expect(wrapper.get<HTMLInputElement>('#overlay-source-url').element.value).toContain('/widgets/chat/');
+    expect(await readSourceUrl(wrapper)).toContain('/widgets/chat/');
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY.viewState) ?? '{}').widgets).toEqual({ selectedKind: 'chat' });
   });
 });

@@ -24,7 +24,7 @@
   flex: 1;
 }
 
-.plugin-details__tabs .base-tabs__bar {
+.plugin-details__tabs .base-tabs__list, .plugin-details__tabs .base-tabs__actions {
   padding: var(--space-2) var(--space-3) 0;
 }
 

@@ -1,7 +1,8 @@
 /* src/web/pages/overlays/ui/OverlaysPage.vue. */
 .overlays-page__doc-name { font-weight:var(--font-weight-semibold); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .overlays-page .editor-document-bar .base-button__label { display:none; }
-.overlays-page__mobile-nav { display:flex; align-items:center; gap:var(--space-1); }
+.overlays-page__mobile-nav { display:flex; align-items:center; gap:var(--space-1); flex:none; }
+.overlays-page__mobile-nav > * { flex:none; }
 
 .overlays-page__widget-tools { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-3); }
 .overlays-page__widget-tools > .base-text-field { flex:1; min-width:0; }
@@ -54,12 +55,15 @@
 
 .overlays-page__canvas-tools { display:flex; align-items:center; gap:var(--space-1); }
 
-/* Floating canvas toolbar (cloud-style pill) + optional grid aid. */
-.overlays-page__workspace .editor-workspace__center { position:relative; }
-.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; bottom:calc(var(--space-3) + 48px); left:var(--space-3); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
+/* Canvas toolbar stays in flow above the canvas: floating it over the
+   preview overlapped the widget card. Grid aid below. */
+.overlays-page__workspace .editor-workspace__canvas-toolbar { margin:0 0 var(--space-2); }
 .overlays-page__workspace--grid .overlay-preview__canvas { background-image:linear-gradient(var(--color-border-subtle) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px); background-size:32px 32px; }
 
-.overlays-page__inspector .layers-editor { padding:var(--space-3); }
+.overlays-page__editor-pane { display:flex; flex-direction:column; gap:var(--space-4); overflow-y:auto; min-height:0; height:100%; padding-bottom:var(--space-4); }
+.overlays-page__editor-head { display:flex; align-items:center; gap:var(--space-2); padding:var(--space-3) var(--space-3) 0; }
+.overlays-page__editor-pane .layers-editor { padding:0 var(--space-3) var(--space-3); }
+.overlays-page__editor-pane .design-inspector { flex:none; height:auto; }
 
 /* Narrow editor panel: stack label above control and let segmented rows wrap. */
 .overlays-page .overlay-editor-panel .base-form-grid { grid-template-columns:minmax(0, 1fr); gap:var(--space-2); }

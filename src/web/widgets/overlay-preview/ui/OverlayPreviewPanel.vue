@@ -7,16 +7,11 @@ import type { OverlayKind } from '../../../../widgets/runtime/document.ts';
 import type { WidgetStyle } from '../../../../widgets/sdk/template.ts';
 import { canCopySourceUrl, GATEWAY_DEFAULT_PORT, redactedSourceUrl } from '@/entities/overlay/lib/overlay-host.ts';
 import { useOverlaysStore } from '@/entities/overlay/model/overlays-store.ts';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
-import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
-import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
-import IconEye from '@/shared/ui/icon/icons/IconEye.vue';
-import IconEyeOff from '@/shared/ui/icon/icons/IconEyeOff.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
-import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import RankingSourceOptions, { type RankingSourceSettings } from './RankingSourceOptions.vue';
+import SourceUrlButton from './SourceUrlButton.vue';
 
 const COPIED_MS = 2_000;
 
@@ -30,7 +25,6 @@ const { t } = useI18n();
 const store = useOverlaysStore();
 const replay = ref(0);
 const copied = ref(false);
-const showUrl = ref(false);
 const copyError = ref<string | null>(null);
 let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 const canvas = useTemplateRef('canvas');
@@ -118,6 +112,12 @@ onBeforeUnmount(() => {
       >
         <IconPlay />
       </BaseIconButton>
+      <SourceUrlButton
+        :url="url"
+        :copied="copied"
+        :disabled="!copyReady"
+        @copy="copy"
+      />
     </template>
     <div class="overlay-preview__workarea">
       <div
@@ -137,48 +137,16 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
-    <template #footer>
+    <template
+      v-if="kind === 'ranking' || copyError"
+      #footer
+    >
       <div class="overlay-preview__source">
         <RankingSourceOptions
           v-if="kind === 'ranking'"
           data-guide="overlay-ranking-source"
           v-model="rankingSource"
         />
-        <div
-          class="overlay-preview__url"
-          data-guide="overlay-url"
-        >
-          <BaseTextField
-            v-show="showUrl"
-            id="overlay-source-url"
-            :model-value="url"
-            readonly
-            size="sm"
-            spellcheck="false"
-          />
-          <span class="overlay-preview__url-spacer" />
-          <BaseButton
-            size="sm"
-            :disabled="!copyReady"
-            @click="copy"
-          >
-            <template #icon>
-              <IconCheck v-if="copied" />
-              <IconCopy v-else />
-            </template>
-            {{ copied ? t('overlays.source.copied') : t('overlays.source.copy') }}
-          </BaseButton>
-          <BaseIconButton
-            :label="t('overlays.source.title')"
-            :hint="t('overlays.source.note')"
-            size="sm"
-            :pressed="showUrl"
-            @click="showUrl = !showUrl"
-          >
-            <IconEyeOff v-if="showUrl" />
-            <IconEye v-else />
-          </BaseIconButton>
-        </div>
         <p
           v-if="copyError"
           class="overlay-preview__error"

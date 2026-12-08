@@ -3,8 +3,6 @@ import { computed, markRaw, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { WidgetEditorControl, WidgetEditorSection } from '../../../../widgets/sdk/template.ts';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
-import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
-import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
@@ -18,15 +16,21 @@ import {
   type ScalarControlId,
 } from '../lib/design-controls.ts';
 import type { DesignEditor } from '../model/use-design-editor.ts';
-import DesignControlRow from './DesignControlRow.vue';
-import LayersEditor from './LayersEditor.vue';
-import TextLinesEditor from './TextLinesEditor.vue';
+import DesignInspectorGroups from './DesignInspectorGroups.vue';
 
 type SectionId = WidgetEditorSection['id'];
 
 type Block =
   | { type: 'grid'; key: string; controls: { id: ScalarControlId; control: ScalarControl }[] }
   | { type: 'lines' | 'add' | 'layers'; key: string };
+
+export type InspectorBlock = Block;
+
+export interface InspectorGroup {
+  key: string;
+  title: string;
+  blocks: Block[];
+}
 
 const props = withDefaults(
   defineProps<{
@@ -75,18 +79,34 @@ function blocksFor(groupControls: readonly WidgetEditorControl[], prefix: string
   return blocks;
 }
 
-const groups = computed(() =>
-  (current.value?.groups ?? []).map((group, index) => ({
-    key: `${current.value?.id}-${index}`,
+function groupsFor(entry: WidgetEditorSection | undefined): InspectorGroup[] {
+  return (entry?.groups ?? []).map((group, index) => ({
+    key: `${entry?.id}-${index}`,
     title: group.title ? t(`overlays.editor.groups.${group.title}`) : '',
-    blocks: blocksFor(group.controls, `${current.value?.id}-${index}`),
+    blocks: blocksFor(group.controls, `${entry?.id}-${index}`),
+  }));
+}
+
+const groups = computed(() => groupsFor(current.value));
+
+/** Embedded in the host panel the sections stack in one scroll instead of
+ * nesting a second tab row (a lone "Tarjeta" tab) under the host tabs. */
+const stackedSections = computed(() =>
+  sections.value.map((entry) => ({
+    id: entry.id,
+    label: t(`overlays.editor.sections.${entry.id}`),
+    groups: groupsFor(entry),
   })),
 );
 
-const options = computed<MenuEntry[]>(() => [
-  { id: 'section', label: t('overlays.editor.resetSection') },
-  { id: 'design', label: t('overlays.editor.resetDesign') },
-]);
+const options = computed<MenuEntry[]>(() =>
+  props.embedded
+    ? [{ id: 'design', label: t('overlays.editor.resetDesign') }]
+    : [
+        { id: 'section', label: t('overlays.editor.resetSection') },
+        { id: 'design', label: t('overlays.editor.resetDesign') },
+      ],
+);
 
 watch(sections, (next) => {
   if (!next.some((entry) => entry.id === section.value)) section.value = next[0]?.id ?? 'text';
@@ -130,67 +150,72 @@ function onKeydown(event: KeyboardEvent): void {
     flush
     @keydown="onKeydown"
   >
-    <template #actions>
-      <BaseIconButton
-        :label="t('overlays.editor.options')"
-        size="sm"
-        aria-haspopup="menu"
-        :disabled="saving"
-        @click="openOptions"
-      >
-        <IconMoreVertical />
-      </BaseIconButton>
-    </template>
     <BaseTabs
+      v-if="!embedded"
       v-model="section"
       class="design-inspector__tabs"
       :tabs="tabs"
     >
+      <template #bar>
+        <BaseIconButton
+          :label="t('overlays.editor.options')"
+          size="sm"
+          aria-haspopup="menu"
+          :disabled="saving"
+          @click="openOptions"
+        >
+          <IconMoreVertical />
+        </BaseIconButton>
+      </template>
       <fieldset
         class="design-inspector__body"
         :disabled="saving"
       >
-        <template
-          v-for="group in groups"
-          :key="group.key"
-        >
-          <component
-            :is="group.title ? BaseGroupBox : 'div'"
-            v-bind="group.title ? { title: group.title } : {}"
-            class="design-inspector__group"
-          >
-            <template
-              v-for="block in group.blocks"
-              :key="block.key"
-            >
-              <BaseFormGrid v-if="block.type === 'grid'">
-                <DesignControlRow
-                  v-for="entry in block.controls"
-                  :key="entry.id"
-                  :control="entry.control"
-                  :design="editor.draft.value"
-                  :defaults="editor.defaults.value"
-                  :disabled="saving"
-                  @update="editor.setScalar(entry.control, entry.id, $event)"
-                />
-              </BaseFormGrid>
-              <LayersEditor
-                v-else-if="block.type === 'layers'"
-                v-model:selected="layerSelection"
-                :editor="editor"
-                :show-list="false"
-              />
-              <TextLinesEditor
-                v-else
-                :editor="editor"
-                :show-lines="block.type === 'lines'"
-                :show-add="block.type === 'add'"
-              />
-            </template>
-          </component>
-        </template>
+        <DesignInspectorGroups
+          v-model:layer-selection="layerSelection"
+          :groups="groups"
+          :editor="editor"
+          :controls="controls"
+          :saving="saving"
+        />
       </fieldset>
     </BaseTabs>
+    <fieldset
+      v-else
+      class="design-inspector__body"
+      :disabled="saving"
+    >
+      <div class="design-inspector__head">
+        <BaseIconButton
+          :label="t('overlays.editor.options')"
+          size="sm"
+          aria-haspopup="menu"
+          :disabled="saving"
+          @click="openOptions"
+        >
+          <IconMoreVertical />
+        </BaseIconButton>
+      </div>
+      <section
+        v-for="entry in stackedSections"
+        :key="entry.id"
+        class="design-inspector__section"
+      >
+        <h3
+          v-if="stackedSections.length > 1"
+          class="design-inspector__section-title"
+        >
+          {{ entry.label }}
+        </h3>
+        <DesignInspectorGroups
+          v-model:layer-selection="layerSelection"
+          :groups="entry.groups"
+          :editor="editor"
+          :controls="controls"
+          :saving="saving"
+        />
+      </section>
+    </fieldset>
     <template #footer>
       <span
         class="design-inspector__status"

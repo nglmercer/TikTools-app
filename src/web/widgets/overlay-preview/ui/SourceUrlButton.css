@@ -1,0 +1,12 @@
+/* src/web/widgets/overlay-preview/ui/SourceUrlButton.vue. */
+.source-url-dialog__field {
+  display: flex;
+  width: 100%;
+}
+
+.source-url-dialog__note {
+  margin: var(--space-3) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+  line-height: 1.5;
+}

@@ -14,7 +14,6 @@ import EditorDocumentBar from '@/shared/ui/editor/EditorDocumentBar.vue';
 import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
 import DesignInspector from '@/features/edit-overlay-design/ui/DesignInspector.vue';
 import LayersEditor from '@/features/edit-overlay-design/ui/LayersEditor.vue';
-import OverlayEditorPanel, { type OverlayPanelTab } from '@/features/edit-overlay-design/ui/OverlayEditorPanel.vue';
 import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
@@ -77,7 +76,6 @@ const filterAnchor = shallowRef<HTMLElement | null>(null);
 const inspectorOpen = ref(false);
 const mobileScreen = ref<'widgets' | 'preview'>('widgets');
 const mobilePanelOpen = ref(false);
-const panelTab = ref<OverlayPanelTab>('capas');
 const gridOn = ref(false);
 const narrowQuery = window.matchMedia('(max-width: 899px)');
 const narrow = ref(narrowQuery.matches);
@@ -93,6 +91,10 @@ const editor = useDesignEditor(kind, source, {
   newLayer: (layerKind: WidgetLayer['kind']) => t(`overlays.editor.layerKinds.${layerKind}`),
   newText: () => t('overlays.editor.newText'),
 });
+
+const selectedLabel = computed(
+  () => editor.layers.value.find((entry) => entry.id === layerSelection.value)?.name ?? '',
+);
 
 const items = computed(() => overlayKinds.map((value) => ({ kind: value, name: t(`overlays.kinds.${value}.name`) })));
 
@@ -146,7 +148,6 @@ function onFilterSelect(action: MenuAction): void {
 }
 
 function openEditor(): void {
-  panelTab.value = 'capas';
   if (narrow.value) {
     mobileScreen.value = 'preview';
     mobilePanelOpen.value = true;
@@ -161,7 +162,6 @@ function pickWidget(next: OverlayKind): void {
     mobilePanelOpen.value = false;
   } else {
     inspectorOpen.value = true;
-    panelTab.value = 'capas';
   }
   requestKind(next);
 }
@@ -172,7 +172,7 @@ function closeEditor(): void {
 }
 
 watch(layerSelection, (id) => {
-  // Desktop: pressing a layer deploys its details in the Capas tab itself.
+  // Desktop: pressing a layer deploys the editor pane with its details.
   if (id && !narrow.value) inspectorOpen.value = true;
 });
 
@@ -510,11 +510,10 @@ onBeforeUnmount(() => {
         />
       </template>
       <template #inspector>
-        <OverlayEditorPanel
-          v-model:panel="panelTab"
-          class="overlays-page__inspector"
-        >
-          <template #actions>
+        <div class="overlays-page__inspector overlays-page__editor-pane">
+          <div class="overlays-page__editor-head">
+            <span class="badge">{{ selectedLabel }}</span>
+            <span class="spacer" />
             <BaseIconButton
               v-if="!narrow"
               :label="t('overlays.editor.title')"
@@ -523,28 +522,24 @@ onBeforeUnmount(() => {
             >
               <IconChevronRight />
             </BaseIconButton>
-          </template>
-          <template #capas>
-            <LayersEditor
-              v-model:selected="layerSelection"
-              :editor="editor"
-              master-detail
-            />
-          </template>
-          <template #propiedades>
-            <DesignInspector
-              hide-layers-section
-              embedded
-              class="design-inspector--embedded"
-              data-guide="overlay-design"
-              v-model:layer-selection="layerSelection"
-              :editor="editor"
-              :saving="saving"
-              :error="saveError"
-              :status="saved ? t('overlays.editor.saved') : ''"
-            />
-          </template>
-        </OverlayEditorPanel>
+          </div>
+          <LayersEditor
+            v-model:selected="layerSelection"
+            :editor="editor"
+            master-detail
+          />
+          <DesignInspector
+            hide-layers-section
+            embedded
+            class="design-inspector--embedded"
+            data-guide="overlay-design"
+            v-model:layer-selection="layerSelection"
+            :editor="editor"
+            :saving="saving"
+            :error="saveError"
+            :status="saved ? t('overlays.editor.saved') : ''"
+          />
+        </div>
       </template>
     </EditorWorkspace>
 

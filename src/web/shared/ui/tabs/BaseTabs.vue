@@ -78,17 +78,15 @@ function onKeydown(event: KeyboardEvent): void {
 </script>
 
 <template>
-  <div class="base-tabs">
+  <div
+    class="base-tabs"
+    :class="{
+      'base-tabs--list-end': listEnd,
+      'base-tabs--collapse-unselected': collapseUnselectedLabels,
+    }"
+  >
     <div
-      class="base-tabs__bar"
-      :class="{
-        'base-tabs__bar--solo': !$slots.bar,
-        'base-tabs__bar--list-end': listEnd,
-        'base-tabs__bar--collapse-unselected': collapseUnselectedLabels,
-      }"
-    >
-      <div
-        ref="listElement"
+      ref="listElement"
         class="base-tabs__list"
         :data-indicator="indicator ? (indicatorAnimated ? 'animated' : 'placed') : undefined"
         role="tablist"
@@ -128,7 +126,11 @@ function onKeydown(event: KeyboardEvent): void {
           aria-hidden="true"
           :style="{ transform: `translate(${indicator.x}px, ${indicator.y}px)`, width: `${indicator.width}px` }"
         />
-      </div>
+    </div>
+    <div
+      v-if="$slots.bar"
+      class="base-tabs__actions"
+    >
       <slot name="bar" />
     </div>
     <div

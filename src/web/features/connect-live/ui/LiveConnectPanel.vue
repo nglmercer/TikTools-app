@@ -14,6 +14,7 @@ import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
+import BasePasswordField from '@/shared/ui/text-field/BasePasswordField.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import type { ConnectionStatus } from '@/types.ts';
 
@@ -134,11 +135,10 @@ function onRecent(action: MenuAction): void {
       >
         {{ t('connections.live.useCookie') }}
       </BaseSwitch>
-      <BaseTextField
+      <BasePasswordField
         v-if="useCookie"
         id="live-cookie"
         v-model="cookie"
-        type="password"
         :placeholder="t('connections.live.cookiePlaceholder')"
         :aria-label="t('connections.live.cookie')"
         :title="t('connections.live.cookieHint')"

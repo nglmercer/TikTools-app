@@ -27,6 +27,13 @@
 .editor-document-bar__actions {
   flex: none;
   align-items: center;
+  flex-wrap: wrap;
+}
+
+/* Divided groups never shrink into each other: at narrow widths the
+   row wraps between buttons instead of overlapping glyphs. */
+.editor-document-bar__actions > * {
+  flex: none;
 }
 
 .editor-document-bar__dirty {
@@ -55,6 +62,10 @@
 
   .editor-document-bar__document {
     flex: 1;
+  }
+
+  .editor-document-bar__document > * {
+    flex: none;
   }
 
   .editor-document-bar__actions {

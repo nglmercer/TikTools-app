@@ -68,22 +68,6 @@
   font: inherit;
 }
 
-/* Embedded inspector: its own panel title repeats the tab label; drop it. */
-.overlay-editor-panel .design-inspector--embedded .base-panel__title {
-  display: none;
-}
-
-.overlay-editor-panel .design-inspector--embedded .base-panel__header {
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
-}
-
-.overlay-editor-panel .base-tabs__list {
-  max-width: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
 .overlay-editor-panel {
   min-width: 0;
 }
@@ -92,24 +76,18 @@
   overflow-x: hidden;
 }
 
-.overlay-editor-panel .base-tabs__bar {
+.overlay-editor-panel .base-tabs {
   min-width: 0;
 }
 
+/* Tabs wrap inside the narrow inspector instead of clipping at the
+   right edge, and the bar actions (close) sit at the far right end of
+   the row rather than right after the last tab. */
 .overlay-editor-panel .base-tabs__list {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-/* Embedded inspector: no repeated title, compact actions row. */
-.overlay-editor-panel .design-inspector--embedded .base-panel__title {
-  display: none;
-}
-
-.overlay-editor-panel .design-inspector--embedded .base-panel__header {
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
+  flex-wrap: wrap;
+  overflow: visible;
+  max-width: 100%;
+  min-width: 0;
 }
 
 /* Layers list fills the pane instead of leaving a void below it. */

@@ -62,6 +62,6 @@ describe('BaseTabs', () => {
     expect(defined(beta).text()).toBe('Beta');
     // The slot sits beside the tab list, never inside it.
     expect(wrapper.get('[role="tablist"]').find('input').exists()).toBe(false);
-    expect(wrapper.find('.base-tabs__bar input').exists()).toBe(true);
+    expect(wrapper.find('.base-tabs__actions input').exists()).toBe(true);
   });
 });

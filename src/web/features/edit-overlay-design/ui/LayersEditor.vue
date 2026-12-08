@@ -109,7 +109,10 @@ function add(action: MenuAction): void {
 
 <template>
   <div class="layers-editor">
-    <div v-if="showList" class="layers-editor__toolbar">
+    <div
+      v-if="showList && !(masterDetail && detailOpen)"
+      class="layers-editor__toolbar"
+    >
       <BaseButton
         size="sm"
         aria-haspopup="menu"
@@ -179,6 +182,30 @@ function add(action: MenuAction): void {
           <IconChevronLeft />
         </template>{{ layer.name }}
       </BaseButton>
+      <span class="layers-editor__spacer" />
+      <BaseIconButton
+        :label="t('overlays.editor.moveUp')"
+        size="sm"
+        :disabled="index <= 0"
+        @click="editor.moveLayer(layer.id, -1)"
+      >
+        <IconChevronUp />
+      </BaseIconButton>
+      <BaseIconButton
+        :label="t('overlays.editor.moveDown')"
+        size="sm"
+        :disabled="index < 0 || index >= layers.length - 1"
+        @click="editor.moveLayer(layer.id, 1)"
+      >
+        <IconChevronDown />
+      </BaseIconButton>
+      <BaseIconButton
+        :label="t('overlays.editor.removeLayer')"
+        size="sm"
+        @click="editor.removeLayer(layer.id)"
+      >
+        <IconTrash />
+      </BaseIconButton>
     </div>
     <BaseFormGrid
       v-if="layer && showDetails && (!masterDetail || detailOpen)"

@@ -1,24 +1,37 @@
 /* src/web/shared/ui/tabs/BaseTabs.vue. */
 .base-tabs {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "list actions"
+    "panel panel";
   min-height: 0;
 }
 
-.base-tabs__bar {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: var(--space-2) var(--space-3);
-  border-bottom: var(--border-width) solid var(--color-border);
+.base-tabs--list-end {
+  grid-template-areas:
+    "actions list"
+    "panel panel";
 }
 
 .base-tabs__list {
+  grid-area: list;
   position: relative;
   display: flex;
   flex-wrap: wrap;
   gap: var(--space-1);
+  min-width: 0;
+  border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.base-tabs__actions {
+  grid-area: actions;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  border-bottom: var(--border-width) solid var(--color-border);
 }
 
 /* One accent line that slides under the selected tab; the per-tab line below is the fallback before it is measured. */
@@ -39,14 +52,6 @@
 
 .base-tabs__list[data-indicator] > .base-tabs__tab[aria-selected='true']::after {
   display: none;
-}
-
-.base-tabs__bar--solo > .base-tabs__list {
-  flex: 1;
-}
-
-.base-tabs__bar--list-end > .base-tabs__list {
-  order: 2;
 }
 
 .base-tabs__tab {
@@ -108,12 +113,12 @@
   cursor: default;
 }
 
-.base-tabs__bar--collapse-unselected .base-tabs__tab:not([aria-selected='true']) {
+.base-tabs--collapse-unselected .base-tabs__tab:not([aria-selected='true']) {
   gap: var(--space-2);
   padding: 0 var(--space-4);
 }
 
-.base-tabs__bar--collapse-unselected .base-tabs__tab:not([aria-selected='true']) .base-tabs__label {
+.base-tabs--collapse-unselected .base-tabs__tab:not([aria-selected='true']) .base-tabs__label {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -123,7 +128,7 @@
 }
 
 .base-tabs__panel {
-  flex: 1;
+  grid-area: panel;
   min-height: 0;
   outline: none;
 }
