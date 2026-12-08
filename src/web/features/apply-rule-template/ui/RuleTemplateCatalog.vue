@@ -8,6 +8,7 @@ import { useAutomationText } from '@/entities/automation/model/use-automation-te
 import { missingRuleTemplateRequirements, snapshotRuleTemplates, type RuleTemplate } from '@/entities/rule-template/lib/rule-templates.ts';
 import { localizedText } from '@/shared/i18n/i18n.ts';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import { pluginIcon } from '@/shared/ui/icon/plugin-icon-registry.ts';
 import IconSearch from '@/shared/ui/icon/icons/IconSearch.vue';
 const props = defineProps<{ snapshot: BehaviorSnapshot; customTemplates: readonly RuleTemplate[]; customError?: string | null }>();
 const emit = defineEmits<{ configure: [template: RuleTemplate] }>();
@@ -70,22 +71,34 @@ const entries = computed(() =>
       class="rule-templates__card"
       type="button"
       :disabled="entry.problems.length > 0"
+      :aria-label="localizedText(entry.template.title)"
       @click="emit('configure', entry.template)"
     >
-      <span class="rule-templates__card-title">
-        {{ localizedText(entry.template.title) }}
-        <span
-          v-if="entry.template.custom"
-          class="rule-templates__badge"
-        >{{ t('automations.templates.imported') }}</span>
-      </span>
-      <span class="rule-templates__card-description">{{ localizedText(entry.template.description) }}</span>
-      <span class="rule-templates__card-trigger">{{ triggerName(entry.template.event.trigger, snapshot.eventTypes ?? []) }}</span>
       <span
-        v-for="problem in entry.problems"
-        :key="problem"
-        class="rule-templates__problem"
-      >{{ problem }}</span>
+        class="rule-templates__card-icon"
+        aria-hidden="true"
+      >
+        <component
+          :is="pluginIcon(entry.template.icon)"
+          :size="20"
+        />
+      </span>
+      <span class="rule-templates__card-body">
+        <span class="rule-templates__card-title">
+          {{ localizedText(entry.template.title) }}
+          <span
+            v-if="entry.template.custom"
+            class="rule-templates__badge"
+          >{{ t('automations.templates.imported') }}</span>
+        </span>
+        <span class="rule-templates__card-description">{{ localizedText(entry.template.description) }}</span>
+        <span class="rule-templates__card-trigger">{{ triggerName(entry.template.event.trigger, snapshot.eventTypes ?? []) }}</span>
+        <span
+          v-for="problem in entry.problems"
+          :key="problem"
+          class="rule-templates__problem"
+        >{{ problem }}</span>
+      </span>
     </button>
   </div>
 </template>
