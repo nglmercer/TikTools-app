@@ -1,3 +1,5 @@
+export { createElement } from './jsx-runtime.ts';
+
 export const BROKER_API_VERSION = 1;
 
 /** Host-emitted event topics: subscribe to be notified when the host

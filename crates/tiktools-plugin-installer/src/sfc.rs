@@ -13,10 +13,10 @@ use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
 use regex::Regex;
-use vize_atelier_sfc::compile_script::typescript::{
-    is_plain_javascript, transform_tsx_to_automatic_js, transform_typescript_to_js,
+use vize_atelier_sfc::{
+    compile_sfc_for_embedding, is_plain_javascript, parse_sfc, transform_tsx_to_automatic_js,
+    transform_typescript_to_js, SfcCompileOptions, SfcParseOptions,
 };
-use vize_atelier_sfc::{compile_sfc, parse_sfc, SfcCompileOptions, SfcParseOptions};
 
 use crate::layout::StoreLayout;
 use crate::styles::plugin_style_cache_dir;
@@ -250,7 +250,7 @@ fn compile_component(source: &Path, relative: &Path, plugin_id: &str) -> Option<
         tracing::warn!(plugin = plugin_id, path = %relative.display(), %reason, "plugin sfc uses external references; skipping");
         return None;
     }
-    let result = match compile_sfc(&descriptor, SfcCompileOptions::default()) {
+    let result = match compile_sfc_for_embedding(&descriptor, SfcCompileOptions::default()) {
         Ok(result) => result,
         Err(cause) => {
             tracing::warn!(plugin = plugin_id, path = %relative.display(), error = ?cause, "plugin sfc compile failed");
@@ -262,6 +262,10 @@ fn compile_component(source: &Path, relative: &Path, plugin_id: &str) -> Option<
     // as failure rather than caching a hollow component.
     if !result.errors.is_empty() {
         tracing::warn!(plugin = plugin_id, path = %relative.display(), errors = ?result.errors, "plugin sfc compile failed");
+        return None;
+    }
+    if !result.exports_component {
+        tracing::warn!(plugin = plugin_id, path = %relative.display(), "plugin sfc component export could not be assembled; skipping");
         return None;
     }
     let code = if component_uses_jsx(&descriptor) {

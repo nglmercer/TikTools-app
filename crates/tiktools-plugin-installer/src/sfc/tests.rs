@@ -131,6 +131,19 @@ fn tsx_components_lower_to_the_host_vue_jsx_runtime() {
     let ui = package.join("ui");
     fs::create_dir_all(&ui).unwrap();
     fs::write(
+        ui.join("Keyed.vue"),
+        r#"<script lang="tsx">
+export default {
+  setup() {
+const props = { class: "card" }
+return () => <section {...props} key="hero"><b>Hello</b></section>
+  },
+}
+</script>
+"#,
+    )
+    .unwrap();
+    fs::write(
         ui.join("App.vue"),
         r#"<script lang="tsx">
 export default {
@@ -146,7 +159,7 @@ return () => <section class="card"><b>Hello</b></section>
 
     assert_eq!(
         compile_installed_plugin_sfcs(&layout, "tsx-demo", &package),
-        1
+        2
     );
     let artifact = plugin_style_cache_dir(&layout, "tsx-demo")
         .join("sfc")
@@ -158,6 +171,18 @@ return () => <section class="card"><b>Hello</b></section>
     );
     assert!(js.contains("children:"), "{js}");
     assert!(!js.contains("<section"), "{js}");
+    let keyed = fs::read_to_string(
+        plugin_style_cache_dir(&layout, "tsx-demo")
+            .join("sfc")
+            .join("ui/Keyed.vue.js"),
+    )
+    .unwrap();
+    assert!(
+        keyed.contains("/tsx-demo/__tiktools/plugin-ui/broker.js"),
+        "{keyed}"
+    );
+    assert!(keyed.contains("createElement"), "{keyed}");
+    assert!(keyed.contains("key: \"hero\""), "{keyed}");
 
     fs::remove_dir_all(&root).ok();
 }

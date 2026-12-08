@@ -32,3 +32,21 @@ export function jsxDEV(
 ) {
   return jsx(type, props, key);
 }
+
+/** React-compatible root export used by the automatic runtime when a key
+ * follows a spread prop. Vue accepts `key` through the props object. */
+export function createElement(
+  type: string | Component,
+  props: Record<string, unknown> | null = null,
+  ...children: unknown[]
+) {
+  const normalized: Record<string, unknown> = { ...props };
+  let child = normalized.children;
+  if (children.length === 1) {
+    child = children[0];
+  } else if (children.length > 1) {
+    child = children;
+  }
+  delete normalized.children;
+  return Reflect.apply(h, null, [type, normalized, child]);
+}
