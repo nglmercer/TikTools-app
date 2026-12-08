@@ -59,6 +59,7 @@ const MAX_TEMPLATE_FILE_BYTES: u64 = 262_144;
 pub enum Command {
     Import {
         path: String,
+        from_catalog: Option<String>,
         params: Map<String, Value>,
         event_name: Option<String>,
         action_name: Option<String>,
@@ -108,7 +109,7 @@ fn collect_params(rest: &[String]) -> Result<Map<String, Value>, CommandError> {
 }
 
 const U_IMPORT: &str =
-    "template import <file> [--param k=v]... [--event-name n] [--action-name n] [--dry-run] [--no-save] [--disabled]";
+    "template import [<file>] [--from-catalog id] [--param k=v]... [--event-name n] [--action-name n] [--dry-run] [--no-save] [--disabled]";
 const U_EXPORT: &str = "template export --event <id> --out <file> [--title t] [--id template-id]";
 const U_DELETE: &str = "template delete <template-id>";
 const U_PROFILE_IMPORT: &str =
@@ -142,15 +143,24 @@ pub fn parse(args: &[String]) -> Result<Command, CommandError> {
     let save = !rest.iter().any(|arg| arg == "--no-save");
     let disabled = rest.iter().any(|arg| arg == "--disabled");
     match verb {
-        "import" => Ok(Command::Import {
-            path: positional(rest, 0, U_IMPORT)?,
-            params: collect_params(rest)?,
-            event_name: flag_value(rest, "--event-name"),
-            action_name: flag_value(rest, "--action-name"),
-            dry_run,
-            save,
-            disabled,
-        }),
+        "import" => {
+            let from_catalog = flag_value(rest, "--from-catalog");
+            let path = if from_catalog.is_some() {
+                positional(rest, 0, U_IMPORT).unwrap_or_default()
+            } else {
+                positional(rest, 0, U_IMPORT)?
+            };
+            Ok(Command::Import {
+                path,
+                from_catalog,
+                params: collect_params(rest)?,
+                event_name: flag_value(rest, "--event-name"),
+                action_name: flag_value(rest, "--action-name"),
+                dry_run,
+                save,
+                disabled,
+            })
+        }
         "export" => Ok(Command::Export {
             event_id: flag_value(rest, "--event")
                 .ok_or_else(|| "template export needs --event <id> --out <file>".to_owned())?,
@@ -390,6 +400,7 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
     match command {
         Command::Import {
             path,
+            from_catalog,
             params,
             event_name,
             action_name,
@@ -399,6 +410,7 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
         } => {
             let request = ImportRequest {
                 path,
+                from_catalog,
                 params,
                 event_name,
                 action_name,
@@ -430,6 +442,7 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
 /// The fields of `template import`, frozen from the parsed command line.
 struct ImportRequest {
     path: String,
+    from_catalog: Option<String>,
     params: Map<String, Value>,
     event_name: Option<String>,
     action_name: Option<String>,
@@ -444,6 +457,7 @@ async fn import_templates(
 ) -> Result<Value, ClientError> {
     let ImportRequest {
         path,
+        from_catalog,
         params,
         event_name,
         action_name,
@@ -451,15 +465,32 @@ async fn import_templates(
         save,
         disabled,
     } = request;
-    let doc = read_doc(&path)?;
-    if doc.get("profileVersion").is_some() {
-        return Err(invalid(
-            "this is a profile document; use `template profile-import`".to_owned(),
-        ));
-    }
-    let (templates, errors) = parse_rule_template_list(&doc);
-    if !errors.is_empty() {
-        return Err(invalid(errors.join("; ")));
+    let templates;
+    if let Some(catalog_id) = from_catalog.as_deref() {
+        let gallery = read_gallery(client).await?;
+        // Accept the bare template id or the plugin-qualified `plugin/id` form.
+        let found = gallery.into_iter().find(|template| {
+            template.id == catalog_id
+                || template.id.rsplit('/').next() == Some(catalog_id)
+        });
+        let Some(template) = found else {
+            return Err(invalid(format!(
+                "no catalog template matches `{catalog_id}`; run `template list`"
+            )));
+        };
+        templates = vec![template];
+    } else {
+        let doc = read_doc(&path)?;
+        if doc.get("profileVersion").is_some() {
+            return Err(invalid(
+                "this is a profile document; use `template profile-import`".to_owned(),
+            ));
+        }
+        let (parsed, errors) = parse_rule_template_list(&doc);
+        if !errors.is_empty() {
+            return Err(invalid(errors.join("; ")));
+        }
+        templates = parsed;
     }
     if templates.is_empty() {
         return Err(invalid("no templates found".to_owned()));
