@@ -71,7 +71,15 @@ describe('event registry', () => {
   });
 
   test('proto-derived events document their vendor message', () => {
-    for (const type of [EVENT_KIND.tiktokChat, EVENT_KIND.tiktokGift, EVENT_KIND.tiktokLike, 'tiktok.join', 'tiktok.social', 'tiktok.room_stats'] as const) {
+    const protoTypes = [
+      EVENT_KIND.tiktokChat,
+      EVENT_KIND.tiktokGift,
+      EVENT_KIND.tiktokLike,
+      'tiktok.join',
+      EVENT_KIND.tiktokSocial,
+      'tiktok.room_stats',
+    ] as const;
+    for (const type of protoTypes) {
       const fields = fieldsForEventType(type);
       expect(fields.length).toBeGreaterThan(5);
       expect(fields.some((field) => field.sourceField)).toBe(true);

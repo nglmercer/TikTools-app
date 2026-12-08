@@ -42,7 +42,9 @@ describe('eventIdentity', () => {
   });
 
   test('the same id on different event types stays distinct', () => {
-    expect(eventIdentity(event({ msgId: '42', type: EVENT_KIND.tiktokChat }))).not.toBe(eventIdentity(event({ msgId: '42', type: 'tiktok.emote_chat' })));
+    const chat = event({ msgId: '42', type: EVENT_KIND.tiktokChat });
+    const emote = event({ msgId: '42', type: EVENT_KIND.tiktokEmoteChat });
+    expect(eventIdentity(chat)).not.toBe(eventIdentity(emote));
   });
 
   test('falls back to the envelope id when there is no usable upstream id', () => {

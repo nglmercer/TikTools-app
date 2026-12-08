@@ -107,6 +107,23 @@ describe('automation records', () => {
     expect(triggerOptions(declared, builtin, localize).at(-1)).toEqual({ value: EVENT_KIND.hotkeyPressed, label: 'Hotkey', plugin: 'hotkeys' });
   });
 
+  it('deduplicates platform trigger pairs in the picker, preferring the generic one', () => {
+    // A live.* rule already consumes native TikTok events, so showing both
+    // halves of a pair would offer two identical-looking entries. Platform
+    // triggers without a generic counterpart stay, and triggerLabel keeps
+    // resolving the hidden value for rules saved before.
+    const values = triggerOptions([], (trigger) => trigger, localize).map((option) => option.value);
+    expect(values).toContain(EVENT_KIND.liveChat);
+    expect(values).not.toContain(EVENT_KIND.tiktokChat);
+    expect(values).not.toContain(EVENT_KIND.tiktokGift);
+    expect(values).toContain(EVENT_KIND.tiktokEmoteChat);
+    expect(values).toContain(EVENT_KIND.tiktokSocial);
+    expect(values).toContain(EVENT_KIND.liveSubscription);
+    const labels = triggerOptions([], (trigger) => `builtin:${trigger}`, localize);
+    const chat = labels.find((option) => option.value === EVENT_KIND.liveChat);
+    expect(chat?.label).toBe(`builtin:${EVENT_KIND.liveChat}`);
+  });
+
   it('recognizes host-owned triggers only', () => {
     expect(isBuiltinTrigger(EVENT_KIND.tiktokGift)).toBe(true);
     expect(isBuiltinTrigger('plugin.emit')).toBe(true);

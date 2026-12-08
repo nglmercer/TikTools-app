@@ -124,6 +124,34 @@ export function isBuiltinTrigger(trigger: string): boolean {
   return (BEHAVIOR_TRIGGERS as readonly string[]).includes(trigger);
 }
 
+/**
+ * One-way legacy projection mirrored from `tiktools-live::canonical_trigger`:
+ * a generic `live.*` rule already consumes native TikTok events, while a
+ * TikTok-specific rule never consumes other platforms. When both exist the
+ * picker shows only the generic entry; stored values still accept either, so
+ * existing rules need no migration.
+ */
+export const GENERIC_TRIGGER_ALIASES: Readonly<Record<string, string>> = {
+  'tiktok.chat': 'live.chat',
+  'tiktok.follow': 'live.follow',
+  'tiktok.gift': 'live.gift',
+  'tiktok.like': 'live.like',
+  'tiktok.share': 'live.share',
+  'tiktok.join': 'live.join',
+  'tiktok.room_stats': 'live.room_stats',
+  'tiktok.connected': 'live.connected',
+  'tiktok.disconnected': 'live.disconnected',
+};
+
+const behaviorTriggerList: readonly string[] = BEHAVIOR_TRIGGERS;
+
+function pickerTriggers(): readonly string[] {
+  return behaviorTriggerList.filter((trigger) => {
+    const generic = GENERIC_TRIGGER_ALIASES[trigger];
+    return !generic || !behaviorTriggerList.includes(generic);
+  });
+}
+
 export interface TriggerOption {
   value: string;
   label: string;
@@ -136,7 +164,7 @@ export function triggerOptions(
   localize: Localize,
 ): TriggerOption[] {
   return [
-    ...BEHAVIOR_TRIGGERS.map((trigger) => ({ value: trigger, label: builtinLabel(trigger) })),
+    ...pickerTriggers().map((trigger) => ({ value: trigger, label: builtinLabel(trigger) })),
     ...eventTypes.map((entry) => ({
       value: entry.type,
       label: localize(entry.title),
