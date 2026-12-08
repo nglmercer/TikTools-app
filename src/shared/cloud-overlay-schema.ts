@@ -124,11 +124,22 @@ export function nextElementId(document: OverlayDocument, type: OverlayElement['t
 
 export function addElement(document: OverlayDocument, type: OverlayElement['type']): OverlayDocument {
   const id = nextElementId(document, type);
-  const base = { id, x: 0, y: 0, width: 240, height: 80 };
+  const width = type === 'avatar' ? 96 : 240;
+  const height = type === 'avatar' ? 96 : 80;
+  const cascade = (document.elements.length % 4) * 96;
+  const x = Math.min(
+    Math.max(0, Math.round((document.canvas.width - width) / 2) + cascade),
+    document.canvas.width - width,
+  );
+  const y = Math.min(
+    Math.max(0, Math.round((document.canvas.height - height) / 2) + cascade),
+    document.canvas.height - height,
+  );
+  const base = { id, x, y, width, height };
   const element: OverlayElement = type === 'text'
     ? { ...base, type, source: { kind: 'static', text: 'Text' } }
     : type === 'avatar'
-      ? { ...base, type, width: 96, height: 96 }
+      ? { ...base, type }
       : type === 'widget'
         ? { ...base, type, widget: { kind: 'follow', design: {} } }
         : { ...base, type, assetId: '' };

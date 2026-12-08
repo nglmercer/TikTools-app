@@ -15,7 +15,6 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
-import EditorHistoryControls from '@/shared/ui/editor/EditorHistoryControls.vue';
 import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
@@ -29,9 +28,14 @@ import IconBringFront from '@/shared/ui/icon/icons/IconBringFront.vue';
 import IconDistributeX from '@/shared/ui/icon/icons/IconDistributeX.vue';
 import IconDistributeY from '@/shared/ui/icon/icons/IconDistributeY.vue';
 import IconGrip from '@/shared/ui/icon/icons/IconGrip.vue';
+import IconExpandAll from '@/shared/ui/icon/icons/IconExpandAll.vue';
 import IconImage from '@/shared/ui/icon/icons/IconImage.vue';
+import IconMinus from '@/shared/ui/icon/icons/IconMinus.vue';
+import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import IconPuzzle from '@/shared/ui/icon/icons/IconPuzzle.vue';
 import IconSendBack from '@/shared/ui/icon/icons/IconSendBack.vue';
+import IconGrid from '@/shared/ui/icon/icons/IconGrid.vue';
+import IconSnap from '@/shared/ui/icon/icons/IconSnap.vue';
 import IconUser from '@/shared/ui/icon/icons/IconUser.vue';
 import IconWrapText from '@/shared/ui/icon/icons/IconWrapText.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
@@ -40,6 +44,7 @@ import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import EditorDocumentBar from '@/shared/ui/editor/EditorDocumentBar.vue';
 import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 
@@ -47,7 +52,11 @@ const { t, te } = useI18n();
 const overlay = useCloudOverlayStore();
 const bundles = useBundlesStore();
 const live = useLivePreview();
-const loadId = ref('');
+const zoomIndex = ref(2);
+const snapEnabled = ref(true);
+const gridEnabled = ref(false);
+const ZOOM_LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+const zoom = computed(() => ZOOM_LEVELS[zoomIndex.value] ?? 1);
 
 const kindOptions = computed(() => OVERLAY_KINDS.map((kind) => ({ value: kind, label: t(`cloudOverlays.kinds.${kind}`) })));
 const fieldOptions = computed(() => OVERLAY_FIELDS.map((field) => ({ value: field, label: field })));
@@ -101,6 +110,14 @@ function dropLayer(event: DragEvent, targetId: string): void {
 function endLayerDrag(): void {
   dragLayerId.value = null;
   dropLayerId.value = null;
+}
+
+function zoomBy(direction: -1 | 1): void {
+  zoomIndex.value = Math.min(Math.max(zoomIndex.value + direction, 0), ZOOM_LEVELS.length - 1);
+}
+
+function fitCanvas(): void {
+  zoomIndex.value = 2;
 }
 
 function problemLabel(code: string): string {
@@ -180,10 +197,6 @@ function useLastImage(element: OverlayElement): void {
   if (bundles.asset) setArt(element, bundles.asset.id);
 }
 
-async function load(): Promise<void> {
-  if (loadId.value.trim()) await overlay.load(loadId.value.trim());
-}
-
 function setKind(value: string): void {
   overlay.setKind(value as OverlayKind);
 }
@@ -191,10 +204,23 @@ function setKind(value: string): void {
 
 <template>
   <section class="cloud-overlays">
-    <header class="cloud-overlays__header">
-      <h3 class="cloud-overlays__title">
-        {{ t('cloudOverlays.title') }}
-        <!-- The explanation stays one hover away instead of a paragraph under the heading. -->
+    <EditorDocumentBar
+      :dirty="overlay.dirty"
+      :can-undo="overlay.canUndo"
+      :can-redo="overlay.canRedo"
+      :dirty-label="t('overlays.editor.unsaved')"
+      :undo-label="t('cloudOverlays.undo')"
+      :redo-label="t('cloudOverlays.redo')"
+      :discard-label="t('cloudOverlays.discard')"
+      :save-label="overlay.overlayId ? t('cloudOverlays.saveRevision') : t('cloudOverlays.create')"
+      :disabled="overlay.saving"
+      :save-disabled="overlay.problems.length > 0"
+      @undo="overlay.undo()"
+      @redo="overlay.redo()"
+      @discard="overlay.discard()"
+      @save="overlay.save()"
+    >
+      <template #document>
         <span
           v-tooltip="t('cloudOverlays.hint')"
           class="cloud-overlays__info"
@@ -204,53 +230,26 @@ function setKind(value: string): void {
         >
           <IconInfo :size="14" />
         </span>
-      </h3>
-      <div class="cloud-overlays__history">
-        <EditorHistoryControls
-          :can-undo="overlay.canUndo"
-          :can-redo="overlay.canRedo"
-          :undo-label="t('cloudOverlays.undo')"
-          :redo-label="t('cloudOverlays.redo')"
-          :disabled="overlay.saving"
-          @undo="overlay.undo()"
-          @redo="overlay.redo()"
-        />
-      </div>
-    </header>
-
-    <form
-      class="cloud-overlays__row"
-      @submit.prevent="load"
-    >
-      <BaseTextField
-        v-model="loadId"
-        class="cloud-overlays__grow"
-        :placeholder="t('cloudOverlays.overlayId')"
-        :aria-label="t('cloudOverlays.overlayId')"
-      />
-      <BaseButton
-        type="submit"
-        :disabled="loadId.trim().length === 0 || overlay.saving"
-      >
-        {{ t('cloudOverlays.open') }}
-      </BaseButton>
-    </form>
-
-    <div class="cloud-overlays__row">
-      <BaseComboBox
-        :model-value="overlay.draft.kind"
-        :options="kindOptions"
-        :aria-label="t('cloudOverlays.kind')"
-        @update:model-value="setKind($event as string)"
-      />
-      <BaseTextField
-        class="cloud-overlays__grow"
-        :model-value="overlay.draft.title"
-        :aria-label="t('cloudOverlays.name')"
-        maxlength="120"
-        @update:model-value="overlay.setTitle($event)"
-      />
-    </div>
+        <label class="cloud-overlays__field">
+          <span>{{ t('cloudOverlays.kind') }}</span>
+          <BaseComboBox
+            :model-value="overlay.draft.kind"
+            :options="kindOptions"
+            :aria-label="t('cloudOverlays.kind')"
+            @update:model-value="setKind($event as string)"
+          />
+        </label>
+        <label class="cloud-overlays__field cloud-overlays__grow">
+          <span>{{ t('cloudOverlays.name') }}</span>
+          <BaseTextField
+            :model-value="overlay.draft.title"
+            :aria-label="t('cloudOverlays.name')"
+            maxlength="120"
+            @update:model-value="overlay.setTitle($event)"
+          />
+        </label>
+      </template>
+    </EditorDocumentBar>
 
     <EditorWorkspace
       class="cloud-overlays__workspace"
@@ -338,6 +337,61 @@ function setKind(value: string): void {
         <div
           class="cloud-overlays__toolbar-group"
           role="group"
+          :aria-label="t('cloudOverlays.canvasZoom')"
+        >
+          <BaseIconButton
+            :label="t('cloudOverlays.zoomOut')"
+            size="sm"
+            :disabled="zoomIndex === 0"
+            @click="zoomBy(-1)"
+          >
+            <IconMinus />
+          </BaseIconButton>
+          <output class="cloud-overlays__zoom">{{ Math.round(zoom * 100) }}%</output>
+          <BaseIconButton
+            :label="t('cloudOverlays.zoomIn')"
+            size="sm"
+            :disabled="zoomIndex === ZOOM_LEVELS.length - 1"
+            @click="zoomBy(1)"
+          >
+            <IconPlus />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.fitCanvas')"
+            size="sm"
+            :disabled="zoom === 1"
+            @click="fitCanvas"
+          >
+            <IconExpandAll />
+          </BaseIconButton>
+        </div>
+        <span class="cloud-overlays__toolbar-divider" />
+        <div
+          class="cloud-overlays__toolbar-group"
+          role="group"
+          :aria-label="t('cloudOverlays.canvasAids')"
+        >
+          <BaseIconButton
+            :label="t('cloudOverlays.toggleSnap')"
+            size="sm"
+            :pressed="snapEnabled"
+            @click="snapEnabled = !snapEnabled"
+          >
+            <IconSnap />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.toggleGrid')"
+            size="sm"
+            :pressed="gridEnabled"
+            @click="gridEnabled = !gridEnabled"
+          >
+            <IconGrid />
+          </BaseIconButton>
+        </div>
+        <span class="cloud-overlays__toolbar-divider" />
+        <div
+          class="cloud-overlays__toolbar-group"
+          role="group"
           :aria-label="t('cloudOverlays.addElement')"
         >
           <BaseIconButton
@@ -369,6 +423,7 @@ function setKind(value: string): void {
             <IconPuzzle />
           </BaseIconButton>
         </div>
+        <template v-if="overlay.selectionIds.length > 0">
         <span class="cloud-overlays__toolbar-divider" />
         <div
           class="cloud-overlays__toolbar-group"
@@ -393,6 +448,7 @@ function setKind(value: string): void {
           <BaseIconButton size="sm" :label="t('cloudOverlays.bringToFront')" :disabled="!overlay.selectionId" @click="overlay.selectionId && overlay.reorder(overlay.selectionId, 'front')"><IconBringFront /></BaseIconButton>
           <BaseIconButton size="sm" :label="t('cloudOverlays.sendToBack')" :disabled="!overlay.selectionId" @click="overlay.selectionId && overlay.reorder(overlay.selectionId, 'back')"><IconSendBack /></BaseIconButton>
         </div>
+        </template>
       </template>
       <template #canvas>
       <BasePanel
@@ -414,16 +470,23 @@ function setKind(value: string): void {
           </label>
         </template>
         <div class="cloud-overlays__preview">
+          <div
+            class="cloud-overlays__zoomer"
+            :style="{ width: `${zoom * 100}%` }"
+          >
           <CloudOverlayStage
             :document="overlay.draft"
             :selected-ids="overlay.selectionIds"
             :values="live.latest.value?.sticky ?? {}"
             :disabled="overlay.saving"
+            :snap="snapEnabled"
+            :grid="gridEnabled"
             @select="onSelect"
             @select-many="overlay.selectMany"
             @patch="onPatch"
             @remove="onRemove"
           />
+          </div>
         </div>
       </BasePanel>
       </template>
@@ -648,19 +711,7 @@ function setKind(value: string): void {
     />
 
     <div class="cloud-overlays__row cloud-overlays__footer">
-      <BaseButton
-        :disabled="!overlay.dirty || overlay.saving"
-        @click="overlay.discard()"
-      >
-        {{ t('cloudOverlays.discard') }}
-      </BaseButton>
-      <BaseButton
-        variant="primary"
-        :disabled="overlay.problems.length > 0 || overlay.saving || !overlay.dirty"
-        @click="overlay.save()"
-      >
-        {{ overlay.overlayId ? t('cloudOverlays.saveRevision') : t('cloudOverlays.create') }}
-      </BaseButton>
+      <strong class="cloud-overlays__publish-title">{{ t('cloudOverlays.publish') }}</strong>
       <BaseButton
         :disabled="overlay.problems.length > 0"
         @click="overlay.copyObsUrl()"

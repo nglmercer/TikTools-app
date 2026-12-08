@@ -24,8 +24,10 @@ const props = withDefaults(
     selectedIds: readonly string[];
     values?: Record<string, string>;
     disabled?: boolean;
+    snap?: boolean;
+    grid?: boolean;
   }>(),
-  { values: () => ({}), disabled: false },
+  { values: () => ({}), disabled: false, snap: true, grid: false },
 );
 
 const emit = defineEmits<{
@@ -41,6 +43,24 @@ const stage = useTemplateRef<HTMLElement>('stage');
 const drag = ref<DragState | null>(null);
 const marquee = ref<{ startX: number; startY: number; x: number; y: number; width: number; height: number } | null>(null);
 const primaryId = computed(() => props.selectedIds.at(-1) ?? null);
+const previewDocument = computed(() => {
+  const state = drag.value;
+  if (!state) return props.document;
+  return {
+    ...props.document,
+    elements: props.document.elements.map((entry) => {
+      const patch = state.current[entry.id];
+      return patch ? { ...entry, ...patch } : entry;
+    }),
+  };
+});
+const dragBadge = computed(() => {
+  const state = drag.value;
+  if (!state) return null;
+  const box = state.current[state.id];
+  if (!box) return null;
+  return state.mode === 'move' ? `X ${box.x} · Y ${box.y}` : `${box.width} × ${box.height}`;
+});
 
 function frameElement(): HTMLElement | null {
   return stage.value?.querySelector<HTMLElement>('.cloud-overlay-preview') ?? null;
@@ -97,6 +117,7 @@ function selectionStyle(id: string): Record<string, string> {
 }
 
 function snapLines(axis: 'x' | 'y', exclude: ReadonlySet<string>): number[] {
+  if (!props.snap) return [];
   const { canvas } = props.document;
   const total = axis === 'x' ? canvas.width : canvas.height;
   const lines = [0, total / 2, total];
@@ -384,9 +405,14 @@ function onKeydown(event: KeyboardEvent): void {
     @keydown="onKeydown"
   >
     <CloudOverlayPreview
-      :document="document"
+      :document="previewDocument"
       :selected-id="primaryId"
       :values="values"
+    />
+    <div
+      v-if="grid"
+      class="cloud-overlay-stage__grid"
+      aria-hidden="true"
     />
     <div
       class="cloud-overlay-stage__guides"
@@ -427,5 +453,9 @@ function onKeydown(event: KeyboardEvent): void {
         :data-element-id="id"
       />
     </div>
+    <output
+      v-if="dragBadge"
+      class="cloud-overlay-stage__badge"
+    >{{ dragBadge }}</output>
   </div>
 </template>

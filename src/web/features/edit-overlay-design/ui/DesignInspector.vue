@@ -2,11 +2,9 @@
 import { computed, markRaw, ref, shallowRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { WidgetEditorControl, WidgetEditorSection } from '../../../../widgets/sdk/template.ts';
-import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
-import EditorHistoryControls from '@/shared/ui/editor/EditorHistoryControls.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
@@ -41,7 +39,7 @@ const props = withDefaults(
   { saving: false, status: '', error: null },
 );
 
-const emit = defineEmits<{ save: []; discard: [] }>();
+const layerSelection = defineModel<string | null>('layerSelection', { default: null });
 
 const { t } = useI18n();
 const section = ref<SectionId>('layers');
@@ -87,6 +85,10 @@ watch(sections, (next) => {
   if (!next.some((entry) => entry.id === section.value)) section.value = next[0]?.id ?? 'text';
 }, { immediate: true });
 
+watch(layerSelection, (id) => {
+  if (id) section.value = 'layers';
+});
+
 function openOptions(event: MouseEvent): void {
   optionsAnchor.value = markRaw(event.currentTarget as HTMLElement);
   optionsOpen.value = true;
@@ -122,15 +124,6 @@ function onKeydown(event: KeyboardEvent): void {
     @keydown="onKeydown"
   >
     <template #actions>
-      <EditorHistoryControls
-        :can-undo="editor.canUndo.value"
-        :can-redo="editor.canRedo.value"
-        :undo-label="t('overlays.editor.undo')"
-        :redo-label="t('overlays.editor.redo')"
-        :disabled="saving"
-        @undo="editor.undo()"
-        @redo="editor.redo()"
-      />
       <BaseIconButton
         :label="t('overlays.editor.options')"
         size="sm"
@@ -181,7 +174,9 @@ function onKeydown(event: KeyboardEvent): void {
               </BaseFormGrid>
               <LayersEditor
                 v-else-if="block.type === 'layers'"
+                v-model:selected="layerSelection"
                 :editor="editor"
+                :show-list="false"
               />
               <TextLinesEditor
                 v-else
@@ -200,21 +195,6 @@ function onKeydown(event: KeyboardEvent): void {
         :class="{ 'design-inspector__status--error': error }"
         role="status"
       >{{ error || status }}</span>
-      <BaseButton
-        size="sm"
-        :disabled="!editor.dirty.value || saving"
-        @click="emit('discard')"
-      >
-        {{ t('overlays.editor.discard') }}
-      </BaseButton>
-      <BaseButton
-        size="sm"
-        variant="primary"
-        :disabled="!editor.dirty.value || saving"
-        @click="emit('save')"
-      >
-        {{ saving ? t('overlays.editor.saving') : t('overlays.editor.save') }}
-      </BaseButton>
     </template>
     <BaseMenu
       v-model:open="optionsOpen"

@@ -61,6 +61,23 @@ describe('BaseList', () => {
     expect(wrapper.emitted('activate')).toEqual([[scenes[0]], [scenes[1]]]);
   });
 
+
+  it('reorders rows through drag and drop', async () => {
+    const wrapper = mountList();
+    const data = {
+      effectAllowed: '',
+      dropEffect: '',
+      setData: () => undefined,
+      setDragImage: () => undefined,
+    };
+    await wrapper.setProps({ reorderable: true });
+    const options = wrapper.findAll('[role="option"]');
+    await defined(options[2]).trigger('dragstart', { dataTransfer: data });
+    await defined(options[0]).trigger('dragover', { dataTransfer: data });
+    await defined(options[0]).trigger('drop', { clientY: 0 });
+    expect(wrapper.emitted('reorder')?.[0]).toEqual([2, 0]);
+  });
+
   it('renders the empty slot without items', () => {
     expect(mountList([]).text()).toBe('No scenes');
   });

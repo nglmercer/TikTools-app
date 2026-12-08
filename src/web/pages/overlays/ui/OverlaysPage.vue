@@ -10,8 +10,10 @@ import { useOverlaysStore } from '@/entities/overlay/model/overlays-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import { useDesignEditor } from '@/features/edit-overlay-design/model/use-design-editor.ts';
 import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
+import EditorDocumentBar from '@/shared/ui/editor/EditorDocumentBar.vue';
 import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
 import DesignInspector from '@/features/edit-overlay-design/ui/DesignInspector.vue';
+import LayersEditor from '@/features/edit-overlay-design/ui/LayersEditor.vue';
 import { loadViewState, saveViewState } from '@/shared/lib/view-state.ts';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
@@ -20,8 +22,10 @@ import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import IconGlobe from '@/shared/ui/icon/icons/IconGlobe.vue';
 import IconLayers from '@/shared/ui/icon/icons/IconLayers.vue';
+import IconExpandAll from '@/shared/ui/icon/icons/IconExpandAll.vue';
+import IconMinus from '@/shared/ui/icon/icons/IconMinus.vue';
+import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
-import BaseList from '@/shared/ui/list/BaseList.vue';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import OverlayCloudPanel from '@/widgets/overlay-cloud/ui/OverlayCloudPanel.vue';
 import OverlayPreviewPanel from '@/widgets/overlay-preview/ui/OverlayPreviewPanel.vue';
@@ -43,6 +47,10 @@ const confirmOpen = ref(false);
 const saving = ref(false);
 const saveError = ref<string | null>(null);
 const saved = ref(false);
+const layerSelection = ref<string | null>(null);
+const zoomIndex = ref(2);
+const ZOOM_LEVELS = [0.5, 0.75, 1, 1.25, 1.5, 2] as const;
+const zoom = computed(() => ZOOM_LEVELS[zoomIndex.value] ?? 1);
 
 const source = computed(() => designs.value[kind.value] ?? {});
 const editor = useDesignEditor(kind, source, {
@@ -53,12 +61,6 @@ const editor = useDesignEditor(kind, source, {
 });
 
 const items = computed(() => overlayKinds.map((value) => ({ kind: value, name: t(`overlays.kinds.${value}.name`) })));
-const selected = computed<OverlayKind | null>({
-  get: () => kind.value,
-  set: (next) => {
-    if (next) requestKind(next);
-  },
-});
 const tone = computed(() => gatewayTone(status.value?.state ?? null));
 const gatewayText = computed(() => {
   const current = status.value;
@@ -67,6 +69,14 @@ const gatewayText = computed(() => {
 });
 const gatewayHint = computed(() => statusError.value ?? status.value?.error ?? null);
 const kindName = computed(() => t(`overlays.kinds.${kind.value}.name`));
+
+function zoomBy(direction: -1 | 1): void {
+  zoomIndex.value = Math.min(Math.max(zoomIndex.value + direction, 0), ZOOM_LEVELS.length - 1);
+}
+
+function fitCanvas(): void {
+  zoomIndex.value = 2;
+}
 
 function requestKind(next: OverlayKind): void {
   if (next === kind.value) return;
@@ -178,6 +188,37 @@ onBeforeUnmount(() => store.dispose());
       </BaseIconButton>
     </header>
 
+    <EditorDocumentBar
+      :dirty="editor.dirty.value"
+      :can-undo="editor.canUndo.value"
+      :can-redo="editor.canRedo.value"
+      :dirty-label="t('overlays.editor.unsaved')"
+      :undo-label="t('overlays.editor.undo')"
+      :redo-label="t('overlays.editor.redo')"
+      :discard-label="t('overlays.editor.discard')"
+      :save-label="saving ? t('overlays.editor.saving') : t('overlays.editor.save')"
+      :disabled="saving"
+      @undo="editor.undo()"
+      @redo="editor.redo()"
+      @discard="confirmOpen = true"
+      @save="save"
+    >
+      <template #document>
+        <label
+          class="overlays-page__kind-picker"
+          data-guide="overlay-widgets"
+        >
+          <span>{{ t('cloudOverlays.kind') }}</span>
+          <BaseComboBox
+            :model-value="kind"
+            :options="items.map(item => ({ value: item.kind, label: item.name }))"
+            :aria-label="t('cloudOverlays.kind')"
+            @update:model-value="requestKind($event as OverlayKind)"
+          />
+        </label>
+      </template>
+    </EditorDocumentBar>
+
     <p
       v-if="designsError"
       class="overlays-page__error"
@@ -213,28 +254,48 @@ onBeforeUnmount(() => store.dispose());
       <template #sidebar>
         <BasePanel
           class="overlays-page__list"
-          :title="t('overlays.widgets')"
+          :title="t('overlays.editor.sections.layers')"
           flush
         >
-          <BaseList
-            v-model:selected="selected"
-            data-guide="overlay-widgets"
-            class="overlays-page__kinds"
-            :items="items"
-            :item-key="(item) => item.kind"
-            :aria-label="t('overlays.widgets')"
-          >
-            <template #default="{ item }">
-              <IconLayers class="overlays-page__kind-icon" />
-              <span class="overlays-page__kind-name">{{ item.name }}</span>
-              <span
-                v-if="item.kind === kind && editor.dirty.value"
-                class="overlays-page__dirty"
-                aria-hidden="true"
-              >●</span>
-            </template>
-          </BaseList>
+          <LayersEditor
+            v-model:selected="layerSelection"
+            :editor="editor"
+            :show-details="false"
+          />
         </BasePanel>
+      </template>
+      <template #canvas-toolbar>
+        <div
+          class="overlays-page__canvas-tools"
+          role="group"
+          :aria-label="t('cloudOverlays.canvasZoom')"
+        >
+          <BaseIconButton
+            :label="t('cloudOverlays.zoomOut')"
+            size="sm"
+            :disabled="zoomIndex === 0"
+            @click="zoomBy(-1)"
+          >
+            <IconMinus />
+          </BaseIconButton>
+          <output class="overlays-page__zoom">{{ Math.round(zoom * 100) }}%</output>
+          <BaseIconButton
+            :label="t('cloudOverlays.zoomIn')"
+            size="sm"
+            :disabled="zoomIndex === ZOOM_LEVELS.length - 1"
+            @click="zoomBy(1)"
+          >
+            <IconPlus />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.fitCanvas')"
+            size="sm"
+            :disabled="zoom === 1"
+            @click="fitCanvas"
+          >
+            <IconExpandAll />
+          </BaseIconButton>
+        </div>
       </template>
       <template #canvas>
         <OverlayPreviewPanel
@@ -242,6 +303,7 @@ onBeforeUnmount(() => store.dispose());
           class="overlays-page__preview"
           :kind="kind"
           :design="editor.draft.value"
+          :zoom="zoom"
         />
       </template>
       <template #canvas-status>
@@ -255,12 +317,11 @@ onBeforeUnmount(() => store.dispose());
         <DesignInspector
           data-guide="overlay-design"
           class="overlays-page__inspector"
+          v-model:layer-selection="layerSelection"
           :editor="editor"
           :saving="saving"
           :error="saveError"
           :status="saved ? t('overlays.editor.saved') : ''"
-          @save="save"
-          @discard="confirmOpen = true"
         />
       </template>
     </EditorWorkspace>

@@ -8,6 +8,7 @@ import BaseColorField from '@/shared/ui/color-field/BaseColorField.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
 import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
+import IconGrip from '@/shared/ui/icon/icons/IconGrip.vue';
 import IconChevronUp from '@/shared/ui/icon/icons/IconChevronUp.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
@@ -20,15 +21,18 @@ import BaseTextArea from '@/shared/ui/text-area/BaseTextArea.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { LAYER_NAME_MAX_LENGTH, TEXT_MAX_LENGTH, type DesignEditor, type Placement } from '../model/use-design-editor.ts';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   editor: DesignEditor;
-}>();
+  showList?: boolean;
+  showDetails?: boolean;
+}>(), { showList: true, showDetails: true });
+
+const selected = defineModel<string | null>('selected', { default: null });
 
 type Side = NonNullable<WidgetLayer['placement']>;
 
 const { t } = useI18n();
 const id = useId();
-const selected = ref<string | null>(null);
 const addOpen = ref(false);
 const addAnchor = shallowRef<HTMLElement | null>(null);
 
@@ -69,6 +73,11 @@ function appendToken(token: WidgetTemplateToken): void {
   if (text.length <= TEXT_MAX_LENGTH) edit('text', { text });
 }
 
+function reorderLayers(sourceIndex: number, targetIndex: number): void {
+  const source = layers.value[sourceIndex];
+  if (source) props.editor.moveLayerTo(source.id, targetIndex);
+}
+
 function openAdd(event: MouseEvent): void {
   addAnchor.value = markRaw(event.currentTarget as HTMLElement);
   addOpen.value = true;
@@ -82,7 +91,7 @@ function add(action: MenuAction): void {
 
 <template>
   <div class="layers-editor">
-    <div class="layers-editor__toolbar">
+    <div v-if="showList" class="layers-editor__toolbar">
       <BaseButton
         size="sm"
         aria-haspopup="menu"
@@ -120,13 +129,17 @@ function add(action: MenuAction): void {
       </BaseIconButton>
     </div>
     <BaseList
+      v-if="showList"
       v-model:selected="selected"
       class="layers-editor__list"
       :items="layers"
       :item-key="(entry) => entry.id"
       :aria-label="t('overlays.editor.sections.layers')"
+      reorderable
+      @reorder="reorderLayers"
     >
       <template #default="{ item }">
+        <IconGrip class="layers-editor__grip" />
         <span class="layers-editor__number">{{ layers.indexOf(item) + 1 }}</span>
         <span class="layers-editor__name">{{ item.name }}</span>
         <span class="layers-editor__kind">{{ t(`overlays.editor.layerKinds.${item.kind}`) }}</span>
@@ -136,7 +149,7 @@ function add(action: MenuAction): void {
       </template>
     </BaseList>
     <BaseFormGrid
-      v-if="layer"
+      v-if="layer && showDetails"
       class="layers-editor__details"
     >
       <BaseFormRow
@@ -245,6 +258,12 @@ function add(action: MenuAction): void {
         </BaseFormRow>
       </template>
     </BaseFormGrid>
+    <p
+      v-if="!layer && showDetails && !showList"
+      class="layers-editor__empty-detail"
+    >
+      {{ t('overlays.editor.layerHint') }}
+    </p>
     <BaseMenu
       v-model:open="addOpen"
       :items="addMenu"

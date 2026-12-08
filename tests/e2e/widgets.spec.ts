@@ -28,6 +28,11 @@ async function openOverlays(page: Page) {
 
 const layers = (page: Page) => page.getByRole('listbox', { name: t('overlays.editor.sections.layers'), exact: true });
 
+async function chooseOverlayKind(page: Page, label: string) {
+  await page.getByRole('combobox', { name: t('cloudOverlays.kind'), exact: true }).click();
+  await page.getByRole('option', { name: label, exact: true }).click();
+}
+
 test('layer text edits update the preview, save, and survive navigation', async ({ page }) => {
   const capture = await openOverlays(page);
   await layers(page).getByRole('option', { name: /Message Text/ }).click();
@@ -55,7 +60,7 @@ test('every widget exposes its default layers in the inspector and preview', asy
     [t('overlays.kinds.share.name'), [t('overlays.editor.fields.name'), 'Username', 'Message']],
     [t('overlays.kinds.subscribe.name'), [t('overlays.editor.fields.name'), 'Username', 'Message']],
   ] as const) {
-    await page.getByRole('option', { name: kind, exact: true }).click();
+    await chooseOverlayKind(page, kind);
     for (const field of fields) {
       await layers(page).getByRole('option', { name: new RegExp(field + ' Text') }).click();
       await expect(page.getByRole('textbox', { name: t('overlays.editor.layerContent'), exact: true })).toBeVisible();
@@ -68,7 +73,7 @@ test('every widget exposes its default layers in the inspector and preview', asy
 
 test('gift layers can be removed, undone, and restored with redo', async ({ page }) => {
   const capture = await openOverlays(page);
-  await page.getByRole('option', { name: t('overlays.kinds.gift.name'), exact: true }).click();
+  await chooseOverlayKind(page, t('overlays.kinds.gift.name'));
   await layers(page).getByRole('option', { name: /Diamonds Text/ }).click();
   await page.getByRole('button', { name: t('overlays.editor.removeLayer'), exact: true }).click();
   await expect(layers(page).getByRole('option', { name: /Diamonds Text/ })).toHaveCount(0);
@@ -96,9 +101,9 @@ test('card styles preview, discard, save per widget, and reset', async ({ page }
   await background.press('Enter');
   await page.getByRole('button', { name: t('overlays.editor.save'), exact: true }).click();
   await expect(page.getByText(t('overlays.editor.saved'), { exact: true })).toBeVisible();
-  await page.getByRole('option', { name: t('overlays.kinds.gift.name'), exact: true }).click();
+  await chooseOverlayKind(page, t('overlays.kinds.gift.name'));
   await expect(page.locator('.overlay-item-card')).toHaveCSS('background-color', 'rgb(22, 22, 29)');
-  await page.getByRole('option', { name: t('overlays.kinds.follow.name'), exact: true }).click();
+  await chooseOverlayKind(page, t('overlays.kinds.follow.name'));
   await expect(background).toHaveValue('#112233');
   await page.getByRole('button', { name: t('overlays.editor.options'), exact: true }).click();
   await page.getByRole('menuitem', { name: t('overlays.editor.resetDesign'), exact: true }).click();
@@ -149,7 +154,7 @@ test('rapid replay and tab changes never place alert cards side by side', async 
       t('overlays.kinds.subscribe.name'),
       t('overlays.kinds.follow.name'),
     ]) {
-      await page.getByRole('option', { name: label, exact: true }).click();
+      await chooseOverlayKind(page, label);
       await expect(page.locator('.widget-host [role="alert"]')).toBeVisible();
       for (let index = 0; index < 3; index++) {
         await page.getByRole('button', { name: t('overlays.preview.replay') }).click();
@@ -183,8 +188,8 @@ test('all widget previews render locally without a gateway and replay', async ({
     [t('overlays.kinds.chat.name'), 'chat', '.overlay-item-card'],
     [t('overlays.kinds.share.name'), 'share', '.overlay-item-card'],
     [t('overlays.kinds.subscribe.name'), 'subscribe', '.overlay-item-card'],
-  ]) {
-    await page.getByRole('option', { name: label, exact: true }).click();
+  ] as const) {
+    await chooseOverlayKind(page, label);
     await expect(page.locator(SEL.widgetHost)).toHaveAttribute('data-widget', defined(kind));
     await expect(page.locator(defined(selector)).first()).toBeVisible();
     await page.getByRole('button', { name: t('overlays.preview.replay') }).click();

@@ -6,6 +6,7 @@ import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.
 import { createFakeControlClient, createStoreHarness } from '@/shared/lib/testing/fake-control-client.ts';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 import OverlaysPage from '../../../../../../src/web/pages/overlays/ui/OverlaysPage.vue';
+import { pickOption } from '../../../../support/form.ts';
 import { FIXTURE_ID, RPC, STORAGE_KEY, defined } from '../../../../../shared/index.ts';
 
 const t = translator();
@@ -38,8 +39,7 @@ function buttonByText(wrapper: Wrapper, text: string) {
 }
 
 async function selectKind(wrapper: Wrapper, name: string) {
-  await defined(wrapper.findAll('.overlays-page__kinds [role="option"]').find((item) => item.text().includes(name))).trigger('pointerdown');
-  await nextTick();
+  await pickOption(wrapper.get('.overlays-page__kind-picker button[role="combobox"]'), name);
 }
 
 describe('OverlaysPage', () => {

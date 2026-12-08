@@ -1,18 +1,55 @@
 <script setup lang="ts" generic="T, K extends string | number">
-import { computed, nextTick, useId, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useId, useTemplateRef } from 'vue';
 
 const props = defineProps<{
   items: readonly T[];
   itemKey: (item: T) => K;
+  reorderable?: boolean;
 }>();
 
-const emit = defineEmits<{ activate: [item: T] }>();
+const emit = defineEmits<{ activate: [item: T]; reorder: [sourceIndex: number, targetIndex: number] }>();
 const selected = defineModel<K | null>('selected', { default: null });
 
 const id = useId();
 const list = useTemplateRef('list');
 const keys = computed(() => props.items.map(props.itemKey));
 const selectedIndex = computed(() => (selected.value === null ? -1 : keys.value.indexOf(selected.value)));
+const dragIndex = ref<number | null>(null);
+const dropIndex = ref<number | null>(null);
+
+function startReorder(index: number, event: DragEvent): void {
+  if (!props.reorderable) return;
+  dragIndex.value = index;
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', String(index));
+  }
+}
+
+function overReorder(index: number, event: DragEvent): void {
+  if (!props.reorderable || dragIndex.value === null || dragIndex.value === index) return;
+  event.preventDefault();
+  dropIndex.value = index;
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+}
+
+function dropReorder(index: number, event: DragEvent): void {
+  if (!props.reorderable) return;
+  event.preventDefault();
+  const sourceIndex = dragIndex.value;
+  endReorder();
+  if (sourceIndex === null || sourceIndex === index) return;
+  const target = event.currentTarget instanceof HTMLElement ? event.currentTarget.getBoundingClientRect() : null;
+  const after = target ? event.clientY > target.top + target.height / 2 : true;
+  let targetIndex = index + (after ? 1 : 0);
+  if (sourceIndex < targetIndex) targetIndex -= 1;
+  emit('reorder', sourceIndex, targetIndex);
+}
+
+function endReorder(): void {
+  dragIndex.value = null;
+  dropIndex.value = null;
+}
 const optionId = (index: number): string => `${id}-item-${index}`;
 
 function select(index: number): void {
@@ -64,9 +101,15 @@ function onKeydown(event: KeyboardEvent): void {
       class="base-list__item"
       role="option"
       :aria-selected="index === selectedIndex"
+      :class="{ 'base-list__item--drop': dropIndex === index }"
+      :draggable="reorderable"
       @pointerdown="select(index)"
       @contextmenu="select(index)"
       @dblclick="activate(index)"
+      @dragstart="startReorder(index, $event)"
+      @dragover="overReorder(index, $event)"
+      @drop="dropReorder(index, $event)"
+      @dragend="endReorder"
     >
       <slot
         :item="item"

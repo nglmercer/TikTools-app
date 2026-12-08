@@ -185,6 +185,19 @@ export function useDesignEditor(kind: Readonly<Ref<OverlayKind>>, source: Readon
     });
   }
 
+  function moveLayerTo(id: string, targetIndex: number): void {
+    const current = layers.value;
+    const index = current.findIndex((layer) => layer.id === id);
+    if (index < 0 || targetIndex < 0 || targetIndex >= current.length) return;
+    change('layers:move-to', () => {
+      const next = [...current];
+      const [moved] = next.splice(index, 1);
+      if (!moved) return;
+      next.splice(targetIndex, 0, moved);
+      draft.value = { ...draft.value, layers: next };
+    });
+  }
+
   function removeLayer(id: string): void {
     change('layers:remove', () => {
       draft.value = { ...draft.value, layers: layers.value.filter((layer) => layer.id !== id) };
@@ -277,6 +290,7 @@ export function useDesignEditor(kind: Readonly<Ref<OverlayKind>>, source: Readon
     moveField,
     editLayer,
     moveLayer,
+    moveLayerTo,
     removeLayer,
     addLayer,
     sectionResetKeys,

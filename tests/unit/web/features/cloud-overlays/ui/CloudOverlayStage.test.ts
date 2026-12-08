@@ -9,16 +9,17 @@ enableAutoUnmount(afterEach);
 
 function stage(selected = true) {
   const document = addElement(emptyOverlay('gift', 'Gift'), 'text');
-  const id = defined(document.elements[0]).id;
+  const initial = defined(document.elements[0]);
+  const id = initial.id;
   const wrapper = mountWithPlugins(CloudOverlayStage, { props: { document, selectedIds: selected ? [id] : [] } });
-  return { wrapper, id };
+  return { wrapper, id, x: initial.x, y: initial.y };
 }
 
 describe('CloudOverlayStage', () => {
   it('nudges the selection with the keyboard', async () => {
-    const { wrapper, id } = stage();
+    const { wrapper, id, x, y } = stage();
     await wrapper.trigger('keydown', { key: 'ArrowRight' });
-    expect(wrapper.emitted('patch')?.[0]?.[0]).toMatchObject({ [id]: { x: 1, y: 0 } });
+    expect(wrapper.emitted('patch')?.[0]?.[0]).toMatchObject({ [id]: { x: x + 1, y } });
   });
 
   it('selects the element under the pointer', async () => {

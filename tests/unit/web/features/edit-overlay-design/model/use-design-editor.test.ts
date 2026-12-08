@@ -95,6 +95,11 @@ describe('useDesignEditor', () => {
     expect(editor.layers.value[0]).toMatchObject({ id, kind: 'text', name: 'text 1', text: t('overlays.editor.newText') });
     editor.moveLayer(id, 1);
     expect(editor.layers.value[1]?.id).toBe(id);
+    editor.moveLayerTo(id, 2);
+    expect(editor.layers.value[2]?.id).toBe(id);
+    editor.moveLayerTo(id, 0);
+    expect(editor.layers.value[0]?.id).toBe(id);
+    editor.moveLayer(id, 1);
     editor.editLayer(id, 'name', { name: 'Shout' });
     expect(editor.layers.value[1]?.name).toBe('Shout');
     editor.removeLayer(id);

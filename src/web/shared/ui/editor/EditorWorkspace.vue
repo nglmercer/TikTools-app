@@ -120,9 +120,13 @@ onBeforeUnmount(endResize);
       class="editor-workspace__separator"
       role="separator"
       aria-orientation="vertical"
-      :aria-label="sidebarResizeLabel"
+       :aria-label="sidebarResizeLabel"
+      :aria-valuemin="LEFT_MIN"
+      :aria-valuemax="LEFT_MAX"
+      :aria-valuenow="leftWidth"
       tabindex="0"
       @pointerdown="beginResize('left', $event)"
+      @dblclick="leftWidth = initialLeftWidth; persistWidths()"
       @keydown="resizeWithKeyboard('left', $event)"
     />
     <div class="editor-workspace__center">
@@ -146,13 +150,22 @@ onBeforeUnmount(endResize);
       class="editor-workspace__separator"
       role="separator"
       aria-orientation="vertical"
-      :aria-label="inspectorResizeLabel"
+       :aria-label="inspectorResizeLabel"
+      :aria-valuemin="RIGHT_MIN"
+      :aria-valuemax="RIGHT_MAX"
+      :aria-valuenow="rightWidth"
       tabindex="0"
       @pointerdown="beginResize('right', $event)"
+      @dblclick="rightWidth = initialRightWidth; persistWidths()"
       @keydown="resizeWithKeyboard('right', $event)"
     />
     <div class="editor-workspace__panel editor-workspace__panel--right">
       <slot name="inspector" />
     </div>
+    <output
+      v-if="resizing"
+      class="editor-workspace__resize-badge"
+      :style="resizing === 'left' ? { left: `${leftWidth + 14}px` } : { right: `${rightWidth + 14}px` }"
+    >{{ resizing === 'left' ? leftWidth : rightWidth }} px</output>
   </div>
 </template>

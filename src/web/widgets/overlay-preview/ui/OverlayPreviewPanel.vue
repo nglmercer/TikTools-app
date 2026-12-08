@@ -18,10 +18,11 @@ import RankingSourceOptions, { type RankingSourceSettings } from './RankingSourc
 
 const COPIED_MS = 2_000;
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   kind: OverlayKind;
   design: WidgetStyle;
-}>();
+  zoom?: number;
+}>(), { zoom: 1 });
 
 const { t } = useI18n();
 const store = useOverlaysStore();
@@ -30,12 +31,13 @@ const copied = ref(false);
 const copyError = ref<string | null>(null);
 let copiedTimer: ReturnType<typeof setTimeout> | null = null;
 const canvas = useTemplateRef('canvas');
-const previewScale = ref(1);
+const fitScale = ref(1);
+const previewScale = computed(() => fitScale.value * props.zoom);
 let resizeObserver: ResizeObserver | null = null;
 
 onMounted(() => {
   resizeObserver = new ResizeObserver(([entry]) => {
-    if (entry) previewScale.value = Math.min(entry.contentRect.width / 640, entry.contentRect.height / 360);
+    if (entry) fitScale.value = Math.min(entry.contentRect.width / 640, entry.contentRect.height / 360);
   });
   if (canvas.value) resizeObserver.observe(canvas.value);
 });

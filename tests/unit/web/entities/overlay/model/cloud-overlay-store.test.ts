@@ -161,9 +161,13 @@ describe('overlay canvas editing', () => {
     overlay.add('text');
     overlay.add('text');
     const [first, second] = overlay.draft.elements;
+    const initial = overlay.draft.elements.map((element) => [element.x, element.y]);
     overlay.patchMany({ [defined(first).id]: { x: 10 }, [defined(second).id]: { y: 20 } });
-    expect(overlay.draft.elements.map((element) => [element.x, element.y])).toEqual([[10, 0], [0, 20]]);
+    expect(overlay.draft.elements.map((element) => [element.x, element.y])).toEqual([
+      [10, initial[0]?.[1]],
+      [initial[1]?.[0], 20],
+    ]);
     overlay.undo();
-    expect(overlay.draft.elements.map((element) => [element.x, element.y])).toEqual([[0, 0], [0, 0]]);
+    expect(overlay.draft.elements.map((element) => [element.x, element.y])).toEqual(initial);
   });
 });

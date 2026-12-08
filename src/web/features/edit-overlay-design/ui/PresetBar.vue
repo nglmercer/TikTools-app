@@ -42,13 +42,16 @@ async function remove(): Promise<void> {
 
 <template>
   <div class="preset-bar">
-    <BaseComboBox
-      v-model="selected"
-      class="preset-bar__select"
-      :options="options"
-      :aria-label="t('overlays.presets.label')"
-      :disabled="options.length === 0"
-    />
+    <label class="preset-bar__field">
+      <span>{{ t('overlays.presets.label') }}</span>
+      <BaseComboBox
+        v-model="selected"
+        class="preset-bar__select"
+        :options="options"
+        :aria-label="t('overlays.presets.label')"
+        :disabled="options.length === 0"
+      />
+    </label>
     <BaseButton
       size="sm"
       :disabled="!selected"
@@ -63,12 +66,15 @@ async function remove(): Promise<void> {
     >
       {{ t('overlays.presets.remove') }}
     </BaseButton>
-    <BaseTextField
-      v-model="name"
-      class="preset-bar__name"
-      :aria-label="t('overlays.presets.name')"
-      maxlength="80"
-    />
+    <label class="preset-bar__field preset-bar__field--new">
+      <span>{{ t('overlays.presets.name') }}</span>
+      <BaseTextField
+        v-model="name"
+        class="preset-bar__name"
+        :aria-label="t('overlays.presets.name')"
+        maxlength="80"
+      />
+    </label>
     <BaseButton
       size="sm"
       :disabled="name.trim().length === 0"
