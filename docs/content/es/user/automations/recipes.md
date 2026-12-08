@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
-translationRevision: "fa5d797e42250d1370f4747b6fbc7a942b604787b6d21418f6767f09e7e14608"
+sourceRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
+translationRevision: "732fe5e5dbff3e43b4ba204759331ee57866aaff8af30a61f6665ba12f76d231"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ Convierte una [regla de registro](first-rule.md) funcional en reacciones con con
 
 ## Reconocer un comando de chat {#match-a-chat-command}
 
-El host analiza los comandos estilo bot por ti. Cuando un comentario empieza con `!`, `/`, `-` o `.` seguido inmediatamente de una palabra, el evento `tiktok.chat` lleva tres campos extra: `event.data.command` (la palabra sin prefijo, en minúsculas), `event.data.args` (todo lo que sigue a la palabra, sin espacios sobrantes) y `event.data.prefix` (el carácter que usó el espectador). El chat normal no lleva ninguno, y el host los deriva del propio comentario, así que una regla nunca limpia prefijos ni compara mayúsculas a mano.
+El host analiza los comandos estilo bot por ti. Cuando un comentario empieza con uno de `!` `/` `-` `.` `$` `>` `?` seguido inmediatamente de una palabra, el evento `tiktok.chat` lleva tres campos extra: `event.data.command` (la palabra sin prefijo, en minúsculas), `event.data.args` (todo lo que sigue a la palabra, sin espacios sobrantes) y `event.data.prefix` (el carácter que usó el espectador). El chat normal no lleva ninguno, y el host los deriva del propio comentario, así que una regla nunca limpia prefijos ni compara mayúsculas a mano.
 
 Crea un evento `tiktok.chat` con `event.data.command` igual (`eq`) a `hello` — sin prefijo, en minúsculas. Registra:
 

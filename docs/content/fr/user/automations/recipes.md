@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
-translationRevision: "aaa26b472ded0c0bb54ac3db41c5773ba603968670c14a79c748368359709f18"
+sourceRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
+translationRevision: "9e504b9bdb851a462777b882cd56598cf33f710abb6b2d306add7c34a1e43d20"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ Transformer une [règle de journalisation](first-rule.md) fonctionnelle en réac
 
 ## Reconnaître une commande de chat {#match-a-chat-command}
 
-Le hôte analyse les commandes de style bot pour vous. Quand un commentaire commence par `!`, `/`, `-` ou `.` immédiatement suivi d'un mot, l'événement `tiktok.chat` porte trois champs supplémentaires : `event.data.command` (le mot sans le préfixe, en minuscules), `event.data.args` (tout ce qui suit le mot, sans espaces superflus) et `event.data.prefix` (le caractère utilisé par le spectateur). Le chat ordinaire ne porte aucun d'eux, et le hôte les dérive du commentaire lui-même : une règle ne nettoie jamais les préfixes ni ne compare la casse à la main.
+Le hôte analyse les commandes de style bot pour vous. Quand un commentaire commence par l'un de `!` `/` `-` `.` `$` `>` `?` immédiatement suivi d'un mot, l'événement `tiktok.chat` porte trois champs supplémentaires : `event.data.command` (le mot sans le préfixe, en minuscules), `event.data.args` (tout ce qui suit le mot, sans espaces superflus) et `event.data.prefix` (le caractère utilisé par le spectateur). Le chat ordinaire ne porte aucun d'eux, et le hôte les dérive du commentaire lui-même : une règle ne nettoie jamais les préfixes ni ne compare la casse à la main.
 
 Créez un événement `tiktok.chat` avec `event.data.command` égal (`eq`) à `hello` — sans préfixe, en minuscules. Journalisez :
 

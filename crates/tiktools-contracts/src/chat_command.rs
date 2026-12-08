@@ -29,8 +29,8 @@ pub struct ChatCommand {
     /// typed the bare command.
     pub args: String,
 }
-/// Parses a command-shaped comment. Returns `None` for ordinary chat.
 
+/// Parses a command-shaped comment. Returns `None` for ordinary chat.
 ///
 /// ```
 /// use tiktools_contracts::parse_chat_command;

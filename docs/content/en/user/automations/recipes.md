@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
-translationRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
+sourceRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
+translationRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ Turn a working [logging rule](first-rule.md) into narrowly matched reactions. Yo
 
 ## Match a chat command {#match-a-chat-command}
 
-The host parses bot-style commands for you. When a comment starts with `!`, `/`, `-` or `.` immediately followed by a word, the `tiktok.chat` event carries three extra fields: `event.data.command` (the word without the prefix, lowercased), `event.data.args` (everything after the word, trimmed) and `event.data.prefix` (the character the viewer used). Plain chat carries none of them, and the host derives them from the comment itself, so a rule never strips prefixes or compares capitalization by hand.
+The host parses bot-style commands for you. When a comment starts with one of `!` `/` `-` `.` `$` `>` `?` immediately followed by a word, the `tiktok.chat` event carries three extra fields: `event.data.command` (the word without the prefix, lowercased), `event.data.args` (everything after the word, trimmed) and `event.data.prefix` (the character the viewer used). Plain chat carries none of them, and the host derives them from the comment itself, so a rule never strips prefixes or compares capitalization by hand.
 
 Create a `tiktok.chat` event with `event.data.command` equals (`eq`) `hello` — no prefix, lowercase. Log:
 

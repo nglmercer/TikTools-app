@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
-translationRevision: "d155c687cb1d16d58ef8d523dfa3d69a9017095725c9844f8e620b9ed4481561"
+sourceRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
+translationRevision: "dc98092fdddef2a3b240118e4940a181f8818085fc692bb70f7b3fc000eeb871"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ order: 30
 
 ## 匹配聊天命令 {#match-a-chat-command}
 
-宿主会自动解析机器人风格的命令。当评论以 `!`、`/`、`-` 或 `.` 开头并紧跟一个单词时,`tiktok.chat` 事件会携带三个额外字段:`event.data.command`(不带前缀的单词,已转小写)、`event.data.args`(单词之后的所有内容,已修剪)和 `event.data.prefix`(观众使用的字符)。普通聊天不含这些字段,而且宿主从评论本身派生它们,因此规则无需手动剥离前缀或比较大小写。
+宿主会自动解析机器人风格的命令。当评论以 `!` `/` `-` `.` `$` `>` `?` 之一开头并紧跟一个单词时,`tiktok.chat` 事件会携带三个额外字段:`event.data.command`(不带前缀的单词,已转小写)、`event.data.args`(单词之后的所有内容,已修剪)和 `event.data.prefix`(观众使用的字符)。普通聊天不含这些字段,而且宿主从评论本身派生它们,因此规则无需手动剥离前缀或比较大小写。
 
 创建一个 `tiktok.chat` 事件,条件为 `event.data.command` 等于(`eq`)`hello` — 不带前缀、小写。记录:
 

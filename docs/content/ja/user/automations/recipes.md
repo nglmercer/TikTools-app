@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
-translationRevision: "70b40f416df625041d627f2a40bd9923f2cf3ccdac4e4d6b878b71500d9f8e0e"
+sourceRevision: "7d92907eab557d2c095f77995416cd5670f3b848a3076b2fbafd6cccce7e5f69"
+translationRevision: "f82538b191fe768cf5c0b9aa2fe539021187d870514bfd57c73ab58e27454906"
 order: 30
 ---
 
@@ -20,7 +20,7 @@ order: 30
 
 ## チャットコマンドをマッチさせる {#match-a-chat-command}
 
-ホストはボット形式のコマンドを自動で解析します。コメントが `!`、`/`、`-`、`.` のいずれかで始まり、直後に単語が続く場合、`tiktok.chat` イベントには3つの追加フィールドが載ります: `event.data.command`（プレフィックスを除いた単語、小文字化済み）、`event.data.args`（単語の後のすべて、トリム済み）、`event.data.prefix`（視聴者が使った文字）。通常のチャットにはこれらがなく、ホストがコメント自体から導出するため、ルール側でプレフィックスを剥がしたり大文字小文字を気にしたりする必要はありません。
+ホストはボット形式のコマンドを自動で解析します。コメントが `!` `/` `-` `.` `$` `>` `?` のいずれかで始まり、直後に単語が続く場合、`tiktok.chat` イベントには3つの追加フィールドが載ります: `event.data.command`（プレフィックスを除いた単語、小文字化済み）、`event.data.args`（単語の後のすべて、トリム済み）、`event.data.prefix`（視聴者が使った文字）。通常のチャットにはこれらがなく、ホストがコメント自体から導出するため、ルール側でプレフィックスを剥がしたり大文字小文字を気にしたりする必要はありません。
 
 `event.data.command` が `hello` に等しい（`eq`）`tiktok.chat` イベントを作成します — プレフィックスなし、小文字で。ログ:
 
