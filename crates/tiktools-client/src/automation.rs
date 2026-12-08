@@ -10,9 +10,8 @@ use serde_json::Value;
 use tiktools_control_api::modules::automation::{
     AutomationAdoptParams, AutomationContextParams, AutomationContextResult,
     AutomationCreateParams, AutomationDeleteResult, AutomationFireParams, AutomationGetParams,
-    AutomationMatchParams,
-    AutomationListParams, AutomationListResult, AutomationManifestParams, AutomationNodesResult,
-    AutomationReviewResult, AutomationRunsResult, AutomationScriptParams,
+    AutomationListParams, AutomationListResult, AutomationManifestParams, AutomationMatchParams,
+    AutomationNodesResult, AutomationReviewResult, AutomationRunsResult, AutomationScriptParams,
     AutomationSetEnablementParams, AutomationSetEnablementResult, AutomationTestParams,
     AutomationUpdateParams, ScriptAnalysisResult,
 };

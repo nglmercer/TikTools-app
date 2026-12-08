@@ -295,8 +295,10 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
                 })
                 .await?,
         ),
-        Command::Match { event } => {
-            result_value(client.automation_match(AutomationMatchParams { event }).await?)
-        }
+        Command::Match { event } => result_value(
+            client
+                .automation_match(AutomationMatchParams { event })
+                .await?,
+        ),
     }
 }
