@@ -83,3 +83,42 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
+
+.overlay-editor-panel {
+  min-width: 0;
+}
+
+.overlay-editor-panel__pane {
+  overflow-x: hidden;
+}
+
+.overlay-editor-panel .base-tabs__bar {
+  min-width: 0;
+}
+
+.overlay-editor-panel .base-tabs__list {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Embedded inspector: no repeated title, compact actions row. */
+.overlay-editor-panel .design-inspector--embedded .base-panel__title {
+  display: none;
+}
+
+.overlay-editor-panel .design-inspector--embedded .base-panel__header {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+/* Layers list fills the pane instead of leaving a void below it. */
+.overlay-editor-panel .layers-editor {
+  min-height: 0;
+}
+
+.overlay-editor-panel .layers-editor__list {
+  flex: 1;
+  max-height: none;
+  min-height: 120px;
+}

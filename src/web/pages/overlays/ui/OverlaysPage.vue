@@ -265,11 +265,6 @@ onBeforeUnmount(() => {
       @save="save"
     >
       <template #document>
-      <component
-        :is="KIND_ICONS[kind]"
-        class="overlays-page__kind-icon"
-      />
-      <strong class="overlays-page__doc-name">{{ kindName }}</strong>
         <span
           v-if="narrow"
           class="overlays-page__mobile-nav"
@@ -301,7 +296,11 @@ onBeforeUnmount(() => {
             <IconPencil />
           </BaseIconButton>
         </span>
-
+        <component
+          :is="KIND_ICONS[kind]"
+          class="overlays-page__kind-icon"
+        />
+        <strong class="overlays-page__doc-name">{{ kindName }}</strong>
       </template>
       <template #actions>
         <GuideButton

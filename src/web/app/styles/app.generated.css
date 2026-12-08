@@ -6661,6 +6661,45 @@
   overflow-x: auto;
   scrollbar-width: none;
 }
+
+.overlay-editor-panel {
+  min-width: 0;
+}
+
+.overlay-editor-panel__pane {
+  overflow-x: hidden;
+}
+
+.overlay-editor-panel .base-tabs__bar {
+  min-width: 0;
+}
+
+.overlay-editor-panel .base-tabs__list {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+/* Embedded inspector: no repeated title, compact actions row. */
+.overlay-editor-panel .design-inspector--embedded .base-panel__title {
+  display: none;
+}
+
+.overlay-editor-panel .design-inspector--embedded .base-panel__header {
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+/* Layers list fills the pane instead of leaving a void below it. */
+.overlay-editor-panel .layers-editor {
+  min-height: 0;
+}
+
+.overlay-editor-panel .layers-editor__list {
+  flex: 1;
+  max-height: none;
+  min-height: 120px;
+}
 /* src/web/features/edit-overlay-design/ui/LayersEditor.vue. */
 .layers-editor__grip { flex:none; color:var(--color-text-subtle); }
 .layers-editor__empty-detail { margin:0; color:var(--color-text-muted); font-size:var(--font-size-sm); }
@@ -6681,8 +6720,16 @@
 
 .layers-editor__toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1);
+}
+
+.layers-editor__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .layers-editor__spacer {
@@ -8863,7 +8910,7 @@ button.explore-list__open:focus-visible {
 
 /* Floating canvas toolbar (cloud-style pill) + optional grid aid. */
 .overlays-page__workspace .editor-workspace__center { position:relative; }
-.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; bottom:calc(var(--space-3) + 48px); left:50%; transform:translateX(-50%); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
+.overlays-page__workspace .editor-workspace__canvas-toolbar { position:absolute; bottom:calc(var(--space-3) + 48px); left:var(--space-3); z-index:3; margin:0; box-shadow:var(--shadow-popup); }
 .overlays-page__workspace--grid .overlay-preview__canvas { background-image:linear-gradient(var(--color-border-subtle) 1px, transparent 1px), linear-gradient(90deg, var(--color-border-subtle) 1px, transparent 1px); background-size:32px 32px; }
 
 .overlays-page__inspector .layers-editor { padding:var(--space-3); }
@@ -8907,6 +8954,7 @@ button.explore-list__open:focus-visible {
   /* Mobile editing is a separate screen: compact preview on top, editor below. */
   .overlays-page--mobile-editing .editor-workspace__center { flex:none; }
   .overlays-page--mobile-editing .overlays-page__preview { min-height:280px; }
+  .overlays-page__doc-name { display:none; }
   .overlays-page .overlay-editor-panel .base-segmented__label { display:none; }
 }
 @media (width < 800px) {
