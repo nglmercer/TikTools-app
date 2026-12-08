@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1486a39572d9a4151216f867dbe4dd5c448905678d962a58faedf0685e2978fb"
-translationRevision: "b5cee9e2afeb9f6390b1f0cc315d9340f2efb7db352f5bfecd3e688296404400"
+sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
+translationRevision: "aaa26b472ded0c0bb54ac3db41c5773ba603968670c14a79c748368359709f18"
 order: 30
 ---
 
@@ -18,15 +18,36 @@ order: 30
 
 Transformer une [règle de journalisation](first-rule.md) fonctionnelle en réactions précisément ciblées. Il faut un profil actif et des champs d’événement observés. Commencez avec des actions `core.log` ; remplacez-les par un autre effet seulement après avoir confirmé la correspondance et la fréquence.
 
-## Reconnaître une commande de discussion {#match-a-chat-command}
+## Reconnaître une commande de chat {#match-a-chat-command}
 
-Créez un événement `tiktok.chat` avec `event.data.comment` égal (`eq`) à `!bonjour`. Journalisez :
+Le hôte analyse les commandes de style bot pour vous. Quand un commentaire commence par `!`, `/`, `-` ou `.` immédiatement suivi d'un mot, l'événement `tiktok.chat` porte trois champs supplémentaires : `event.data.command` (le mot sans le préfixe, en minuscules), `event.data.args` (tout ce qui suit le mot, sans espaces superflus) et `event.data.prefix` (le caractère utilisé par le spectateur). Le chat ordinaire ne porte aucun d'eux, et le hôte les dérive du commentaire lui-même : une règle ne nettoie jamais les préfixes ni ne compare la casse à la main.
+
+Créez un événement `tiktok.chat` avec `event.data.command` égal (`eq`) à `hello` — sans préfixe, en minuscules. Journalisez :
 
 ```text
 Bonjour {{ event.user.uniqueId }}
 ```
 
-Utilisez un délai par utilisateur de `30` secondes pour qu’un spectateur ne puisse pas le déclencher continuellement, tout en laissant aux autres une possibilité indépendante. L’égalité exacte convient à une commande ; une correspondance par contenu accepte aussi les messages avec du texte autour. Choisissez délibérément.
+Les spectateurs peuvent taper `!hello`, `/hello` ou `-hello` avec n'importe quelle capitalisation ; la règle les accepte tous car le mot de commande est le vrai critère. Utilisez un délai par utilisateur de `30` secondes : cela limite la répétition d'un spectateur tout en laissant à un autre sa propre opportunité.
+
+Pour une commande avec arguments, ajoutez une seconde condition `event.data.args` différent (`neq`) d'une valeur vide, afin que la commande seule sans arguments ne se déclenche pas. Lisez les arguments dans les modèles d'action avec <code v-pre>{{ event.data.args }}</code> — une règle de demande de chanson les transmet directement à son action de recherche, sans aucune configuration de suppression de préfixe. Les anciennes règles qui filtrent `event.data.comment` avec starts-with continuent de fonctionner telles quelles.
+
+## Choisir un opérateur de comparaison {#choose-a-comparison-operator}
+
+Chaque opérateur compare la valeur de l'événement à son chemin avec une valeur ou une liste de valeurs.
+
+| Opérateur | Comparaison | Lettres |
+| --- | --- | --- |
+| `eq` | Égalité exacte ; numérique quand les deux côtés sont des nombres | Sensible à la casse |
+| `neq` | Égalité inversée ; avec une liste, « n'est aucun de » | Sensible à la casse |
+| `in` | La valeur entière égale une entrée de la liste, espaces ignorés | Insensible à la casse |
+| `contains` | Sous-chaîne n'importe où dans la valeur | Insensible à la casse |
+| `starts-with` | Préfixe de la valeur | Insensible à la casse |
+| `not-starts-with` | Préfixe absent ; avec une liste, chaque préfixe doit être absent | Insensible à la casse |
+| `gt` `gte` `lt` `lte` | Comparaison numérique ; ne correspond jamais au texte brut | — |
+| `is-true` `is-false` | État booléen, sans valeur comparée | — |
+
+L'astuce du texte vide de la recette de commande dépend de ce tableau : `neq` contre une valeur vide ne passe que lorsque le champ contient du texte réel, car un champ absent ou vide compare égal à celle-ci.
 
 ## Enregistrer un cadeau répondant au critère {#record-a-qualifying-gift}
 

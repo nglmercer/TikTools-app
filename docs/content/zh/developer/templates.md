@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "34c35d378f38a78866661b97c19113f83b5b5f2846cefa2b5076eb20fe9bdc21"
-translationRevision: "4425e836fb6a4a8d6de9f7bf82aa8d21f268243dc9c6136de1dbf93375b9e486"
+sourceRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
+translationRevision: "1e6f784c8c93bc2422f89e9e9522f47418a37964bf655b6aa9f6a08a01b4c5c9"
 order: 160
 ---
 
@@ -45,7 +45,7 @@ tiktools template profile-export --out backup.tikprofile.json
 
 ## 运行细节 {#operational-details}
 
-将第一个 JSON 保存为 `docs-log.tiktemplate.json`；第二个是完整的单条目 `docs-pack.tikprofile.json`。两者都明确禁用动作/事件。参数优先级为 schema 默认值 → 配置 → 条目 → CLI/对话框显式值。完整参数占位保留类型，嵌入占位转换为字符串。省略 enabled 默认 true，应使用 `--disabled` 并检查 UI 最终比较。
+将第一个 JSON 保存为 `docs-log.tiktemplate.json`；第二个是完整的单条目 `docs-pack.tikprofile.json`。两者都明确禁用动作/事件。参数优先级为 schema 默认值 → 配置 → 条目 → CLI/对话框显式值。完整参数占位保留类型，嵌入占位转换为字符串。 `cooldownMs` 接受毫秒数值或单个完整参数占位,模板可提供每次导入时可调整的默认节奏。省略 enabled 默认 true，应使用 `--disabled` 并检查 UI 最终比较。
 
 当前限制：每模板 8 个动作、12 个筛选，每配置 32 个模板；UI 源文本每模板 64 KiB、每配置 256 KiB；展开深度 64、65,536 节点、每记录 256 KiB、总计 8 MiB。预算错误应通过减少内容解决，不能绕过验证。目录、源文本和展开预算彼此独立。结果不确定时，再次导入前遵循[日志恢复](automations.md#operational-details)。
 

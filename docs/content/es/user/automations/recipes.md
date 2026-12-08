@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1486a39572d9a4151216f867dbe4dd5c448905678d962a58faedf0685e2978fb"
-translationRevision: "ea2897f307d960c9855abdd3687b27c6b78f0dac4e6325e325e5d1ecbd5d0cf2"
+sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
+translationRevision: "fa5d797e42250d1370f4747b6fbc7a942b604787b6d21418f6767f09e7e14608"
 order: 30
 ---
 
@@ -20,13 +20,34 @@ Convierte una [regla de registro](first-rule.md) funcional en reacciones con con
 
 ## Reconocer un comando de chat {#match-a-chat-command}
 
-Crea un evento `tiktok.chat` con `event.data.comment` igual (`eq`) a `!hello`. Registra:
+El host analiza los comandos estilo bot por ti. Cuando un comentario empieza con `!`, `/`, `-` o `.` seguido inmediatamente de una palabra, el evento `tiktok.chat` lleva tres campos extra: `event.data.command` (la palabra sin prefijo, en minúsculas), `event.data.args` (todo lo que sigue a la palabra, sin espacios sobrantes) y `event.data.prefix` (el carácter que usó el espectador). El chat normal no lleva ninguno, y el host los deriva del propio comentario, así que una regla nunca limpia prefijos ni compara mayúsculas a mano.
+
+Crea un evento `tiktok.chat` con `event.data.command` igual (`eq`) a `hello` — sin prefijo, en minúsculas. Registra:
 
 ```text
 Hola {{ event.user.uniqueId }}
 ```
 
-Usa una espera por usuario de `30` segundos: limita la repetición de un espectador y permite que otro tenga su oportunidad independiente. La igualdad exacta resulta útil para comandos; la comparación de contenido también acepta mensajes con texto adicional. Elige según tu intención.
+Los espectadores pueden escribir `!hello`, `/hello` o `-hello` con cualquier capitalización; la regla coincide con todos porque la palabra del comando es la verdadera llave. Usa una espera por usuario de `30` segundos: limita la repetición de un espectador y permite que otro tenga su oportunidad independiente.
+
+Para un comando con argumentos, añade una segunda condición `event.data.args` distinto (`neq`) de un valor vacío, así el comando a secas sin argumentos no se dispara. Lee los argumentos en las plantillas de acción como <code v-pre>{{ event.data.args }}</code> — una regla de petición de canciones los pasa directamente a su acción de búsqueda, sin configuración de limpieza de prefijos. Las reglas antiguas que filtran `event.data.comment` con starts-with siguen funcionando igual.
+
+## Elegir un operador de comparación {#choose-a-comparison-operator}
+
+Cada operador compara el valor del evento en su ruta contra un valor o una lista de valores.
+
+| Operador | Comparación | Letras |
+| --- | --- | --- |
+| `eq` | Igualdad exacta; numérica si ambos lados se leen como números | Distingue mayúsculas |
+| `neq` | Igualdad invertida; con lista se lee «no es ninguno de» | Distingue mayúsculas |
+| `in` | El valor completo iguala una entrada de la lista, ignorando espacios alrededor | No distingue mayúsculas |
+| `contains` | Subcadena en cualquier parte del valor | No distingue mayúsculas |
+| `starts-with` | Prefijo del valor | No distingue mayúsculas |
+| `not-starts-with` | Prefijo ausente; con lista, todos los prefijos deben estar ausentes | No distingue mayúsculas |
+| `gt` `gte` `lt` `lte` | Comparación numérica; nunca coincide con texto plano | — |
+| `is-true` `is-false` | Estado booleano, no toma valor de comparación | — |
+
+El truco del texto vacío de la receta de comandos depende de esta tabla: `neq` contra un valor vacío solo pasa cuando el campo contiene texto real, porque un campo ausente o vacío compara igual que él.
 
 ## Registrar un regalo que cumpla el umbral {#record-a-qualifying-gift}
 

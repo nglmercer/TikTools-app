@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "34c35d378f38a78866661b97c19113f83b5b5f2846cefa2b5076eb20fe9bdc21"
-translationRevision: "6f74dbb9d694c38c0d96ab8399d2de653bb464ddaf849930cea9d7d975b98c35"
+sourceRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
+translationRevision: "2d25f2d8a06359799aa8f85fbd2d84d1a9a5a670dd9efd9361e5a8befc35a5bb"
 order: 160
 ---
 
@@ -45,7 +45,7 @@ tiktools template profile-export --out backup.tikprofile.json
 
 ## 運用の詳細 {#operational-details}
 
-最初の JSON を `docs-log.tiktemplate.json` として保存します。2 番目は 1 項目の完全な `docs-pack.tikprofile.json` です。両方アクション・イベントを明示的に無効化します。優先順は schema 既定 → プロファイル → 項目 → CLI・ダイアログ明示値です。全体置換は型を保ち、埋め込みは文字列になります。enabled 省略は true なので `--disabled` と UI 最終比較を使います。
+最初の JSON を `docs-log.tiktemplate.json` として保存します。2 番目は 1 項目の完全な `docs-pack.tikprofile.json` です。両方アクション・イベントを明示的に無効化します。優先順は schema 既定 → プロファイル → 項目 → CLI・ダイアログ明示値です。全体置換は型を保ち、埋め込みは文字列になります。 `cooldownMs` はミリ秒数値または単一の全体パラメータ置換を受け付け、テンプレートはインポートごとに調整できる既定の間隔を持てます。enabled 省略は true なので `--disabled` と UI 最終比較を使います。
 
 現在はテンプレートあたり 8 アクション・12 フィルター、プロファイルあたり 32 テンプレート。UI 原文は 64 KiB/テンプレート・256 KiB/プロファイル、展開は深さ 64・65,536 ノード・256 KiB/レコード・総計 8 MiB です。超過は内容を減らして解決し検証を回避しません。ライブラリ・原文・展開の予算は別です。結果不明時は次の import 前に[ジャーナル回復](automations.md#operational-details)を行います。
 

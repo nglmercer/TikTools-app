@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1486a39572d9a4151216f867dbe4dd5c448905678d962a58faedf0685e2978fb"
-translationRevision: "1486a39572d9a4151216f867dbe4dd5c448905678d962a58faedf0685e2978fb"
+sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
+translationRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
 order: 30
 ---
 
@@ -20,13 +20,34 @@ Turn a working [logging rule](first-rule.md) into narrowly matched reactions. Yo
 
 ## Match a chat command {#match-a-chat-command}
 
-Create a `tiktok.chat` event with `event.data.comment` equals (`eq`) `!hello`. Log:
+The host parses bot-style commands for you. When a comment starts with `!`, `/`, `-` or `.` immediately followed by a word, the `tiktok.chat` event carries three extra fields: `event.data.command` (the word without the prefix, lowercased), `event.data.args` (everything after the word, trimmed) and `event.data.prefix` (the character the viewer used). Plain chat carries none of them, and the host derives them from the comment itself, so a rule never strips prefixes or compares capitalization by hand.
+
+Create a `tiktok.chat` event with `event.data.command` equals (`eq`) `hello` — no prefix, lowercase. Log:
 
 ```text
 Hello {{ event.user.uniqueId }}
 ```
 
-Use a per-user cooldown of `30` seconds so one viewer cannot continually trigger it while another viewer still has an independent opportunity. Exact equality is useful for a command; contains matching also accepts messages with surrounding text. Choose deliberately.
+Viewers can type `!hello`, `/hello` or `-hello` in any capitalization; the rule matches all of them because the command word is the real gate. Use a per-user cooldown of `30` seconds so one viewer cannot continually trigger it while another viewer still has an independent opportunity.
+
+For a command with arguments, add a second condition `event.data.args` not equal (`neq`) to an empty value, so the bare command without arguments does not fire. Read the arguments in action templates as <code v-pre>{{ event.data.args }}</code> — a song request rule passes them straight to its search action, with no prefix-stripping configuration at all. Older rules that filter `event.data.comment` with starts-with keep working unchanged.
+
+## Choose a comparison operator {#choose-a-comparison-operator}
+
+Every operator compares the event value at its path against one value or a list of values.
+
+| Operator | Comparison | Letters |
+| --- | --- | --- |
+| `eq` | Exact equality; numeric when both sides parse as numbers | Case-sensitive |
+| `neq` | Inverted equality; with a list it reads “is none of” | Case-sensitive |
+| `in` | Whole value equals one list entry, surrounding space ignored | Case-insensitive |
+| `contains` | Substring anywhere in the value | Case-insensitive |
+| `starts-with` | Prefix of the value | Case-insensitive |
+| `not-starts-with` | Prefix absent; with a list, every prefix must be absent | Case-insensitive |
+| `gt` `gte` `lt` `lte` | Numeric comparison; never matches plain text | — |
+| `is-true` `is-false` | Boolean state, takes no compared value | — |
+
+The empty-text trick from the command recipe depends on this table: `neq` against an empty value passes only when the field holds actual text, because an absent or empty field compares equal to it.
 
 ## Record a qualifying gift {#record-a-qualifying-gift}
 

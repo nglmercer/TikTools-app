@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "34c35d378f38a78866661b97c19113f83b5b5f2846cefa2b5076eb20fe9bdc21"
-translationRevision: "34c35d378f38a78866661b97c19113f83b5b5f2846cefa2b5076eb20fe9bdc21"
+sourceRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
+translationRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
 order: 160
 ---
 
@@ -45,7 +45,7 @@ On revision conflict, preserve the candidate, reload the library snapshot and re
 
 ## Operational details {#operational-details}
 
-Save the first JSON below as `docs-log.tiktemplate.json`; the second is a complete one-entry `docs-pack.tikprofile.json`. Both explicitly disable their actions/events. Parameter precedence is schema default → profile → entry → explicit CLI/dialog values; whole parameter spans retain types, embedded spans become strings. Omitted enabled values default true, so use `--disabled` for CLI imports and inspect the UI’s final comparison.
+Save the first JSON below as `docs-log.tiktemplate.json`; the second is a complete one-entry `docs-pack.tikprofile.json`. Both explicitly disable their actions/events. Parameter precedence is schema default → profile → entry → explicit CLI/dialog values; whole parameter spans retain types, embedded spans become strings. `cooldownMs` accepts a millisecond number or one whole parameter span, so a template ships a default cadence each import can tune. Omitted enabled values default true, so use `--disabled` for CLI imports and inspect the UI’s final comparison.
 
 Current limits: 8 actions and 12 filters per template, 32 templates per profile; UI source text 64 KiB/template and 256 KiB/profile; expansion depth 64, 65,536 nodes, 256 KiB/record and 8 MiB aggregate. An expansion budget error requires reducing content, not bypassing validation. Library limits and source/expanded budgets are separate. Follow [journal recovery](automations.md#operational-details) before another import when a result is uncertain.
 

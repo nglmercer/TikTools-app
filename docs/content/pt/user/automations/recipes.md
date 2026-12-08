@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1486a39572d9a4151216f867dbe4dd5c448905678d962a58faedf0685e2978fb"
-translationRevision: "fe3e7bfc4dcfaf4fdd55251ace381d2d7caee40e1e48444986543e0c81466f5f"
+sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
+translationRevision: "84f6d389161c305d96b1784b83ad41463e1ecdec73a59ef1fef8292f831a9cc8"
 order: 30
 ---
 
@@ -18,15 +18,36 @@ order: 30
 
 Transforme uma [regra de registro](first-rule.md) funcional em reações com correspondência restrita. Você precisa de um perfil ativo e de campos de evento observados. Comece com ações `core.log`; substitua-as por outro efeito somente após confirmar a correspondência e a frequência.
 
-## Reconheça um comando de chat {#match-a-chat-command}
+## Reconhecer um comando de chat {#match-a-chat-command}
 
-Crie um evento `tiktok.chat` com `event.data.comment` igual (`eq`) a `!hello`. Registre:
+O host analisa comandos no estilo bot para você. Quando um comentário começa com `!`, `/`, `-` ou `.` imediatamente seguido de uma palavra, o evento `tiktok.chat` carrega três campos extras: `event.data.command` (a palavra sem o prefixo, em minúsculas), `event.data.args` (tudo depois da palavra, sem espaços extras) e `event.data.prefix` (o caractere que o espectador usou). O chat comum não carrega nenhum deles, e o host os deriva do próprio comentário, então uma regra nunca remove prefixos nem compara maiúsculas manualmente.
+
+Crie um evento `tiktok.chat` com `event.data.command` igual (`eq`) a `hello` — sem prefixo, em minúsculas. Registre:
 
 ```text
 Olá {{ event.user.uniqueId }}
 ```
 
-Use um intervalo de espera por usuário de `30` segundos para que um espectador não o acione continuamente, enquanto outro ainda tenha uma oportunidade independente. A igualdade exata é útil para comandos; a correspondência por conteúdo também aceita mensagens com texto ao redor. Escolha de forma consciente.
+Os espectadores podem digitar `!hello`, `/hello` ou `-hello` com qualquer capitalização; a regra corresponde a todos porque a palavra do comando é o verdadeiro critério. Use um tempo de espera por usuário de `30` segundos: limita a repetição de um espectador e permite que outro tenha sua oportunidade independente.
+
+Para um comando com argumentos, adicione uma segunda condição `event.data.args` diferente (`neq`) de um valor vazio, assim o comando sozinho sem argumentos não dispara. Leia os argumentos nos modelos de ação como <code v-pre>{{ event.data.args }}</code> — uma regra de pedido de música os passa diretamente para sua ação de busca, sem configuração de remoção de prefixo. Regras antigas que filtram `event.data.comment` com starts-with continuam funcionando inalteradas.
+
+## Escolher um operador de comparação {#choose-a-comparison-operator}
+
+Cada operador compara o valor do evento em seu caminho com um valor ou uma lista de valores.
+
+| Operador | Comparação | Letras |
+| --- | --- | --- |
+| `eq` | Igualdade exata; numérica quando ambos os lados são números | Distingue maiúsculas |
+| `neq` | Igualdade invertida; com lista significa «não é nenhum de» | Distingue maiúsculas |
+| `in` | O valor inteiro iguala uma entrada da lista, espaços ao redor ignorados | Não distingue maiúsculas |
+| `contains` | Subcadeia em qualquer parte do valor | Não distingue maiúsculas |
+| `starts-with` | Prefixo do valor | Não distingue maiúsculas |
+| `not-starts-with` | Prefixo ausente; com lista, todos os prefixos devem estar ausentes | Não distingue maiúsculas |
+| `gt` `gte` `lt` `lte` | Comparação numérica; nunca corresponde a texto simples | — |
+| `is-true` `is-false` | Estado booleano, sem valor comparado | — |
+
+O truque do texto vazio da receita de comando depende desta tabela: `neq` contra um valor vazio só passa quando o campo contém texto real, porque um campo ausente ou vazio compara igual a ele.
 
 ## Registre um presente que atenda aos critérios {#record-a-qualifying-gift}
 

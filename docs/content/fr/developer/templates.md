@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "34c35d378f38a78866661b97c19113f83b5b5f2846cefa2b5076eb20fe9bdc21"
-translationRevision: "b9c7c0a908b5ecf5dc10fc4f936cd9c956267059dc49d4a415215fffff3d8426"
+sourceRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
+translationRevision: "d6380997c088e17483c16afeb17c32b1e55802ee606d058c6eeddd0e109f8476"
 order: 160
 ---
 
@@ -45,7 +45,7 @@ En cas de conflit de révision, préservez la proposition, rechargez l’instant
 
 ## Détails de fonctionnement {#operational-details}
 
-Enregistrez le premier JSON comme `docs-log.tiktemplate.json` ; le second est un `docs-pack.tikprofile.json` complet d’une entrée. Les deux désactivent explicitement actions/événements. Priorité : défaut du schéma → profil → entrée → valeurs CLI/dialogue. Un span complet conserve le type ; un span incorporé devient texte. Enabled absent vaut true : utilisez `--disabled` et examinez la comparaison UI.
+Enregistrez le premier JSON comme `docs-log.tiktemplate.json` ; le second est un `docs-pack.tikprofile.json` complet d’une entrée. Les deux désactivent explicitement actions/événements. Priorité : défaut du schéma → profil → entrée → valeurs CLI/dialogue. Un span complet conserve le type ; un span incorporé devient texte. `cooldownMs` accepte un nombre de millisecondes ou un seul span complet de paramètre : le modèle embarque une cadence par défaut que chaque import peut ajuster. Enabled absent vaut true : utilisez `--disabled` et examinez la comparaison UI.
 
 Limites actuelles : 8 actions et 12 filtres/modèle, 32 modèles/profil ; texte UI 64 KiB/modèle et 256 KiB/profil ; expansion profondeur 64, 65 536 nœuds, 256 KiB/enregistrement et 8 MiB total. Réduisez le contenu excessif sans contourner la validation. Les budgets bibliothèque, source et expansion sont distincts. Suivez [la récupération du journal](automations.md#operational-details) avant un nouvel import incertain.
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1486a39572d9a4151216f867dbe4dd5c448905678d962a58faedf0685e2978fb"
-translationRevision: "24e11595077be066e49f18e33f3419455d3dcf4287d6c441f42c4800242dbd67"
+sourceRevision: "bed84c1bc7cc53746cf56e8e6195f7fb5aa8f1d43debf4c4bc14593ecd6901f5"
+translationRevision: "d155c687cb1d16d58ef8d523dfa3d69a9017095725c9844f8e620b9ed4481561"
 order: 30
 ---
 
@@ -20,13 +20,34 @@ order: 30
 
 ## 匹配聊天命令 {#match-a-chat-command}
 
-创建 `tiktok.chat` 事件，条件为 `event.data.comment` 等于（`eq`）`!hello`。记录：
+宿主会自动解析机器人风格的命令。当评论以 `!`、`/`、`-` 或 `.` 开头并紧跟一个单词时,`tiktok.chat` 事件会携带三个额外字段:`event.data.command`(不带前缀的单词,已转小写)、`event.data.args`(单词之后的所有内容,已修剪)和 `event.data.prefix`(观众使用的字符)。普通聊天不含这些字段,而且宿主从评论本身派生它们,因此规则无需手动剥离前缀或比较大小写。
+
+创建一个 `tiktok.chat` 事件,条件为 `event.data.command` 等于(`eq`)`hello` — 不带前缀、小写。记录:
 
 ```text
-你好，{{ event.user.uniqueId }}
+你好 {{ event.user.uniqueId }}
 ```
 
-使用 `30` 秒的按用户冷却，防止一位观众持续触发，同时保留其他观众的独立机会。命令适合精确相等匹配；包含匹配也会接受前后带其他文字的消息。请根据意图选择。
+观众可以用任何大小写输入 `!hello`、`/hello` 或 `-hello`;规则全部匹配,因为命令词才是真正的判据。使用 `30` 秒的按用户冷却,既限制某个观众的连续触发,又让其他观众保有独立的机会。
+
+对于带参数的命令,添加第二个条件 `event.data.args` 不等于(`neq`)空值,这样不带参数的裸命令就不会触发。在动作模板中以 <code v-pre>{{ event.data.args }}</code> 读取参数 — 点歌规则可将参数直接传给搜索动作,完全不需要去前缀配置。用 starts-with 过滤 `event.data.comment` 的旧规则继续照常工作。
+
+## 选择比较运算符 {#choose-a-comparison-operator}
+
+每个运算符都将路径上的事件值与一个值或值列表进行比较。
+
+| 运算符 | 比较 | 字母 |
+| --- | --- | --- |
+| `eq` | 精确相等; 两侧均为数字时按数值比较 | 区分大小写 |
+| `neq` | 相等取反; 列表时读作"全非" | 区分大小写 |
+| `in` | 整个值等于列表某一项,忽略首尾空格 | 不区分大小写 |
+| `contains` | 值中任意位置的子串 | 不区分大小写 |
+| `starts-with` | 值的前缀 | 不区分大小写 |
+| `not-starts-with` | 前缀不存在; 列表时所有前缀都必须不存在 | 不区分大小写 |
+| `gt` `gte` `lt` `lte` | 数值比较; 永不匹配纯文本 | — |
+| `is-true` `is-false` | 布尔状态,不接受比较值 | — |
+
+命令配方中的空文本技巧依赖此表:对空值的 `neq` 只有在字段含有真实文本时才通过,因为缺失或空字段会与空值相等。
 
 ## 记录符合条件的礼物 {#record-a-qualifying-gift}
 

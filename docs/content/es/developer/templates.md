@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "34c35d378f38a78866661b97c19113f83b5b5f2846cefa2b5076eb20fe9bdc21"
-translationRevision: "d7dba1e983106bce9842f50ee83567f002bbe0c28910dcd136221d3af2db0cda"
+sourceRevision: "a679cf6468de0516999bc47d0405a63fc02e09070467a828222b93a0811e9349"
+translationRevision: "053e90be483eec6caa07c73d3aa6b40bcccb205770400997a87f3444f046896a"
 order: 160
 ---
 
@@ -45,7 +45,7 @@ Ante conflictos de revisión, conserva el candidato, carga una instantánea y re
 
 ## Detalles de operación {#operational-details}
 
-Guarda el primer JSON como `docs-log.tiktemplate.json`; el segundo es un `docs-pack.tikprofile.json` completo de una entrada. Ambos desactivan acciones/eventos expresamente. Precedencia: default del schema → perfil → entrada → valores CLI/diálogo. Un span completo de parámetro conserva tipo; uno incrustado se vuelve texto. Si falta enabled se usa true: emplea `--disabled` y revisa la comparación UI.
+Guarda el primer JSON como `docs-log.tiktemplate.json`; el segundo es un `docs-pack.tikprofile.json` completo de una entrada. Ambos desactivan acciones/eventos expresamente. Precedencia: default del schema → perfil → entrada → valores CLI/diálogo. Un span completo de parámetro conserva tipo; uno incrustado se vuelve texto. `cooldownMs` acepta un número en milisegundos o un único span completo de parámetro: la plantilla trae una cadencia por defecto que cada importación puede ajustar. Si falta enabled se usa true: emplea `--disabled` y revisa la comparación UI.
 
 Límites actuales: 8 acciones y 12 filtros/plantilla, 32 plantillas/perfil; texto UI 64 KiB/plantilla y 256 KiB/perfil; expansión profundidad 64, 65.536 nodos, 256 KiB/registro y 8 MiB total. Ante exceso reduce contenido, no evites validación. Los límites de biblioteca, fuente y expansión son distintos. Sigue [recuperación de diario](automations.md#operational-details) antes de otro import si el resultado es incierto.
 
