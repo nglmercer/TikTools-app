@@ -10,6 +10,11 @@ const optionalNumber = (raw: unknown, key: string): number | undefined => {
   return typeof value === 'number' ? value : undefined;
 };
 
+const optionalBoolean = (raw: unknown, key: string): boolean | undefined => {
+  const value = propertyOf(raw, key);
+  return typeof value === 'boolean' ? value : undefined;
+};
+
 const requiredString = (raw: unknown, key: string): string => {
   const value = propertyOf(raw, key);
   if (typeof value !== 'string') throw new Error(`Expected feed event "${key}" to be a string`);
@@ -29,6 +34,8 @@ function toGiftDetails(raw: unknown): UiEvent['giftDetails'] {
 export function toUiEvent(raw: unknown): UiEvent {
   const kind = propertyOf(raw, 'kind');
   if (!isKind(kind)) throw new Error(`Unknown feed event kind ${String(kind)}`);
+  const isSubscriber = optionalBoolean(raw, 'isSubscriber');
+  const isModerator = optionalBoolean(raw, 'isModerator');
   return {
     kind,
     author: requiredString(raw, 'author'),
@@ -36,5 +43,7 @@ export function toUiEvent(raw: unknown): UiEvent {
     points: optionalNumber(raw, 'points'),
     level: optionalNumber(raw, 'level'),
     giftDetails: toGiftDetails(propertyOf(raw, 'giftDetails')),
+    ...(isSubscriber === undefined ? {} : { isSubscriber }),
+    ...(isModerator === undefined ? {} : { isModerator }),
   };
 }

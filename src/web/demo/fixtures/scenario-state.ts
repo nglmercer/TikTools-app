@@ -52,6 +52,18 @@ const demoSpeakType = {
   ],
 } satisfies BehaviorSnapshot['actionTypes'][number];
 
+const demoSpeakTemplate = {
+  templateVersion: 1 as const,
+  id: 'demo.audio/speak-chat',
+  title: { default: 'Speak chat with Demo Audio', i18key: 'demo.audio.template.speakChat.title' },
+  description: { default: 'Read each chat message with the simulated demo speech action.', i18key: 'demo.audio.template.speakChat.description' },
+  icon: 'tts',
+  pluginId: 'demo.audio',
+  source: { kind: 'plugin', pluginId: 'demo.audio' },
+  actions: [{ name: 'Speak chat', typeId: 'demo.audio.speak', enabled: false, config: { text: '{{ event.data.comment }}', voice: 'narrator', language: 'en' } }],
+  event: { name: 'Speak chat', trigger: 'live.chat', enabled: false, filters: [], cooldownMs: 1000, cooldownScope: 'user', runMode: 'all' },
+};
+
 const demoActionTranslations = {
   en: {
     'demo.audio.speak.title': 'Speak with Demo Audio',
@@ -60,6 +72,8 @@ const demoActionTranslations = {
     'demo.audio.speak.voice.label': 'Voice',
     'demo.audio.speak.voice.narrator': 'Narrator',
     'demo.audio.speak.language.label': 'Language',
+    'demo.audio.template.speakChat.title': 'Speak chat with Demo Audio',
+    'demo.audio.template.speakChat.description': 'Read each chat message with the simulated demo speech action.',
   },
   es: {
     'demo.audio.speak.title': 'Hablar con Demo Audio',
@@ -68,6 +82,48 @@ const demoActionTranslations = {
     'demo.audio.speak.voice.label': 'Voz',
     'demo.audio.speak.voice.narrator': 'Narrador',
     'demo.audio.speak.language.label': 'Idioma',
+    'demo.audio.template.speakChat.title': 'Leer el chat con Demo Audio',
+    'demo.audio.template.speakChat.description': 'Lee cada mensaje del chat con la acción de voz simulada de la demo.',
+  },
+  pt: {
+    'demo.audio.speak.title': 'Falar com Demo Audio',
+    'demo.audio.speak.description': 'Ação TTS simulada pertencente ao plugin de áudio da demo.',
+    'demo.audio.speak.text.label': 'Texto',
+    'demo.audio.speak.voice.label': 'Voz',
+    'demo.audio.speak.voice.narrator': 'Narrador',
+    'demo.audio.speak.language.label': 'Idioma',
+    'demo.audio.template.speakChat.title': 'Falar o chat com Demo Audio',
+    'demo.audio.template.speakChat.description': 'Lê cada mensagem do chat com a ação de fala simulada da demo.',
+  },
+  fr: {
+    'demo.audio.speak.title': 'Parler avec Demo Audio',
+    'demo.audio.speak.description': 'Action TTS simulée fournie par le plugin audio de la démo.',
+    'demo.audio.speak.text.label': 'Texte',
+    'demo.audio.speak.voice.label': 'Voix',
+    'demo.audio.speak.voice.narrator': 'Narrateur',
+    'demo.audio.speak.language.label': 'Langue',
+    'demo.audio.template.speakChat.title': 'Lire le chat avec Demo Audio',
+    'demo.audio.template.speakChat.description': 'Lit chaque message du chat avec l’action vocale simulée de la démo.',
+  },
+  zh: {
+    'demo.audio.speak.title': '使用 Demo Audio 朗读',
+    'demo.audio.speak.description': '演示音频插件提供的模拟文字转语音操作。',
+    'demo.audio.speak.text.label': '文本',
+    'demo.audio.speak.voice.label': '声音',
+    'demo.audio.speak.voice.narrator': '旁白',
+    'demo.audio.speak.language.label': '语言',
+    'demo.audio.template.speakChat.title': '使用 Demo Audio 朗读聊天',
+    'demo.audio.template.speakChat.description': '使用演示的模拟语音操作朗读每条聊天消息。',
+  },
+  ja: {
+    'demo.audio.speak.title': 'Demo Audio で読み上げ',
+    'demo.audio.speak.description': 'デモの音声プラグインが提供するシミュレートされた TTS アクション。',
+    'demo.audio.speak.text.label': 'テキスト',
+    'demo.audio.speak.voice.label': '音声',
+    'demo.audio.speak.voice.narrator': 'ナレーター',
+    'demo.audio.speak.language.label': '言語',
+    'demo.audio.template.speakChat.title': 'Demo Audio でチャットを読み上げ',
+    'demo.audio.template.speakChat.description': 'デモのシミュレートされた音声アクションで各チャットメッセージを読み上げます。',
   },
 };
 export function scenarioState(id: ScenarioId) {
@@ -87,7 +143,7 @@ export function scenarioState(id: ScenarioId) {
     events: [{ schemaVersion: 1, id: 'welcome-event', name: 'Welcome chat', enabled: true, trigger: 'tiktok.chat', filters: [], cooldownMs: 0, cooldownScope: 'global', actionIds: ['welcome-action'], runMode: 'all' }],
     actionTypes: [logType, fetchType, audioType, demoSpeakType], plugins: [{ installed: true, enabled: true, available: true, running: true,
       descriptor: { id: 'demo.audio', name: text('Demo Audio'), version: '1.0.0', description: text('Simulated audio integration; no service or audio device is contacted.'), dependency: text('Demo runtime'), permissions: ['audio.play'], actionTypeIds: ['demo.audio.speak'], eventTypeIds: [], hasSettings: true, hasConnectionProbe: true } }],
-    eventTypes: [], pluginTemplates: [], pluginPages: [], translations: demoActionTranslations, hostTemplates,
+    eventTypes: [], pluginTemplates: [demoSpeakTemplate], pluginPages: [], translations: demoActionTranslations, hostTemplates,
   };
   const state = baseHostState({
     automationSnapshot: { ...snapshot },

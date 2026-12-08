@@ -5,10 +5,12 @@ import { createDemoFixture } from '../support/host.ts';
 import { toUiEvent } from '../support/ui-event.ts';
 import { isScenario, parseDemoOptions, scenarios } from '../../../../src/web/demo/scenarios.ts';
 import { createLiveFeedState } from '@/entities/live-event/model/live-feed-state.ts';
+import { snapshotRuleTemplates } from '@/entities/rule-template/lib/rule-templates.ts';
+import type { BehaviorSnapshot } from '../../../../src/automation/behavior/types.ts';
 import { flushPromises } from '@vue/test-utils';
 import type { AnalyticsTotals, GiftCatalogEntry } from '../../../../src/shared/messages.ts';
 import { DEMO_ACTIVITY_LENGTH } from '../../../../src/web/demo/fixtures/audience.ts';
-import { ERROR_CODE, RPC, TOPIC, defined } from '../../../shared/index.ts';
+import { ERROR_CODE, EVENT_KIND, RPC, TOPIC, defined } from '../../../shared/index.ts';
 
 describe('public demo host', () => {
   it('populates the feed, profiles, gift catalog and analytics from the same six fictional viewers', async () => {
@@ -25,8 +27,13 @@ describe('public demo host', () => {
     // Assert: the opening events come from six viewers, and the feed covers every kind of activity
     expect(new Set(events.slice(0, 9).map((event) => event.author)).size).toBe(6);
     expect(new Set(events.map((event) => event.kind))).toEqual(new Set(['chat', 'like', 'gift', 'member', 'social']));
-    expect(events[6]).toMatchObject({ author: 'milo', text: 'Saludos desde Lima 👋' });
+    expect(events[6]).toMatchObject({ author: 'milo', text: 'Saludos desde Lima 👋', isModerator: true, isSubscriber: false });
+    expect(events[0]).toMatchObject({ author: 'luna', isModerator: false, isSubscriber: true });
     expect(host.state.automationRuns).toEqual(expect.arrayContaining([expect.objectContaining({ summary: 'Hello Kai', test: false })]));
+    const snapshot = await client.call<BehaviorSnapshot>(RPC.automationSnapshot, {});
+    expect(snapshotRuleTemplates(snapshot)).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: 'demo.audio/speak-chat', event: expect.objectContaining({ enabled: false, trigger: EVENT_KIND.liveChat }) }),
+    ]));
     const catalog =await client.call<{ gifts: GiftCatalogEntry[] }>('gifts.list', {});
     expect(catalog.gifts[0]).toMatchObject({ id: 'demo-rose', iconUrl: expect.any(String) });
     expect(events.filter((event) => event.kind === 'gift').map((event) => event.giftDetails?.count)).toEqual([1, 3, 2, 5, 1]);
@@ -56,6 +63,30 @@ describe('public demo host', () => {
       expect(summary.totals[total]).toBe(summary.topViewers.reduce((sum, viewer) => sum + viewer[key], 0));
     client.detach();
     host.dispose();
+  });
+  it('runs a generic live chat rule for a native TikTok chat event', async () => {
+    const { host, client, dispose } = createDemoFixture('feed');
+    await client.call(RPC.automationCreate, {
+      kind: 'event',
+      record: {
+        schemaVersion: 1,
+        id: 'generic-chat-rule',
+        name: 'Generic chat rule',
+        enabled: true,
+        trigger: EVENT_KIND.liveChat,
+        filters: [],
+        cooldownMs: 0,
+        cooldownScope: 'global',
+        actionIds: ['speak-action'],
+        runMode: 'all',
+      },
+    });
+    host.step();
+    await Promise.resolve();
+    expect(host.state.automationRuns).toEqual(expect.arrayContaining([
+      expect.objectContaining({ actionId: 'speak-action', eventId: 'generic-chat-rule', eventSource: 'live' }),
+    ]));
+    dispose();
   });
   it('awards the actual sender using the edited rates, toggles, subscriber bonus and gift quantity', async () => {
     const { host, client, dispose } = createDemoFixture('feed');

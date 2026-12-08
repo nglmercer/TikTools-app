@@ -13,6 +13,7 @@ const audience = [
   { uniqueId: 'leo', nickname: 'Leo', points: 15, totalChats: 3, totalCoins: 1, totalLikes: 8, totalShares: 0, isSubscriber: false },
 ] as const;
 type ViewerId = typeof audience[number]['uniqueId'];
+const moderators = new Set<ViewerId>(['milo']);
 export function demoViewers(at: number): ViewerRecord[] {
   return audience.map((viewer, index) => ({ ...viewer, userId: `demo-viewer-${index + 1}`, level: Math.floor(viewer.points / 100) + 1, firstSeen: at - (index + 1) * 86400000, lastSeen: at }));
 }
@@ -63,7 +64,7 @@ export function demoActivity(tick: number, locale: DemoLocale): { event: UiEvent
   const viewer = audience.find((user) => user.uniqueId === entry.viewer);
   if (viewer === undefined) throw new Error(`Demo audience is missing viewer ${entry.viewer}.`);
   const msgId = `demo-message-${tick}`;
-  const event: UiEvent = { kind: 'chat', author: viewer.uniqueId, nickname: viewer.nickname, isSubscriber: viewer.isSubscriber, text: '', msgId, correlationId: msgId, feedCursor: tick, roomId: 'demo-room', creatorId: 'demo_creator', sourceType: `tiktok.${entry.type}` };
+  const event: UiEvent = { kind: 'chat', author: viewer.uniqueId, nickname: viewer.nickname, isSubscriber: viewer.isSubscriber, isModerator: moderators.has(viewer.uniqueId), text: '', msgId, correlationId: msgId, feedCursor: tick, roomId: 'demo-room', creatorId: 'demo_creator', sourceType: `tiktok.${entry.type}` };
   const common = { msgId, isHistory: false, method: `demo.${entry.type}` };
   let data: JsonObject;
   if (entry.type === 'chat') {

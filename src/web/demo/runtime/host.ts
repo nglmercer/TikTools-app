@@ -2,6 +2,7 @@ import type { BehaviorRun, LiveAction, LiveEvent } from '../../../automation/beh
 import type { AutomationEvent } from '../../../automation/types.ts';
 import { matchesAllFilters } from '../../../automation/behavior/filter-simulation.ts';
 import { renderTemplate } from '../../../automation/behavior/templates.ts';
+import { GENERIC_TRIGGER_ALIASES } from '@/entities/automation/lib/automation-records.ts';
 import type { AnalyticsTotals, UiEvent } from '../../../shared/messages.ts';
 import type { RequestMetadata, ResourceVersion } from '@/shared/api/control-contracts.ts';
 import type { RuntimeVariable } from '@/entities/runtime-global/lib/runtime-variable.ts';
@@ -24,6 +25,7 @@ const bounded = (value: unknown, name: string, max = 512) => stringParam(value, 
 const fail = (message: string): never => { throw new DemoRpcError('demo_unsupported', message); };
 const safeNumber = (value: unknown, fallback = 0) => typeof value === 'number' && Number.isFinite(value) ? Math.max(-10000, Math.min(10000, value)) : fallback;
 const isObject = (value: unknown): value is Record<string, unknown> => value !== null && typeof value === 'object' && !Array.isArray(value);
+const automationTriggerMatches = (ruleTrigger: string, eventType: string): boolean => ruleTrigger === eventType || GENERIC_TRIGGER_ALIASES[eventType] === ruleTrigger;
 const isLiveAction = (value: unknown): value is LiveAction =>
   isObject(value) && (value.schemaVersion === 1 || value.schemaVersion === 2) && typeof value.id === 'string' &&
   typeof value.name === 'string' && typeof value.typeId === 'string' && typeof value.enabled === 'boolean' && isObject(value.config);
@@ -133,7 +135,7 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
   }, true);
   add('automation.runs', () => ({ runs: state.automationRuns }));
   function sample(type: AutomationEvent['type'] = 'tiktok.chat'): AutomationEvent {
-    return { id: `demo-message-${ticks}`, type, timestamp: DEMO_AT + ticks * demoTiming.tickMs, user: { uniqueId: 'luna', nickname: 'Luna', secUid: 'demo', userId: '1', avatarUrl: null }, data: { comment: ticks % 2 ? '!hello' : 'Hello TikTools!', giftName: 'Rose', repeatCount: 1, diamondCount: 1 }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
+    return { id: `demo-message-${ticks}`, type, timestamp: DEMO_AT + ticks * demoTiming.tickMs, user: { uniqueId: 'luna', nickname: 'Luna', secUid: 'demo', userId: '1', avatarUrl: null, isSubscriber: true, isModerator: false }, data: { comment: ticks % 2 ? '!hello' : 'Hello TikTools!', giftName: 'Rose', repeatCount: 1, diamondCount: 1 }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
   }
   function runAction(action: LiveAction, eventId?: string, test = true, event = sample()): BehaviorRun {
     if (runSequence >= 10000) fail('Demo execution limit reached; reset the scenario.');
@@ -457,10 +459,10 @@ export function createDemoHost(scenario: ScenarioId, locale: DemoLocale = 'en', 
       const user = state.leaderboard.find((user) => user.uniqueId === uniqueId);
       return user ? [{ rank: index + 1, score, uniqueId, nickname: user.nickname, userId: user.userId }] : [];
     }) });
-    const envelope: AutomationEvent = { id: event.msgId ?? '', type, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname ?? '', secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null }, points: { delta, total: event.points, level: event.level }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
+    const envelope: AutomationEvent = { id: event.msgId ?? '', type, timestamp: Number(viewer.lastSeen), data, user: { uniqueId: event.author, nickname: event.nickname ?? '', secUid: `demo-${event.author}`, userId: String(viewer.userId), avatarUrl: null, isSubscriber: event.isSubscriber ?? null, isModerator: event.isModerator ?? null }, points: { delta, total: event.points, level: event.level }, creator: { uniqueId: 'demo_creator', roomId: 'demo-room' } };
     for (const trigger of snapshot.events) {
       const now = DEMO_AT + ticks * demoTiming.tickMs;
-      if (!trigger.enabled || trigger.trigger !== envelope.type || !matchesAllFilters(trigger.filters, envelope) || now - (cooldowns.get(trigger.id) ?? 0) < trigger.cooldownMs) continue;
+      if (!trigger.enabled || !automationTriggerMatches(trigger.trigger, envelope.type) || !matchesAllFilters(trigger.filters, envelope) || now - (cooldowns.get(trigger.id) ?? 0) < trigger.cooldownMs) continue;
       cooldowns.set(trigger.id, now);
       const ids = trigger.runMode === 'random' ? trigger.actionIds.slice(ticks % Math.max(1, trigger.actionIds.length), ticks % Math.max(1, trigger.actionIds.length) + 1) : trigger.actionIds;
       for (const id of ids) { const action = snapshot.actions.find((a) => a.id === id && a.enabled); if (action) wire.emitTopic('automation.run.completed', { run: runAction(action, trigger.id, false, envelope) }); }
