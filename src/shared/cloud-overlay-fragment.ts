@@ -4,6 +4,9 @@
  * sides: a document that does not fit is refused, not truncated.
  */
 export const MAX_FRAGMENT_CHARS = 6000;
+/** The document reference path writes the payload to a served file, so only
+ * the Cloud's own document bound applies (64 KiB of JSON). */
+export const MAX_REFERENCE_PAYLOAD_CHARS = 96_000;
 const BASE64URL = /^[A-Za-z0-9_-]+$/;
 
 function toBase64Url(text: string): string {
@@ -24,6 +27,13 @@ function fromBase64Url(value: string): string {
 export function encodeOverlayFragment(document: unknown): string | null {
   const payload = toBase64Url(JSON.stringify(document));
   return payload.length <= MAX_FRAGMENT_CHARS ? payload : null;
+}
+
+/** Payload for the document reference transport: no 6k URL bound, only the
+ * Cloud document bound. The host writes it next to the served widget. */
+export function encodeOverlayPayload(document: unknown): string | null {
+  const payload = toBase64Url(JSON.stringify(document));
+  return payload.length <= MAX_REFERENCE_PAYLOAD_CHARS ? payload : null;
 }
 
 /** Reads the `overlay` parameter of a `#token=…&overlay=…` fragment. Anything malformed yields `null`. */

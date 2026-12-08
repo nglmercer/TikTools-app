@@ -1,3 +1,3 @@
 import { boot } from '../runtime/mount.ts';
 
-boot();
+void boot();

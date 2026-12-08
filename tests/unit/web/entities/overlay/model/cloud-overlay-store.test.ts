@@ -52,6 +52,7 @@ describe('overlay store', () => {
     expect(await overlay.copyObsUrl()).toBe(true);
     expect(overlay.copied).toBe(true);
     expect(calls.at(-1)?.method).toBe('widgets.copyCloudOverlayUrl');
+    expect(calls.at(-1)?.params).toMatchObject({ id: 'draft-r0' });
     const before = calls.length;
     overlay.add('text');
     overlay.patch(defined(overlay.draft.elements[1]).id, { width: 0 });

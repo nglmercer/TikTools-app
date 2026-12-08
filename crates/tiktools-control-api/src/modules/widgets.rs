@@ -28,8 +28,10 @@ pub struct WidgetsCopyParams {
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
 pub struct WidgetsCopyCloudOverlayParams {
-    /// base64url JSON of the cloud overlay document, at most 6000 characters.
+    /// base64url JSON of the cloud overlay document, at most 96000 characters.
     pub overlay: String,
+    /// Reference stored next to the served widget, `[A-Za-z0-9_-]{1,64}`.
+    pub id: String,
 }
 
 pub fn register(router: &mut ControlRouter) {
@@ -48,7 +50,7 @@ pub fn register(router: &mut ControlRouter) {
         false,
         true,
         |core: Arc<AppCore>, params: WidgetsCopyCloudOverlayParams| async move {
-            blocking_task("cloud overlay clipboard", move || core.widgets_copy_cloud_overlay_url(&params.overlay))
+            blocking_task("cloud overlay clipboard", move || core.widgets_copy_cloud_overlay_url(&params.overlay, &params.id))
                 .await?
                 .map_err(ApiError::from)
         },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decodeOverlayFragment, encodeOverlayFragment, MAX_FRAGMENT_CHARS } from '../../../../src/shared/cloud-overlay-fragment.ts';
+import { decodeOverlayFragment, encodeOverlayFragment, encodeOverlayPayload, MAX_FRAGMENT_CHARS } from '../../../../src/shared/cloud-overlay-fragment.ts';
 
 describe('cloud overlay fragment', () => {
   it('round-trips a document through the URL fragment, including non-ASCII text', () => {
@@ -11,6 +11,14 @@ describe('cloud overlay fragment', () => {
 
   it('refuses a document that does not fit instead of truncating it', () => {
     expect(encodeOverlayFragment({ text: 'x'.repeat(MAX_FRAGMENT_CHARS) })).toBeNull();
+  });
+
+  it('keeps a larger document for the served document reference', () => {
+    const doc = { text: 'x'.repeat(MAX_FRAGMENT_CHARS) };
+    expect(encodeOverlayFragment(doc)).toBeNull();
+    const payload = encodeOverlayPayload(doc);
+    expect(payload).not.toBeNull();
+    expect(String(payload).length).toBeGreaterThan(MAX_FRAGMENT_CHARS);
   });
 
   it('treats a malformed or oversized fragment as absent', () => {

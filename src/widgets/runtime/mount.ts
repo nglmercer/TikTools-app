@@ -36,11 +36,27 @@ export function kindFromPath(pathname: string): OverlayKind {
   return 'follow';
 }
 
-export function boot(): void {
+/** Cloud overlays copied through a document reference store their JSON next
+ * to the served widget; the URL then carries only a bounded id. */
+async function referencedCloudDocument(hash: string): Promise<unknown> {
+  const id = new URLSearchParams(hash.replace(/^#/, '')).get('overlayDoc');
+  if (!id || !/^[A-Za-z0-9_-]{1,64}$/.test(id) || typeof fetch !== 'function') return null;
+  try {
+    const response = await fetch(`documents/${id}.json`, { cache: 'no-store' });
+    if (!response.ok) return null;
+    return await response.json();
+  } catch {
+    return null;
+  }
+}
+
+export async function boot(): Promise<void> {
   // Input precedence: native v2 document, then a compiled v1 cloud document
-  // (existing cloud-overlay OBS URLs), then the legacy per-kind compilation.
+  // (existing cloud-overlay OBS URLs, embedded or referenced), then the legacy
+  // per-kind compilation.
+  const referenced = await referencedCloudDocument(window.location.hash);
   const document = documentV2FromFragment(window.location.hash)
-    ?? compileCloudV1Document(decodeOverlayFragment(window.location.hash))
+    ?? compileCloudV1Document(referenced ?? decodeOverlayFragment(window.location.hash))
     ?? compileLegacyDocument(kindFromPath(window.location.pathname), window.location.search, designFromHash(window.location.hash));
   const mode = isPreviewHash(window.location.hash) ? 'preview' : 'live';
   createApp({

@@ -3,7 +3,7 @@ import { computed, ref, shallowRef } from 'vue';
 import { errorMessage } from '@/shared/api/control-client.ts';
 import { useControlClient } from '@/shared/api/use-control-client.ts';
 import { createOverlay, readOverlay, reviseOverlay } from '../api/cloud-overlays-api.ts';
-import { encodeOverlayFragment } from '../../../../shared/cloud-overlay-fragment.ts';
+import { encodeOverlayPayload } from '../../../../shared/cloud-overlay-fragment.ts';
 import {
   addElement,
   emptyOverlay,
@@ -153,19 +153,22 @@ export const useCloudOverlayStore = defineStore('overlay', () => {
   }
 
   /**
-   * Copies the OBS Browser Source URL of the draft. The document travels in the URL, so a
-   * draft that does not fit is refused before anything is copied.
+   * Copies the OBS Browser Source URL of the draft. The host stores the document next to
+   * the served widget and the URL carries only its reference, so the 6k URL bound no
+   * longer limits an overlay; a host that cannot write the file falls back to the
+   * embedded fragment and refuses one that does not fit.
    */
   async function copyObsUrl(): Promise<boolean> {
     copied.value = false;
     if (problems.value.length > 0) return false;
-    const payload = encodeOverlayFragment(toWire(draft.value));
+    const payload = encodeOverlayPayload(toWire(draft.value));
     if (payload === null) {
       error.value = 'too-large';
       return false;
     }
+    const reference = `${overlayId.value ?? 'draft'}-r${revision.value ?? 0}`;
     try {
-      await client.call('widgets.copyCloudOverlayUrl', { overlay: payload });
+      await client.call('widgets.copyCloudOverlayUrl', { overlay: payload, id: reference });
       copied.value = true;
       error.value = null;
       return true;
