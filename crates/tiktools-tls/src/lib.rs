@@ -13,7 +13,10 @@
 pub fn ensure_default_crypto_provider() {
     if rustls::crypto::CryptoProvider::get_default().is_none() {
         #[cfg(feature = "ring")]
-        let _ = rustls::crypto::ring::default_provider().install_default();
+        #[allow(deprecated)]
+        {
+            let _ = rustls::crypto::ring::default_provider().install_default();
+        }
         #[cfg(all(feature = "aws-lc-rs", not(feature = "ring")))]
         let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     }
