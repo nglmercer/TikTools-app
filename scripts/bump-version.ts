@@ -131,7 +131,7 @@ export function setCargoLockVersions(
  * the workspace). Their locks pin workspace crates by version,
  * so a bump must refresh them too or `--locked` builds fail.
  */
-const STANDALONE_LOCK_PATTERNS = ['crates/*/tests/fixtures/*/Cargo.lock'];
+const STANDALONE_LOCK_PATTERNS = ['crates/*/tests/fixtures/*/Cargo.lock', 'examples/*/Cargo.lock'];
 
 export interface StandaloneLockResult {
   /** Repo-relative lockfile path with forward slashes. */

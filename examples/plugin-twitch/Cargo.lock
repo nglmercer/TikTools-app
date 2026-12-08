@@ -613,7 +613,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-live"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "schemars",
  "serde",
@@ -623,7 +623,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-api"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "schemars",
  "semver",
@@ -636,11 +636,11 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-macros"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 
 [[package]]
 name = "tiktools-plugin-sdk"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -652,7 +652,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-store"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -661,7 +661,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-tls"
-version = "4.6.0-rc.3"
+version = "4.6.0"
 dependencies = [
  "rustls",
 ]
