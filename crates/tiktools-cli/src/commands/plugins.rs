@@ -289,14 +289,22 @@ pub async fn execute(client: &TikToolsClient, command: Command) -> Result<Value,
         Command::Get { id } => {
             result_value(client.plugins_get(PluginIdParams { plugin_id: id }).await?)
         }
-        Command::Install { path, replace } => result_value(
-            client
-                .plugins_install(PluginInstallParams {
-                    path,
-                    replace_existing: replace,
-                })
-                .await?,
-        ),
+        Command::Install { path, replace } => {
+            // The host resolves the artifact path against its own working
+            // directory, so a relative CLI argument only resolves when both
+            // processes share one. Canonicalize client-side before sending.
+            let path = std::fs::canonicalize(&path)
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or(path);
+            result_value(
+                client
+                    .plugins_install(PluginInstallParams {
+                        path,
+                        replace_existing: replace,
+                    })
+                    .await?,
+            )
+        }
         Command::Uninstall { id, purge } => result_value(
             client
                 .plugins_uninstall(PluginUninstallParams {
