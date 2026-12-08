@@ -58,4 +58,48 @@ describe('overlay store', () => {
     expect(await overlay.copyObsUrl()).toBe(false);
     expect(calls.length).toBe(before);
   });
+
+  it('undoes and redoes element changes', () => {
+    const { client } = createFakeControlClient(() => { throw new Error('unexpected'); });
+    const overlay = createStoreHarness(client).use(() => useCloudOverlayStore());
+    overlay.startNew('chat', 'Chat');
+    expect(overlay.dirty).toBe(false);
+    overlay.add('text');
+    expect(overlay.draft.elements).toHaveLength(1);
+    expect(overlay.dirty).toBe(true);
+    expect(overlay.canUndo).toBe(true);
+    overlay.undo();
+    expect(overlay.draft.elements).toHaveLength(0);
+    expect(overlay.canRedo).toBe(true);
+    overlay.redo();
+    expect(overlay.draft.elements).toHaveLength(1);
+  });
+
+  it('discards unsaved edits back to the last saved document', async () => {
+    const { client } = createFakeControlClient(() => ({ id, revision: 1, status: 'draft', schemaVersion: 1 }));
+    const overlay = createStoreHarness(client).use(() => useCloudOverlayStore());
+    overlay.startNew('chat', 'Chat');
+    overlay.add('text');
+    expect(await overlay.save()).toBe(true);
+    expect(overlay.dirty).toBe(false);
+    overlay.add('avatar');
+    expect(overlay.dirty).toBe(true);
+    overlay.discard();
+    expect(overlay.draft.elements).toHaveLength(1);
+    expect(overlay.dirty).toBe(false);
+  });
+
+  it('selects the added element and reorders elements as layers', () => {
+    const { client } = createFakeControlClient(() => { throw new Error('unexpected'); });
+    const overlay = createStoreHarness(client).use(() => useCloudOverlayStore());
+    overlay.startNew('gift', 'Gift');
+    overlay.add('text');
+    overlay.add('avatar');
+    const [text, avatar] = overlay.draft.elements;
+    expect(overlay.selectionId).toBe(defined(avatar).id);
+    overlay.move(defined(avatar).id, -1);
+    expect(overlay.draft.elements.map((element) => element.id)).toEqual([defined(avatar).id, defined(text).id]);
+    overlay.remove(defined(avatar).id);
+    expect(overlay.selectionId).toBe(defined(text).id);
+  });
 });

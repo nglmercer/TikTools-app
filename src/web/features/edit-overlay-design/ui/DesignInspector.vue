@@ -6,9 +6,8 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
 import BaseGroupBox from '@/shared/ui/group-box/BaseGroupBox.vue';
-import IconRedo from '@/shared/ui/icon/icons/IconRedo.vue';
+import EditorHistoryControls from '@/shared/ui/editor/EditorHistoryControls.vue';
 import IconMoreVertical from '@/shared/ui/icon/icons/IconMoreVertical.vue';
-import IconUndo from '@/shared/ui/icon/icons/IconUndo.vue';
 import BaseMenu from '@/shared/ui/menu/BaseMenu.vue';
 import type { MenuAction, MenuEntry } from '@/shared/ui/menu/menu-types.ts';
 import BasePanel from '@/shared/ui/panel/BasePanel.vue';
@@ -122,22 +121,15 @@ function onKeydown(event: KeyboardEvent): void {
     @keydown="onKeydown"
   >
     <template #actions>
-      <BaseIconButton
-        :label="t('overlays.editor.undo')"
-        size="sm"
-        :disabled="!editor.canUndo.value || saving"
-        @click="editor.undo()"
-      >
-        <IconUndo />
-      </BaseIconButton>
-      <BaseIconButton
-        :label="t('overlays.editor.redo')"
-        size="sm"
-        :disabled="!editor.canRedo.value || saving"
-        @click="editor.redo()"
-      >
-        <IconRedo />
-      </BaseIconButton>
+      <EditorHistoryControls
+        :can-undo="editor.canUndo.value"
+        :can-redo="editor.canRedo.value"
+        :undo-label="t('overlays.editor.undo')"
+        :redo-label="t('overlays.editor.redo')"
+        :disabled="saving"
+        @undo="editor.undo()"
+        @redo="editor.redo()"
+      />
       <BaseIconButton
         :label="t('overlays.editor.options')"
         size="sm"

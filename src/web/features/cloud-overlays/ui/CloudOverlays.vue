@@ -9,8 +9,17 @@ import CloudOverlayPreview from '@/entities/overlay/ui/CloudOverlayPreview.vue';
 import CloudImageUpload from '@/features/cloud-bundles/ui/CloudImageUpload.vue';
 import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
+import EditorHistoryControls from '@/shared/ui/editor/EditorHistoryControls.vue';
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
+import BaseFormGrid from '@/shared/ui/form/BaseFormGrid.vue';
+import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
+import IconChevronDown from '@/shared/ui/icon/icons/IconChevronDown.vue';
+import IconChevronUp from '@/shared/ui/icon/icons/IconChevronUp.vue';
 import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
+import IconTrash from '@/shared/ui/icon/icons/IconTrash.vue';
+import BasePanel from '@/shared/ui/panel/BasePanel.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 
@@ -25,6 +34,8 @@ const modeOptions = computed(() => [
   { value: 'static', label: t('cloudOverlays.static') },
   { value: 'field', label: t('cloudOverlays.liveField') },
 ]);
+const elements = computed(() => overlay.draft.elements);
+const selectionIndex = computed(() => elements.value.findIndex((element) => element.id === overlay.selectionId));
 
 function problemLabel(code: string): string {
   const key = `cloudOverlays.problem.${code}`;
@@ -42,6 +53,34 @@ function setSource(element: OverlayElement, mode: string): void {
     ...element,
     source: mode === 'field' ? { kind: 'field', field: 'viewer.name' } : { kind: 'static', text: 'Text' },
   });
+}
+
+function sourceKind(element: OverlayElement): string {
+  return element.type === 'text' ? element.source.kind : 'static';
+}
+
+function sourceText(element: OverlayElement): string {
+  return element.type === 'text' && element.source.kind === 'static' ? element.source.text : '';
+}
+
+function sourceField(element: OverlayElement): string {
+  return element.type === 'text' && element.source.kind === 'field' ? element.source.field : 'viewer.name';
+}
+
+function artAsset(element: OverlayElement): string {
+  return element.type === 'art' ? element.assetId : '';
+}
+
+function patchSelected(update: Partial<Pick<OverlayElement, 'x' | 'y' | 'width' | 'height' | 'opacity'>>): void {
+  if (overlay.selected) overlay.patch(overlay.selected.id, update);
+}
+
+function moveSelected(direction: -1 | 1): void {
+  if (overlay.selectionId) overlay.move(overlay.selectionId, direction);
+}
+
+function removeSelected(): void {
+  if (overlay.selectionId) overlay.remove(overlay.selectionId);
 }
 
 function setStaticText(element: OverlayElement, text: string): void {
@@ -74,19 +113,32 @@ function setKind(value: string): void {
 
 <template>
   <section class="cloud-overlays">
-    <h3 class="cloud-overlays__title">
-      {{ t('cloudOverlays.title') }}
-      <!-- The explanation stays one hover away instead of a paragraph under the heading. -->
-      <span
-        v-tooltip="t('cloudOverlays.hint')"
-        class="cloud-overlays__info"
-        role="img"
-        tabindex="0"
-        :aria-label="t('cloudOverlays.hint')"
-      >
-        <IconInfo :size="14" />
-      </span>
-    </h3>
+    <header class="cloud-overlays__header">
+      <h3 class="cloud-overlays__title">
+        {{ t('cloudOverlays.title') }}
+        <!-- The explanation stays one hover away instead of a paragraph under the heading. -->
+        <span
+          v-tooltip="t('cloudOverlays.hint')"
+          class="cloud-overlays__info"
+          role="img"
+          tabindex="0"
+          :aria-label="t('cloudOverlays.hint')"
+        >
+          <IconInfo :size="14" />
+        </span>
+      </h3>
+      <div class="cloud-overlays__history">
+        <EditorHistoryControls
+          :can-undo="overlay.canUndo"
+          :can-redo="overlay.canRedo"
+          :undo-label="t('cloudOverlays.undo')"
+          :redo-label="t('cloudOverlays.redo')"
+          :disabled="overlay.saving"
+          @undo="overlay.undo()"
+          @redo="overlay.redo()"
+        />
+      </div>
+    </header>
 
     <form
       class="cloud-overlays__row"
@@ -122,119 +174,261 @@ function setKind(value: string): void {
       />
     </div>
 
-    <div class="cloud-overlays__row">
-      <BaseTextField
-        inputmode="numeric"
-        :model-value="String(overlay.draft.canvas.width)"
-        :aria-label="t('cloudOverlays.canvasWidth')"
-        @update:model-value="overlay.setCanvas(num($event), overlay.draft.canvas.height)"
-      />
-      <BaseTextField
-        inputmode="numeric"
-        :model-value="String(overlay.draft.canvas.height)"
-        :aria-label="t('cloudOverlays.canvasHeight')"
-        @update:model-value="overlay.setCanvas(overlay.draft.canvas.width, num($event))"
-      />
-      <BaseButton @click="overlay.add('text')">
-        {{ t('cloudOverlays.addText') }}
-      </BaseButton>
-      <BaseButton @click="overlay.add('avatar')">
-        {{ t('cloudOverlays.addAvatar') }}
-      </BaseButton>
-      <BaseButton @click="overlay.add('art')">
-        {{ t('cloudOverlays.addArt') }}
-      </BaseButton>
-    </div>
-
-    <ul class="cloud-overlays__list">
-      <li
-        v-for="element in overlay.draft.elements"
-        :key="element.id"
-        class="cloud-overlays__block"
+    <div class="cloud-overlays__workspace">
+      <BasePanel
+        class="cloud-overlays__layers"
+        :title="t('cloudOverlays.layers')"
+        flush
       >
-        <div class="cloud-overlays__row">
-          <strong>{{ element.id }}</strong>
-          <BaseTextField
-            inputmode="numeric"
-            :model-value="String(element.x)"
-            :aria-label="t('cloudOverlays.x')"
-            @update:model-value="overlay.patch(element.id, { x: num($event) })"
-          />
-          <BaseTextField
-            inputmode="numeric"
-            :model-value="String(element.y)"
-            :aria-label="t('cloudOverlays.y')"
-            @update:model-value="overlay.patch(element.id, { y: num($event) })"
-          />
-          <BaseTextField
-            inputmode="numeric"
-            :model-value="String(element.width)"
-            :aria-label="t('cloudOverlays.width')"
-            @update:model-value="overlay.patch(element.id, { width: num($event) })"
-          />
-          <BaseTextField
-            inputmode="numeric"
-            :model-value="String(element.height)"
-            :aria-label="t('cloudOverlays.height')"
-            @update:model-value="overlay.patch(element.id, { height: num($event) })"
-          />
+        <template #actions>
+          <BaseIconButton
+            :label="t('cloudOverlays.moveUp')"
+            size="sm"
+            :disabled="selectionIndex <= 0"
+            @click="moveSelected(-1)"
+          >
+            <IconChevronUp />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.moveDown')"
+            size="sm"
+            :disabled="selectionIndex < 0 || selectionIndex >= elements.length - 1"
+            @click="moveSelected(1)"
+          >
+            <IconChevronDown />
+          </BaseIconButton>
+          <BaseIconButton
+            :label="t('cloudOverlays.removeElement')"
+            size="sm"
+            :disabled="!overlay.selectionId"
+            @click="removeSelected"
+          >
+            <IconTrash />
+          </BaseIconButton>
+        </template>
+        <div class="cloud-overlays__row cloud-overlays__add">
           <BaseButton
             size="sm"
-            variant="danger"
-            @click="overlay.remove(element.id)"
+            @click="overlay.add('text')"
           >
-            {{ t('cloudOverlays.remove') }}
+            {{ t('cloudOverlays.addText') }}
           </BaseButton>
-        </div>
-
-        <div
-          v-if="element.type === 'text'"
-          class="cloud-overlays__row"
-        >
-          <BaseComboBox
-            :model-value="element.source.kind"
-            :options="modeOptions"
-            :aria-label="t('cloudOverlays.textSource')"
-            @update:model-value="setSource(element, $event as string)"
-          />
-          <BaseTextField
-            v-if="element.source.kind === 'static'"
-            class="cloud-overlays__grow"
-            :model-value="element.source.text"
-            :aria-label="t('cloudOverlays.text')"
-            maxlength="200"
-            @update:model-value="setStaticText(element, $event)"
-          />
-          <BaseComboBox
-            v-else
-            :model-value="element.source.field"
-            :options="fieldOptions"
-            :aria-label="t('cloudOverlays.field')"
-            @update:model-value="setField(element, $event as string)"
-          />
-        </div>
-
-        <div
-          v-if="element.type === 'art'"
-          class="cloud-overlays__row"
-        >
-          <BaseTextField
-            class="cloud-overlays__grow"
-            :model-value="element.assetId"
-            :placeholder="t('cloudOverlays.assetId')"
-            :aria-label="t('cloudOverlays.assetId')"
-            @update:model-value="setArt(element, $event)"
-          />
           <BaseButton
             size="sm"
-            :disabled="!bundles.asset"
-            @click="useLastImage(element)"
+            @click="overlay.add('avatar')"
           >
-            {{ t('cloudOverlays.useLastImage') }}
+            {{ t('cloudOverlays.addAvatar') }}
+          </BaseButton>
+          <BaseButton
+            size="sm"
+            @click="overlay.add('art')"
+          >
+            {{ t('cloudOverlays.addArt') }}
           </BaseButton>
         </div>
-      </li>
-    </ul>
+        <BaseEmptyState
+          v-if="elements.length === 0"
+          :title="t('cloudOverlays.noElements')"
+        />
+        <ul
+          v-else
+          class="cloud-overlays__list cloud-overlays__layers-list"
+        >
+          <li
+            v-for="element in elements"
+            :key="element.id"
+          >
+            <button
+              type="button"
+              class="cloud-overlays__layer"
+              :aria-pressed="overlay.selectionId === element.id"
+              @click="overlay.select(element.id)"
+            >
+              <span class="cloud-overlays__layer-type">{{ t(`cloudOverlays.elementTypes.${element.type}`) }}</span>
+              <span class="cloud-overlays__layer-id">{{ element.id }}</span>
+            </button>
+          </li>
+        </ul>
+      </BasePanel>
+
+      <BasePanel
+        class="cloud-overlays__stage"
+        :title="t('cloudOverlays.previewTitle')"
+        flush
+      >
+        <div class="cloud-overlays__preview">
+          <CloudOverlayPreview
+            :document="overlay.draft"
+            :selected-id="overlay.selectionId"
+            @select="overlay.select($event)"
+          />
+        </div>
+      </BasePanel>
+
+      <BasePanel
+        class="cloud-overlays__inspector"
+        :title="t('cloudOverlays.properties')"
+        flush
+      >
+        <fieldset
+          class="cloud-overlays__fields"
+          :disabled="overlay.saving"
+        >
+          <template v-if="overlay.selected">
+            <BaseFormGrid>
+              <BaseFormRow
+                :label="t('cloudOverlays.x')"
+                group
+              >
+                <BaseTextField
+                  inputmode="numeric"
+                  :model-value="String(overlay.selected.x)"
+                  :aria-label="t('cloudOverlays.x')"
+                  @update:model-value="patchSelected({ x: num($event) })"
+                />
+              </BaseFormRow>
+              <BaseFormRow
+                :label="t('cloudOverlays.y')"
+                group
+              >
+                <BaseTextField
+                  inputmode="numeric"
+                  :model-value="String(overlay.selected.y)"
+                  :aria-label="t('cloudOverlays.y')"
+                  @update:model-value="patchSelected({ y: num($event) })"
+                />
+              </BaseFormRow>
+              <BaseFormRow
+                :label="t('cloudOverlays.width')"
+                group
+              >
+                <BaseTextField
+                  inputmode="numeric"
+                  :model-value="String(overlay.selected.width)"
+                  :aria-label="t('cloudOverlays.width')"
+                  @update:model-value="patchSelected({ width: num($event) })"
+                />
+              </BaseFormRow>
+              <BaseFormRow
+                :label="t('cloudOverlays.height')"
+                group
+              >
+                <BaseTextField
+                  inputmode="numeric"
+                  :model-value="String(overlay.selected.height)"
+                  :aria-label="t('cloudOverlays.height')"
+                  @update:model-value="patchSelected({ height: num($event) })"
+                />
+              </BaseFormRow>
+              <BaseFormRow
+                :label="t('cloudOverlays.opacity')"
+                group
+              >
+                <BaseTextField
+                  inputmode="decimal"
+                  :model-value="String(overlay.selected.opacity ?? 1)"
+                  :aria-label="t('cloudOverlays.opacity')"
+                  @update:model-value="patchSelected({ opacity: num($event) })"
+                />
+              </BaseFormRow>
+            </BaseFormGrid>
+
+            <BaseFormGrid v-if="overlay.selected.type === 'text'">
+              <BaseFormRow
+                :label="t('cloudOverlays.textSource')"
+                group
+              >
+                <BaseComboBox
+                  :model-value="sourceKind(overlay.selected)"
+                  :options="modeOptions"
+                  :aria-label="t('cloudOverlays.textSource')"
+                  @update:model-value="setSource(overlay.selected, $event as string)"
+                />
+              </BaseFormRow>
+              <BaseFormRow
+                v-if="sourceKind(overlay.selected) === 'static'"
+                :label="t('cloudOverlays.text')"
+                group
+              >
+                <BaseTextField
+                  :model-value="sourceText(overlay.selected)"
+                  :aria-label="t('cloudOverlays.text')"
+                  maxlength="200"
+                  @update:model-value="setStaticText(overlay.selected, $event)"
+                />
+              </BaseFormRow>
+              <BaseFormRow
+                v-else
+                :label="t('cloudOverlays.field')"
+                group
+              >
+                <BaseComboBox
+                  :model-value="sourceField(overlay.selected)"
+                  :options="fieldOptions"
+                  :aria-label="t('cloudOverlays.field')"
+                  @update:model-value="setField(overlay.selected, $event as string)"
+                />
+              </BaseFormRow>
+            </BaseFormGrid>
+
+            <BaseFormGrid v-if="overlay.selected.type === 'art'">
+              <BaseFormRow
+                :label="t('cloudOverlays.assetId')"
+                group
+              >
+                <BaseTextField
+                  :model-value="artAsset(overlay.selected)"
+                  :placeholder="t('cloudOverlays.assetId')"
+                  :aria-label="t('cloudOverlays.assetId')"
+                  @update:model-value="setArt(overlay.selected, $event)"
+                />
+              </BaseFormRow>
+              <BaseFormRow
+                :label="t('cloudOverlays.useLastImage')"
+                group
+              >
+                <BaseButton
+                  size="sm"
+                  :disabled="!bundles.asset"
+                  @click="useLastImage(overlay.selected)"
+                >
+                  {{ t('cloudOverlays.useLastImage') }}
+                </BaseButton>
+              </BaseFormRow>
+            </BaseFormGrid>
+          </template>
+          <template v-else>
+            <BaseFormGrid>
+              <BaseFormRow
+                :label="t('cloudOverlays.canvasWidth')"
+                group
+              >
+                <BaseTextField
+                  inputmode="numeric"
+                  :model-value="String(overlay.draft.canvas.width)"
+                  :aria-label="t('cloudOverlays.canvasWidth')"
+                  @update:model-value="overlay.setCanvas(num($event), overlay.draft.canvas.height)"
+                />
+              </BaseFormRow>
+              <BaseFormRow
+                :label="t('cloudOverlays.canvasHeight')"
+                group
+              >
+                <BaseTextField
+                  inputmode="numeric"
+                  :model-value="String(overlay.draft.canvas.height)"
+                  :aria-label="t('cloudOverlays.canvasHeight')"
+                  @update:model-value="overlay.setCanvas(overlay.draft.canvas.width, num($event))"
+                />
+              </BaseFormRow>
+            </BaseFormGrid>
+            <p class="cloud-overlays__hint">
+              {{ t('cloudOverlays.selectHint') }}
+            </p>
+          </template>
+        </fieldset>
+      </BasePanel>
+    </div>
 
     <section
       v-if="overlay.draft.elements.some(element => element.type === 'art')"
@@ -249,10 +443,6 @@ function setKind(value: string): void {
         compact
       />
     </section>
-
-    <div class="cloud-overlays__preview">
-      <CloudOverlayPreview :document="overlay.draft" />
-    </div>
 
     <ul
       v-if="overlay.problems.length"
@@ -273,10 +463,16 @@ function setKind(value: string): void {
       compact
     />
 
-    <div class="cloud-overlays__row">
+    <div class="cloud-overlays__row cloud-overlays__footer">
+      <BaseButton
+        :disabled="!overlay.dirty || overlay.saving"
+        @click="overlay.discard()"
+      >
+        {{ t('cloudOverlays.discard') }}
+      </BaseButton>
       <BaseButton
         variant="primary"
-        :disabled="overlay.problems.length > 0 || overlay.saving"
+        :disabled="overlay.problems.length > 0 || overlay.saving || !overlay.dirty"
         @click="overlay.save()"
       >
         {{ overlay.overlayId ? t('cloudOverlays.saveRevision') : t('cloudOverlays.create') }}

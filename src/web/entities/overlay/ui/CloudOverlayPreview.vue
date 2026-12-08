@@ -4,7 +4,11 @@ import { useI18n } from 'vue-i18n';
 import { overlayBoxStyle, overlayFrameStyle } from '../../../../shared/cloud-overlay-geometry.ts';
 import type { OverlayDocument, OverlayElement } from '../../../../shared/cloud-overlay-schema.ts';
 
-const props = defineProps<{ document: OverlayDocument }>();
+const props = withDefaults(
+  defineProps<{ document: OverlayDocument; selectedId?: string | null }>(),
+  { selectedId: null },
+);
+const emit = defineEmits<{ select: [id: string] }>();
 const { t } = useI18n();
 
 const frame = computed(() => overlayFrameStyle(props.document));
@@ -27,17 +31,21 @@ function label(element: OverlayElement): string {
   <div
     class="cloud-overlay-preview"
     :style="frame"
-    role="img"
+    role="group"
     :aria-label="t('cloudOverlays.preview.label')"
   >
-    <div
+    <button
       v-for="element in props.document.elements"
       :key="element.id"
+      type="button"
       class="cloud-overlay-preview__box"
-      :class="`cloud-overlay-preview__box--${element.type}`"
+      :class="[`cloud-overlay-preview__box--${element.type}`, { 'cloud-overlay-preview__box--selected': selectedId === element.id }]"
       :style="box(element)"
+      :aria-pressed="selectedId === element.id"
+      :aria-label="`${element.id}: ${label(element)}`"
+      @click="emit('select', element.id)"
     >
       {{ label(element) }}
-    </div>
+    </button>
   </div>
 </template>
