@@ -1,5 +1,8 @@
 //! Owned dispatch/effect futures and shutdown-safe effect accounting guards.
-use super::{run_ingress_dispatch, IngressItem, IngressLifecycle, LiveIngressStats, Ordering};
+use super::{
+    classify_data_event, run_ingress_dispatch, DataClass, IngressItem, IngressLifecycle,
+    LiveIngressStats, Ordering,
+};
 use crate::AppCore;
 use std::sync::Arc;
 
@@ -36,6 +39,11 @@ pub(crate) async fn run_ingress_worker(
             core.live_ingress
                 .effects_queued
                 .fetch_sub(1, Ordering::Relaxed);
+            if classify_data_event(&effect.event) == DataClass::Sheddable {
+                core.live_ingress
+                    .effects_noise_queued
+                    .fetch_sub(1, Ordering::Relaxed);
+            }
             core.live_ingress
                 .effects_in_flight
                 .fetch_add(1, Ordering::Relaxed);
@@ -50,10 +58,15 @@ pub(crate) async fn run_ingress_worker(
                 .fetch_add(1, Ordering::Relaxed);
         }
         effects.close();
-        while effects.try_recv().is_ok() {
+        while let Ok(effect) = effects.try_recv() {
             core.live_ingress
                 .effects_queued
                 .fetch_sub(1, Ordering::Relaxed);
+            if classify_data_event(&effect.event) == DataClass::Sheddable {
+                core.live_ingress
+                    .effects_noise_queued
+                    .fetch_sub(1, Ordering::Relaxed);
+            }
             core.live_ingress
                 .effects_dropped
                 .fetch_add(1, Ordering::Relaxed);

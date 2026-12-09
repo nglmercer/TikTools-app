@@ -178,6 +178,38 @@ impl AppCore {
             .get("type")
             .and_then(serde_json::Value::as_str)
             .unwrap_or("unknown");
+        // High-volume sheddable kinds spend from the noise budget (24 of the
+        // 32 slots), so a chat/like flood can never starve monetary or
+        // critical events of automation capacity. The classification is the
+        // type-string counterpart of ingress admission control
+        // (`data_class_for_live_event_type`): critical native kinds are
+        // unrestricted here and bounded only by the main semaphore, and
+        // non-native types (points, hotkeys, plugin emissions, future
+        // platforms) never enter the noise budget.
+        #[cfg(feature = "native-tiktok")]
+        let is_noise = matches!(
+            crate::live_events::ingress::data_class_for_live_event_type(event_type),
+            Some(crate::live_events::ingress::DataClass::Sheddable)
+        );
+        #[cfg(not(feature = "native-tiktok"))]
+        let is_noise = false;
+        let noise_permit = if is_noise {
+            match Arc::clone(&self.automation_state.noise_slots).try_acquire_owned() {
+                Ok(permit) => Some(permit),
+                Err(_) => {
+                    self.automation_state
+                        .rejected
+                        .fetch_add(1, Ordering::Relaxed);
+                    tracing::debug!(
+                        event_type,
+                        "automation noise budget exhausted; dropping noise work only (domain event already delivered)"
+                    );
+                    return;
+                }
+            }
+        } else {
+            None
+        };
         let Ok(permit) = Arc::clone(&self.automation_state.slots).try_acquire_owned() else {
             self.automation_state
                 .rejected
@@ -194,6 +226,9 @@ impl AppCore {
         let core = Arc::clone(self);
         let shutdown = self.plugin_state.observer_shutdown.clone();
         tokio::spawn(async move {
+            // Held until the work finishes: the noise budget releases only
+            // when the slot itself does.
+            let _noise_permit = noise_permit;
             // Cancellation is observed between stages: a shutdown never
             // waits for queued automation, and queued work never runs
             // after the observers it reports to are gone.

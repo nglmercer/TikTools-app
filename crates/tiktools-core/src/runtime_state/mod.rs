@@ -65,6 +65,16 @@ pub(crate) struct AutomationRuntimeState {
         allow(dead_code)
     )]
     pub(crate) slots: Arc<tokio::sync::Semaphore>,
+    /// Noise budget nested inside `slots`: high-volume sheddable kinds
+    /// (chat, likes, joins, room stats) must hold a noise permit *and* a
+    /// main slot, so a flood can occupy at most this many of the 32 slots
+    /// and monetary/critical events (gifts, follows, shares) always have
+    /// the remainder available.
+    #[cfg_attr(
+        not(any(feature = "native-tiktok", feature = "persistence")),
+        allow(dead_code)
+    )]
+    pub(crate) noise_slots: Arc<tokio::sync::Semaphore>,
     /// No backlog of detached, memory-heavy delegated VMs on the blocking pool.
     #[cfg(feature = "persistence")]
     pub(crate) scoped_script_slots: Arc<tokio::sync::Semaphore>,
@@ -98,6 +108,7 @@ impl Default for AutomationRuntimeState {
             last_context_emit_at: AtomicU64::new(0),
             sequence: AtomicU64::new(0),
             slots: Arc::new(tokio::sync::Semaphore::new(32)),
+            noise_slots: Arc::new(tokio::sync::Semaphore::new(24)),
             #[cfg(feature = "persistence")]
             scoped_script_slots: Arc::new(tokio::sync::Semaphore::new(
                 crate::services::SCOPED_SCRIPT_LIMITS.max_concurrent_evaluations,

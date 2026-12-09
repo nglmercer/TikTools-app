@@ -81,8 +81,8 @@ mod worker;
 pub(crate) use admission::admit_event;
 #[cfg(feature = "native-tiktok")]
 pub(crate) use admission::admit_stamped_event;
-#[cfg(all(test, feature = "native-tiktok"))]
-use admission::classify_data_event;
+#[cfg(feature = "native-tiktok")]
+pub(crate) use admission::{classify_data_event, data_class_for_live_event_type};
 #[cfg(feature = "native-tiktok")]
 use dispatch::run_ingress_dispatch;
 #[cfg(feature = "native-tiktok")]
@@ -149,6 +149,13 @@ pub(crate) struct LiveIngressStats {
     pub(crate) received: AtomicU64,
     pub(crate) decoded: AtomicU64,
     pub(crate) effects_queued: AtomicU64,
+    /// Noise-class effects (chat, likes, joins, non-critical socials, room
+    /// stats) currently queued. Noise is rejected once this reaches the
+    /// noise budget so a flood can never exhaust the 128-effect channel
+    /// and starve monetary/critical effects (gifts, follows, shares).
+    pub(crate) effects_noise_queued: AtomicU64,
+    /// Noise effects rejected by the noise budget before channel admission.
+    pub(crate) effects_noise_shed: AtomicU64,
     pub(crate) effects_dropped: AtomicU64,
     pub(crate) effects_rejected: AtomicU64,
     pub(crate) effects_cancelled: AtomicU64,

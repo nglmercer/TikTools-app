@@ -13,6 +13,8 @@ impl Default for LiveIngressStats {
             received: AtomicU64::new(0),
             decoded: AtomicU64::new(0),
             effects_queued: AtomicU64::new(0),
+            effects_noise_queued: AtomicU64::new(0),
+            effects_noise_shed: AtomicU64::new(0),
             effects_dropped: AtomicU64::new(0),
             effects_rejected: AtomicU64::new(0),
             effects_cancelled: AtomicU64::new(0),
@@ -89,7 +91,7 @@ impl LiveIngressStats {
     pub(crate) fn diagnostics(&self) -> Value {
         let samples = self.processing_samples.load(Ordering::Relaxed);
         json!({
-            "effects": { "capacity": 128, "queued": self.effects_queued.load(Ordering::Relaxed), "dropped": self.effects_dropped.load(Ordering::Relaxed), "rejected": self.effects_rejected.load(Ordering::Relaxed), "cancelled": self.effects_cancelled.load(Ordering::Relaxed), "abandoned": self.effects_abandoned.load(Ordering::Relaxed), "processed": self.effects_processed.load(Ordering::Relaxed), "inFlight": self.effects_in_flight.load(Ordering::Relaxed) },
+            "effects": { "capacity": 128, "noiseBudget": 96, "noiseQueued": self.effects_noise_queued.load(Ordering::Relaxed), "noiseShed": self.effects_noise_shed.load(Ordering::Relaxed), "queued": self.effects_queued.load(Ordering::Relaxed), "dropped": self.effects_dropped.load(Ordering::Relaxed), "rejected": self.effects_rejected.load(Ordering::Relaxed), "cancelled": self.effects_cancelled.load(Ordering::Relaxed), "abandoned": self.effects_abandoned.load(Ordering::Relaxed), "processed": self.effects_processed.load(Ordering::Relaxed), "inFlight": self.effects_in_flight.load(Ordering::Relaxed) },
             "capacity": INGRESS_QUEUE_CAPACITY,
             "lifecycle": self.lifecycle().as_str(),
             "queued": self.queued.load(Ordering::Relaxed),

@@ -1,5 +1,5 @@
 //! Ordered ingress consumption with stale-generation fencing.
-use super::{IngressItem, IngressLifecycle, Ordering};
+use super::{classify_data_event, DataClass, IngressItem, IngressLifecycle, Ordering};
 use crate::helpers::now_millis;
 use crate::AppCore;
 #[cfg(feature = "native-tiktok")]
@@ -57,23 +57,42 @@ pub(super) async fn run_ingress_dispatch(
             {
                 core.route_live_competition_command(&effect).await;
                 core.route_live_competition_score(&effect).await;
-                // Reserve synchronously: storage can never hold ingress hostage.
-                match effects.try_reserve() {
-                    Ok(permit) => {
-                        core.live_ingress
-                            .effects_queued
-                            .fetch_add(1, Ordering::Relaxed);
-                        permit.send(effect);
-                    }
-                    Err(error) => {
-                        core.live_ingress
-                            .effects_rejected
-                            .fetch_add(1, Ordering::Relaxed);
-                        core.live_ingress
-                            .effects_dropped
-                            .fetch_add(1, Ordering::Relaxed);
-                        core.record_event_gap();
-                        tracing::error!(%error, msg_id = %effect.event.msg_id(), method = effect.event.method(), "LIVE persistence effects discarded; original event delivered");
+                // Noise effects spend from a budget nested inside the
+                // channel capacity: a chat/like flood may fill at most 96 of
+                // the 128 slots, so monetary/critical effects (gifts,
+                // follows, shares) always have room. Noise shed here is
+                // counted but not error-logged: shedding noise is the design.
+                let is_noise = classify_data_event(&effect.event) == DataClass::Sheddable;
+                let noise_shed = is_noise
+                    && core.live_ingress.effects_noise_queued.load(Ordering::Relaxed) >= 96;
+                if noise_shed {
+                    core.live_ingress
+                        .effects_noise_shed
+                        .fetch_add(1, Ordering::Relaxed);
+                } else {
+                    // Reserve synchronously: storage can never hold ingress hostage.
+                    match effects.try_reserve() {
+                        Ok(permit) => {
+                            core.live_ingress
+                                .effects_queued
+                                .fetch_add(1, Ordering::Relaxed);
+                            if is_noise {
+                                core.live_ingress
+                                    .effects_noise_queued
+                                    .fetch_add(1, Ordering::Relaxed);
+                            }
+                            permit.send(effect);
+                        }
+                        Err(error) => {
+                            core.live_ingress
+                                .effects_rejected
+                                .fetch_add(1, Ordering::Relaxed);
+                            core.live_ingress
+                                .effects_dropped
+                                .fetch_add(1, Ordering::Relaxed);
+                            core.record_event_gap();
+                            tracing::error!(%error, msg_id = %effect.event.msg_id(), method = effect.event.method(), "LIVE persistence effects discarded; original event delivered");
+                        }
                     }
                 }
             }

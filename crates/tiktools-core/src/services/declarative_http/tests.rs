@@ -863,6 +863,10 @@ async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
         document["pages"] = json!([]);
         document["http"]["baseUrl"] = json!(format!("http://{address}"));
         document["http"]["health"]["path"] = json!(path);
+        // The renamed id invalidates the fixture's translation keys and
+        // settings hints, which reference the original action types.
+        document["translations"] = json!({});
+        document["settings"]["uiHints"] = json!({});
         std::fs::write(root.join(id).join("plugin.json"), document.to_string()).unwrap();
     }
     let manager =
@@ -870,6 +874,8 @@ async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
             path: root.clone(),
             source: tiktools_plugin_loader::PluginSource::Development,
         }]);
+    let probe = std::fs::read_to_string(root.join("repo.not-ready").join("plugin.json")).unwrap();
+    eprintln!("MANIFEST PARSE: {:?}", tiktools_plugin_api::PluginManifest::from_json_str(&probe).map(|m| m.id));
     manager.scan().unwrap();
     let mut core = crate::AppCore::new(Arc::new(Emitter));
     core.plugins = Arc::new(manager);
