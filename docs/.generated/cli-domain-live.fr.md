@@ -5,3 +5,4 @@
 | `tiktools live channels [--keyword text] [--offset N] [--limit N] [--session-cookie <cookie>]` | découvrir les chaînes en direct ; fonctionne sans session |
 | `tiktools live disconnect` | se déconnecter de la salle actuelle **destructif** |
 | `tiktools live status` | état actuel de la connexion |
+| `tiktools live history [--type kind]... [--author text] [--text text] [--since spec] [--until spec] [--limit N] [--creator id]` | lire l'historique borné des événements en direct (mémoire+disque, y compris les supprimés) |

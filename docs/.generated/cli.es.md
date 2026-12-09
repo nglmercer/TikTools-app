@@ -91,6 +91,7 @@
 | `tiktools live channels [--keyword text] [--offset N] [--limit N] [--session-cookie <cookie>]` | descubrir canales en vivo; funciona sin sesión |
 | `tiktools live disconnect` | desconectar de la sala actual **destructivo** |
 | `tiktools live status` | estado actual de la conexión |
+| `tiktools live history [--type kind]... [--author text] [--text text] [--since spec] [--until spec] [--limit N] [--creator id]` | leer el historial acotado de eventos en vivo (memoria+disco, incluye suprimidos) |
 
 ### `tiktools points` — puntos de fidelidad de espectadores
 
@@ -155,7 +156,7 @@
 | `tiktools automation disable <id> [--kind event&#124;action]` | desactivar una regla |
 | `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | probar una regla en seco contra un evento de muestra |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | disparar un trigger manualmente |
-| `tiktools automation match (--comment text [--user id] &#124; --event json)` | explain which events would match, without executing |
+| `tiktools automation match (--comment text [--user id] &#124; --event json)` | explicar qué eventos coincidirían, sin ejecutar |
 
 ### `tiktools globals` — globales clave/valor compartidos entre plugins
 

@@ -10,4 +10,4 @@
 | `tiktools automation disable <id> [--kind event&#124;action]` | ルールを無効化 |
 | `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | サンプルイベントに対してルールをドライラン |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | トリガーを手動で発火 |
-| `tiktools automation match (--comment text [--user id] &#124; --event json)` | explain which events would match, without executing |
+| `tiktools automation match (--comment text [--user id] &#124; --event json)` | 実行せずに、どのイベントが一致するか説明 |

@@ -91,6 +91,7 @@
 | `tiktools live channels [--keyword text] [--offset N] [--limit N] [--session-cookie <cookie>]` | 发现直播频道；无需会话即可工作 |
 | `tiktools live disconnect` | 断开当前房间的连接 **破坏性** |
 | `tiktools live status` | 当前连接状态 |
+| `tiktools live history [--type kind]... [--author text] [--text text] [--since spec] [--until spec] [--limit N] [--creator id]` | 读取有界直播事件历史（内存+磁盘，含被抑制的事件） |
 
 ### `tiktools points` — 观众忠诚度积分
 
@@ -155,7 +156,7 @@
 | `tiktools automation disable <id> [--kind event&#124;action]` | 禁用规则 |
 | `tiktools automation test (--id <id> &#124; --record json) [--kind event&#124;action] [--trigger t] [--event json]` | 对示例事件空跑一条规则 |
 | `tiktools automation fire --trigger <type> [--event json] [--record json]` | 手动触发触发器 |
-| `tiktools automation match (--comment text [--user id] &#124; --event json)` | explain which events would match, without executing |
+| `tiktools automation match (--comment text [--user id] &#124; --event json)` | 解释哪些事件会匹配，不执行 |
 
 ### `tiktools globals` — 插件间共享的键/值全局变量
 

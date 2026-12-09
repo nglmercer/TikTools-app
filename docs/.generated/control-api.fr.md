@@ -154,6 +154,8 @@
 | [`live.channels`](#rpc-live-channels) | false | false | false | — | false |
 | [`live.connect`](#rpc-live-connect) | true | false | false | — | false |
 | [`live.disconnect`](#rpc-live-disconnect) | true | false | false | — | false |
+| [`live.history`](#rpc-live-history) | false | false | false | — | false |
+| [`live.history.stats`](#rpc-live-history-stats) | false | false | false | — | false |
 | [`live.monitor.start`](#rpc-live-monitor-start) | true | false | false | — | false |
 | [`live.monitor.status`](#rpc-live-monitor-status) | false | false | false | — | false |
 | [`live.monitor.stop`](#rpc-live-monitor-stop) | true | false | false | — | false |
@@ -21301,6 +21303,133 @@ Disconnects the live client
   ],
   "title": "LiveStatus",
   "type": "object"
+}
+```
+
+:::
+
+### live.history {#rpc-live-history}
+
+Description du contrat:
+
+```text
+Merged memory+disk live event history for investigations (includes decision-suppressed events)
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Paramètres
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Persisted live-history query (diagnostics): what actually arrived at the\nhost, including decision-suppressed events the feed never shows.",
+  "properties": {
+    "author": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "creator": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "kinds": {
+      "default": null,
+      "items": {
+        "type": "string"
+      },
+      "type": [
+        "array",
+        "null"
+      ]
+    },
+    "limit": {
+      "default": null,
+      "format": "uint",
+      "minimum": 0,
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "sinceMs": {
+      "default": null,
+      "format": "int64",
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "text": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "untilMs": {
+      "default": null,
+      "format": "int64",
+      "type": [
+        "integer",
+        "null"
+      ]
+    }
+  },
+  "title": "LiveHistoryParams",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Résultat
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnyValue"
+}
+```
+
+:::
+
+### live.history.stats {#rpc-live-history-stats}
+
+Description du contrat:
+
+```text
+Live history recording coverage: memory depth, disk totals and writer counters
+```
+
+`{"sideEffect":false,"destructive":false,"requiresDesktop":false,"concurrency":null,"durableCommands":false}`
+
+::: details Paramètres
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Empty `{}` params shared by read-only methods.",
+  "title": "Empty",
+  "type": "object"
+}
+```
+
+:::
+
+::: details Résultat
+
+```json contract-schema
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AnyValue"
 }
 ```
 
