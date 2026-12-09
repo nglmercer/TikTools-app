@@ -79,6 +79,20 @@ const WRITE_BATCH_RETRIES: u32 = 3;
 /// Base backoff between writer retries, doubled per attempt.
 #[cfg(feature = "persistence")]
 const WRITE_RETRY_BACKOFF_MS: u64 = 5;
+/// Extra whole-batch retries when the failure is transient lock contention
+/// (`SQLITE_BUSY` / `SQLITE_BUSY_SNAPSHOT`) rather than a real storage
+/// error. Each attempt already waits out the connection busy timeout inside
+/// SQLite, so these extend the contention window instead of letting a
+/// multi-second competing transaction push the batch into the per-op
+/// fallback — where a busy failure used to be recorded as permanent loss.
+#[cfg(feature = "persistence")]
+const WRITE_BATCH_BUSY_RETRIES: u32 = 6;
+/// Base backoff between busy retries.
+#[cfg(feature = "persistence")]
+const WRITE_BATCH_BUSY_BACKOFF_MS: u64 = 50;
+/// Per-op busy retries in the fallback path, for the same reason.
+#[cfg(feature = "persistence")]
+const WRITE_OP_BUSY_RETRIES: u32 = 3;
 
 /// Strongly typed viewer row. The wire shape stays JSON (`Value`) at the API
 /// boundary; internally every hot-path field is typed so awards avoid dynamic

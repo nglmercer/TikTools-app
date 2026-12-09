@@ -76,6 +76,47 @@ fn a_competing_writer_preserves_the_batch_until_the_lock_is_released() {
 }
 
 #[test]
+fn points_writers_on_cloned_managers_serialize_on_the_shared_gate() {
+    // While one points writer holds the in-process gate, a batch through a
+    // cloned manager (same shared gate) must wait instead of reaching
+    // SQLite and failing with SQLITE_BUSY — even with a zero busy timeout.
+    // Once the gate is released the queued batch commits normally.
+    let f = Fixture::new();
+    let gate = f.db.lock_points_writers();
+    let (started_tx, started_rx) = std::sync::mpsc::channel::<()>();
+    let (done_tx, done_rx) = std::sync::mpsc::channel::<Result<(), String>>();
+    let db = f.db.clone();
+    let thread = std::thread::spawn(move || {
+        let mut writer = db.open_points_writer().unwrap();
+        writer.busy_timeout(std::time::Duration::ZERO).unwrap();
+        started_tx.send(()).unwrap();
+        let batch = [save(1, "gated-viewer", 7.0, 7.0)];
+        done_tx
+            .send(
+                db.apply_points_batch(&mut writer, &batch)
+                    .map_err(|e| e.to_string()),
+            )
+            .unwrap();
+    });
+    started_rx.recv().unwrap();
+    // Give the spawned writer ample time to (incorrectly) fail fast.
+    assert!(
+        done_rx
+            .recv_timeout(std::time::Duration::from_millis(300))
+            .is_err(),
+        "gated batch must wait for the points-write gate, not fail busy"
+    );
+    drop(gate);
+    done_rx
+        .recv_timeout(std::time::Duration::from_secs(10))
+        .expect("gated batch completes after release")
+        .unwrap();
+    thread.join().unwrap();
+    assert_eq!(f.revision("gated-viewer"), Some(1));
+    assert_eq!(f.outbox(), 1);
+}
+
+#[test]
 fn display_projection_is_explicit_bounded_and_omits_unselected_profile_fields() {
     use crate::collaboration::{Grant, ResourceKind, SNAPSHOT_BYTES};
     let f = Fixture::new();

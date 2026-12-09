@@ -96,12 +96,27 @@ use crate::paths::AppPaths;
 #[derive(Debug, Clone)]
 pub struct DatabaseManager {
     paths: AppPaths,
+    /// Serializes every multi-statement write transaction against the points
+    /// database within this process. The owned points writer thread, the
+    /// synchronous points commands, approved adjustments, coordination
+    /// acknowledgements and the gift-catalog ingest each open their own
+    /// connection and BEGIN IMMEDIATE transaction; without an in-process
+    /// gate they fight over SQLite's single write lock and surface as
+    /// SQLITE_BUSY batch failures even though every holder is local and
+    /// brief. Clones share the gate; separate managers (e.g. a reopened
+    /// fixture) still rely on SQLite busy-timeout, as do other processes.
+    #[cfg(feature = "persistence")]
+    points_write_lock: std::sync::Arc<std::sync::Mutex<()>>,
 }
 
 impl DatabaseManager {
     pub fn new(paths: AppPaths) -> Self {
         migrate_legacy_databases(&paths);
-        let manager = Self { paths };
+        let manager = Self {
+            paths,
+            #[cfg(feature = "persistence")]
+            points_write_lock: std::sync::Arc::new(std::sync::Mutex::new(())),
+        };
         #[cfg(feature = "persistence")]
         if let Err(error) = manager.initialize_schema() {
             tracing::warn!(%error, "could not initialize Rust SQLite schemas");
@@ -111,6 +126,17 @@ impl DatabaseManager {
 
     pub fn paths(&self) -> &AppPaths {
         &self.paths
+    }
+
+    /// Takes the in-process points-write gate. Re-locks on poison: a panicked
+    /// holder must not wedge every later points write. Hold only across one
+    /// points-database write transaction (BEGIN IMMEDIATE .. commit); never
+    /// acquire it while already holding it.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn lock_points_writers(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.points_write_lock
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
     pub fn points_path(&self) -> std::path::PathBuf {

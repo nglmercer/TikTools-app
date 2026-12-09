@@ -305,6 +305,9 @@ impl DatabaseManager {
         if !tokens.iter().any(belongs) {
             return Ok(());
         }
+        // The points leg queues behind the owned points writer (and vice
+        // versa) instead of racing it for SQLite's write lock.
+        let _write_guard = points.then(|| self.lock_points_writers());
         let mut db = self.open(&if points {
             self.points_path()
         } else {

@@ -65,6 +65,10 @@ impl DatabaseManager {
         write: bool,
         operation: impl FnOnce(&mut BTreeMap<String, String>) -> Result<R, OperationError>,
     ) -> Result<(R, BTreeMap<String, String>), OperationError> {
+        // Write replacements hold SQLite's write lock for the whole
+        // read-transform-write cycle; queue them behind the owned points
+        // writer through the shared in-process gate.
+        let _write_guard = write.then(|| self.lock_points_writers());
         let mut connection = self.open(&self.points_path()).map_err(storage_error)?;
         let transaction = connection
             .transaction_with_behavior(if write {

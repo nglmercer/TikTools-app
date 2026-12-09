@@ -134,6 +134,10 @@ impl DatabaseManager {
         #[cfg(test)] after_admission: Option<crate::services::AdmissionPause>,
     ) -> Result<(Versioned<Value>, Option<ViewerState>), DatabaseError> {
         let hash = hash(operation, command)?;
+        // Hold the in-process points-write gate across the IMMEDIATE
+        // transaction so it queues behind the owned writer thread instead
+        // of racing it for SQLite's write lock.
+        let _write_guard = self.lock_points_writers();
         let mut db = self.open(&self.points_path())?;
         db.busy_timeout(admission)?;
         db.execute_batch(&format!(

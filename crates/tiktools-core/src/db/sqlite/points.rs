@@ -1,4 +1,4 @@
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, TransactionBehavior};
 use serde_json::{Map, Value};
 
 use crate::ipc::messages::PointsConfig;
@@ -163,9 +163,14 @@ impl DatabaseManager {
         connection: &mut Connection,
         batch: &[PointsWriteOp],
     ) -> Result<(), DatabaseError> {
+        // Serialize with the other in-process points writers, then take the
+        // write lock up front: BEGIN IMMEDIATE makes the busy timeout apply
+        // at admission instead of failing a deferred snapshot upgrade with
+        // SQLITE_BUSY_SNAPSHOT after a competing commit.
+        let _write_guard = self.lock_points_writers();
         // Statements prepare once per batch and are reused for every op in
         // it; the transaction folds the whole batch into one commit.
-        let transaction = connection.transaction()?;
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         let mut upsert = transaction.prepare(UPSERT_VIEWER_SQL)?;
         let mut insert_tx = transaction.prepare(INSERT_TRANSACTION_SQL)?;
         let mut adjust = transaction.prepare(
@@ -249,7 +254,8 @@ impl DatabaseManager {
         connection: &mut Connection,
         op: &PointsWriteOp,
     ) -> Result<(), DatabaseError> {
-        let transaction = connection.transaction()?;
+        let _write_guard = self.lock_points_writers();
+        let transaction = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         apply_points_op_on(&transaction, op)?;
         versions::Reservations::new(&transaction)?.reserve(&transaction, op)?;
         transaction.commit()?;

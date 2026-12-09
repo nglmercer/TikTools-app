@@ -184,9 +184,13 @@ impl DatabaseManager {
     pub(crate) fn save_gift_catalog(&self, gifts: &[Value]) -> Result<(), DatabaseError> {
         // One transaction for the whole catalog ingest: per-gift
         // autocommits at connect time starved the points writer of the
-        // write lock for tens of seconds (thousands of lock cycles).
+        // write lock for tens of seconds (thousands of lock cycles). The
+        // in-process gate plus BEGIN IMMEDIATE keep it from racing the
+        // owned points writer for the write lock.
+        let _write_guard = self.lock_points_writers();
         let mut connection = self.open(&self.points_path())?;
-        let transaction = connection.transaction()?;
+        let transaction =
+            connection.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
         let mut statement = transaction.prepare(
             "INSERT INTO gift_catalog (id, name, diamond_count, icon_url, updated_at)
              VALUES (?, ?, ?, ?, ?)

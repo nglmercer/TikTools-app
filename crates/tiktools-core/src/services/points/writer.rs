@@ -1,8 +1,10 @@
 use super::{
     recover_mutex, Arc, AtomicU64, Condvar, DatabaseManager, Duration, Instant, Mutex, MutexGuard,
     Ordering, PointsQueueState, PointsWriteOp, PointsWriterShared, VecDeque, WRITER_BATCH_SIZE,
-    WRITE_ADMISSION_TIMEOUT_MS, WRITE_BATCH_RETRIES, WRITE_RETRY_BACKOFF_MS,
+    WRITE_ADMISSION_TIMEOUT_MS, WRITE_BATCH_BUSY_BACKOFF_MS, WRITE_BATCH_BUSY_RETRIES,
+    WRITE_BATCH_RETRIES, WRITE_OP_BUSY_RETRIES, WRITE_RETRY_BACKOFF_MS,
 };
+use crate::db::DatabaseError;
 
 impl PointsWriteOp {
     pub(super) fn seq(&self) -> u64 {
@@ -218,16 +220,36 @@ fn apply_points_batch_resilient(
         );
         shared.errors.fetch_add(1, Ordering::Relaxed);
         let mut recovered = false;
-        for attempt in 1..=WRITE_BATCH_RETRIES {
-            std::thread::sleep(Duration::from_millis(
-                WRITE_RETRY_BACKOFF_MS * u64::from(attempt),
-            ));
+        // Busy failures are transient contention, not broken storage: they
+        // get extra attempts (each already waited out the connection busy
+        // timeout) so a multi-second competing transaction cannot push the
+        // batch into permanent per-op loss. Real storage errors keep the
+        // original bounded retry count.
+        let mut busy = is_busy(&error);
+        let mut attempt: u32 = 0;
+        loop {
+            attempt += 1;
+            let limit = if busy {
+                WRITE_BATCH_BUSY_RETRIES
+            } else {
+                WRITE_BATCH_RETRIES
+            };
+            if attempt > limit {
+                break;
+            }
+            let backoff_base = if busy {
+                WRITE_BATCH_BUSY_BACKOFF_MS
+            } else {
+                WRITE_RETRY_BACKOFF_MS
+            };
+            std::thread::sleep(Duration::from_millis(backoff_base * u64::from(attempt)));
             match database.apply_points_batch(connection, batch) {
                 Ok(()) => {
                     recovered = true;
                     break;
                 }
                 Err(error) => {
+                    busy = is_busy(&error);
                     shared.errors.fetch_add(1, Ordering::Relaxed);
                     tracing::error!(%error, attempt, sqlite_extended_code = error.sqlite_extended_code(), "points batch transaction retry failed");
                 }
@@ -239,16 +261,32 @@ fn apply_points_batch_resilient(
                 "points batch could not be applied; retrying each op on its own transaction"
             );
             for op in batch {
-                match database.apply_points_op(connection, op) {
-                    Ok(()) => {
-                        shared.applied.fetch_add(1, Ordering::Relaxed);
-                    }
-                    // Storage itself is failing (full disk, read-only FS);
-                    // preservation cannot be guaranteed, so say so loudly
-                    // with the exact op identity instead of vanishing.
-                    Err(error) => {
-                        tracing::error!(%error, sqlite_extended_code = error.sqlite_extended_code(), seq = op.seq(), "points write failed and cannot be retried further");
-                        shared.record_failure(op.seq());
+                // A busy per-op failure is still transient contention:
+                // retry it a bounded number of times before declaring the
+                // op permanently failed.
+                let mut busy_attempt: u32 = 0;
+                loop {
+                    match database.apply_points_op(connection, op) {
+                        Ok(()) => {
+                            shared.applied.fetch_add(1, Ordering::Relaxed);
+                            break;
+                        }
+                        Err(error) if is_busy(&error) && busy_attempt < WRITE_OP_BUSY_RETRIES => {
+                            busy_attempt += 1;
+                            shared.errors.fetch_add(1, Ordering::Relaxed);
+                            tracing::error!(%error, sqlite_extended_code = error.sqlite_extended_code(), seq = op.seq(), attempt = busy_attempt, "points write retrying after lock contention");
+                            std::thread::sleep(Duration::from_millis(
+                                WRITE_BATCH_BUSY_BACKOFF_MS * u64::from(busy_attempt),
+                            ));
+                        }
+                        // Storage itself is failing (full disk, read-only FS);
+                        // preservation cannot be guaranteed, so say so loudly
+                        // with the exact op identity instead of vanishing.
+                        Err(error) => {
+                            tracing::error!(%error, sqlite_extended_code = error.sqlite_extended_code(), seq = op.seq(), "points write failed and cannot be retried further");
+                            shared.record_failure(op.seq());
+                            break;
+                        }
                     }
                 }
             }
@@ -258,6 +296,15 @@ fn apply_points_batch_resilient(
     shared
         .applied
         .fetch_add(batch.len() as u64, Ordering::Relaxed);
+}
+
+/// True for transient SQLite lock contention: `SQLITE_BUSY` (5) once the
+/// busy timeout expires, and `SQLITE_BUSY_SNAPSHOT` (517) when a deferred
+/// read snapshot cannot upgrade. Both mean "another writer held the lock",
+/// never "storage is broken", so callers retry instead of failing the op.
+#[cfg(feature = "persistence")]
+fn is_busy(error: &DatabaseError) -> bool {
+    matches!(error.sqlite_extended_code(), Some(5) | Some(517))
 }
 
 #[cfg(feature = "persistence")]

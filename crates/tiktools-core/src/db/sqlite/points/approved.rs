@@ -147,6 +147,10 @@ impl DatabaseManager {
                 "bindingFingerprint":key.fingerprint(),"uniqueId":unique_id,"delta":delta,
             }),
         )?;
+        // Hold the in-process points-write gate across the IMMEDIATE
+        // transaction (including the admission callback that commits it) so
+        // approved adjustments queue behind the owned writer thread.
+        let _write_guard = self.lock_points_writers();
         let mut db = self.open(&self.points_path())?;
         db.busy_timeout(timeout)?;
         db.execute_batch(&format!(
