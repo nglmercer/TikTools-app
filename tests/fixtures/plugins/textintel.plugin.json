@@ -27,7 +27,8 @@
   "protocolVersion": 1,
   "capabilities": [
     "events.enrich",
-    "events.decide"
+    "events.decide",
+    "ui.progress"
   ],
   "processorTypes": [
     {
