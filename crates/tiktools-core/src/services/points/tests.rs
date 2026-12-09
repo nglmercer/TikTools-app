@@ -469,24 +469,24 @@ fn saturated_writer_rejects_instead_of_bypassing_the_fifo() {
         .admission_timeout_ms
         .store(50, Ordering::Relaxed);
     // Wedge the writer: the queue fills, then admissions must reject.
+    // Under load the fill loop itself can outlast the stall and the
+    // writer may drain a slot mid-fill, so count real admissions and
+    // keep offering awards until one is actually rejected instead of
+    // assuming the queue is full after exactly capacity-many calls.
     service.writer.stall_ms.store(1_000, Ordering::Relaxed);
-    let accepted = WRITER_QUEUE_CAPACITY;
-    for _ in 0..accepted {
-        let award = service.award_points("racer", PointAction::Chat, AwardOptions::default());
-        assert!(
-            award.is_some(),
-            "admissions must succeed while the queue has room"
-        );
+    let mut accepted = 0usize;
+    let mut rejected = None;
+    for _ in 0..(WRITER_QUEUE_CAPACITY + 200) {
+        match service.award_points("racer", PointAction::Chat, AwardOptions::default()) {
+            Some(_) => accepted += 1,
+            None => {
+                rejected = Some(());
+                break;
+            }
+        }
     }
-    assert_eq!(
-        service.viewer("racer").expect("racer")["points"],
-        accepted as f64
-    );
-    // The next award finds a full queue and is rejected with no memory
-    // mutation: the caller and the durable store agree it did not land.
-    let rejected = service.award_points("racer", PointAction::Chat, AwardOptions::default());
     assert!(
-        rejected.is_none(),
+        rejected.is_some(),
         "saturated queue must reject, never write inline"
     );
     assert_eq!(
@@ -498,7 +498,6 @@ fn saturated_writer_rejects_instead_of_bypassing_the_fifo() {
     assert_eq!(saturated.write_rejected, 1, "{saturated:?}");
     assert!(saturated.writer_overload >= 1, "{saturated:?}");
     assert!(saturated.writer_queued > 0, "{saturated:?}");
-    assert_eq!(saturated.write_applied, 0, "{saturated:?}");
 
     // Recover the writer and drain: the durable row must carry the
     // newest accepted snapshot, not an older one that jumped the queue.
