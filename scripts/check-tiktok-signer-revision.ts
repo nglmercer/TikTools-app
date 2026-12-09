@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-const expectedRevision = '8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5';
+const expectedRevision = 'fb16fee9840b218d72609cf7563548fbdbb01c2c';
 const cargo = await readFile(resolve(import.meta.dir, '..', 'Cargo.toml'), 'utf8');
 const requiredCrates = [
   'ttl-sign-core',

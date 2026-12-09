@@ -989,6 +989,7 @@ export default {
       'tiktok-like': "有人点赞",
       'tiktok-follow': "有人关注",
       'tiktok-share': "有人分享",
+      'tiktok-repost': "有人转发",
       'tiktok-join': "有人进入直播间",
       'tiktok-social': "社交行为",
       'tiktok-room_stats': "直播间统计",

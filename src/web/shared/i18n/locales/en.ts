@@ -989,6 +989,7 @@ export default {
       'tiktok-like': 'Someone likes',
       'tiktok-follow': 'Someone follows',
       'tiktok-share': 'Someone shares',
+      'tiktok-repost': 'Someone reposts',
       'tiktok-join': 'Someone joins the LIVE',
       'tiktok-social': 'Social action',
       'tiktok-room_stats': 'Room stats',

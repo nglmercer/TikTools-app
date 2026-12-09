@@ -991,6 +991,7 @@ export default {
       'tiktok-like': 'Alguém curte',
       'tiktok-follow': 'Alguém segue',
       'tiktok-share': 'Alguém compartilha',
+      'tiktok-repost': 'Alguém republica',
       'tiktok-join': 'Alguém entra na LIVE',
       'tiktok-social': 'Ação social',
       'tiktok-room_stats': 'Estatísticas da sala',

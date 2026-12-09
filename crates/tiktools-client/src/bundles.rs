@@ -2,7 +2,8 @@ use super::TikToolsClient;
 use tiktools_control_api::modules::bundles::{
     AssetIdParams, AssetSetLabelParams, AssetUploadParams, CatalogForkParams, CatalogForkResult,
     CloudAsset, CloudAssetPage, CloudDeleted, CloudPageQuery, LibraryItemPage, LibraryItemsQuery,
-    OverlayCreateParams, OverlayIdParams, OverlayPage, OverlayRecord, OverlayReviseParams,
+    OverlayCreateParams, OverlayIdParams, OverlayPage, OverlayPublicReadParams, OverlayRecord,
+    OverlayReviseParams,
     OverlayRevisionPage, OverlayRevisionParams, OverlayRevisionRecord, OverlayRevisionsQuery,
     OverlayWriteResult, PackageCreateParams, PackageCreated, PackageIdParams, PackagePreflight,
     PackageRecord,
@@ -14,6 +15,7 @@ pub(crate) const METHODS: &[&str] = &[
     BUNDLES_ASSETS_UPLOAD,
     BUNDLES_OVERLAYS_CREATE,
     BUNDLES_OVERLAYS_READ,
+    BUNDLES_OVERLAYS_PUBLIC_READ,
     BUNDLES_OVERLAYS_REVISE,
     BUNDLES_PACKAGES_CREATE,
     BUNDLES_PACKAGES_READ,
@@ -33,6 +35,7 @@ const CATALOG_MINE: &str = "catalog.mine";
 const BUNDLES_ASSETS_UPLOAD: &str = "bundles.assets.upload";
 const BUNDLES_OVERLAYS_CREATE: &str = "bundles.overlays.create";
 const BUNDLES_OVERLAYS_READ: &str = "bundles.overlays.read";
+const BUNDLES_OVERLAYS_PUBLIC_READ: &str = "bundles.overlays.publicRead";
 const BUNDLES_OVERLAYS_REVISE: &str = "bundles.overlays.revise";
 const BUNDLES_PACKAGES_CREATE: &str = "bundles.packages.create";
 const BUNDLES_PACKAGES_READ: &str = "bundles.packages.read";
@@ -65,6 +68,12 @@ impl TikToolsClient {
         params: OverlayIdParams,
     ) -> Result<OverlayRecord, ClientError> {
         self.call(BUNDLES_OVERLAYS_READ, params).await
+    }
+    pub async fn bundles_overlays_public_read(
+        &self,
+        params: OverlayPublicReadParams,
+    ) -> Result<OverlayRecord, ClientError> {
+        self.call(BUNDLES_OVERLAYS_PUBLIC_READ, params).await
     }
     pub async fn bundles_overlays_revise(
         &self,

@@ -989,6 +989,7 @@ export default {
       'tiktok-like': "いいねされたとき",
       'tiktok-follow': "フォローされたとき",
       'tiktok-share': "シェアされたとき",
+      'tiktok-repost': "リポストされたとき",
       'tiktok-join': "LIVEに入室したとき",
       'tiktok-social': "ソーシャルアクション",
       'tiktok-room_stats': "ルーム統計",

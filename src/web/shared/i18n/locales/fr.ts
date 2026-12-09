@@ -991,6 +991,7 @@ export default {
       'tiktok-like': 'Quelqu’un aime',
       'tiktok-follow': 'Quelqu’un suit',
       'tiktok-share': 'Quelqu’un partage',
+      'tiktok-repost': 'Quelqu’un republie',
       'tiktok-join': 'Quelqu’un rejoint le LIVE',
       'tiktok-social': 'Action sociale',
       'tiktok-room_stats': 'Statistiques du salon',
