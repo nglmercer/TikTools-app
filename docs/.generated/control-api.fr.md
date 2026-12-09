@@ -27969,6 +27969,11 @@ Processor health and metrics snapshot
           "minimum": 0,
           "type": "integer"
         },
+        "queueTimeouts": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "skippedCircuitOpen": {
           "format": "uint64",
           "minimum": 0,
@@ -27995,6 +28000,7 @@ Processor health and metrics snapshot
         "successes",
         "failures",
         "timeouts",
+        "queueTimeouts",
         "skippedCircuitOpen",
         "skippedOverloaded",
         "averageLatencyMs",

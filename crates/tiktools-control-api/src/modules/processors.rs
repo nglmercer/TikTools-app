@@ -23,6 +23,7 @@ pub struct ProcessorStatusMetrics {
     pub successes: u64,
     pub failures: u64,
     pub timeouts: u64,
+    pub queue_timeouts: u64,
     pub skipped_circuit_open: u64,
     pub skipped_overloaded: u64,
     pub average_latency_ms: f64,
@@ -99,4 +100,59 @@ pub fn register(router: &mut ControlRouter) {
                 .map_err(ApiError::from)
         },
     );
+}
+
+#[cfg(test)]
+mod tests {
+    use serde_json::json;
+
+    use super::{ProcessorStatusEntry, ProcessorStatusMetrics};
+
+    #[test]
+    fn processor_status_preserves_queue_timeouts() {
+        // Shape produced by core `processor_status_entries` in
+        // `tiktools-core/src/plugin_processors/status.rs`.
+        let core_entry = json!({
+            "pluginId": "example",
+            "processorId": "enrich",
+            "eventTypes": ["chat"],
+            "timeoutMs": 1000,
+            "priority": 0,
+            "status": "ready",
+            "metrics": {
+                "calls": 10,
+                "successes": 7,
+                "failures": 1,
+                "timeouts": 2,
+                "queueTimeouts": 3,
+                "skippedCircuitOpen": 4,
+                "skippedOverloaded": 5,
+                "averageLatencyMs": 12.5,
+                "maxLatencyMs": 40,
+                "lastError": null,
+                "lastSuccessAt": 123
+            }
+        });
+        // `processors.status` parses each core entry into this typed
+        // struct and reserializes it; `queueTimeouts` must not be dropped.
+        let entry: ProcessorStatusEntry = serde_json::from_value(core_entry).unwrap();
+        assert_eq!(entry.metrics.timeouts, 2);
+        assert_eq!(entry.metrics.queue_timeouts, 3);
+        let value = serde_json::to_value(&entry).unwrap();
+        assert_eq!(value["metrics"]["timeouts"], 2);
+        assert_eq!(value["metrics"]["queueTimeouts"], 3);
+
+        let schema = serde_json::to_value(schemars::schema_for!(ProcessorStatusMetrics)).unwrap();
+        assert_eq!(
+            schema["properties"]["queueTimeouts"]["type"], "integer",
+            "{schema}"
+        );
+        let required = schema["required"]
+            .as_array()
+            .expect("schema required is an array");
+        assert!(
+            required.iter().any(|name| name == "queueTimeouts"),
+            "{schema}"
+        );
+    }
 }
