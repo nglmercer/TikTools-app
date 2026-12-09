@@ -426,9 +426,11 @@ impl AppCore {
                 Some((ui_event, PointAction::Manual, base_options(), "goal_update"))
             }
             tiktools_tiktok::events::CanonicalLiveEvent::LinkMic(linkmic) => {
-                let author = (linkmic.user_id != 0)
-                    .then(|| linkmic.user_id.to_string())
-                    .unwrap_or_else(|| "viewer".to_owned());
+                let author = if linkmic.user_id != 0 {
+                    linkmic.user_id.to_string()
+                } else {
+                    "viewer".to_owned()
+                };
                 let text = if !linkmic.tips.is_empty() {
                     linkmic.tips.clone()
                 } else if !linkmic.prompts.is_empty() {
