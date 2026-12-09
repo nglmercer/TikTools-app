@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "textintel",
   "name": "Text Intelligence",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "publisher": "tiktools",
   "license": "MIT",
   "engines": {
