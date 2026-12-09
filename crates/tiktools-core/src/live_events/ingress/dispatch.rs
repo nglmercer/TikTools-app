@@ -64,7 +64,11 @@ pub(super) async fn run_ingress_dispatch(
                 // counted but not error-logged: shedding noise is the design.
                 let is_noise = classify_data_event(&effect.event) == DataClass::Sheddable;
                 let noise_shed = is_noise
-                    && core.live_ingress.effects_noise_queued.load(Ordering::Relaxed) >= 96;
+                    && core
+                        .live_ingress
+                        .effects_noise_queued
+                        .load(Ordering::Relaxed)
+                        >= 96;
                 if noise_shed {
                     core.live_ingress
                         .effects_noise_shed
