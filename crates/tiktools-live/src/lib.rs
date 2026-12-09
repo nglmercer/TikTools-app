@@ -328,7 +328,10 @@ pub enum PlatformIngestMessage {
     },
     Event {
         stream: String,
-        event: LiveEventInput,
+        // Boxed: LiveEventInput dominates the enum size (clippy
+        // large_enum_variant as event types grow). Serde transparency
+        // keeps the wire format unchanged.
+        event: Box<LiveEventInput>,
     },
 }
 

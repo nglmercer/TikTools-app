@@ -250,7 +250,7 @@ impl AppCore {
                 if !valid_stream(&stream) {
                     return Err("invalid stream key".into());
                 }
-                self.ingest_session_event(plugin_id, &stream, event).await
+                self.ingest_session_event(plugin_id, &stream, *event).await
             }
         }
     }

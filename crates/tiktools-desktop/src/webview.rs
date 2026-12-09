@@ -61,8 +61,11 @@ const PACKAGED_CONTENT_SECURITY_POLICY: &str = concat!(
     "frame-ancestors 'none'; ",
     // Both the custom scheme and its Windows WebView2 rewrite (see
     // `WINDOWS_WORKAROUND_HOST`): a `tiktools-plugin:` scheme source never
-    // matches the rewritten `http:` frame URLs.
-    "frame-src tiktools-plugin: http://tiktools-plugin.app; ",
+    // matches the rewritten `http:` frame URLs. Loopback http sources
+    // frame the Event Gateway widget preview (scripted editor preview);
+    // the gateway binds loopback only and serves that page under its
+    // own strict CSP.
+    "frame-src tiktools-plugin: http://tiktools-plugin.app http://127.0.0.1:* http://localhost:* http://[::1]:*; ",
     "form-action 'none'; ",
     "script-src 'self'; ",
     "style-src 'self' 'unsafe-inline'; ",
@@ -540,6 +543,12 @@ mod tests {
             .expect("frame-src missing from packaged CSP");
         assert!(frame_src.contains("tiktools-plugin:"));
         assert!(frame_src.contains("http://tiktools-plugin.app"));
+        // Gateway widget preview frames: loopback http only, never a
+        // bare host wildcard that would frame arbitrary origins.
+        assert!(frame_src.contains("http://127.0.0.1:*"));
+        assert!(frame_src.contains("http://localhost:*"));
+        assert!(frame_src.contains("http://[::1]:*"));
+        assert!(!frame_src.contains("http://*"));
         assert!(!frame_src.contains("'self'"));
         assert!(!frame_src.contains("https:"));
     }
