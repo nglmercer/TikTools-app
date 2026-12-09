@@ -25,6 +25,24 @@ const MAX_HOST_CALLS_PER_REQUEST: usize = 8;
 
 const PROCESS_CALL_TIMEOUT: Duration = Duration::from_secs(30);
 
+/// How long a later call waits for a timed-out call's late response to land
+/// before the child is declared wedged and retired. A slow-but-alive plugin
+/// (a cold engine build, an inference pass that overruns its descriptor
+/// budget) still answers eventually; killing it at the first caller's
+/// deadline would force a cold restart whose load exceeds the same
+/// deadline, looping forever. Only a child that cannot answer even this
+/// generous bound is treated as wedged. A wedged child is reaped by the
+/// kill on this path, so the bound stays finite.
+const PROCESS_RECLAIM_TIMEOUT: Duration = PROCESS_CALL_TIMEOUT;
+
+/// One finished call's I/O outcome: the decoded response (or the frame
+/// error) plus ownership of both pipes, handed back to the instance.
+type ProcessIoOutcome = (
+    Result<PluginResponse, FrameError>,
+    BufWriter<ChildStdin>,
+    BufReader<ChildStdout>,
+);
+
 /// Bound for joining this instance's helper threads (per-call I/O, stderr
 /// drainer). On the healthy path the thread has already finished its work,
 /// so the join is instantaneous; after a timeout the child kill closes the
@@ -236,6 +254,7 @@ impl ProcessPluginRuntime {
             stdout: Some(BufReader::new(stdout)),
             stderr_thread,
             io_thread: None,
+            pending_io: None,
             next_request_id: 0,
             terminated: false,
             host_call_handler: None,
@@ -350,6 +369,12 @@ struct ProcessPluginInstance {
     /// never handed to a new call while the previous thread still holds
     /// them, and a stuck reader is abandoned explicitly instead of leaking.
     io_thread: Option<JoinHandle<()>>,
+    /// Receiver of a timed-out call's I/O thread, retained when that call's
+    /// budget expired while the thread was still waiting for the child's
+    /// answer. The child is left alive; the next call reclaims the pipes by
+    /// receiving (and discarding) the late response first, which resyncs
+    /// the framed stream instead of murdering a merely slow plugin.
+    pending_io: Option<mpsc::Receiver<ProcessIoOutcome>>,
     next_request_id: u64,
     terminated: bool,
     /// Installed by the host; `None` means the plugin has no host-call grant.
@@ -375,8 +400,64 @@ impl ProcessPluginInstance {
         })?;
         // Reap the previous call's I/O thread before starting a new one: it
         // owns the pipes, so the next call cannot begin until the last one
-        // has finished with them.
-        join_helper_thread(&self.id, "previous call I/O", &mut self.io_thread);
+        // has finished with them. A previous call that timed out left its
+        // receiver pending instead of a joined thread: reclaim its pipes by
+        // receiving (and discarding) the late response first. That resyncs
+        // the framed stream, so a slow-but-alive child survives the call
+        // that overran its budget; only a child that never answers even the
+        // reclaim bound (or dies mid-answer) is killed and retired.
+        let mut budget = timeout;
+        if let Some(receiver) = self.pending_io.take() {
+            let reclaim_started = Instant::now();
+            let reclaim_budget = timeout.max(PROCESS_RECLAIM_TIMEOUT);
+            match wait_for_io(&receiver, reclaim_budget) {
+                Ok((late, stdin, stdout)) => {
+                    match late {
+                        Ok(stale) => {
+                            tracing::debug!(
+                                plugin = %self.id,
+                                request = %stale.id,
+                                elapsed_ms = reclaim_started.elapsed().as_millis() as u64,
+                                "discarded late plugin response after a timed-out call; stream resynchronized"
+                            );
+                        }
+                        Err(error) => {
+                            self.stdin = Some(stdin);
+                            self.stdout = Some(stdout);
+                            self.terminate_child();
+                            return Err(PluginLoaderError::Runtime(format!(
+                                "plugin process I/O failed while recovering a timed-out call: {error}"
+                            )));
+                        }
+                    }
+                    join_helper_thread(&self.id, "reclaimed call I/O", &mut self.io_thread);
+                    self.stdin = Some(stdin);
+                    self.stdout = Some(stdout);
+                    budget = timeout.saturating_sub(reclaim_started.elapsed());
+                    if budget.is_zero() {
+                        return Err(PluginLoaderError::Timeout(format!(
+                            "plugin process call timed out after {}ms",
+                            timeout.as_millis()
+                        )));
+                    }
+                }
+                Err(ProcessIoWaitError::Timeout) => {
+                    self.terminate_child();
+                    return Err(PluginLoaderError::Runtime(format!(
+                        "plugin process did not answer a timed-out call within {}ms; retiring it",
+                        reclaim_budget.as_millis()
+                    )));
+                }
+                Err(ProcessIoWaitError::Disconnected) => {
+                    self.terminate_child();
+                    return Err(PluginLoaderError::Runtime(
+                        "plugin process I/O worker stopped unexpectedly".to_owned(),
+                    ));
+                }
+            }
+        } else {
+            join_helper_thread(&self.id, "previous call I/O", &mut self.io_thread);
+        }
         let request_id = self.next_request_id.to_string();
         self.next_request_id = self.next_request_id.saturating_add(1);
         let message = PluginRequest::new(request_id.clone(), "call", payload);
@@ -415,17 +496,24 @@ impl ProcessPluginInstance {
             }
         };
         self.io_thread = Some(io_thread);
-        let (result, stdin, stdout) = match wait_for_io(receiver, timeout) {
+        let (result, stdin, stdout) = match wait_for_io(&receiver, budget) {
             Ok(result) => {
                 join_helper_thread(&self.id, "call I/O", &mut self.io_thread);
                 result
             }
             Err(ProcessIoWaitError::Timeout) => {
-                self.terminate_child();
-                join_helper_thread(&self.id, "timed-out call I/O", &mut self.io_thread);
-                return Err(PluginLoaderError::Runtime(format!(
-                    "plugin process call timed out after {} seconds",
-                    timeout.as_secs()
+                // Fail this call, not the plugin: the child is left alive
+                // and its I/O thread keeps ownership of the pipes. The
+                // next call reclaims the late response (see the reclaim
+                // step above) and resyncs; killing the child here would
+                // turn every over-budget call into a cold restart whose
+                // load itself exceeds the caller's deadline. Sub-second
+                // budgets are the norm for processors, so the budget is
+                // reported in milliseconds, never whole seconds.
+                self.pending_io = Some(receiver);
+                return Err(PluginLoaderError::Timeout(format!(
+                    "plugin process call timed out after {}ms",
+                    budget.as_millis()
                 )));
             }
             Err(ProcessIoWaitError::Disconnected) => {
@@ -448,6 +536,11 @@ impl ProcessPluginInstance {
         self.terminated = true;
         let _ = self.child.kill();
         let _ = self.child.wait();
+        // Killing the child ends its pipe output, so a pending call's I/O
+        // thread unblocks with EOF; drop the receiver first so its final
+        // send cannot block, then join it (bounded) like every helper.
+        drop(self.pending_io.take());
+        join_helper_thread(&self.id, "call I/O", &mut self.io_thread);
         join_helper_thread(&self.id, "stderr drainer", &mut self.stderr_thread);
     }
 }
@@ -555,7 +648,10 @@ enum ProcessIoWaitError {
     Disconnected,
 }
 
-fn wait_for_io<T>(receiver: mpsc::Receiver<T>, timeout: Duration) -> Result<T, ProcessIoWaitError> {
+fn wait_for_io<T>(
+    receiver: &mpsc::Receiver<T>,
+    timeout: Duration,
+) -> Result<T, ProcessIoWaitError> {
     match receiver.recv_timeout(timeout) {
         Ok(value) => Ok(value),
         Err(mpsc::RecvTimeoutError::Timeout) => Err(ProcessIoWaitError::Timeout),
@@ -884,7 +980,7 @@ mod tests {
     #[test]
     fn reports_io_timeout_without_waiting_for_a_child() {
         let (_sender, receiver) = mpsc::sync_channel::<()>(1);
-        let error = wait_for_io(receiver, Duration::from_millis(1)).unwrap_err();
+        let error = wait_for_io(&receiver, Duration::from_millis(1)).unwrap_err();
         assert!(matches!(error, ProcessIoWaitError::Timeout));
     }
 
@@ -912,6 +1008,7 @@ mod tests {
             stdout: None,
             stderr_thread: None,
             io_thread: None,
+            pending_io: None,
             next_request_id: 0,
             terminated: false,
             host_call_handler: None,
@@ -959,7 +1056,7 @@ mod tests {
     }
 
     #[test]
-    fn timed_out_call_kills_the_child_and_reaps_its_io_thread() {
+    fn timed_out_call_fails_open_and_leaves_the_child_for_reclaim() {
         let mut child = if cfg!(windows) {
             Command::new("cmd")
                 .args(["/C", "ping -n 30 127.0.0.1 > NUL"])
@@ -990,6 +1087,7 @@ mod tests {
             stdout: Some(BufReader::new(stdout)),
             stderr_thread: None,
             io_thread: None,
+            pending_io: None,
             next_request_id: 0,
             terminated: false,
             host_call_handler: None,
@@ -1000,20 +1098,139 @@ mod tests {
         };
         let request = serde_json::to_vec(&serde_json::json!({"type": "poll"})).unwrap();
         let result = instance.handle_message_with_deadline(&request, Duration::from_millis(150));
+        // A timeout fails this one call (reported in milliseconds, so a
+        // sub-second budget never reads as "0 seconds") and leaves the
+        // child alive: the pending I/O thread still owns the pipes and the
+        // next call reclaims the late response. Killing the child here is
+        // what turned every slow call into a cold-restart crash loop.
         assert!(
-            matches!(result, Err(PluginLoaderError::Runtime(_))),
-            "a child that never answers must time out, got {result:?}"
+            matches!(&result, Err(PluginLoaderError::Timeout(message)) if message.contains("150ms")),
+            "a child that never answers must time out in milliseconds, got {result:?}"
         );
         assert!(
-            instance.terminated,
-            "a timed-out call must kill the child: result={result:?}, status={:?}",
+            !instance.terminated,
+            "a timed-out call must not kill the child: result={result:?}, status={:?}",
             instance.child.try_wait()
         );
         assert!(
-            instance.io_thread.is_none(),
-            "the timed-out call's I/O thread must be joined (or abandoned), not left owned"
+            instance.pending_io.is_some(),
+            "the timed-out call's receiver must be retained for reclaim"
         );
+        assert!(instance.child.try_wait().unwrap().is_none());
+        // Shutdown still reaps everything: kill, bounded joins, no leaks.
+        instance.shutdown().unwrap();
+        assert!(instance.terminated);
+        assert!(instance.pending_io.is_none());
+        assert!(instance.io_thread.is_none());
         assert!(instance.child.try_wait().unwrap().is_some());
+    }
+
+    /// A framed fake plugin: answers every request after the payload's
+    /// `sleep` seconds; with `die_after_sleep` it exits instead of
+    /// answering a delayed request. Unix-only (python3 child).
+    #[cfg(unix)]
+    fn framed_child_instance(tag: &str, die_after_sleep: bool) -> (ProcessPluginInstance, PathBuf) {
+        let script = format!(
+            "import sys, struct, json, time\n\
+             while True:\n\
+             \x20   hdr = sys.stdin.buffer.read(4)\n\
+             \x20   if len(hdr) < 4: break\n\
+             \x20   n = struct.unpack('<I', hdr)[0]\n\
+             \x20   data = b''\n\
+             \x20   while len(data) < n:\n\
+             \x20       chunk = sys.stdin.buffer.read(n - len(data))\n\
+             \x20       if not chunk: break\n\
+             \x20       data += chunk\n\
+             \x20   if len(data) < n: break\n\
+             \x20   req = json.loads(data)\n\
+             \x20   delay = float(req.get('payload', {{}}).get('sleep', 0) or 0)\n\
+             \x20   if delay:\n\
+             \x20       time.sleep(delay)\n\
+             \x20       {}\n\
+             \x20   resp = {{\"protocolVersion\":1,\"id\":req[\"id\"],\"ok\":True,\"result\":{{\"accepted\":True}}}}\n\
+             \x20   b = json.dumps(resp).encode()\n\
+             \x20   sys.stdout.buffer.write(struct.pack('<I', len(b)) + b)\n\
+             \x20   sys.stdout.buffer.flush()\n",
+            if die_after_sleep { "sys.exit(3)" } else { "pass" }
+        );
+        let path = std::env::temp_dir().join(format!(
+            "tiktools-framed-child-{}-{tag}.py",
+            std::process::id()
+        ));
+        fs::write(&path, script).unwrap();
+        let mut child = Command::new("python3")
+            .arg(&path)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let stdin = child.stdin.take().expect("piped plugin stdin");
+        let stdout = child.stdout.take().expect("piped plugin stdout");
+        (
+            ProcessPluginInstance {
+                id: "test".to_owned(),
+                child,
+                stdin: Some(BufWriter::new(stdin)),
+                stdout: Some(BufReader::new(stdout)),
+                stderr_thread: None,
+                io_thread: None,
+                pending_io: None,
+                next_request_id: 0,
+                terminated: false,
+                host_call_handler: None,
+                host_call_gate: None,
+                host_call_listener: None,
+                host_call_token: String::new(),
+                host_call_channel: None,
+            },
+            path,
+        )
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn timed_out_call_reclaims_the_late_response_and_recovers() {
+        let (mut instance, script) = framed_child_instance("reclaim", false);
+        let slow = serde_json::to_vec(&serde_json::json!({"type": "poll", "sleep": 0.4})).unwrap();
+        let timed_out = instance.handle_message_with_deadline(&slow, Duration::from_millis(100));
+        assert!(
+            matches!(timed_out, Err(PluginLoaderError::Timeout(_))),
+            "over-budget call must time out, got {timed_out:?}"
+        );
+        assert!(!instance.terminated, "slow child must survive its deadline");
+        // The next call first discards the late response to the timed-out
+        // call (resync), then answers normally on the same child.
+        let fast = serde_json::to_vec(&serde_json::json!({"type": "poll", "sleep": 0})).unwrap();
+        let recovered = instance.handle_message_with_deadline(&fast, Duration::from_secs(5));
+        let value: Value = serde_json::from_slice(&recovered.unwrap()).unwrap();
+        assert_eq!(value["accepted"], serde_json::json!(true));
+        assert!(!instance.terminated);
+        let again = instance.handle_message_with_deadline(&fast, Duration::from_secs(5));
+        assert!(again.is_ok(), "stream must stay synced, got {again:?}");
+        instance.shutdown().unwrap();
+        assert!(instance.child.try_wait().unwrap().is_some());
+        let _ = fs::remove_file(script);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn child_dying_after_a_timeout_retires_on_reclaim() {
+        let (mut instance, script) = framed_child_instance("dies", true);
+        let slow = serde_json::to_vec(&serde_json::json!({"type": "poll", "sleep": 0.4})).unwrap();
+        let timed_out = instance.handle_message_with_deadline(&slow, Duration::from_millis(100));
+        assert!(matches!(timed_out, Err(PluginLoaderError::Timeout(_))));
+        // The child exits without answering: reclaim sees the I/O failure
+        // and retires the instance instead of trusting the stream.
+        let fast = serde_json::to_vec(&serde_json::json!({"type": "poll", "sleep": 0})).unwrap();
+        let recovered = instance.handle_message_with_deadline(&fast, Duration::from_secs(5));
+        assert!(
+            matches!(&recovered, Err(PluginLoaderError::Runtime(message)) if message.contains("recovering a timed-out call")),
+            "dead child must retire on reclaim, got {recovered:?}"
+        );
+        assert!(instance.terminated);
+        assert!(instance.child.try_wait().unwrap().is_some());
+        let _ = fs::remove_file(script);
     }
 
     #[test]

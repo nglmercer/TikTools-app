@@ -49,10 +49,12 @@ impl PluginInvoker {
 
     /// Starts `plugin_id` when needed, then invokes it with `request`. The
     /// Tokio deadline and the loader's worker deadline cover the same
-    /// effective budget: the first call of a process generation claims the
-    /// loader's cold-start grace so a child still building its engine is not
-    /// failed by the steady-state `timeout`. Whichever deadline fires first
-    /// wins (see `PluginManager::call_with_deadline` for retire semantics).
+    /// effective budget: the first call of a process generation receives
+    /// the loader's cold-start grace so a child still building its engine
+    /// is not failed by the steady-state `timeout`. A timeout is a
+    /// per-call failure that never retires the generation (see
+    /// `PluginManager::call_with_deadline`); only transport/protocol
+    /// failures restart the plugin.
     pub(crate) async fn call(
         &self,
         plugin_id: &str,

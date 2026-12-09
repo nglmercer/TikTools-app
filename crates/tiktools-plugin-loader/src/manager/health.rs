@@ -153,6 +153,11 @@ impl PluginManager {
     /// bounded, and overflow abandons the oldest threads explicitly with
     /// the same report as a missed stop deadline.
     pub(super) fn retire_instance(&self, id: &str, token: u64, instance: Arc<RunningInstance>) {
+        // Opportunistic bounded reap first: joining already-finished
+        // threads never blocks, and without it a crash-restart loop (which
+        // never stops the plugin) would grow this list to the abandon
+        // bound even though every thread finished long ago.
+        self.reap_retired();
         let worker = recover_mutex(&instance.worker, "plugin worker").take();
         let mut retired = recover_mutex(&self.retired, "plugin retired workers");
         while retired.len() >= MAX_RETIRED_WORKERS {

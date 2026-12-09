@@ -76,6 +76,11 @@ impl PluginManager {
             self.ensure_no_retiring_worker(id)?;
         }
         self.reap_uncertain_startups();
+        // Same opportunistic reap for failure-retired workers: a restart
+        // after a crash must join finished predecessors instead of letting
+        // their handles pile up to the abandon bound (the crash-restart
+        // loop never passes through a stop, the other reap site).
+        self.reap_retired();
         {
             let uncertain = self
                 .uncertain_startups

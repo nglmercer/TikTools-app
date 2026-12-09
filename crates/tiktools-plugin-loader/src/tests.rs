@@ -778,8 +778,8 @@ async fn worker_discards_calls_that_expire_while_queued() {
 async fn timeout_keeps_a_healthy_instance_running() {
     // In-process workers run plugin code synchronously and never
     // self-terminate on a manager timeout, so the instance stays usable.
-    // (Process workers kill their child on the same deadline instead;
-    // see process_timeout_retires_the_instance_so_next_start_is_fresh.)
+    // (Process workers share the same timeout-keeps-instance semantics;
+    // see process_timeout_keeps_instance_running_and_recovers.)
     let (manager, root) = scripted_manager_with_kind(
         &["slow"],
         in_process_test_kind(),
@@ -811,7 +811,7 @@ async fn timeout_keeps_a_healthy_instance_running() {
 }
 
 #[tokio::test]
-async fn process_timeout_retires_the_instance_so_next_start_is_fresh() {
+async fn process_timeout_keeps_instance_running_and_recovers() {
     use std::sync::atomic::{AtomicU64, Ordering};
     let calls = Arc::new(AtomicU64::new(0));
     let calls_for_handler = Arc::clone(&calls);
@@ -846,14 +846,114 @@ async fn process_timeout_retires_the_instance_so_next_start_is_fresh() {
         matches!(timed_out, Err(PluginLoaderError::Timeout(_))),
         "hung process call should time out, got {timed_out:?}"
     );
-    // A timed-out process worker kills its child, so the instance is
-    // dead: keeping it would fail the next call instantly with
-    // "plugin process stdin is unavailable".
-    assert!(!manager.is_running("slow"));
-    manager.start("slow").unwrap();
+    // A timeout fails only this call. Retiring the generation here turned
+    // every slow or queue-delayed call into a cold restart whose own
+    // first call then timed out again — the crash loop seen in
+    // production. The instance stays mapped and usable.
+    assert!(manager.is_running("slow"));
     let recovered = manager
         .call_with_deadline(
             "slow",
+            &serde_json::json!({"type": "poll"}),
+            Instant::now() + Duration::from_secs(5),
+        )
+        .await;
+    assert!(recovered.is_ok());
+    assert!(manager.is_running("slow"));
+    manager.stop_all();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn queued_call_timeout_does_not_retire_a_process_instance() {
+    // Flood regression: while one call occupies the worker, later calls
+    // expire in the queue. Their deadlines firing must shed those calls
+    // (fail-open per event), never retire the healthy generation — the
+    // old Tokio-side retire killed the plugin on the first busy burst.
+    let (manager, root) = scripted_manager(
+        &["busy"],
+        Arc::new(|_| {
+            std::thread::sleep(Duration::from_millis(150));
+            Ok(b"null".to_vec())
+        }),
+    );
+    manager.start("busy").unwrap();
+    let worker = Arc::clone(&manager);
+    let first = tokio::spawn(async move {
+        worker
+            .call_with_deadline(
+                "busy",
+                &serde_json::json!({"type": "poll"}),
+                Instant::now() + Duration::from_secs(5),
+            )
+            .await
+    });
+    // Let the first call reach the worker, then queue calls whose short
+    // deadlines expire while it is still running.
+    tokio::time::sleep(Duration::from_millis(30)).await;
+    for _ in 0..3 {
+        let queued = manager
+            .call_with_deadline(
+                "busy",
+                &serde_json::json!({"type": "poll"}),
+                Instant::now() + Duration::from_millis(20),
+            )
+            .await;
+        assert!(
+            matches!(queued, Err(PluginLoaderError::Timeout(_))),
+            "queued call should shed as a timeout, got {queued:?}"
+        );
+        assert!(
+            manager.is_running("busy"),
+            "a queued call expiring must not retire the instance"
+        );
+    }
+    assert!(first.await.unwrap().is_ok());
+    assert!(manager.is_running("busy"));
+    manager.stop_all();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn retired_workers_are_reaped_on_restart() {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    let calls = Arc::new(AtomicU64::new(0));
+    let calls_for_handler = Arc::clone(&calls);
+    let (manager, root) = scripted_manager(
+        &["flaky"],
+        Arc::new(move |_| {
+            if calls_for_handler.fetch_add(1, Ordering::AcqRel) == 0 {
+                return Err(PluginLoaderError::Runtime("boom".to_owned()));
+            }
+            Ok(b"null".to_vec())
+        }),
+    );
+    manager.start("flaky").unwrap();
+    let failed = manager
+        .call_with_deadline(
+            "flaky",
+            &serde_json::json!({"type": "poll"}),
+            Instant::now() + Duration::from_secs(5),
+        )
+        .await;
+    assert!(failed.is_err());
+    assert!(!manager.is_running("flaky"));
+    // The failed generation's worker is retained for bounded reaping;
+    // the next start must join it once finished instead of leaving its
+    // handle in the retired list until a stop that may never come.
+    let mut reaped = false;
+    for _ in 0..50 {
+        manager.start("flaky").unwrap();
+        if manager.retired_worker_count() == 0 {
+            reaped = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert!(reaped, "restart must reap the finished retired worker");
+    let recovered = manager
+        .call_with_deadline(
+            "flaky",
             &serde_json::json!({"type": "poll"}),
             Instant::now() + Duration::from_secs(5),
         )
@@ -902,7 +1002,9 @@ async fn process_first_call_gets_cold_start_grace_once() {
         matches!(steady, Err(PluginLoaderError::Timeout(_))),
         "second slow call should time out without grace, got {steady:?}"
     );
-    assert!(!manager.is_running("cold"));
+    // Timing out without grace still only fails this call: the instance
+    // stays warm instead of being retired into another cold start.
+    assert!(manager.is_running("cold"));
     manager.stop_all();
     let _ = fs::remove_dir_all(root);
 }

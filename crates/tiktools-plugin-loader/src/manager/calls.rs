@@ -64,15 +64,18 @@ impl PluginManager {
     /// Calls one plugin instance with an absolute deadline covering queueing
     /// plus execution. The worker discards requests that expire while queued
     /// instead of executing stale work; the waiter gives up at the same
-    /// deadline. A timeout never removes a native instance, while transport
-    /// and protocol errors retire it so the next start loads fresh state.
+    /// deadline. A timeout never removes an instance: it is a per-call
+    /// failure the caller sheds (fail-open), while transport and protocol
+    /// errors retire the generation so the next start loads fresh state.
     ///
-    /// Process instances differ twice: the first call of a generation gets
-    /// cold-start grace (a fresh child may still be building its engine),
-    /// and a timeout retires the instance because the worker enforces the
-    /// same deadline on its I/O and kills the child when it fires. Keeping a
-    /// timed-out process instance would fail the next call instantly with
-    /// "plugin process stdin is unavailable".
+    /// Process instances differ once: the first call of a generation gets
+    /// cold-start grace (a fresh child may still be building its engine).
+    /// A process call that overruns its budget times out in the worker
+    /// without killing the child; the next call reclaims the late response
+    /// and resyncs the framed stream. Retiring on this side's timeout
+    /// instead would murder a healthy generation whenever a call merely
+    /// waited in the queue behind earlier work (the normal case under a
+    /// busy live), forcing a cold restart that re-enters the same queue.
     pub async fn call_with_deadline(
         &self,
         id: &str,
@@ -164,7 +167,7 @@ impl PluginManager {
                 "plugin `{id}` call already expired"
             )));
         }
-        let (instance, is_process, remaining, answer, sent) = {
+        let (instance, remaining, answer, sent) = {
             // Admission and enqueue are synchronous and ordered against package
             // reservation; never hold this mutex across the asynchronous reply.
             let fences = self
@@ -218,33 +221,36 @@ impl PluginManager {
                 deadline,
                 respond,
             }));
-            (instance, is_process, remaining, answer, sent)
+            (instance, remaining, answer, sent)
         };
         sent.map_err(|_| {
             self.remove_failed_worker(id, instance.token);
             PluginLoaderError::Runtime(format!("plugin `{id}` worker is gone"))
         })?;
         // Async wait: no thread is spent here, unlike the old blocking
-        // `recv_timeout` inside `spawn_blocking`. Timeout and worker-death
-        // semantics are unchanged: a dropped oneshot sender means the
-        // worker died without answering, exactly like a disconnected
-        // channel before.
+        // `recv_timeout` inside `spawn_blocking`. A timeout here only
+        // means this caller's budget expired — the call may still be
+        // queued behind earlier work, in which case the worker discards
+        // it as expired without ever touching the plugin. It must not
+        // retire the generation: under load most timeouts are queue
+        // waits, and retiring on them cold-restarts a healthy plugin
+        // into the same queue. Genuine failures (child death, protocol
+        // desync, a child that never answers even the reclaim bound)
+        // arrive as worker errors below and retire through that path.
+        // A dropped oneshot sender means the worker died without
+        // answering, exactly like a disconnected channel before.
         let response = tokio::time::timeout(remaining, answer)
             .await
-            .map_err(|_| {
-                if is_process {
-                    self.remove_failed_worker(id, instance.token);
-                }
-                PluginLoaderError::Timeout(format!("plugin `{id}` call timed out"))
-            })?
+            .map_err(|_| PluginLoaderError::Timeout(format!("plugin `{id}` call timed out")))?
             .map_err(|_| {
                 self.remove_failed_worker(id, instance.token);
                 PluginLoaderError::Runtime(format!("plugin `{id}` worker died"))
             })?;
         let response = match response {
             Ok(response) => response,
-            // The worker discarded this request as expired; the instance
-            // itself is healthy, so it stays running.
+            // The worker discarded this request as expired, or a process
+            // call timed out and will reclaim its late response on the next
+            // call; either way the instance itself is healthy and stays.
             Err(error @ PluginLoaderError::Timeout(_)) => return Err(error),
             Err(error) => {
                 self.remove_failed_worker(id, instance.token);

@@ -40,8 +40,9 @@ use crate::{
 /// Cold-start allowance for the first call of a process generation. A fresh
 /// child may still be building its engine (seconds) while the descriptor
 /// deadline only bounds steady-state calls (textintel answers warm calls in
-/// ~1ms against a 250ms deadline). Without grace the host kills every cold
-/// child before it can warm up, so the plugin can never recover.
+/// ~1ms against a 250ms deadline). Without grace the first call would time
+/// out before the engine exists; with it, a merely slow first call still
+/// fails open per-event while the child finishes warming up in place.
 const PROCESS_FIRST_CALL_GRACE: Duration = Duration::from_secs(10);
 
 /// Default bound for joining a plugin worker during stop/shutdown. A guest
