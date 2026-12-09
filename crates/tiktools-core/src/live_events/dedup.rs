@@ -385,5 +385,14 @@ pub(crate) fn event_tag(base: &tiktools_tiktok::events::CanonicalLiveEvent) -> u
         CanonicalLiveEvent::Social(_) => 5,
         CanonicalLiveEvent::RoomUser(_) => 6,
         CanonicalLiveEvent::Unknown { .. } => 7,
+        CanonicalLiveEvent::Subscribe(_) => 9,
+        CanonicalLiveEvent::Envelope(_) => 10,
+        CanonicalLiveEvent::Control(_) => 11,
+        CanonicalLiveEvent::Question(_) => 12,
+        CanonicalLiveEvent::RoomPin(_) => 13,
+        CanonicalLiveEvent::Room(_) => 14,
+        CanonicalLiveEvent::Banner(_) => 15,
+        CanonicalLiveEvent::GoalUpdate(_) => 16,
+        CanonicalLiveEvent::LinkMic(_) => 17,
     }
 }

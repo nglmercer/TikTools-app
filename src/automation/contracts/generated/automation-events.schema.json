@@ -171,6 +171,43 @@
       ],
       "type": "object"
     },
+    "BannerAutomationData": {
+      "properties": {
+        "describe": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 7,
+            "jsonPath": "common.describe",
+            "method": "WebcastInRoomBannerMessage",
+            "path": "common.describe",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "displayText": {
+          "type": "string"
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "displayText",
+        "describe",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastInRoomBannerMessage"
+    },
     "ChatAutomationData": {
       "properties": {
         "args": {
@@ -382,6 +419,81 @@
       ],
       "type": "object"
     },
+    "ControlAutomationData": {
+      "properties": {
+        "action": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.ControlAction",
+            "fieldNumber": 2,
+            "jsonPath": "action",
+            "method": "WebcastControlMessage",
+            "path": "action",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "floatStyle": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "floatStyle",
+            "method": "WebcastControlMessage",
+            "path": "float_style",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "floatText": {
+          "type": "string"
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "kind": {
+          "description": "Classified lifecycle kind (`stream_paused`, `stream_unpaused`,\n`stream_ended`, `stream_suspended`, `other`, `unknown`), derived\nfrom `action` alone by the canonical control classifier.",
+          "type": "string"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "perceptionAudienceText": {
+          "type": "string"
+        },
+        "tips": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "tips",
+            "method": "WebcastControlMessage",
+            "path": "tips",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "kind",
+        "tips",
+        "floatText",
+        "floatStyle",
+        "perceptionAudienceText",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastControlMessage"
+    },
     "CounterTransition": {
       "description": "Observed cumulative transition; a goal T crosses iff previous < T <= total.",
       "properties": {
@@ -562,6 +674,243 @@
       ],
       "type": "object",
       "x-native-method": "WebcastEmoteChatMessage"
+    },
+    "EnvelopeAutomationData": {
+      "properties": {
+        "businessType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.EnvelopeBusinessType",
+            "fieldNumber": 2,
+            "jsonPath": "envelopeInfo.businessType",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.business_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "createAt": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "envelopeInfo.createAt",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.create_at",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "diamondCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 5,
+            "jsonPath": "envelopeInfo.diamondCount",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.diamond_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "display": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.EnvelopeDisplay",
+            "fieldNumber": 3,
+            "jsonPath": "display",
+            "method": "WebcastEnvelopeMessage",
+            "path": "display",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "envelopeId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "envelopeInfo.envelopeId",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.envelope_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "envelopeIdc": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "envelopeInfo.envelopeIdc",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.envelope_idc",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "followShowStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.EnvelopeFollowShowStatus",
+            "fieldNumber": 12,
+            "jsonPath": "envelopeInfo.followShowStatus",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.follow_show_status",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "peopleCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "envelopeInfo.peopleCount",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.people_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "roomId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 11,
+            "jsonPath": "envelopeInfo.roomId",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.room_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "sendUserAvatarUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sendUserId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 8,
+            "jsonPath": "envelopeInfo.sendUserId",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.send_user_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "sendUserName": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "envelopeInfo.sendUserName",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.send_user_name",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "skinId": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 13,
+            "jsonPath": "envelopeInfo.skinId",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.skin_id",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "superFanCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 16,
+            "jsonPath": "envelopeInfo.superFanCount",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.super_fan_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "unpackAt": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 7,
+            "jsonPath": "envelopeInfo.unpackAt",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.unpack_at",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "voteCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 14,
+            "jsonPath": "envelopeInfo.voteCount",
+            "method": "WebcastEnvelopeMessage",
+            "path": "envelope_info.vote_count",
+            "protobufType": "int32",
+            "transform": "normalized-unsigned"
+          }
+        }
+      },
+      "required": [
+        "envelopeId",
+        "envelopeIdc",
+        "businessType",
+        "display",
+        "diamondCount",
+        "peopleCount",
+        "unpackAt",
+        "sendUserName",
+        "sendUserId",
+        "createAt",
+        "roomId",
+        "followShowStatus",
+        "skinId",
+        "voteCount",
+        "superFanCount",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastEnvelopeMessage"
     },
     "EventDecision": {
       "description": "One typed, auditable decision proposal. The host validates these values\nand reduces overlapping proposals before writing operative decisions under\n`event.intel.decisions`.",
@@ -843,6 +1192,386 @@
       ],
       "type": "object",
       "x-native-method": "WebcastGiftMessage"
+    },
+    "GoalPinInfoAutomationData": {
+      "properties": {
+        "pin": {
+          "type": "boolean"
+        },
+        "pinEndTime": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "subGoalId": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "subGoalIdStr": {
+          "type": "string"
+        },
+        "unpin": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "pin",
+        "unpin",
+        "pinEndTime",
+        "subGoalId",
+        "subGoalIdStr"
+      ],
+      "type": "object"
+    },
+    "GoalSubGoalAutomationData": {
+      "properties": {
+        "giftDiamondCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "giftName": {
+          "type": "string"
+        },
+        "id": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "idStr": {
+          "type": "string"
+        },
+        "progress": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "recommendedHeader": {
+          "type": "string"
+        },
+        "recommendedText": {
+          "type": "string"
+        },
+        "subgoalType": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "target": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "subgoalType",
+        "id",
+        "idStr",
+        "progress",
+        "target",
+        "giftName",
+        "giftDiamondCount",
+        "recommendedText",
+        "recommendedHeader"
+      ],
+      "type": "object"
+    },
+    "GoalUpdateAutomationData": {
+      "properties": {
+        "contributeCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "contributeCount",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contribute_count",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "contributeScore": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "contributeScore",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contribute_score",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "contributeSubgoal": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GoalSubGoalAutomationData"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "contributorAvatarUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contributorDisplayId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "contributorDisplayId",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contributor_display_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "contributorId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "contributorId",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contributor_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "contributorIdStr": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 12,
+            "jsonPath": "contributorIdStr",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "contributor_id_str",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "giftRepeatCount": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 11,
+            "jsonPath": "giftRepeatCount",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "gift_repeat_count",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "goalDescription": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 5,
+            "jsonPath": "goal.description",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.description",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "goalExtra": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 17,
+            "jsonPath": "goalExtra",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal_extra",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "goalId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "goal.id",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "goalIdStr": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 13,
+            "jsonPath": "goal.idStr",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.id_str",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "goalStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "goal.status",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.status",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "goalType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "goal.type",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "indicatorKey": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "indicator.key",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "indicator.key",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "indicatorOp": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "indicator.op",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "indicator.op",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "pinInfo": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/GoalPinInfoAutomationData"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "statsTotalCoins": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "goal.stats.totalCoins",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.stats.total_coins",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "statsTotalContributor": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "goal.stats.totalContributor",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.stats.total_contributor",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "subGoals": {
+          "items": {
+            "$ref": "#/$defs/GoalSubGoalAutomationData"
+          },
+          "type": "array",
+          "x-native-source": {
+            "cardinality": "repeated",
+            "fieldNumber": 4,
+            "jsonPath": "goal.subGoals",
+            "messageType": "webcast.model.gift.model.LiveStreamSubGoal",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "goal.sub_goals",
+            "protobufType": "message",
+            "transform": "normalized-message-array"
+          }
+        },
+        "updateSource": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.GoalMessageSource",
+            "fieldNumber": 16,
+            "jsonPath": "updateSource",
+            "method": "WebcastGoalUpdateMessage",
+            "path": "update_source",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "contributorId",
+        "contributorIdStr",
+        "contributorDisplayId",
+        "contributeCount",
+        "contributeScore",
+        "giftRepeatCount",
+        "updateSource",
+        "goalExtra",
+        "goalId",
+        "goalIdStr",
+        "goalType",
+        "goalStatus",
+        "goalDescription",
+        "indicatorKey",
+        "indicatorOp",
+        "statsTotalCoins",
+        "statsTotalContributor",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastGoalUpdateMessage"
     },
     "IntelComment": {
       "description": "Stable, provider-neutral evidence about one comment's text. Every field\nis optional, absent fields are omitted on the wire, and unknown keys are\ndropped when the host promotes the value. Text fields are limited to\n[`MAX_INTEL_TEXT_CHARS`] characters; scores to `0.0..=1.0` unless noted.",
@@ -1571,6 +2300,581 @@
       "type": "object",
       "x-native-method": "WebcastLikeMessage"
     },
+    "LinkMicAutomationData": {
+      "properties": {
+        "anchorLinkmicId": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "anchorLinkmicId",
+            "method": "WebcastLinkMicMethod",
+            "path": "anchor_linkmic_id",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "anchorLinkmicIdStr": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 37,
+            "jsonPath": "anchorLinkmicIdStr",
+            "method": "WebcastLinkMicMethod",
+            "path": "anchor_linkmic_id_str",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "answer": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 14,
+            "jsonPath": "answer",
+            "method": "WebcastLinkMicMethod",
+            "path": "answer",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "channelId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 8,
+            "jsonPath": "channelId",
+            "method": "WebcastLinkMicMethod",
+            "path": "channel_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "confluenceType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 27,
+            "jsonPath": "confluenceType",
+            "method": "WebcastLinkMicMethod",
+            "path": "confluence_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "dimension": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 11,
+            "jsonPath": "dimension",
+            "method": "WebcastLinkMicMethod",
+            "path": "dimension",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "duration": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 16,
+            "jsonPath": "duration",
+            "method": "WebcastLinkMicMethod",
+            "path": "duration",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "fanTicket": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "fanTicket",
+            "method": "WebcastLinkMicMethod",
+            "path": "fan_ticket",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "fanTicketIconType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 52,
+            "jsonPath": "fanTicketIconType",
+            "method": "WebcastLinkMicMethod",
+            "path": "fan_ticket_icon_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "fromRoomId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 28,
+            "jsonPath": "fromRoomId",
+            "method": "WebcastLinkMicMethod",
+            "path": "from_room_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "fromUserId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 24,
+            "jsonPath": "fromUserId",
+            "method": "WebcastLinkMicMethod",
+            "path": "from_user_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "inviteType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 29,
+            "jsonPath": "inviteType",
+            "method": "WebcastLinkMicMethod",
+            "path": "invite_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "inviteUid": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 13,
+            "jsonPath": "inviteUid",
+            "method": "WebcastLinkMicMethod",
+            "path": "invite_uid",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "layout": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "layout",
+            "method": "WebcastLinkMicMethod",
+            "path": "layout",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "linkedUsers": {
+          "items": {
+            "$ref": "#/$defs/AutomationUser"
+          },
+          "type": "array",
+          "x-native-source": {
+            "cardinality": "repeated",
+            "fieldNumber": 45,
+            "jsonPath": "linkedUsers",
+            "messageType": "webcast.model.base.user.User",
+            "method": "WebcastLinkMicMethod",
+            "path": "linked_users",
+            "protobufType": "message",
+            "transform": "normalized-message-array"
+          }
+        },
+        "linkmicLayout": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 23,
+            "jsonPath": "linkmicLayout",
+            "method": "WebcastLinkMicMethod",
+            "path": "linkmic_layout",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "matchType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 18,
+            "jsonPath": "matchType",
+            "method": "WebcastLinkMicMethod",
+            "path": "match_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "messageType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "messageType",
+            "method": "WebcastLinkMicMethod",
+            "path": "message_type",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "prompts": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 20,
+            "jsonPath": "prompts",
+            "method": "WebcastLinkMicMethod",
+            "path": "prompts",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "replyPrompts": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 48,
+            "jsonPath": "replyPrompts",
+            "method": "WebcastLinkMicMethod",
+            "path": "reply_prompts",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "replyType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.model.data.LinkmicReplyType",
+            "fieldNumber": 47,
+            "jsonPath": "replyType",
+            "method": "WebcastLinkMicMethod",
+            "path": "reply_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "rivalAnchorId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 38,
+            "jsonPath": "rivalAnchorId",
+            "method": "WebcastLinkMicMethod",
+            "path": "rival_anchor_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "rivalLinkmicId": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 39,
+            "jsonPath": "rivalLinkmicId",
+            "method": "WebcastLinkMicMethod",
+            "path": "rival_linkmic_id",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "rivalLinkmicIdStr": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 40,
+            "jsonPath": "rivalLinkmicIdStr",
+            "method": "WebcastLinkMicMethod",
+            "path": "rival_linkmic_id_str",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "scene": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 43,
+            "jsonPath": "scene",
+            "method": "WebcastLinkMicMethod",
+            "path": "scene",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "secApplyUid": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 44,
+            "jsonPath": "secApplyUid",
+            "method": "WebcastLinkMicMethod",
+            "path": "sec_apply_uid",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "secFromUserId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 46,
+            "jsonPath": "secFromUserId",
+            "method": "WebcastLinkMicMethod",
+            "path": "sec_from_user_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "secInviteUid": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 42,
+            "jsonPath": "secInviteUid",
+            "method": "WebcastLinkMicMethod",
+            "path": "sec_invite_uid",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "secToUserId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 49,
+            "jsonPath": "secToUserId",
+            "method": "WebcastLinkMicMethod",
+            "path": "sec_to_user_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "showPopup": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 41,
+            "jsonPath": "showPopup",
+            "method": "WebcastLinkMicMethod",
+            "path": "show_popup",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        },
+        "startTime": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 15,
+            "jsonPath": "startTime",
+            "method": "WebcastLinkMicMethod",
+            "path": "start_time",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "startTimeMs": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 26,
+            "jsonPath": "startTimeMs",
+            "method": "WebcastLinkMicMethod",
+            "path": "start_time_ms",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "subType": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 30,
+            "jsonPath": "subType",
+            "method": "WebcastLinkMicMethod",
+            "path": "sub_type",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "theme": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 12,
+            "jsonPath": "theme",
+            "method": "WebcastLinkMicMethod",
+            "path": "theme",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "tips": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 25,
+            "jsonPath": "tips",
+            "method": "WebcastLinkMicMethod",
+            "path": "tips",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "toUserId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 21,
+            "jsonPath": "toUserId",
+            "method": "WebcastLinkMicMethod",
+            "path": "to_user_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "totalLinkmicFanTicket": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 7,
+            "jsonPath": "totalLinkmicFanTicket",
+            "method": "WebcastLinkMicMethod",
+            "path": "total_linkmic_fan_ticket",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "userId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 5,
+            "jsonPath": "userId",
+            "method": "WebcastLinkMicMethod",
+            "path": "user_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "vendor": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "vendor",
+            "method": "WebcastLinkMicMethod",
+            "path": "vendor",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "win": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 19,
+            "jsonPath": "win",
+            "method": "WebcastLinkMicMethod",
+            "path": "win",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "messageType",
+        "anchorLinkmicId",
+        "anchorLinkmicIdStr",
+        "userId",
+        "fanTicket",
+        "totalLinkmicFanTicket",
+        "channelId",
+        "layout",
+        "vendor",
+        "dimension",
+        "theme",
+        "inviteUid",
+        "answer",
+        "startTime",
+        "startTimeMs",
+        "duration",
+        "matchType",
+        "win",
+        "showPopup",
+        "prompts",
+        "toUserId",
+        "linkmicLayout",
+        "fromUserId",
+        "tips",
+        "confluenceType",
+        "fromRoomId",
+        "inviteType",
+        "subType",
+        "rivalAnchorId",
+        "rivalLinkmicId",
+        "rivalLinkmicIdStr",
+        "secInviteUid",
+        "scene",
+        "secApplyUid",
+        "secFromUserId",
+        "secToUserId",
+        "replyType",
+        "replyPrompts",
+        "fanTicketIconType",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastLinkMicMethod"
+    },
     "MemberAutomationData": {
       "properties": {
         "action": {
@@ -1674,6 +2978,370 @@
         "reason"
       ],
       "type": "object"
+    },
+    "QuestionAutomationData": {
+      "properties": {
+        "answerFrom": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 21,
+            "jsonPath": "data.answerFrom",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.answer_from",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "answerStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "data.answerStatus",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.answer_status",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "content": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "data.content",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.content",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "createFrom": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 20,
+            "jsonPath": "data.createFrom",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.create_from",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "createTime": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "data.createTime",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.create_time",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "questionId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 1,
+            "jsonPath": "data.questionId",
+            "method": "WebcastQuestionNewMessage",
+            "path": "data.question_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "questionId",
+        "content",
+        "answerStatus",
+        "createTime",
+        "createFrom",
+        "answerFrom",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastQuestionNewMessage"
+    },
+    "RoomAutomationData": {
+      "properties": {
+        "content": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 2,
+            "jsonPath": "content",
+            "method": "WebcastRoomMessage",
+            "path": "content",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "iconUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "isWelcome": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 7,
+            "jsonPath": "isWelcome",
+            "method": "WebcastRoomMessage",
+            "path": "is_welcome",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "scene": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 6,
+            "jsonPath": "scene",
+            "method": "WebcastRoomMessage",
+            "path": "scene",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "schema": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 11,
+            "jsonPath": "schema",
+            "method": "WebcastRoomMessage",
+            "path": "schema",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "showDurationMs": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "showDurationMs",
+            "method": "WebcastRoomMessage",
+            "path": "show_duration_ms",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "signature": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 12,
+            "jsonPath": "signature",
+            "method": "WebcastRoomMessage",
+            "path": "signature",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "signatureVersion": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 13,
+            "jsonPath": "signatureVersion",
+            "method": "WebcastRoomMessage",
+            "path": "signature_version",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "source": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "source",
+            "method": "WebcastRoomMessage",
+            "path": "source",
+            "protobufType": "int32",
+            "transform": "native"
+          }
+        },
+        "subScene": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "subScene",
+            "method": "WebcastRoomMessage",
+            "path": "sub_scene",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "supportLandscape": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 3,
+            "jsonPath": "supprotLandscape",
+            "method": "WebcastRoomMessage",
+            "path": "supprot_landscape",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "content",
+        "source",
+        "scene",
+        "subScene",
+        "isWelcome",
+        "supportLandscape",
+        "showDurationMs",
+        "schema",
+        "signature",
+        "signatureVersion",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastRoomMessage"
+    },
+    "RoomPinAutomationData": {
+      "properties": {
+        "action": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.PinMessage_actionType",
+            "fieldNumber": 33,
+            "jsonPath": "action",
+            "method": "WebcastRoomPinMessage",
+            "path": "action",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "displayDuration": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 34,
+            "jsonPath": "displayDuration",
+            "method": "WebcastRoomPinMessage",
+            "path": "display_duration",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "ecStreamerKey": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 36,
+            "jsonPath": "ecStreamerKey",
+            "method": "WebcastRoomPinMessage",
+            "path": "ec_streamer_key",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "pinMsgId": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 35,
+            "jsonPath": "pinMsgId",
+            "method": "WebcastRoomPinMessage",
+            "path": "pin_msg_id",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "pinTime": {
+          "format": "int64",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 31,
+            "jsonPath": "pinTime",
+            "method": "WebcastRoomPinMessage",
+            "path": "pin_time",
+            "protobufType": "int64",
+            "transform": "native"
+          }
+        },
+        "pinnedMethod": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 30,
+            "jsonPath": "method",
+            "method": "WebcastRoomPinMessage",
+            "path": "method",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "action",
+        "pinnedMethod",
+        "pinTime",
+        "displayDuration",
+        "pinMsgId",
+        "ecStreamerKey",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastRoomPinMessage"
     },
     "RoomStatsAutomationData": {
       "properties": {
@@ -1826,6 +3494,185 @@
       ],
       "type": "object",
       "x-native-method": "WebcastSocialMessage"
+    },
+    "SubscribeAutomationData": {
+      "properties": {
+        "exhibitionType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.ExhibitionType",
+            "fieldNumber": 3,
+            "jsonPath": "exhibitionType",
+            "method": "WebcastSubNotifyMessage",
+            "path": "exhibition_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "giftSource": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.GiftSource",
+            "fieldNumber": 11,
+            "jsonPath": "giftSource",
+            "method": "WebcastSubNotifyMessage",
+            "path": "gift_source",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "isCustom": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 10,
+            "jsonPath": "isCustom",
+            "method": "WebcastSubNotifyMessage",
+            "path": "is_custom",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        },
+        "isHistory": {
+          "type": "boolean"
+        },
+        "isSend": {
+          "type": "boolean",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 9,
+            "jsonPath": "isSend",
+            "method": "WebcastSubNotifyMessage",
+            "path": "is_send",
+            "protobufType": "bool",
+            "transform": "native"
+          }
+        },
+        "messageDisplayStyle": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.MessageDisplayStyle",
+            "fieldNumber": 12,
+            "jsonPath": "messageDisplayStyle",
+            "method": "WebcastSubNotifyMessage",
+            "path": "message_display_style",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "messageType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.MessageType",
+            "fieldNumber": 7,
+            "jsonPath": "messageType",
+            "method": "WebcastSubNotifyMessage",
+            "path": "message_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "method": {
+          "type": "string"
+        },
+        "msgId": {
+          "type": "string"
+        },
+        "oldSubscribeStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.OldSubscribeStatus",
+            "fieldNumber": 6,
+            "jsonPath": "oldSubscribeStatus",
+            "method": "WebcastSubNotifyMessage",
+            "path": "old_subscribe_status",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "packageId": {
+          "type": "string",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 14,
+            "jsonPath": "packageId",
+            "method": "WebcastSubNotifyMessage",
+            "path": "package_id",
+            "protobufType": "string",
+            "transform": "native"
+          }
+        },
+        "subMonth": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "fieldNumber": 4,
+            "jsonPath": "subMonth",
+            "method": "WebcastSubNotifyMessage",
+            "path": "sub_month",
+            "protobufType": "int64",
+            "transform": "normalized-unsigned"
+          }
+        },
+        "subscribeType": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.SubscribeType",
+            "fieldNumber": 5,
+            "jsonPath": "subscribeType",
+            "method": "WebcastSubNotifyMessage",
+            "path": "subscribe_type",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        },
+        "subscribingStatus": {
+          "format": "int32",
+          "type": "integer",
+          "x-native-source": {
+            "cardinality": "optional",
+            "enumType": "webcast.im.SubscribingStatus",
+            "fieldNumber": 8,
+            "jsonPath": "subscribingStatus",
+            "method": "WebcastSubNotifyMessage",
+            "path": "subscribing_status",
+            "protobufType": "enum",
+            "transform": "native"
+          }
+        }
+      },
+      "required": [
+        "subMonth",
+        "subscribeType",
+        "oldSubscribeStatus",
+        "subscribingStatus",
+        "exhibitionType",
+        "messageType",
+        "giftSource",
+        "messageDisplayStyle",
+        "isSend",
+        "isCustom",
+        "packageId",
+        "method",
+        "msgId",
+        "isHistory"
+      ],
+      "type": "object",
+      "x-native-method": "WebcastSubNotifyMessage"
     }
   },
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -1846,6 +3693,9 @@
     "automationUser": {
       "$ref": "#/$defs/AutomationUser"
     },
+    "banner": {
+      "$ref": "#/$defs/BannerAutomationData"
+    },
     "chat": {
       "$ref": "#/$defs/ChatAutomationData"
     },
@@ -1855,14 +3705,26 @@
     "connection": {
       "$ref": "#/$defs/ConnectionAutomationData"
     },
+    "control": {
+      "$ref": "#/$defs/ControlAutomationData"
+    },
     "emoteChat": {
       "$ref": "#/$defs/EmoteChatAutomationData"
+    },
+    "envelope": {
+      "$ref": "#/$defs/EnvelopeAutomationData"
     },
     "gift": {
       "$ref": "#/$defs/GiftAutomationData"
     },
+    "goalUpdate": {
+      "$ref": "#/$defs/GoalUpdateAutomationData"
+    },
     "like": {
       "$ref": "#/$defs/LikeAutomationData"
+    },
+    "linkMic": {
+      "$ref": "#/$defs/LinkMicAutomationData"
     },
     "member": {
       "$ref": "#/$defs/MemberAutomationData"
@@ -1873,11 +3735,23 @@
     "pointsAwarded": {
       "$ref": "#/$defs/PointsAwardedAutomationData"
     },
+    "question": {
+      "$ref": "#/$defs/QuestionAutomationData"
+    },
+    "room": {
+      "$ref": "#/$defs/RoomAutomationData"
+    },
+    "roomPin": {
+      "$ref": "#/$defs/RoomPinAutomationData"
+    },
     "roomStats": {
       "$ref": "#/$defs/RoomStatsAutomationData"
     },
     "social": {
       "$ref": "#/$defs/SocialAutomationData"
+    },
+    "subscribe": {
+      "$ref": "#/$defs/SubscribeAutomationData"
     }
   },
   "required": [
@@ -1893,6 +3767,15 @@
     "social",
     "member",
     "roomStats",
+    "subscribe",
+    "envelope",
+    "control",
+    "question",
+    "roomPin",
+    "room",
+    "banner",
+    "goalUpdate",
+    "linkMic",
     "connection",
     "pointsAwarded",
     "pluginEmit",

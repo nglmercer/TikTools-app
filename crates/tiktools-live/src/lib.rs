@@ -229,6 +229,8 @@ pub fn canonical_trigger(topic: &str) -> Option<&'static str> {
         "tiktok.share" => Some("live.share"),
         "tiktok.join" => Some("live.join"),
         "tiktok.room_stats" => Some("live.room_stats"),
+        "tiktok.subscribe" => Some("live.subscribe"),
+        "tiktok.question" => Some("live.question"),
         "tiktok.connected" => Some("live.connected"),
         "tiktok.disconnected" => Some("live.disconnected"),
         _ => None,

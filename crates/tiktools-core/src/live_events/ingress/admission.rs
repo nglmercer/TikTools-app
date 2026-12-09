@@ -11,6 +11,8 @@ pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {
         // Every gift packet can contribute a monetary increment. Protect
         // progress as well as finals with the existing bounded backpressure.
         CanonicalLiveEvent::Gift(_) => DataClass::Critical,
+        // Subscriptions and red envelopes carry monetary value like gifts.
+        CanonicalLiveEvent::Subscribe(_) | CanonicalLiveEvent::Envelope(_) => DataClass::Critical,
         CanonicalLiveEvent::Social(social) => {
             match tiktools_tiktok::events::classify_social_action(social.action) {
                 tiktools_tiktok::events::SocialKind::Follow
@@ -21,8 +23,9 @@ pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {
                 | tiktools_tiktok::events::SocialKind::Unknown => DataClass::Sheddable,
             }
         }
-        // Chat, likes, joins, room stats, and unknown payloads are
-        // high-volume ticks: shed with counters, never block the pump.
+        // Chat, likes, joins, room stats, control, questions, pins, room
+        // notices, banners, goal updates, link mics, and unknown payloads
+        // are high-volume ticks: shed with counters, never block the pump.
         _ => DataClass::Sheddable,
     }
 }
@@ -31,8 +34,8 @@ pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {
 /// path, where the canonical event is no longer available and only the
 /// published type string remains. THE TWO MUST STAY IN SYNC for the
 /// `tiktok.` namespace: critical native kinds are exactly gifts, follows,
-/// shares and subscriptions; every other native kind — including new ones
-/// — is sheddable noise, mirroring the canonical rule's default arm.
+/// shares, subscriptions and envelopes; every other native kind — including
+/// new ones — is sheddable noise, mirroring the canonical rule's default arm.
 ///
 /// Both live namespaces classify the same way: `tiktok.` is the native
 /// platform namespace and `live.` is the normalized cross-platform

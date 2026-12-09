@@ -56,7 +56,9 @@ async fn stalled_persistence_never_hides_originals_and_saturation_is_accounted()
     })
     .await
     .unwrap();
-    assert!(core.live_ingress.effects_dropped.load(Ordering::Relaxed) > 0);
+    // Chat is a noise kind: saturation sheds from the noise budget
+    // (`effects_noise_shed`), not the critical-drop counter.
+    assert!(core.live_ingress.effects_noise_shed.load(Ordering::Relaxed) > 0);
     core.live_points_work.stall_for_test(Duration::ZERO);
     tokio::time::timeout(Duration::from_secs(5), worker)
         .await
@@ -64,7 +66,8 @@ async fn stalled_persistence_never_hides_originals_and_saturation_is_accounted()
         .unwrap();
     assert_eq!(
         core.live_ingress.effects_processed.load(Ordering::Relaxed)
-            + core.live_ingress.effects_dropped.load(Ordering::Relaxed),
+            + core.live_ingress.effects_dropped.load(Ordering::Relaxed)
+            + core.live_ingress.effects_noise_shed.load(Ordering::Relaxed),
         300
     );
     assert_eq!(core.live_ingress.effects_queued.load(Ordering::Relaxed), 0);

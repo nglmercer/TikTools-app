@@ -292,7 +292,11 @@ export function registrySource(schema: JsonRecord): string {
         };
       }));
     }
-    const hasUser = eventType.startsWith('tiktok.') && !['tiktok.room_stats', 'tiktok.connected', 'tiktok.disconnected'].includes(eventType);
+    const hasUser = eventType.startsWith('tiktok.') && ![
+      'tiktok.room_stats', 'tiktok.connected', 'tiktok.disconnected',
+      'tiktok.envelope', 'tiktok.control', 'tiktok.room_notice',
+      'tiktok.banner', 'tiktok.goal_update', 'tiktok.link_mic',
+    ].includes(eventType);
     const intelScope = eventType === 'tiktok.chat' ? 'chat' : hasUser ? 'user' : 'processing';
     const sampleData: JsonRecord = {};
     for (const [key, value] of Object.entries(contract.properties ?? {})) {

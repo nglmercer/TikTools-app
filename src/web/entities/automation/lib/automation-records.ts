@@ -139,6 +139,8 @@ export const GENERIC_TRIGGER_ALIASES: Readonly<Record<string, string>> = {
   'tiktok.share': 'live.share',
   'tiktok.join': 'live.join',
   'tiktok.room_stats': 'live.room_stats',
+  'tiktok.subscribe': 'live.subscribe',
+  'tiktok.question': 'live.question',
   'tiktok.connected': 'live.connected',
   'tiktok.disconnected': 'live.disconnected',
 };

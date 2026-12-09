@@ -38,6 +38,14 @@ export interface AutomationUser {
   "userId"?: string | null;
 }
 
+export interface BannerAutomationData {
+  "describe": string;
+  "displayText": string;
+  "isHistory": boolean;
+  "method": string;
+  "msgId": string;
+}
+
 export interface ChatAutomationData {
   "args"?: string | null;
   "command"?: string | null;
@@ -78,6 +86,18 @@ export interface ConnectionAutomationData {
   "uniqueId": string;
 }
 
+export interface ControlAutomationData {
+  "action": number;
+  "floatStyle": number;
+  "floatText": string;
+  "isHistory": boolean;
+  "kind": string;
+  "method": string;
+  "msgId": string;
+  "perceptionAudienceText": string;
+  "tips": string;
+}
+
 export interface CounterTransition {
   "previous": number;
   "total": number;
@@ -104,6 +124,28 @@ export interface EmoteChatAutomationData {
   "isHistory": boolean;
   "method": string;
   "msgId": string;
+}
+
+export interface EnvelopeAutomationData {
+  "businessType": number;
+  "createAt": string;
+  "diamondCount": number;
+  "display": number;
+  "envelopeId": string;
+  "envelopeIdc": string;
+  "followShowStatus": number;
+  "isHistory": boolean;
+  "method": string;
+  "msgId": string;
+  "peopleCount": number;
+  "roomId": string;
+  "sendUserAvatarUrl"?: string | null;
+  "sendUserId": string;
+  "sendUserName": string;
+  "skinId": number;
+  "superFanCount": number;
+  "unpackAt": number;
+  "voteCount": number;
 }
 
 export interface EventDecision {
@@ -146,6 +188,53 @@ export interface GiftAutomationData {
   "repeatCount": number;
   "repeatEnd": boolean;
   "streakable": boolean;
+}
+
+export interface GoalPinInfoAutomationData {
+  "pin": boolean;
+  "pinEndTime": number;
+  "subGoalId": number;
+  "subGoalIdStr": string;
+  "unpin": boolean;
+}
+
+export interface GoalSubGoalAutomationData {
+  "giftDiamondCount": number;
+  "giftName": string;
+  "id": number;
+  "idStr": string;
+  "progress": number;
+  "recommendedHeader": string;
+  "recommendedText": string;
+  "subgoalType": number;
+  "target": number;
+}
+
+export interface GoalUpdateAutomationData {
+  "contributeCount": number;
+  "contributeScore": number;
+  "contributeSubgoal"?: { "giftDiamondCount": number; "giftName": string; "id": number; "idStr": string; "progress": number; "recommendedHeader": string; "recommendedText": string; "subgoalType": number; "target": number } | null;
+  "contributorAvatarUrl"?: string | null;
+  "contributorDisplayId": string;
+  "contributorId": number;
+  "contributorIdStr": string;
+  "giftRepeatCount": number;
+  "goalDescription": string;
+  "goalExtra": string;
+  "goalId": number;
+  "goalIdStr": string;
+  "goalStatus": number;
+  "goalType": number;
+  "indicatorKey": string;
+  "indicatorOp": number;
+  "isHistory": boolean;
+  "method": string;
+  "msgId": string;
+  "pinInfo"?: { "pin": boolean; "pinEndTime": number; "subGoalId": number; "subGoalIdStr": string; "unpin": boolean } | null;
+  "statsTotalCoins": number;
+  "statsTotalContributor": number;
+  "subGoals"?: { "giftDiamondCount": number; "giftName": string; "id": number; "idStr": string; "progress": number; "recommendedHeader": string; "recommendedText": string; "subgoalType": number; "target": number }[];
+  "updateSource": number;
 }
 
 export interface IntelComment {
@@ -272,6 +361,52 @@ export interface LikeAutomationData {
   "total": number;
 }
 
+export interface LinkMicAutomationData {
+  "anchorLinkmicId": number;
+  "anchorLinkmicIdStr": string;
+  "answer": number;
+  "channelId": number;
+  "confluenceType": number;
+  "dimension": number;
+  "duration": number;
+  "fanTicket": number;
+  "fanTicketIconType": number;
+  "fromRoomId": number;
+  "fromUserId": number;
+  "inviteType": number;
+  "inviteUid": number;
+  "isHistory": boolean;
+  "layout": number;
+  "linkedUsers"?: { "avatarUrl": string | null; "isModerator": boolean | null; "isSubscriber": boolean | null; "nickname": string; "secUid": string; "uniqueId": string; "userId": string | null }[];
+  "linkmicLayout": number;
+  "matchType": number;
+  "messageType": number;
+  "method": string;
+  "msgId": string;
+  "prompts": string;
+  "replyPrompts": string;
+  "replyType": number;
+  "rivalAnchorId": number;
+  "rivalLinkmicId": number;
+  "rivalLinkmicIdStr": string;
+  "scene": number;
+  "secApplyUid": number;
+  "secFromUserId": string;
+  "secInviteUid": number;
+  "secToUserId": string;
+  "showPopup": boolean;
+  "startTime": number;
+  "startTimeMs": number;
+  "subType": number;
+  "theme": string;
+  "tips": string;
+  "toUserId": number;
+  "totalLinkmicFanTicket": number;
+  "userId": number;
+  "vendor": number;
+  "win": boolean;
+}
+
 export interface MemberAutomationData {
   "action": number;
   "isHistory": boolean;
@@ -295,6 +430,47 @@ export interface PointsAwardedAutomationData {
   "uniqueId": string;
 }
 
+export interface QuestionAutomationData {
+  "answerFrom": number;
+  "answerStatus": number;
+  "content": string;
+  "createFrom": number;
+  "createTime": number;
+  "isHistory": boolean;
+  "method": string;
+  "msgId": string;
+  "questionId": number;
+}
+
+export interface RoomAutomationData {
+  "content": string;
+  "iconUrl"?: string | null;
+  "isHistory": boolean;
+  "isWelcome": boolean;
+  "method": string;
+  "msgId": string;
+  "scene": string;
+  "schema": string;
+  "showDurationMs": number;
+  "signature": string;
+  "signatureVersion": string;
+  "source": number;
+  "subScene": string;
+  "supportLandscape": boolean;
+}
+
+export interface RoomPinAutomationData {
+  "action": number;
+  "displayDuration": number;
+  "ecStreamerKey": string;
+  "isHistory": boolean;
+  "method": string;
+  "msgId": string;
+  "pinMsgId": number;
+  "pinTime": number;
+  "pinnedMethod": string;
+}
+
 export interface RoomStatsAutomationData {
   "anonymous": number;
   "isHistory": boolean;
@@ -314,4 +490,21 @@ export interface SocialAutomationData {
   "method": string;
   "msgId": string;
   "shareCount": number;
+}
+
+export interface SubscribeAutomationData {
+  "exhibitionType": number;
+  "giftSource": number;
+  "isCustom": boolean;
+  "isHistory": boolean;
+  "isSend": boolean;
+  "messageDisplayStyle": number;
+  "messageType": number;
+  "method": string;
+  "msgId": string;
+  "oldSubscribeStatus": number;
+  "packageId": string;
+  "subMonth": number;
+  "subscribeType": number;
+  "subscribingStatus": number;
 }

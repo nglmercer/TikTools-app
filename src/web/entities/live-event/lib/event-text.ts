@@ -37,6 +37,14 @@ export function eventText(event: DisplayEvent, t: Translate): string {
       return t('feed.events.shared');
     case 'chatMessage':
       return String(params.comment ?? event.text);
+    case 'subscribed':
+      return t('feed.events.subscribed');
+    case 'envelopeSent':
+      return t('feed.events.envelopeSent', { diamonds: params.diamondCount ?? 0 });
+    case 'roomPin': {
+      const action = Number(params.action ?? 1);
+      return t(action === 1 ? 'feed.events.roomPinned' : action === 2 ? 'feed.events.roomUnpinned' : 'feed.events.roomPinUpdated');
+    }
     default:
       return event.text;
   }

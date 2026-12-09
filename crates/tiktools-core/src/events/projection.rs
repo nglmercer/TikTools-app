@@ -4,7 +4,23 @@ use serde_json::Value;
 
 pub(super) fn project_creator_event(cursor: u64, value: &Value) -> Option<CreatorFeedEvent> {
     let kind = value.get("kind")?.as_str()?;
-    if !matches!(kind, "chat" | "gift" | "like" | "member" | "social") {
+    if !matches!(
+        kind,
+        "chat"
+            | "gift"
+            | "like"
+            | "member"
+            | "social"
+            | "subscribe"
+            | "envelope"
+            | "control"
+            | "question"
+            | "room_pin"
+            | "room_notice"
+            | "banner"
+            | "goal_update"
+            | "link_mic"
+    ) {
         return None;
     }
     let clean = |value: &str, max| {

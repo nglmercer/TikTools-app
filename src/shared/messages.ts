@@ -63,7 +63,9 @@ export type ActionOptionMeta = {
 export type ActionOptionItem = { value: string; label: string; disabled?: boolean; meta?: ActionOptionMeta };
 
 export type UiEvent = {
-  kind: 'chat' | 'gift' | 'like' | 'member' | 'social';
+  kind:
+    | 'chat' | 'gift' | 'like' | 'member' | 'social'
+    | 'subscribe' | 'envelope' | 'control' | 'question' | 'room_pin' | 'room_notice' | 'banner' | 'goal_update' | 'link_mic';
   author: string;
   nickname?: string;
   text: string;

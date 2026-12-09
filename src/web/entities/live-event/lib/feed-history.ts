@@ -18,7 +18,10 @@ export interface FeedHistoryAdapter {
   clear(): void;
 }
 
-const KINDS = new Set(['chat', 'gift', 'like', 'member', 'social']);
+const KINDS = new Set([
+  'chat', 'gift', 'like', 'member', 'social',
+  'subscribe', 'envelope', 'control', 'question', 'room_pin', 'room_notice', 'banner', 'goal_update', 'link_mic',
+]);
 
 function isSavedEvent(value: unknown): value is DisplayEvent {
   if (!value || typeof value !== 'object') return false;

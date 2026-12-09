@@ -11,6 +11,64 @@ use crate::NativeLiveEvent;
 use serde_json::json;
 
 #[cfg(feature = "native-tiktok")]
+fn automation_user(user: &tiktools_tiktok::events::EventUser) -> crate::contracts::AutomationUser {
+    crate::contracts::AutomationUser {
+        user_id: (user.id != 0).then(|| user.id.to_string()),
+        unique_id: clean_unique_id(&user.unique_id).unwrap_or_else(|| "viewer".to_owned()),
+        nickname: user.nickname.clone(),
+        sec_uid: user.sec_uid.clone(),
+        avatar_url: user.avatar_url.clone(),
+        is_subscriber: user.is_subscriber,
+        is_moderator: user.is_moderator,
+    }
+}
+
+#[cfg(feature = "native-tiktok")]
+fn goal_subgoal_automation(
+    subgoal: &tiktools_tiktok::events::GoalSubGoal,
+) -> crate::contracts::GoalSubGoalAutomationData {
+    crate::contracts::GoalSubGoalAutomationData {
+        subgoal_type: subgoal.subgoal_type,
+        id: subgoal.id,
+        id_str: subgoal.id_str.clone(),
+        progress: subgoal.progress,
+        target: subgoal.target,
+        gift_name: subgoal.gift_name.clone(),
+        gift_diamond_count: subgoal.gift_diamond_count,
+        recommended_text: subgoal.recommended_text.clone(),
+        recommended_header: subgoal.recommended_header.clone(),
+    }
+}
+
+#[cfg(feature = "native-tiktok")]
+fn goal_pin_automation(
+    pin_info: &tiktools_tiktok::events::GoalPinInfo,
+) -> crate::contracts::GoalPinInfoAutomationData {
+    crate::contracts::GoalPinInfoAutomationData {
+        pin: pin_info.pin,
+        unpin: pin_info.unpin,
+        pin_end_time: pin_info.pin_end_time,
+        sub_goal_id: pin_info.sub_goal_id,
+        sub_goal_id_str: pin_info.sub_goal_id_str.clone(),
+    }
+}
+
+/// Stable wire name of a classified control kind, matching the canonical
+/// `ControlKind` serde names.
+#[cfg(feature = "native-tiktok")]
+fn control_kind_name(kind: tiktools_tiktok::events::ControlKind) -> &'static str {
+    use tiktools_tiktok::events::ControlKind;
+    match kind {
+        ControlKind::StreamPaused => "stream_paused",
+        ControlKind::StreamUnpaused => "stream_unpaused",
+        ControlKind::StreamEnded => "stream_ended",
+        ControlKind::StreamSuspended => "stream_suspended",
+        ControlKind::Other => "other",
+        ControlKind::Unknown => "unknown",
+    }
+}
+
+#[cfg(feature = "native-tiktok")]
 fn automation_emotes(
     emotes: &[tiktools_tiktok::events::LiveEmote],
 ) -> Vec<crate::contracts::ChatAutomationEmote> {
@@ -34,7 +92,12 @@ impl AppCore {
         event: &NativeLiveEvent,
         context: Option<&LiveContext>,
     ) -> Option<(serde_json::Value, PointAction, AwardOptions, &'static str)> {
-        let user = native_user(event)?;
+        // User-less kinds (envelope, control, room notice, banner, goal
+        // update, link mic) supply their own display author in their arm;
+        // the default user keeps their empty fields out of the shared
+        // avatar/role stamps below.
+        let fallback_user = tiktools_tiktok::events::EventUser::default();
+        let user = native_user(event).unwrap_or(&fallback_user);
         let unique_id = clean_unique_id(&user.unique_id).unwrap_or_else(|| "viewer".to_owned());
         let base_options = || AwardOptions {
             user_id: (user.id != 0).then(|| user.id.to_string()),
@@ -173,6 +236,218 @@ impl AppCore {
                     point_action,
                     base_options(),
                     reason,
+                ))
+            }
+            tiktools_tiktok::events::CanonicalLiveEvent::Subscribe(subscribe) => Some((
+                json!({
+                    "kind": "subscribe",
+                    "author": unique_id,
+                    "nickname": user.nickname,
+                    "text": "subscribed to the creator",
+                    "subMonth": subscribe.sub_month,
+                    "i18nKey": "subscribed",
+                    "i18nParams": {"subMonth": subscribe.sub_month}
+                }),
+                // No points action is defined for subscriptions; the
+                // automation event above is the integration surface.
+                PointAction::Manual,
+                base_options(),
+                "subscribe",
+            )),
+            tiktools_tiktok::events::CanonicalLiveEvent::Envelope(envelope) => {
+                let author = clean_unique_id(&envelope.send_user_name)
+                    .or_else(|| {
+                        (!envelope.send_user_id.is_empty()).then(|| envelope.send_user_id.clone())
+                    })
+                    .unwrap_or_else(|| "viewer".to_owned());
+                let text = if envelope.diamond_count > 0 {
+                    format!("sent a red envelope ({})", envelope.diamond_count)
+                } else {
+                    "sent a red envelope".to_owned()
+                };
+                let mut ui_event = json!({
+                    "kind": "envelope",
+                    "author": author,
+                    "nickname": envelope.send_user_name,
+                    "text": text,
+                    "diamondCount": envelope.diamond_count,
+                    "peopleCount": envelope.people_count,
+                    "i18nKey": "envelopeSent",
+                    "i18nParams": {"diamondCount": envelope.diamond_count, "peopleCount": envelope.people_count}
+                });
+                if let Some(avatar_url) = envelope.send_user_avatar_url.as_ref() {
+                    ui_event["avatarUrl"] = json!(avatar_url);
+                }
+                Some((ui_event, PointAction::Manual, base_options(), "envelope"))
+            }
+            tiktools_tiktok::events::CanonicalLiveEvent::Control(control) => {
+                use tiktools_tiktok::events::ControlKind;
+                let author = context
+                    .and_then(|context| clean_unique_id(&context.unique_id))
+                    .unwrap_or_else(|| "viewer".to_owned());
+                let kind = tiktools_tiktok::events::classify_control_action(control.action);
+                let kind_name = control_kind_name(kind);
+                let text = if !control.tips.is_empty() {
+                    control.tips.clone()
+                } else if !control.float_text.is_empty() {
+                    control.float_text.clone()
+                } else if !control.perception_audience_text.is_empty() {
+                    control.perception_audience_text.clone()
+                } else {
+                    match kind {
+                        ControlKind::StreamPaused => "stream paused",
+                        ControlKind::StreamUnpaused => "stream resumed",
+                        ControlKind::StreamEnded => "stream ended",
+                        ControlKind::StreamSuspended => "stream suspended",
+                        ControlKind::Other | ControlKind::Unknown => "stream control",
+                    }
+                    .to_owned()
+                };
+                Some((
+                    json!({
+                        "kind": "control",
+                        "author": author.clone(),
+                        "nickname": author,
+                        "text": text,
+                        "controlKind": kind_name,
+                        "action": control.action,
+                        "i18nKey": "control",
+                        "i18nParams": {"kind": kind_name, "action": control.action}
+                    }),
+                    PointAction::Manual,
+                    base_options(),
+                    "control",
+                ))
+            }
+            tiktools_tiktok::events::CanonicalLiveEvent::Question(question) => Some((
+                json!({
+                    "kind": "question",
+                    "author": unique_id,
+                    "nickname": user.nickname,
+                    "text": question.content,
+                    "questionId": question.question_id,
+                    "i18nKey": "questionMessage",
+                    "i18nParams": {"content": question.content}
+                }),
+                PointAction::Manual,
+                base_options(),
+                "question",
+            )),
+            tiktools_tiktok::events::CanonicalLiveEvent::RoomPin(pin) => {
+                let text = match pin.action {
+                    1 => "pinned a message",
+                    2 => "unpinned a message",
+                    _ => "updated a pinned message",
+                };
+                Some((
+                    json!({
+                        "kind": "room_pin",
+                        "author": unique_id,
+                        "nickname": user.nickname,
+                        "text": text,
+                        "pinMsgId": pin.pin_msg_id,
+                        "pinnedMethod": pin.pinned_method,
+                        "i18nKey": "roomPin",
+                        "i18nParams": {"action": pin.action, "pinMsgId": pin.pin_msg_id}
+                    }),
+                    PointAction::Manual,
+                    base_options(),
+                    "room_pin",
+                ))
+            }
+            tiktools_tiktok::events::CanonicalLiveEvent::Room(room) => {
+                let author = context
+                    .and_then(|context| clean_unique_id(&context.unique_id))
+                    .unwrap_or_else(|| "viewer".to_owned());
+                let mut ui_event = json!({
+                    "kind": "room_notice",
+                    "author": author.clone(),
+                    "nickname": author,
+                    "text": room.content,
+                    "i18nKey": "roomNotice",
+                    "i18nParams": {"content": room.content}
+                });
+                if let Some(icon_url) = room.icon_url.as_ref() {
+                    ui_event["iconUrl"] = json!(icon_url);
+                }
+                Some((ui_event, PointAction::Manual, base_options(), "room_notice"))
+            }
+            tiktools_tiktok::events::CanonicalLiveEvent::Banner(banner) => {
+                let author = context
+                    .and_then(|context| clean_unique_id(&context.unique_id))
+                    .unwrap_or_else(|| "viewer".to_owned());
+                let text = if !banner.display_text.is_empty() {
+                    banner.display_text.clone()
+                } else {
+                    banner.describe.clone()
+                };
+                Some((
+                    json!({
+                        "kind": "banner",
+                        "author": author.clone(),
+                        "nickname": author,
+                        "text": text.clone(),
+                        "i18nKey": "banner",
+                        "i18nParams": {"content": text}
+                    }),
+                    PointAction::Manual,
+                    base_options(),
+                    "banner",
+                ))
+            }
+            tiktools_tiktok::events::CanonicalLiveEvent::GoalUpdate(goal) => {
+                let author = clean_unique_id(&goal.contributor_display_id)
+                    .or_else(|| {
+                        (!goal.contributor_id_str.is_empty())
+                            .then(|| goal.contributor_id_str.clone())
+                    })
+                    .unwrap_or_else(|| "viewer".to_owned());
+                let text = if !goal.goal_description.is_empty() {
+                    goal.goal_description.clone()
+                } else {
+                    format!(
+                        "contributed {} (score {})",
+                        goal.contribute_count, goal.contribute_score
+                    )
+                };
+                let mut ui_event = json!({
+                    "kind": "goal_update",
+                    "author": author,
+                    "nickname": goal.contributor_display_id,
+                    "text": text,
+                    "contributeCount": goal.contribute_count,
+                    "contributeScore": goal.contribute_score,
+                    "i18nKey": "goalUpdate",
+                    "i18nParams": {"contributeCount": goal.contribute_count, "contributeScore": goal.contribute_score}
+                });
+                if let Some(avatar_url) = goal.contributor_avatar_url.as_ref() {
+                    ui_event["avatarUrl"] = json!(avatar_url);
+                }
+                Some((ui_event, PointAction::Manual, base_options(), "goal_update"))
+            }
+            tiktools_tiktok::events::CanonicalLiveEvent::LinkMic(linkmic) => {
+                let author = (linkmic.user_id != 0)
+                    .then(|| linkmic.user_id.to_string())
+                    .unwrap_or_else(|| "viewer".to_owned());
+                let text = if !linkmic.tips.is_empty() {
+                    linkmic.tips.clone()
+                } else if !linkmic.prompts.is_empty() {
+                    linkmic.prompts.clone()
+                } else {
+                    "link microphone event".to_owned()
+                };
+                Some((
+                    json!({
+                        "kind": "link_mic",
+                        "author": author.clone(),
+                        "nickname": author,
+                        "text": text,
+                        "i18nKey": "linkMic",
+                        "i18nParams": {"messageType": linkmic.message_type, "matchType": linkmic.match_type}
+                    }),
+                    PointAction::Manual,
+                    base_options(),
+                    "link_mic",
                 ))
             }
             tiktools_tiktok::events::CanonicalLiveEvent::RoomUser(_)
@@ -331,6 +606,223 @@ impl AppCore {
                     is_history: event.is_history(),
                 })
                 .expect("room stats automation data must serialize"),
+                None,
+            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::Subscribe(subscribe) => (
+                "tiktok.subscribe",
+                serde_json::to_value(crate::contracts::SubscribeAutomationData {
+                    sub_month: subscribe.sub_month,
+                    subscribe_type: subscribe.subscribe_type,
+                    old_subscribe_status: subscribe.old_subscribe_status,
+                    subscribing_status: subscribe.subscribing_status,
+                    exhibition_type: subscribe.exhibition_type,
+                    message_type: subscribe.message_type,
+                    gift_source: subscribe.gift_source,
+                    message_display_style: subscribe.message_display_style,
+                    is_send: subscribe.is_send,
+                    is_custom: subscribe.is_custom,
+                    package_id: subscribe.package_id.clone(),
+                    method: event.method().to_owned(),
+                    msg_id: event.msg_id().to_string(),
+                    is_history: event.is_history(),
+                })
+                .expect("subscribe automation data must serialize"),
+                Some(user_value(&subscribe.user)),
+            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::Envelope(envelope) => (
+                "tiktok.envelope",
+                serde_json::to_value(crate::contracts::EnvelopeAutomationData {
+                    envelope_id: envelope.envelope_id.clone(),
+                    envelope_idc: envelope.envelope_idc.clone(),
+                    business_type: envelope.business_type,
+                    display: envelope.display,
+                    diamond_count: envelope.diamond_count,
+                    people_count: envelope.people_count,
+                    unpack_at: envelope.unpack_at,
+                    send_user_name: envelope.send_user_name.clone(),
+                    send_user_id: envelope.send_user_id.clone(),
+                    send_user_avatar_url: envelope.send_user_avatar_url.clone(),
+                    create_at: envelope.create_at.clone(),
+                    room_id: envelope.room_id.clone(),
+                    follow_show_status: envelope.follow_show_status,
+                    skin_id: envelope.skin_id,
+                    vote_count: envelope.vote_count,
+                    super_fan_count: envelope.super_fan_count,
+                    method: event.method().to_owned(),
+                    msg_id: event.msg_id().to_string(),
+                    is_history: event.is_history(),
+                })
+                .expect("envelope automation data must serialize"),
+                None,
+            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::Control(control) => (
+                "tiktok.control",
+                serde_json::to_value(crate::contracts::ControlAutomationData {
+                    action: control.action,
+                    kind: control_kind_name(tiktools_tiktok::events::classify_control_action(
+                        control.action,
+                    ))
+                    .to_owned(),
+                    tips: control.tips.clone(),
+                    float_text: control.float_text.clone(),
+                    float_style: control.float_style,
+                    perception_audience_text: control.perception_audience_text.clone(),
+                    method: event.method().to_owned(),
+                    msg_id: event.msg_id().to_string(),
+                    is_history: event.is_history(),
+                })
+                .expect("control automation data must serialize"),
+                None,
+            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::Question(question) => (
+                "tiktok.question",
+                serde_json::to_value(crate::contracts::QuestionAutomationData {
+                    question_id: question.question_id,
+                    content: question.content.clone(),
+                    answer_status: question.answer_status,
+                    create_time: question.create_time,
+                    create_from: question.create_from,
+                    answer_from: question.answer_from,
+                    method: event.method().to_owned(),
+                    msg_id: event.msg_id().to_string(),
+                    is_history: event.is_history(),
+                })
+                .expect("question automation data must serialize"),
+                Some(user_value(&question.user)),
+            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::RoomPin(pin) => (
+                "tiktok.room_pin",
+                // The pinned payload is not recursed into: the pin scalars
+                // identify it, and the operator rides the envelope `user`.
+                serde_json::to_value(crate::contracts::RoomPinAutomationData {
+                    action: pin.action,
+                    pinned_method: pin.pinned_method.clone(),
+                    pin_time: pin.pin_time,
+                    display_duration: pin.display_duration,
+                    pin_msg_id: pin.pin_msg_id,
+                    ec_streamer_key: pin.ec_streamer_key.clone(),
+                    method: event.method().to_owned(),
+                    msg_id: event.msg_id().to_string(),
+                    is_history: event.is_history(),
+                })
+                .expect("room pin automation data must serialize"),
+                Some(user_value(&pin.operator)),
+            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::Room(room) => (
+                "tiktok.room_notice",
+                serde_json::to_value(crate::contracts::RoomAutomationData {
+                    content: room.content.clone(),
+                    source: room.source,
+                    scene: room.scene.clone(),
+                    sub_scene: room.sub_scene.clone(),
+                    is_welcome: room.is_welcome,
+                    support_landscape: room.support_landscape,
+                    show_duration_ms: room.show_duration_ms,
+                    schema: room.schema.clone(),
+                    signature: room.signature.clone(),
+                    signature_version: room.signature_version.clone(),
+                    icon_url: room.icon_url.clone(),
+                    method: event.method().to_owned(),
+                    msg_id: event.msg_id().to_string(),
+                    is_history: event.is_history(),
+                })
+                .expect("room notice automation data must serialize"),
+                None,
+            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::Banner(banner) => (
+                "tiktok.banner",
+                serde_json::to_value(crate::contracts::BannerAutomationData {
+                    display_text: banner.display_text.clone(),
+                    describe: banner.describe.clone(),
+                    method: event.method().to_owned(),
+                    msg_id: event.msg_id().to_string(),
+                    is_history: event.is_history(),
+                })
+                .expect("banner automation data must serialize"),
+                None,
+            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::GoalUpdate(goal) => (
+                "tiktok.goal_update",
+                serde_json::to_value(crate::contracts::GoalUpdateAutomationData {
+                    contributor_id: goal.contributor_id,
+                    contributor_id_str: goal.contributor_id_str.clone(),
+                    contributor_display_id: goal.contributor_display_id.clone(),
+                    contributor_avatar_url: goal.contributor_avatar_url.clone(),
+                    contribute_count: goal.contribute_count,
+                    contribute_score: goal.contribute_score,
+                    gift_repeat_count: goal.gift_repeat_count,
+                    update_source: goal.update_source,
+                    goal_extra: goal.goal_extra.clone(),
+                    goal_id: goal.goal_id,
+                    goal_id_str: goal.goal_id_str.clone(),
+                    goal_type: goal.goal_type,
+                    goal_status: goal.goal_status,
+                    goal_description: goal.goal_description.clone(),
+                    indicator_key: goal.indicator_key.clone(),
+                    indicator_op: goal.indicator_op,
+                    contribute_subgoal: goal
+                        .contribute_subgoal
+                        .as_ref()
+                        .map(goal_subgoal_automation),
+                    sub_goals: goal.sub_goals.iter().map(goal_subgoal_automation).collect(),
+                    pin_info: goal.pin_info.as_ref().map(goal_pin_automation),
+                    stats_total_coins: goal.stats_total_coins,
+                    stats_total_contributor: goal.stats_total_contributor,
+                    method: event.method().to_owned(),
+                    msg_id: event.msg_id().to_string(),
+                    is_history: event.is_history(),
+                })
+                .expect("goal update automation data must serialize"),
+                None,
+            ),
+            tiktools_tiktok::events::CanonicalLiveEvent::LinkMic(linkmic) => (
+                "tiktok.link_mic",
+                serde_json::to_value(crate::contracts::LinkMicAutomationData {
+                    message_type: linkmic.message_type,
+                    anchor_linkmic_id: linkmic.anchor_linkmic_id,
+                    anchor_linkmic_id_str: linkmic.anchor_linkmic_id_str.clone(),
+                    user_id: linkmic.user_id,
+                    fan_ticket: linkmic.fan_ticket,
+                    total_linkmic_fan_ticket: linkmic.total_linkmic_fan_ticket,
+                    channel_id: linkmic.channel_id,
+                    layout: linkmic.layout,
+                    vendor: linkmic.vendor,
+                    dimension: linkmic.dimension,
+                    theme: linkmic.theme.clone(),
+                    invite_uid: linkmic.invite_uid,
+                    answer: linkmic.answer,
+                    start_time: linkmic.start_time,
+                    start_time_ms: linkmic.start_time_ms,
+                    duration: linkmic.duration,
+                    match_type: linkmic.match_type,
+                    win: linkmic.win,
+                    show_popup: linkmic.show_popup,
+                    prompts: linkmic.prompts.clone(),
+                    to_user_id: linkmic.to_user_id,
+                    linkmic_layout: linkmic.linkmic_layout,
+                    from_user_id: linkmic.from_user_id,
+                    tips: linkmic.tips.clone(),
+                    confluence_type: linkmic.confluence_type,
+                    from_room_id: linkmic.from_room_id,
+                    invite_type: linkmic.invite_type,
+                    sub_type: linkmic.sub_type,
+                    rival_anchor_id: linkmic.rival_anchor_id,
+                    rival_linkmic_id: linkmic.rival_linkmic_id,
+                    rival_linkmic_id_str: linkmic.rival_linkmic_id_str.clone(),
+                    sec_invite_uid: linkmic.sec_invite_uid,
+                    scene: linkmic.scene,
+                    sec_apply_uid: linkmic.sec_apply_uid,
+                    sec_from_user_id: linkmic.sec_from_user_id.clone(),
+                    sec_to_user_id: linkmic.sec_to_user_id.clone(),
+                    reply_type: linkmic.reply_type,
+                    reply_prompts: linkmic.reply_prompts.clone(),
+                    fan_ticket_icon_type: linkmic.fan_ticket_icon_type,
+                    linked_users: linkmic.linked_users.iter().map(automation_user).collect(),
+                    method: event.method().to_owned(),
+                    msg_id: event.msg_id().to_string(),
+                    is_history: event.is_history(),
+                })
+                .expect("link mic automation data must serialize"),
                 None,
             ),
             tiktools_tiktok::events::CanonicalLiveEvent::Unknown { .. } => return None,
@@ -710,5 +1202,296 @@ mod regression_tests {
             }
         }
         core.points.shutdown();
+    }
+
+    /// Every newly normalized kind reaches both the automation contract and
+    /// the UI feed with its own type string, kind, and display payload.
+    /// User-less kinds carry no envelope user and no points award.
+    #[tokio::test]
+    async fn new_live_event_kinds_publish_ui_and_automation_contracts() {
+        use tiktools_tiktok::events::{
+            BannerEvent, CanonicalLiveEvent, ChatEvent, ControlEvent, EnvelopeEvent, EventMetadata,
+            EventUser, GoalPinInfo, GoalSubGoal, GoalUpdateEvent, LinkMicEvent, QuestionEvent,
+            RoomEvent, RoomPinEvent, SubscribeEvent,
+        };
+
+        let core = Arc::new(AppCore::new(Arc::new(Emitter)));
+        let context = LiveContext {
+            unique_id: "creator".into(),
+            room_id: "room".into(),
+            connection_id: "connection".into(),
+            creator_verified: true,
+        };
+        let user = || EventUser {
+            id: 42,
+            unique_id: "alice".into(),
+            nickname: "Alice".into(),
+            ..Default::default()
+        };
+        let wrap = |base: CanonicalLiveEvent, method: &str, msg_id: u64| NativeLiveEvent {
+            base,
+            metadata: EventMetadata {
+                method: method.into(),
+                msg_id,
+                is_history: false,
+            },
+            gift: None,
+        };
+        let cases: Vec<(NativeLiveEvent, &str, &str, bool)> = vec![
+            (
+                wrap(
+                    CanonicalLiveEvent::Subscribe(SubscribeEvent {
+                        user: user(),
+                        sub_month: 3,
+                        ..Default::default()
+                    }),
+                    "WebcastSubNotifyMessage",
+                    1,
+                ),
+                "tiktok.subscribe",
+                "subscribe",
+                true,
+            ),
+            (
+                wrap(
+                    CanonicalLiveEvent::Envelope(EnvelopeEvent {
+                        envelope_id: "env-1".into(),
+                        diamond_count: 10,
+                        people_count: 5,
+                        send_user_name: "Bob".into(),
+                        send_user_id: "7".into(),
+                        ..Default::default()
+                    }),
+                    "WebcastEnvelopeMessage",
+                    2,
+                ),
+                "tiktok.envelope",
+                "envelope",
+                false,
+            ),
+            (
+                wrap(
+                    CanonicalLiveEvent::Control(ControlEvent {
+                        action: 3,
+                        ..Default::default()
+                    }),
+                    "WebcastControlMessage",
+                    3,
+                ),
+                "tiktok.control",
+                "control",
+                false,
+            ),
+            (
+                wrap(
+                    CanonicalLiveEvent::Question(QuestionEvent {
+                        user: user(),
+                        question_id: 9,
+                        content: "Why?".into(),
+                        ..Default::default()
+                    }),
+                    "WebcastQuestionNewMessage",
+                    4,
+                ),
+                "tiktok.question",
+                "question",
+                true,
+            ),
+            (
+                wrap(
+                    CanonicalLiveEvent::RoomPin(RoomPinEvent {
+                        operator: user(),
+                        action: 1,
+                        pinned_method: "WebcastChatMessage".into(),
+                        pin_msg_id: 55,
+                        pinned: Some(Box::new(CanonicalLiveEvent::Chat(ChatEvent {
+                            user: user(),
+                            comment: "pinned text".into(),
+                            ..Default::default()
+                        }))),
+                        ..Default::default()
+                    }),
+                    "WebcastRoomPinMessage",
+                    5,
+                ),
+                "tiktok.room_pin",
+                "room_pin",
+                true,
+            ),
+            (
+                wrap(
+                    CanonicalLiveEvent::Room(RoomEvent {
+                        content: "Welcome notice".into(),
+                        ..Default::default()
+                    }),
+                    "WebcastRoomMessage",
+                    6,
+                ),
+                "tiktok.room_notice",
+                "room_notice",
+                false,
+            ),
+            (
+                wrap(
+                    CanonicalLiveEvent::Banner(BannerEvent {
+                        display_text: "Sale".into(),
+                        ..Default::default()
+                    }),
+                    "WebcastInRoomBannerMessage",
+                    7,
+                ),
+                "tiktok.banner",
+                "banner",
+                false,
+            ),
+            (
+                wrap(
+                    CanonicalLiveEvent::GoalUpdate(GoalUpdateEvent {
+                        contributor_id: 42,
+                        contributor_display_id: "alice".into(),
+                        contribute_count: 2,
+                        contribute_score: 20,
+                        contribute_subgoal: Some(GoalSubGoal {
+                            gift_name: "Rose".into(),
+                            ..Default::default()
+                        }),
+                        sub_goals: vec![GoalSubGoal {
+                            progress: 3,
+                            target: 10,
+                            ..Default::default()
+                        }],
+                        pin_info: Some(GoalPinInfo {
+                            pin: true,
+                            ..Default::default()
+                        }),
+                        ..Default::default()
+                    }),
+                    "WebcastGoalUpdateMessage",
+                    8,
+                ),
+                "tiktok.goal_update",
+                "goal_update",
+                false,
+            ),
+            (
+                wrap(
+                    CanonicalLiveEvent::LinkMic(LinkMicEvent {
+                        user_id: 42,
+                        fan_ticket: 12,
+                        linked_users: vec![user()],
+                        ..Default::default()
+                    }),
+                    "WebcastLinkMicMethod",
+                    9,
+                ),
+                "tiktok.link_mic",
+                "link_mic",
+                false,
+            ),
+        ];
+        for (event, expected_type, expected_kind, has_user) in cases {
+            let automation = core
+                .normalize_native_event_with_context(&event, Some(&context))
+                .unwrap_or_else(|| panic!("{expected_type} must normalize"));
+            assert_eq!(automation["type"], expected_type);
+            assert_eq!(automation["data"]["msgId"], event.msg_id().to_string());
+            assert_eq!(
+                automation.get("user").is_some(),
+                has_user,
+                "{expected_type} user presence"
+            );
+            if has_user {
+                assert_eq!(automation["user"]["uniqueId"], "alice");
+            }
+            let (ui, action, _options, reason) = core
+                .ui_event_and_points(&event, Some(&context))
+                .unwrap_or_else(|| panic!("{expected_type} must render in the feed"));
+            assert_eq!(ui["kind"], expected_kind);
+            assert_eq!(ui["sourceType"], expected_type);
+            assert_eq!(ui["msgId"], event.msg_id().to_string());
+            assert!(ui["author"]
+                .as_str()
+                .is_some_and(|author| !author.is_empty()));
+            assert!(ui["text"].as_str().is_some_and(|text| !text.is_empty()));
+            // Display-only kinds award no points directly.
+            assert_eq!(action, crate::services::PointAction::Manual);
+            assert_eq!(reason, expected_kind);
+        }
+
+        // Type-specific payload spot checks.
+        let control = wrap(
+            CanonicalLiveEvent::Control(ControlEvent {
+                action: 1,
+                ..Default::default()
+            }),
+            "WebcastControlMessage",
+            10,
+        );
+        let automation = core
+            .normalize_native_event_with_context(&control, Some(&context))
+            .expect("control must normalize");
+        assert_eq!(automation["data"]["kind"], "stream_paused");
+        assert_eq!(automation["data"]["action"], 1);
+
+        let pin = wrap(
+            CanonicalLiveEvent::RoomPin(RoomPinEvent {
+                operator: user(),
+                pinned_method: "WebcastChatMessage".into(),
+                pin_msg_id: 55,
+                pinned: Some(Box::new(CanonicalLiveEvent::Chat(ChatEvent {
+                    user: user(),
+                    comment: "pinned text".into(),
+                    ..Default::default()
+                }))),
+                ..Default::default()
+            }),
+            "WebcastRoomPinMessage",
+            11,
+        );
+        let automation = core
+            .normalize_native_event_with_context(&pin, Some(&context))
+            .expect("room pin must normalize");
+        assert_eq!(automation["data"]["pinnedMethod"], "WebcastChatMessage");
+        assert_eq!(automation["data"]["pinMsgId"], 55);
+        assert!(automation["data"].get("pinned").is_none());
+
+        let goal = wrap(
+            CanonicalLiveEvent::GoalUpdate(GoalUpdateEvent {
+                contribute_count: 2,
+                contribute_subgoal: Some(GoalSubGoal {
+                    gift_name: "Rose".into(),
+                    ..Default::default()
+                }),
+                sub_goals: vec![GoalSubGoal {
+                    progress: 3,
+                    target: 10,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }),
+            "WebcastGoalUpdateMessage",
+            12,
+        );
+        let automation = core
+            .normalize_native_event_with_context(&goal, Some(&context))
+            .expect("goal update must normalize");
+        assert_eq!(automation["data"]["contributeSubgoal"]["giftName"], "Rose");
+        assert_eq!(automation["data"]["subGoals"][0]["progress"], 3);
+        assert_eq!(automation["data"]["subGoals"][0]["target"], 10);
+
+        let linkmic = wrap(
+            CanonicalLiveEvent::LinkMic(LinkMicEvent {
+                linked_users: vec![user()],
+                ..Default::default()
+            }),
+            "WebcastLinkMicMethod",
+            13,
+        );
+        let automation = core
+            .normalize_native_event_with_context(&linkmic, Some(&context))
+            .expect("link mic must normalize");
+        assert_eq!(automation["data"]["linkedUsers"][0]["uniqueId"], "alice");
+
+        core.shutdown().await;
     }
 }

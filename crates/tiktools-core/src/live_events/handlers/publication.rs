@@ -111,7 +111,20 @@ impl AppCore {
             }
             let author = ui["author"].as_str().unwrap_or("viewer").to_owned();
             let should_award = match &event.base {
-                tiktools_tiktok::events::CanonicalLiveEvent::EmoteChat(_) => false,
+                // Visible activity with no defined points action (emote-only
+                // chat and the newer subscription/envelope/control/question/
+                // pin/notice/banner/goal/link kinds): they render and fire
+                // automation, but award nothing directly.
+                tiktools_tiktok::events::CanonicalLiveEvent::EmoteChat(_)
+                | tiktools_tiktok::events::CanonicalLiveEvent::Subscribe(_)
+                | tiktools_tiktok::events::CanonicalLiveEvent::Envelope(_)
+                | tiktools_tiktok::events::CanonicalLiveEvent::Control(_)
+                | tiktools_tiktok::events::CanonicalLiveEvent::Question(_)
+                | tiktools_tiktok::events::CanonicalLiveEvent::RoomPin(_)
+                | tiktools_tiktok::events::CanonicalLiveEvent::Room(_)
+                | tiktools_tiktok::events::CanonicalLiveEvent::Banner(_)
+                | tiktools_tiktok::events::CanonicalLiveEvent::GoalUpdate(_)
+                | tiktools_tiktok::events::CanonicalLiveEvent::LinkMic(_) => false,
                 tiktools_tiktok::events::CanonicalLiveEvent::Gift(_) => {
                     options.diamond_count = totals["diamonds"].as_u64().map(|n| n as f64);
                     totals["increment"].as_u64().unwrap_or(0) > 0

@@ -2,7 +2,9 @@ import type { DisplayEvent, EventFilter } from '@/types.ts';
 
 export const eventFilters: readonly EventFilter[] = ['all', 'chat', 'gift', 'like', 'follow', 'join', 'social'];
 
-export type EventCategory = Exclude<EventFilter, 'all'>;
+export type EventCategory =
+  | Exclude<EventFilter, 'all'>
+  | 'subscribe' | 'envelope' | 'control' | 'question' | 'room_pin' | 'room_notice' | 'banner' | 'goal_update' | 'link_mic';
 export const MAX_PER_CATEGORY = 100;
 
 /** Bucket used for retention: follows and joins get their own share so a

@@ -218,7 +218,9 @@ pub struct AnalyticsSummaryData {
 #[cfg(feature = "native-tiktok")]
 impl AnalyticsEventRecord {
     /// Map a canonical LIVE event to counters. Returns `None` for room stats
-    /// (handled as peaks) and unknown packets.
+    /// (handled as peaks), unknown packets, and kinds with no analytics
+    /// counters (subscriptions, envelopes, control, questions, pins, room
+    /// notices, banners, goal updates, link mics).
     pub fn from_canonical_event(
         event: &tiktools_tiktok::events::TikToolsEvent,
     ) -> Option<AnalyticsEventRecord> {
@@ -271,6 +273,15 @@ impl AnalyticsEventRecord {
             }
             CanonicalLiveEvent::EmoteChat(_)
             | CanonicalLiveEvent::RoomUser(_)
+            | CanonicalLiveEvent::Subscribe(_)
+            | CanonicalLiveEvent::Envelope(_)
+            | CanonicalLiveEvent::Control(_)
+            | CanonicalLiveEvent::Question(_)
+            | CanonicalLiveEvent::RoomPin(_)
+            | CanonicalLiveEvent::Room(_)
+            | CanonicalLiveEvent::Banner(_)
+            | CanonicalLiveEvent::GoalUpdate(_)
+            | CanonicalLiveEvent::LinkMic(_)
             | CanonicalLiveEvent::Unknown { .. } => return None,
         }
         Some(record)

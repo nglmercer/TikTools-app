@@ -3957,8 +3957,8 @@ version = "0.14.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6e4d69d0fa3e7f6f9cf6b53a0e83e4fc99ba3586f65ce166cff30bd13bb4ad2"
 dependencies = [
- "heck 0.4.1",
- "itertools 0.10.5",
+ "heck 0.5.0",
+ "itertools 0.15.0",
  "log",
  "multimap",
  "petgraph",
@@ -3977,7 +3977,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1ad9c5423459fa2f729b8d9235fab810aa29628b171467744fc86d21460ad70d"
 dependencies = [
  "anyhow",
- "itertools 0.10.5",
+ "itertools 0.15.0",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -5216,7 +5216,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.3.4",
+ "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.6",
  "windows-sys 0.61.2",
@@ -6180,7 +6180,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 [[package]]
 name = "ttl-live-discovery"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=39688b0b8a4b788227395f59374dd7d637dd3efe#39688b0b8a4b788227395f59374dd7d637dd3efe"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5#8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5"
 dependencies = [
  "reqwest",
  "serde_json",
@@ -6192,7 +6192,7 @@ dependencies = [
 [[package]]
 name = "ttl-live-events"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=39688b0b8a4b788227395f59374dd7d637dd3efe#39688b0b8a4b788227395f59374dd7d637dd3efe"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5#8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5"
 dependencies = [
  "base64",
  "prost",
@@ -6207,7 +6207,7 @@ dependencies = [
 [[package]]
 name = "ttl-live-proto"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=39688b0b8a4b788227395f59374dd7d637dd3efe#39688b0b8a4b788227395f59374dd7d637dd3efe"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5#8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5"
 dependencies = [
  "prost",
  "prost-build",
@@ -6218,7 +6218,7 @@ dependencies = [
 [[package]]
 name = "ttl-live-ws"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=39688b0b8a4b788227395f59374dd7d637dd3efe#39688b0b8a4b788227395f59374dd7d637dd3efe"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5#8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5"
 dependencies = [
  "flate2",
  "futures-util",
@@ -6232,7 +6232,7 @@ dependencies = [
 [[package]]
 name = "ttl-sign-core"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=39688b0b8a4b788227395f59374dd7d637dd3efe#39688b0b8a4b788227395f59374dd7d637dd3efe"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5#8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5"
 dependencies = [
  "rand",
  "serde",
@@ -6243,7 +6243,7 @@ dependencies = [
 [[package]]
 name = "ttl-sign-embedded"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=39688b0b8a4b788227395f59374dd7d637dd3efe#39688b0b8a4b788227395f59374dd7d637dd3efe"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5#8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5"
 dependencies = [
  "rand",
  "rquickjs",
@@ -6255,7 +6255,7 @@ dependencies = [
 [[package]]
 name = "ttl-sign-headless"
 version = "0.1.0"
-source = "git+https://github.com/nglmercer/tiktok-signer?rev=39688b0b8a4b788227395f59374dd7d637dd3efe#39688b0b8a4b788227395f59374dd7d637dd3efe"
+source = "git+https://github.com/nglmercer/tiktok-signer?rev=8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5#8cabfe98b5c3ae251e7a55fcc20f6ec3dd373cd5"
 dependencies = [
  "reqwest",
  "tracing",

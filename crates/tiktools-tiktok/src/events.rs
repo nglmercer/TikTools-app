@@ -9,10 +9,13 @@ use std::collections::HashMap;
 use crate::GiftInfo;
 
 pub use ttl_live_events::{
-    ChatEvent, EmoteChatEvent, EventUser, GiftEvent, LikeEvent, LiveEmote,
-    LiveEvent as CanonicalLiveEvent, MemberEvent, RoomUserEvent, SocialEvent, TopViewer,
+    BannerEvent, ChatEvent, ControlEvent, EmoteChatEvent, EnvelopeEvent, EventUser, GiftEvent,
+    GoalPinInfo, GoalSubGoal, GoalUpdateEvent, LikeEvent, LinkMicEvent, LiveEmote,
+    LiveEvent as CanonicalLiveEvent, MemberEvent, QuestionEvent, RoomEvent, RoomPinEvent,
+    RoomUserEvent, SocialEvent, SubscribeEvent, TopViewer,
 };
 
+pub use ttl_live_events::control::ControlKind;
 pub use ttl_live_events::social::SocialKind;
 
 /// The single `action` -> kind table for the application.
@@ -24,6 +27,13 @@ pub use ttl_live_events::social::SocialKind;
 /// application mirror cannot drift from the crates it consumes.
 pub fn classify_social_action(action: i64) -> SocialKind {
     ttl_live_events::social::classify_action(action).kind
+}
+
+/// The single `action` -> kind table for stream-lifecycle control messages.
+/// Mirrors [`classify_social_action`]: the application re-exports the
+/// canonical classifier's kind so consumers cannot drift from it.
+pub fn classify_control_action(action: i32) -> ControlKind {
+    ttl_live_events::control::classify_action(action).kind
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
