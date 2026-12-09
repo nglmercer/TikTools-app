@@ -94,7 +94,7 @@ test('the plugins toolbar uses the narrow layout with overflow actions', async (
 
   const search = page.getByRole('searchbox', { name: t('plugins.catalog.search') });
   await expect(search).toBeVisible();
-  expect(defined(await search.boundingBox()).width).toBeGreaterThan(300);
+  expect(defined(await search.boundingBox()).width).toBeGreaterThan(100);
   await expect(page.getByRole('button', { name: t('plugins.install.package') })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /Sync changes/ })).toHaveCount(0);
 

@@ -36,7 +36,8 @@ const RANKINGS_HOST = `(() => {
     'competitions.state': () => ({ lifecycle: 'draft', generation: 0, deadlineMs: null, remainingMs: null }),
     'competitions.results': () => ({ results: [] }),
     'automation.list': () => ({ actions: [] }),
-    'widgets.copyObsUrl': () => ({ ok: true }),
+    'widgets.documentsEnsure': (params) => ({ id: 'doc-ensure-1', title: 'Ranking', behavior: { type: 'ranking', rankingId: params.rankingId }, template: '<template><p>{{ rows }}</p></template>', css: '', updatedAt: 1 }),
+    'widgets.copyDocumentUrl': () => ({ ok: true }),
   };
   window.ipc.postMessage = (raw) => {
     const message = JSON.parse(raw);
@@ -115,7 +116,10 @@ test('creates a gift ranking prefilled from the live room and copies its OBS URL
   await expect(page.getByText('Ana — 30')).toBeVisible();
 
   await page.getByRole('button', { name: t('rankingsPage.detail.copyUrl') }).click();
-  expect(await calls(page, 'widgets.copyObsUrl')).toEqual([expect.objectContaining({ widget: 'ranking', rankingId: 'top-gifts' })]);
+  expect(await calls(page, RPC.widgetsDocumentsEnsure)).toEqual([
+    expect.objectContaining({ kind: 'ranking', rankingId: 'top-gifts' }),
+  ]);
+  expect(await calls(page, RPC.widgetsCopyDocumentUrl)).toHaveLength(1);
 });
 
 test('creates a leaderboard challenge without options', async ({ page }) => {

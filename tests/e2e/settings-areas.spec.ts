@@ -57,11 +57,9 @@ test('Cloud areas appear in their own page only when the host announces them', a
   const state = emptyState();
   state.announcedMethods = [RPC.bundlesOverlaysCreate, RPC.bundlesPackagesPreflight, RPC.integrationsConnections];
   await installFakeHost(page, state);
-  await openApp(page, ROUTE.overlays);
-  await page.getByRole('button', { name: t('overlays.cloud') }).click();
-  await expect(page.getByRole('heading', { name: t('overlays.cloud'), level: 2 })).toBeVisible();
-  await page.getByRole('button', { name: 'Close' }).click();
-  await expect(page.getByRole('heading', { name: t('overlays.widgets') })).toBeVisible();
+  await openApp(page, ROUTE.automationsCloud);
+  await expect(page.getByRole('heading', { name: t('cloudLibrary.title'), level: 3 })).toBeVisible();
+  await page.getByRole('button', { name: 'Close' }).first().click();
   await page.goto(ROUTE.connections);
   await expect(page.getByRole('button', { name: t('connections.tabs.webhooks') })).toBeVisible();
 });

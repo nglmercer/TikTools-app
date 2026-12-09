@@ -874,8 +874,6 @@ async fn health_reports_api_reachability_separately_from_gameplay_readiness() {
             path: root.clone(),
             source: tiktools_plugin_loader::PluginSource::Development,
         }]);
-    let probe = std::fs::read_to_string(root.join("repo.not-ready").join("plugin.json")).unwrap();
-    eprintln!("MANIFEST PARSE: {:?}", tiktools_plugin_api::PluginManifest::from_json_str(&probe).map(|m| m.id));
     manager.scan().unwrap();
     let mut core = crate::AppCore::new(Arc::new(Emitter));
     core.plugins = Arc::new(manager);
