@@ -328,7 +328,7 @@ impl AppCore {
     ) -> Result<(), String> {
         self.events
             .publish_domain(events::DomainEvent::LivePlatformEvent {
-                event: event.clone(),
+                event: Box::new(event.clone()),
             });
         let topic = event.payload.event_type();
         let event_id = format!("platform-{}-{}", event.connection_id, self.next_sequence());
@@ -494,7 +494,7 @@ impl AppCore {
             };
             self.events
                 .publish_domain(events::DomainEvent::LivePlatformEvent {
-                    event: event.clone(),
+                    event: Box::new(event.clone()),
                 });
             let event_id = format!("platform-{}-{}", event.connection_id, self.next_sequence());
             if let Some(owner) = self.live_platforms.owner() {
