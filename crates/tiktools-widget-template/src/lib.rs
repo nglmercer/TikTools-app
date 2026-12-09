@@ -13,9 +13,11 @@
 //!   handlers whose roots are behavior props or names the script
 //!   defines, and imports of the allowlisted packages (`vue`,
 //!   `animejs`) only. Detection is [`template_has_script`]; scripted
-//!   documents are local-only by policy (the backup paths refuse them),
-//!   never a sandbox boundary — the compiled module runs in the OBS
-//!   page under the gateway CSP with no credential present;
+//!   documents back up to the owner's private cloud library and pin
+//!   into packages (labeled `hasScript`, reviewed by the applying
+//!   client), never publish to the public catalog, and are never a
+//!   sandbox boundary — the compiled module runs in the OBS page
+//!   under the gateway CSP with no credential present;
 //! - compilation goes through the embedded vize compiler (which lowers
 //!   TypeScript), styles through the utilitycss compiler with a fixed
 //!   scope. Nothing user-supplied executes here.
@@ -860,8 +862,10 @@ fn validate_script_imports(sources: &[String], problems: &mut Vec<WidgetDiagnost
 }
 
 /// True when the source carries a script block with content (or an
-/// external script reference): the document opted into scripted mode
-/// and is local-only — backup paths refuse such documents.
+/// external script reference): the document opted into scripted mode.
+/// Backup and package paths label such documents `hasScript`; the
+/// compiler still refuses plain `<script>`, external references,
+/// dynamic imports and non-allowlisted specifiers.
 pub fn template_has_script(source: &str) -> bool {
     let options = SfcParseOptions {
         filename: "App.vue".into(),

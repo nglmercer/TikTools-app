@@ -356,7 +356,7 @@ onBeforeUnmount(() => {
               >
                 <span class="min-w-0 flex-1">
                   <span class="block truncate">{{ doc.title }}</span>
-                  <span class="block truncate text-[length:var(--font-size-sm)] text-[var(--color-text-subtle)]">{{ doc.behaviorType }}<template v-if="doc.hasScript"> — {{ t('overlays.documents.scriptLocalOnly') }}</template></span>
+                  <span class="block truncate text-[length:var(--font-size-sm)] text-[var(--color-text-subtle)]">{{ doc.behaviorType }}<template v-if="doc.hasScript"> — {{ t('overlays.documents.scripted') }}</template></span>
                 </span>
                 <span
                   v-if="doc.id === selectedId && dirty"
@@ -475,7 +475,7 @@ onBeforeUnmount(() => {
             class="m-0 rounded-[var(--radius-sm)] border border-[length:var(--border-width)] border-[var(--color-warning)] px-[var(--space-3)] py-[var(--space-2)] text-[length:var(--font-size-sm)] text-[var(--color-warning)]"
             role="status"
           >
-            {{ t('overlays.documents.scriptLocalOnly') }}
+            {{ t('overlays.documents.scriptedWarning') }}
           </p>
 
           <fieldset class="m-0 grid gap-[var(--space-3)] border-0 p-0">
@@ -588,8 +588,8 @@ onBeforeUnmount(() => {
           <div class="grid gap-[var(--space-2)]">
             <BaseButton
               size="sm"
-              :disabled="saving || dirty || draftHasScript"
-              :title="draftHasScript ? t('overlays.documents.scriptNoBackup') : dirty ? t('overlays.documents.saveFirst') : ''"
+              :disabled="saving || dirty"
+              :title="dirty ? t('overlays.documents.saveFirst') : ''"
               @click="backupToCloud"
             >
               {{ t('overlays.documents.backup') }}

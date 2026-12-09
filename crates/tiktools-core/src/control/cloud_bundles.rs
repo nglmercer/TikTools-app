@@ -14,22 +14,6 @@ use crate::{
     AppCore,
 };
 
-/// Scripted documents are local-only: their code cannot be verified,
-/// so no backup path (host or cloud) may accept a template carrying a
-/// `<script setup>` block.
-fn refuse_scripted_overlay(document: &serde_json::Value) -> Result<(), OperationError> {
-    let template = document
-        .get("template")
-        .and_then(serde_json::Value::as_str)
-        .unwrap_or_default();
-    if tiktools_widget_template::template_has_script(template) {
-        return Err(OperationError::invalid(
-            "scripted widgets are local-only and cannot be backed up to the cloud",
-        ));
-    }
-    Ok(())
-}
-
 impl AppCore {
     pub async fn bundles_asset_upload(
         &self,
@@ -41,7 +25,11 @@ impl AppCore {
         &self,
         params: OverlayCreateParams,
     ) -> Result<OverlayWriteResult, OperationError> {
-        refuse_scripted_overlay(&params.document)?;
+        // Scripted (`<script setup>`) backups are accepted: the shared
+        // compiler validated the template when the document was saved
+        // locally, and the Cloud re-validates on receipt (allowlisted
+        // imports only) without executing it. Scripted state travels as
+        // `hasScript` metadata; the UI labels it and restore/apply warn.
         cloud_bundles::create_overlay(self.cloud.auth(), params).await
     }
     pub async fn bundles_overlay_read(
@@ -54,7 +42,6 @@ impl AppCore {
         &self,
         params: OverlayReviseParams,
     ) -> Result<OverlayWriteResult, OperationError> {
-        refuse_scripted_overlay(&params.document)?;
         cloud_bundles::revise_overlay(self.cloud.auth(), params).await
     }
     pub async fn bundles_package_create(

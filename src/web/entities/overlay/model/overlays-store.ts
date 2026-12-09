@@ -268,17 +268,14 @@ export const useOverlaysStore = defineStore('overlays', () => {
   /**
    * Publishes a backup copy of the current document to the cloud. The cloud
    * stores the source (title, behavior, template) as a new revisioned row;
-   * it never edits or executes it. Restoring happens from the cloud library.
+   * it never edits or executes it. Scripted documents back up too: the
+   * server re-validates them with the shared compiler (allowlisted imports
+   * only) and labels them `hasScript`. Restoring happens from the cloud
+   * library, where a scripted backup is flagged before it is applied.
    */
   async function publishBackup(): Promise<{ ok: boolean; message: string }> {
     const draft = current.value;
     if (!draft) return { ok: false, message: '' };
-    if (templateHasScript(draft.template)) {
-      return {
-        ok: false,
-        message: 'scripted widgets are local-only and cannot be backed up to the cloud',
-      };
-    }
     try {
       const result = await client.call<{ id?: unknown; revision?: unknown }>('bundles.overlays.create', {
         document: { title: draft.title, behavior: draft.behavior, template: draft.template },

@@ -106,17 +106,30 @@ describe('overlays store', () => {
     expect(calls).toEqual([{ method: 'widgets.copyDocumentUrl', params: { id: 'doc-1' } }]);
   });
 
-  it('refuses cloud backup for scripted documents', async () => {
-    const { store, calls } = setup(() => ({}));
+  it('backs up a scripted document like any other', async () => {
+    const { store, calls } = setup((method) => {
+      if (method === RPC.bundlesOverlaysCreate) return { id: 'ov-1', revision: 1 };
+      return {};
+    });
     store.current = {
       ...giftDocument,
       behavior: { ...giftDocument.behavior },
       template: '<script setup>const x = 1</script><template><p>hi</p></template>',
     };
     const outcome = await store.publishBackup();
-    expect(outcome.ok).toBe(false);
-    expect(outcome.message).toContain('local-only');
-    expect(calls).toHaveLength(0);
+    expect(outcome.ok).toBe(true);
+    expect(calls).toEqual([
+      {
+        method: RPC.bundlesOverlaysCreate,
+        params: {
+          document: {
+            title: 'Gift alert',
+            behavior: giftDocument.behavior,
+            template: '<script setup>const x = 1</script><template><p>hi</p></template>',
+          },
+        },
+      },
+    ]);
   });
 
   it('duplicates another document by id without switching to it', async () => {

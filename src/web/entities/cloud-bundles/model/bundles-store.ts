@@ -193,6 +193,12 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
       if (Array.isArray(saved.diagnostics) && saved.diagnostics.length > 0) {
         return { status: 'failed', message: 'this overlay no longer compiles in this version of the app' };
       }
+      // Scripted backups restore like any other, but the journal says so:
+      // the code was validated (allowlisted imports) by both sides, never
+      // executed by the Cloud, and runs only from the local document.
+      if (/<script[\s>]/.test(document.template)) {
+        return { status: 'done', message: 'scripted overlay restored — review its <script setup> code before using it in OBS' };
+      }
       return { status: 'done' };
     } catch (failure) {
       return { status: 'failed', message: errorMessage(failure) };

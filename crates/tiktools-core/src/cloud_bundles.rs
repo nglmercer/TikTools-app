@@ -195,8 +195,12 @@ pub struct PreflightItem {
     pub required: bool,
     /// `ready`, `missing`, `notInstallable`, `revisionChanged` or `noActiveGeneration`.
     pub status: String,
-    /// `reviewRequired` for plugins (the host consent step shows them) or `none`.
+    /// `reviewRequired` for plugins (the host consent step shows them),
+    /// `scriptReviewRequired` for a scripted overlay, or `none`.
     pub permissions: String,
+    /// Overlay carries a `<script setup>` block. Absent on older Clouds.
+    #[serde(default)]
+    pub has_script: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -207,6 +211,9 @@ pub struct PackagePreflight {
     pub blocking: Vec<Value>,
     pub can_apply: bool,
     pub apply_mode: String,
+    /// At least one pinned overlay is scripted and needs code review.
+    #[serde(default)]
+    pub requires_script_review: bool,
 }
 
 // ---- Parameters --------------------------------------------------------------

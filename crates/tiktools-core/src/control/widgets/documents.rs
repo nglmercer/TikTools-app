@@ -115,8 +115,10 @@ pub struct WidgetDocumentSummary {
     pub title: String,
     pub behavior_type: String,
     /// True when the template carries a `<script setup>` block: the
-    /// document opted into scripted mode and is local-only (no cloud
-    /// backup, previewed through the gateway page instead of in-page).
+    /// document opted into scripted mode. It backs up to the owner's
+    /// private Cloud library like any other document (labeled
+    /// `hasScript` everywhere) and previews through the gateway page
+    /// instead of in-page.
     pub has_script: bool,
     pub updated_at: u64,
 }

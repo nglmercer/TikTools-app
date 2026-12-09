@@ -21,12 +21,16 @@ export interface PreflightItem {
   readonly required: boolean;
   readonly status: string;
   readonly permissions: string;
+  /** Overlay carries a `<script setup>` block (absent on older Clouds). */
+  readonly hasScript?: boolean;
 }
 
 export interface PackagePreflight {
   readonly items: readonly PreflightItem[];
   readonly canApply: boolean;
   readonly applyMode: string;
+  /** At least one pinned overlay is scripted and needs code review. */
+  readonly requiresScriptReview?: boolean;
 }
 
 export class InvalidBundleResponse extends Error {
@@ -74,6 +78,7 @@ export function parsePreflight(value: unknown): PackagePreflight {
   return {
     canApply: report.canApply,
     applyMode: report.applyMode,
+    requiresScriptReview: report.requiresScriptReview === true,
     items: report.items.map((entry) => {
       const item = record(entry);
       return {
@@ -84,6 +89,7 @@ export function parsePreflight(value: unknown): PackagePreflight {
         required: item.required === true,
         status: text(item.status),
         permissions: text(item.permissions),
+        hasScript: item.hasScript === true,
       };
     }),
   };
