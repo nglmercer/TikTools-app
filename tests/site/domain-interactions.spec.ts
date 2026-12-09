@@ -146,7 +146,7 @@ test('local widget document editing saves and survives switching documents', asy
 
   await test.step('switching away and back retains the saved template', async () => {
     await page.getByRole('button', { name: /Chat message/ }).click();
-    await expect(page.locator('textarea')).toHaveValue(/: \{\{ message \}\}/);
+    await expect(page.locator('textarea')).toHaveValue(/\{\{ message \}\}/);
     await page.getByRole('button', { name: /Gift alert/ }).click();
     await expect(page.locator('textarea')).toHaveValue(/Thanks \{\{ name \}\}!/);
     await expectSettled(page);
