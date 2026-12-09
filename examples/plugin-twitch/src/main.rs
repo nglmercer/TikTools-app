@@ -661,14 +661,14 @@ fn event_message(
 ) -> PlatformIngestMessage {
     PlatformIngestMessage::Event {
         stream: STREAM_KEY.into(),
-        event: LiveEventInput {
+        event:  Box::new(LiveEventInput {
             source_event_id,
             occurred_at,
             is_history: false,
             user: Some(user),
             payload,
             extensions,
-        },
+        }),
     }
 }
 
