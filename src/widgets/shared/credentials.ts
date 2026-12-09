@@ -1,7 +1,7 @@
 import { DEFAULT_GATEWAY_HOST, DEFAULT_GATEWAY_PORT } from './config.ts';
 
 export interface CredentialInput {
-  /** Location hash such as `#token=ttw_…&host=127.0.0.1&port=17452`. */
+  /** Location hash such as `#doc=<id>&host=127.0.0.1&port=17452`. */
   hash?: string;
   /** Fallbacks when the fragment omits host/port (page origin by default). */
   defaultHost?: string;
@@ -11,10 +11,12 @@ export interface CredentialInput {
 /**
  * Gateway credential lookup: URL fragment -> memory -> WebSocket auth.
  *
- * OBS persists the Browser Source URL itself, so the widget never writes
- * the credential anywhere else: no localStorage, no cookies, no query
- * parameters. The token authenticates one WebSocket handshake and then
- * lives only in this provider's memory.
+ * Pages served by the gateway itself need no credential: they connect
+ * tokenlessly and the gateway authenticates by same-origin. The fragment
+ * token remains a compatibility path for pages hosted elsewhere (demo,
+ * external tools); when present it authenticates one WebSocket handshake
+ * and lives only in this provider's memory. Nothing is ever written to
+ * localStorage, cookies, or query parameters.
  */
 export class CredentialProvider {
   private readonly params: URLSearchParams;
@@ -53,7 +55,8 @@ export class CredentialProvider {
     });
   }
 
-  /** Widget credential from `#token=…`, or null when absent. */
+  /** Optional legacy widget credential from `#token=…`; null for the
+   *  tokenless same-origin flow (the normal OBS path). */
   get token(): string | null {
     const token = this.params.get('token');
     return token && token.trim() !== '' ? token : null;

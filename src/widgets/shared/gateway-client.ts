@@ -37,8 +37,15 @@ export type GatewayStatusHandler = (status: GatewayStatus) => void;
 export interface GatewayClientOptions {
   host?: string;
   port?: number;
-  /** Token value or a resolver; resolved fresh on every (re)connect. */
-  token: string | (() => string | null);
+  /**
+   * Token value or a resolver; resolved fresh on every (re)connect.
+   * Omit (or resolve null) for same-origin pages served by the gateway
+   * itself: the handshake Origin authenticates those connections and no
+   * credential ever needs to enter the page.
+   */
+  token?: string | (() => string | null) | null;
+  /** Widget document id; sent as `?doc=` so the gateway can scope topics. */
+  docId?: string;
   topics?: readonly string[];
   heartbeatMs?: number;
   reconnectRandom?: () => number;
@@ -56,6 +63,7 @@ export class GatewayClient {
   private readonly host: string;
   private readonly port: number;
   private readonly resolveToken: () => string | null;
+  private readonly docId: string | undefined;
   private readonly topics: readonly string[];
   private readonly heartbeatMs: number;
   private readonly reconnectRandom: (() => number) | undefined;
@@ -79,7 +87,9 @@ export class GatewayClient {
     this.host = assertLoopbackGatewayHost(options.host ?? DEFAULT_GATEWAY_HOST);
     this.port = options.port ?? DEFAULT_GATEWAY_PORT;
     const token = options.token;
-    this.resolveToken = typeof token === 'function' ? token : () => token;
+    this.resolveToken =
+      typeof token === 'function' ? token : () => (token && token.trim() !== '' ? token : null);
+    this.docId = options.docId;
     this.topics = options.topics ?? DEFAULT_TOPICS;
     this.heartbeatMs = options.heartbeatMs ?? HEARTBEAT_INTERVAL_MS;
     this.reconnectRandom = options.reconnectRandom;
@@ -93,7 +103,8 @@ export class GatewayClient {
   }
 
   get url(): string {
-    return gatewayWsUrl(this.host, this.port);
+    const base = gatewayWsUrl(this.host, this.port);
+    return this.docId ? `${base}?doc=${encodeURIComponent(this.docId)}` : base;
   }
 
   onEvent(handler: GatewayEventHandler): () => void {
@@ -127,10 +138,6 @@ export class GatewayClient {
       return;
     }
     const token = this.resolveToken();
-    if (!token) {
-      log.warn('no gateway token available; staying idle until credentials exist');
-      return;
-    }
     this.setStatus(this.attempt === 0 ? 'connecting' : 'reconnecting');
     let socket: WebSocket;
     try {
@@ -144,8 +151,15 @@ export class GatewayClient {
     this.socket = socket;
     socket.onopen = () => {
       this.lastFrameAt = Date.now();
-      this.setStatus('authenticating');
-      this.send({ type: 'auth', token });
+      if (token) {
+        this.setStatus('authenticating');
+        this.send({ type: 'auth', token });
+      } else {
+        // Same-origin page: the gateway pre-authenticates by Origin and
+        // answers `authenticated`, but subscribing right away also works
+        // (and keeps older gateways that expect subscribe-first happy).
+        this.send({ type: 'subscribe', topics: [...this.topics] });
+      }
     };
     socket.onmessage = (message: MessageEvent) => {
       this.handleFrame(typeof message.data === 'string' ? message.data : '');

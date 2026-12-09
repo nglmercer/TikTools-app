@@ -1,11 +1,19 @@
 <script setup lang="ts">
 /**
  * Widget lifecycle owner: runs the behavior machine for the document and
- * feeds its state to the compiled template component as props. The template
- * decides what things look like; this host only decides what exists.
+ * feeds its state to the compiled template component as props.
  *
- * Preview mode injects the behavior's sample events with a clock that never
- * fires hide timers, so the final sample stays on screen for editing.
+ * Boot order is security-relevant: the behavior machine and the gateway
+ * stream start first (credentials are captured from the fragment at
+ * runtime construction), the fragment is then stripped, the in-page
+ * event bridge (`window.__tiktools`) is installed, and only then is the
+ * compiled template module imported. Template code therefore never sees
+ * a token in the URL and never needs one: same-origin pages authenticate
+ * by Origin at the gateway handshake.
+ *
+ * Every envelope is also re-dispatched as a `tiktools:event`
+ * CustomEvent and to `window.__tiktools.on(filter, handler)` listeners,
+ * so future scripted templates can react without any network access.
  */
 import { computed, onBeforeUnmount, shallowRef, watch, type Component } from 'vue';
 import { behaviorResetsOnDisconnect, behaviorTopics, type OverlayBehavior, type OverlayItemState } from './document.ts';
@@ -16,6 +24,7 @@ import type { GatewayStatus } from '../shared/gateway-client.ts';
 import type { WidgetClock } from '../shared/clock.ts';
 import { realClock } from '../shared/clock.ts';
 import { LastEventCache } from '../shared/last-events.ts';
+import { createLogger } from '../shared/logger.ts';
 import { isWidgetTestHookEnabled } from './test-hook.ts';
 import {
   makeTestChatEnvelope,
@@ -35,8 +44,26 @@ import {
 import type { DomainEventEnvelope } from '../shared/event-types.ts';
 import type { RankingSnapshot } from '../shared/ranking-controller.ts';
 
+const log = createLogger('widget-host');
+
+export interface TikToolsBridgeDetail {
+  topic: string;
+  data: unknown;
+}
+
+export interface TikToolsBridge {
+  on: (filter: string, handler: (detail: TikToolsBridgeDetail) => void) => () => void;
+  ready: Promise<void>;
+}
+
+declare global {
+  interface Window {
+    __tiktools?: TikToolsBridge;
+  }
+}
+
 const props = defineProps<{
-  component: Component;
+  componentUrl: string;
   behavior: OverlayBehavior;
   docId: string;
   mode: 'live' | 'preview';
@@ -47,12 +74,78 @@ const props = defineProps<{
 const instance = shallowRef<BehaviorInstance | null>(null);
 const status = shallowRef<GatewayStatus>('idle');
 const generation = shallowRef(0);
+const loadedComponent = shallowRef<Component | null>(null);
+const loadError = shallowRef('');
 
 const state = computed(() => instance.value?.state.value ?? null);
 
 let runtime: WidgetRuntime | null = null;
 const lastEvents = new LastEventCache();
 let sampleTimers: number[] = [];
+
+type BridgeListener = { filter: string; handler: (detail: TikToolsBridgeDetail) => void };
+const bridgeListeners = new Set<BridgeListener>();
+let bridgeReadyResolve: (() => void) | null = null;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function eventTypeOf(detail: TikToolsBridgeDetail): string | undefined {
+  if (!isRecord(detail.data)) return undefined;
+  if (typeof detail.data.eventType === 'string') return detail.data.eventType;
+  const payload = detail.data.event;
+  return isRecord(payload) && typeof payload.type === 'string' ? payload.type : undefined;
+}
+
+function dispatchBridge(topic: string, data: unknown): void {
+  const detail: TikToolsBridgeDetail = { topic, data };
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('tiktools:event', { detail }));
+  }
+  const eventType = eventTypeOf(detail);
+  for (const listener of bridgeListeners) {
+    if (listener.filter === '*' || listener.filter === topic || (eventType !== undefined && listener.filter === eventType)) {
+      try {
+        listener.handler(detail);
+      } catch (error) {
+        log.warn('bridge handler threw', error);
+      }
+    }
+  }
+}
+
+function installBridge(): void {
+  if (typeof window === 'undefined' || window.__tiktools) return;
+  const ready = new Promise<void>((resolve) => {
+    bridgeReadyResolve = resolve;
+  });
+  window.__tiktools = {
+    ready,
+    on: (filter, handler) => {
+      const entry: BridgeListener = { filter, handler };
+      bridgeListeners.add(entry);
+      return () => {
+        bridgeListeners.delete(entry);
+      };
+    },
+  };
+}
+
+function stripFragment(): void {
+  if (typeof window === 'undefined') return;
+  window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+}
+
+async function loadComponent(): Promise<void> {
+  try {
+    const loaded = await import(/* @vite-ignore */ props.componentUrl) as { default?: Component };
+    if (loaded.default) loadedComponent.value = loaded.default;
+    else loadError.value = 'compiled template did not export a component';
+  } catch (failure) {
+    loadError.value = failure instanceof Error ? failure.message : String(failure);
+  }
+}
 
 function previewClock(): WidgetClock {
   return {
@@ -79,6 +172,32 @@ function start(): void {
   stop();
   const next = createBehavior(props.behavior, props.mode === 'preview' ? previewClock() : realClock);
   instance.value = next;
+  installBridge();
+
+  runtime = createWidgetRuntime({
+    docId: props.docId,
+    topics: behaviorTopics(props.behavior),
+    onEnvelope: (envelope) => {
+      lastEvents.record(envelope);
+      dispatchBridge(envelope.topic, envelope.data);
+      next.controller.handleEnvelope(envelope);
+    },
+    onGap: (gap) => {
+      dispatchBridge('event.gap', gap);
+      if (behaviorResetsOnDisconnect(props.behavior)) next.controller.clear();
+    },
+    onStatus: (nextStatus) => {
+      status.value = nextStatus;
+      if (nextStatus === 'connected') {
+        bridgeReadyResolve?.();
+        bridgeReadyResolve = null;
+      }
+      if (behaviorResetsOnDisconnect(props.behavior)
+        && (nextStatus === 'reconnecting' || nextStatus === 'auth-failed')) {
+        next.controller.clear();
+      }
+    },
+  });
 
   if (props.mode === 'preview') {
     const samples = props.samples ?? samplesForBehavior(props.behavior);
@@ -88,31 +207,18 @@ function start(): void {
       }, 100 + index * 150));
     });
     generation.value += 1;
+    stripFragment();
+    void loadComponent();
     return;
   }
 
-  runtime = createWidgetRuntime({
-    topics: behaviorTopics(props.behavior),
-    onEnvelope: (envelope) => {
-      lastEvents.record(envelope);
-      next.controller.handleEnvelope(envelope);
-    },
-    onGap: () => {
-      if (behaviorResetsOnDisconnect(props.behavior)) next.controller.clear();
-    },
-    onStatus: (nextStatus) => {
-      status.value = nextStatus;
-      if (behaviorResetsOnDisconnect(props.behavior)
-        && (nextStatus === 'reconnecting' || nextStatus === 'auth-failed')) {
-        next.controller.clear();
-      }
-    },
-  });
   runtime.start();
+  stripFragment();
+  void loadComponent();
   generation.value += 1;
 }
 
-watch(() => [props.behavior, props.mode] as const, start, { immediate: true, deep: false });
+watch(() => [props.behavior, props.mode, props.componentUrl] as const, start, { immediate: true, deep: false });
 onBeforeUnmount(stop);
 
 /** Props for one alert/chat item — the template contract for those behaviors. */
@@ -169,6 +275,7 @@ const revealResult = computed(() => state.value?.type === 'reveal' ? state.value
 /** Build-time-gated synthetic event hook — never enabled by runtime input. */
 if (isWidgetTestHookEnabled()) {
   const inject = (envelope: DomainEventEnvelope) => {
+    dispatchBridge(envelope.topic, envelope.data);
     instance.value?.controller.handleEnvelope(envelope);
   };
   mountWidgetTestHook({
@@ -195,18 +302,27 @@ if (isWidgetTestHookEnabled()) {
 </script>
 
 <template>
-  <div class="widget-host" :data-widget-doc="docId">
+  <div
+    class="widget-host"
+    :data-widget-doc="docId"
+  >
+    <p
+      v-if="loadError && !loadedComponent"
+      role="alert"
+    >
+      {{ loadError }}
+    </p>
     <!-- Single-alert behaviors (follow/share/subscribe queues, gift combos) -->
     <component
-      :is="component"
-      v-if="alertItem"
+      :is="loadedComponent"
+      v-if="loadedComponent && alertItem"
       :key="`${generation}:${alertItem.key}`"
       v-bind="itemProps(alertItem)"
     />
     <!-- Chat list: the template renders once per message -->
-    <template v-else-if="state?.type === 'list'">
+    <template v-else-if="loadedComponent && state?.type === 'list'">
       <component
-        :is="component"
+        :is="loadedComponent"
         v-for="item in listItems"
         :key="item.key"
         v-bind="itemProps(item)"
@@ -214,23 +330,23 @@ if (isWidgetTestHookEnabled()) {
     </template>
     <!-- Leaderboard (likes): the template renders the whole board once -->
     <component
-      :is="component"
-      v-else-if="boardState"
+      :is="loadedComponent"
+      v-else-if="loadedComponent && boardState"
       :key="generation"
       :rows="boardState.items.map(boardRow)"
       :degraded="boardState.degraded"
     />
     <!-- Ranking: rows plus totals from the host snapshot -->
     <component
-      :is="component"
-      v-else-if="state?.type === 'ranking'"
+      :is="loadedComponent"
+      v-else-if="loadedComponent && state?.type === 'ranking'"
       :key="generation"
       v-bind="rankingProps(rankingSnapshot)"
     />
     <!-- Competition reveal -->
     <component
-      :is="component"
-      v-else-if="state?.type === 'reveal'"
+      :is="loadedComponent"
+      v-else-if="loadedComponent && state?.type === 'reveal'"
       :key="generation"
       :winner="revealResult?.winner ?? ''"
     />

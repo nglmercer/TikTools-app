@@ -9,7 +9,9 @@ const WIDGET_KIND = /^[a-z][a-z0-9-]*$/;
 /**
  * Emits the vendored Vue runtime as `vue.js` next to the bundle. Compiled
  * widget templates (built by the host's vize pipeline) import bare `vue`;
- * the page importmap resolves that specifier to this asset.
+ * the page importmap resolves that specifier to this asset. The importmap
+ * stays inline in `index.html`: browsers do not fetch external ones, and
+ * the gateway allowlists this exact inline script by SHA-256 in its CSP.
  */
 function vueRuntimeAsset(): Plugin {
   return {

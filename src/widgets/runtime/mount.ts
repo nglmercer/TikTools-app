@@ -1,15 +1,18 @@
 /**
  * Single-bundle boot for widget documents.
  *
- * The OBS URL fragment carries only `#token=…&doc=<id>`. The host wrote the
- * manifest (`documents/{id}.json`), the compiled component (`{id}.js`) and
- * the compiled stylesheet (`{id}.css`) next to this bundle when the document
- * was saved. Boot fetches the manifest, validates the behavior config,
- * loads the component module (its bare `vue` import resolves through the
- * page importmap) and mounts it under the behavior host. Preview mode
- * (`#demo=1`) needs no gateway connection: samples drive the behavior.
+ * The OBS URL fragment carries only `#doc=<id>` — no credential ever
+ * enters the page. The host wrote the manifest (`documents/{id}.json`),
+ * the compiled component (`{id}.js`) and the compiled stylesheet
+ * (`{id}.css`) next to this bundle when the document was saved. Boot
+ * fetches the manifest, validates the behavior config, injects the
+ * stylesheet and mounts the behavior host, which connects the gateway
+ * stream (same-origin pages authenticate by Origin) before importing the
+ * component module; its bare `vue` import resolves through the page
+ * importmap. Preview mode (`#demo=1`) needs no gateway connection:
+ * samples drive the behavior.
  */
-import { createApp, h, type Component } from 'vue';
+import { createApp, h } from 'vue';
 import WidgetHost from './WidgetHost.vue';
 import type { OverlayBehavior, WidgetManifest } from './document.ts';
 
@@ -106,20 +109,10 @@ export async function boot(): Promise<void> {
   link.href = new URL(`documents/${manifest.css}`, window.location.href).href;
   document.head.append(link);
 
-  let component: Component | undefined;
-  try {
-    const loaded = await import(/* @vite-ignore */ new URL(`documents/${manifest.js}`, window.location.href).href) as { default?: Component };
-    component = loaded.default;
-  } catch {
-    component = undefined;
-  }
-  if (!component) {
-    fail('TikTools widget: compiled template could not be loaded. Re-save the widget in TikTools.');
-    return;
-  }
+  const componentUrl = new URL(`documents/${manifest.js}`, window.location.href).href;
 
   const mode = isPreviewHash(window.location.hash) ? 'preview' : 'live';
   createApp({
-    render: () => h(WidgetHost, { component, behavior: manifest.behavior, docId: id, mode }),
+    render: () => h(WidgetHost, { componentUrl, behavior: manifest.behavior, docId: id, mode }),
   }).mount('#app');
 }

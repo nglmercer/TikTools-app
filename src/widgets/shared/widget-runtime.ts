@@ -13,6 +13,7 @@ import { createLogger } from './logger.ts';
 const log = createLogger('runtime');
 
 export interface WidgetRuntimeOptions {
+  docId?: string;
   topics?: readonly string[];
   heartbeatMs?: number;
   credentials?: CredentialProvider;
@@ -39,6 +40,7 @@ export function createWidgetRuntime(options: WidgetRuntimeOptions): WidgetRuntim
     host: credentials.host,
     port: credentials.port,
     token: () => credentials.token,
+    docId: options.docId,
     topics: options.topics ?? DEFAULT_TOPICS,
     heartbeatMs: options.heartbeatMs,
   });
@@ -49,10 +51,8 @@ export function createWidgetRuntime(options: WidgetRuntimeOptions): WidgetRuntim
     hasToken: token !== null,
     status: client.currentStatus,
     start: () => {
-      if (!credentials.token) {
-        log.warn('starting without a gateway token; alerts resume once credentials exist');
-        return;
-      }
+      // No token is fine: same-origin pages authenticate by Origin at the
+      // gateway handshake, and tokenless connects stay credential-free.
       client.connect();
     },
     stop: () => client.disconnect(),

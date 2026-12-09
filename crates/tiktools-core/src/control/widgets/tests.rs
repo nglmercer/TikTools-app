@@ -214,17 +214,20 @@ fn documents_seed_defaults_and_round_trip_locally() {
 }
 
 #[test]
-fn copy_document_url_requires_a_stored_credential() {
+fn copy_document_url_needs_no_credential_but_a_served_assets_dir() {
     let (core, root) = core_with_gateway();
     assert!(core.widgets_copy_document_url("missing").is_err());
     assert!(core.widgets_copy_document_url("../evil").is_err());
     let summaries = core.widgets_documents_list().unwrap();
-    // No stored credential: unavailable, never a placeholder URL.
+    // No credential is required (same-origin pages authenticate by
+    // Origin), but without a served assets directory there is nowhere
+    // for the runtime to load the document from: unavailable, never a
+    // placeholder URL.
     write_settings(&root, &serde_json::json!({"port": 17452}));
     let error = core
         .widgets_copy_document_url(&summaries[0].id)
         .unwrap_err();
-    assert!(error.to_string().contains("credential"));
+    assert!(error.to_string().contains("assets directory"), "{error}");
     assert!(!error.to_string().contains(SECRET_SETTING_PLACEHOLDER));
     std::fs::remove_dir_all(&root).ok();
 }
@@ -262,14 +265,6 @@ fn status_reports_missing_for_unknown_plugins() {
     let status = block_on_current_thread(core.widgets_status()).unwrap();
     assert_eq!(status.state, WidgetsState::Missing);
     assert_eq!(status.port, GATEWAY_DEFAULT_PORT);
-}
-
-#[test]
-fn fragment_encoding_matches_browser_unreserved_set() {
-    assert_eq!(percent_encode_fragment("ttw_abc123"), "ttw_abc123");
-    assert_eq!(percent_encode_fragment("a b+c"), "a%20b%2Bc");
-    assert_eq!(percent_encode_fragment("/#?"), "%2F%23%3F");
-    assert_eq!(percent_encode_fragment(""), "");
 }
 
 #[test]

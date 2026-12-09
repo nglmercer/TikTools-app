@@ -2,18 +2,17 @@
 //!
 //! The WebView must never see raw gateway secrets: plugin settings arrive
 //! redacted (`••••••••`), so the Widgets tab cannot build OBS URLs itself.
-//! These operations run entirely on the host — raw settings are loaded
-//! internally, the widget credential is embedded into the URL, and only a
-//! redacted state (or an OS clipboard write) crosses back to the UI. Tokens
-//! never appear in logs, errors, or RPC results.
+//! These operations run entirely on the host. Copied OBS URLs carry no
+//! credential at all — only the document id — because pages served by the
+//! gateway authenticate by same-origin at the WebSocket handshake and the
+//! gateway scopes topics to the document's behavior. Tokens never appear
+//! in logs, errors, or RPC results.
 
 mod documents;
 mod probe;
 mod settings;
 mod status;
 
-#[cfg(test)]
-use documents::percent_encode_fragment;
 pub use documents::{WidgetDocument, WidgetDocumentSaveResult, WidgetDocumentSummary};
 #[cfg(test)]
 use probe::parse_http_status;

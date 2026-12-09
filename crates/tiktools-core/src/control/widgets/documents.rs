@@ -495,11 +495,9 @@ impl AppCore {
             .map_err(|error| OperationError::internal(error.to_string()))?;
         let port = self.gateway_port(&values);
         let bind = self.gateway_bind(&values);
-        let Some(credential) = self.gateway_widget_credential(&values) else {
-            return Err(OperationError::unavailable(
-                "no widget credential is stored; start the Event Gateway once, then retry",
-            ));
-        };
+        // No credential enters the URL: same-origin pages authenticate by
+        // Origin at the gateway handshake, and the gateway scopes topics
+        // to this document's behavior via the `doc` query parameter.
         if self.documents_dir().is_none() {
             return Err(OperationError::unavailable(
                 "widget assets directory is not available; reinstall or repair the Event Gateway plugin, then retry",
@@ -509,10 +507,7 @@ impl AppCore {
             std::net::IpAddr::V4(_) => GATEWAY_LOOPBACK_V4.to_owned(),
             std::net::IpAddr::V6(addr) => format!("[{addr}]"),
         };
-        let url = format!(
-            "http://{host}:{port}/widgets/cloud-overlay/#token={}&doc={id}",
-            percent_encode_fragment(&credential)
-        );
+        let url = format!("http://{host}:{port}/widgets/cloud-overlay/#doc={id}");
         copy_text_to_clipboard(&url)?;
         tracing::debug!(
             widget_document = id,
@@ -561,24 +556,6 @@ fn prune_documents(directory: &std::path::Path) {
             let _ = std::fs::remove_file(directory.join(format!("{stem}.{extension}")));
         }
     }
-}
-
-/// Fragment-encodes a credential the same way browsers do for `#token=…`.
-pub(super) fn percent_encode_fragment(value: &str) -> String {
-    const UNRESERVED: &[u8] =
-        b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.!~*'()";
-    const HEX: &[u8; 16] = b"0123456789ABCDEF";
-    let mut encoded = String::with_capacity(value.len());
-    for byte in value.as_bytes() {
-        if UNRESERVED.contains(byte) {
-            encoded.push(*byte as char);
-        } else {
-            encoded.push('%');
-            encoded.push(HEX[(byte >> 4) as usize] as char);
-            encoded.push(HEX[(byte & 15) as usize] as char);
-        }
-    }
-    encoded
 }
 
 #[cfg(not(target_os = "android"))]

@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
+import { join } from 'node:path';
 
+import { writeWidgetFixtures } from '../tests/widget-fixtures.ts';
 import { gatewayAvailable, startGateway, type RunningGateway } from './gateway-harness.ts';
 
 test.skip(!gatewayAvailable, 'needs the plugins-example-tiktools checkout (set TIKTOOLS_PLUGINS_REPO)');
@@ -8,6 +10,8 @@ let gateway: RunningGateway;
 
 test.beforeAll(async () => {
   gateway = await startGateway();
+  // Document-scoped streams resolve topics from these manifests.
+  await writeWidgetFixtures(join(gateway.widgetsDir, 'cloud-overlay', 'documents'));
 });
 
 test.afterAll(async () => {
@@ -84,6 +88,26 @@ test('wrong credential is rejected on both endpoints', async () => {
     expect(reply).toMatchObject({ type: 'error', error: 'authentication failed' });
     ws.close();
   }
+});
+
+test('document scope narrows widget subscriptions to its behavior topics', async () => {
+  // fixture-follow is an alert document: live.event + event.gap only, even
+  // though the widget credential alone could ask for ranking topics.
+  const ws = await connect('/ws/widgets?doc=fixture-follow');
+  ws.send({ type: 'auth', token: gateway.widgetToken });
+  expect(await ws.next()).toMatchObject({ type: 'authenticated' });
+  ws.send({ type: 'subscribe', topics: ['live.event', 'event.gap'] });
+  expect(await ws.next()).toMatchObject({ type: 'subscribed', topics: ['live.event', 'event.gap'] });
+  ws.send({ type: 'subscribe', topics: ['ranking.updated'] });
+  expect(await ws.next()).toMatchObject({ type: 'error' });
+  // Mixed requests keep the allowed subset instead of widening.
+  ws.send({ type: 'subscribe', topics: ['live.event', 'ranking.updated'] });
+  expect(await ws.next()).toMatchObject({ type: 'subscribed', topics: ['live.event'] });
+  ws.close();
+});
+
+test('unknown document ids are refused before the upgrade', async () => {
+  await expect(connect('/ws/widgets?doc=no-such-document')).rejects.toThrow();
 });
 
 test('full credential keeps arbitrary subscriptions on /ws', async () => {

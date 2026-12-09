@@ -66,9 +66,11 @@ test('gateway reads credentials from the per-plugin settings file', async () => 
 test('follow alert arrives over the real widget transport', async ({ page }) => {
   // Served by the gateway itself: connecting back proves the real
   // loopback Origin passes the origin allowlist.
-  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#token=${gateway.widgetToken}&doc=fixture-follow`);
+  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#doc=fixture-follow`);
   await waitForStatus(page, 'connected');
-  expect(page.url()).not.toContain('?token=');
+  // The fragment is stripped after boot: no credential rides in the URL.
+  expect(page.url()).not.toContain('token=');
+  expect(page.url()).not.toContain('#');
   gateway.sendEvent(makeTestFollowEnvelope());
   const card = page.locator('.fixture-card');
   await expect(card).toBeVisible();
@@ -77,7 +79,7 @@ test('follow alert arrives over the real widget transport', async ({ page }) => 
 });
 
 test('share alert arrives over the real widget transport', async ({ page }) => {
-  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#token=${gateway.widgetToken}&doc=fixture-share`);
+  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#doc=fixture-share`);
   await waitForStatus(page, 'connected');
   gateway.sendEvent(makeTestShareEnvelope({ user: { nickname: 'live-sharer' } }));
   const card = page.locator('.fixture-card');
@@ -87,7 +89,7 @@ test('share alert arrives over the real widget transport', async ({ page }) => {
 });
 
 test('subscribe alert arrives over the real widget transport', async ({ page }) => {
-  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#token=${gateway.widgetToken}&doc=fixture-subscribe`);
+  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#doc=fixture-subscribe`);
   await waitForStatus(page, 'connected');
   gateway.sendEvent(makeTestSubscribeEnvelope({ user: { nickname: 'live-subscriber' } }));
   const card = page.locator('.fixture-card');
@@ -97,7 +99,7 @@ test('subscribe alert arrives over the real widget transport', async ({ page }) 
 });
 
 test('chat messages arrive over the real widget transport', async ({ page }) => {
-  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#token=${gateway.widgetToken}&doc=fixture-chat`);
+  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#doc=fixture-chat`);
   await waitForStatus(page, 'connected');
   gateway.sendEvent(makeTestChatEnvelope({ comment: 'transport hello' }));
   await expect(page.locator('.fixture-card').getByText('transport hello')).toBeVisible();
@@ -105,7 +107,7 @@ test('chat messages arrive over the real widget transport', async ({ page }) => 
 });
 
 test('gift combo aggregates over the real widget transport', async ({ page }) => {
-  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#token=${gateway.widgetToken}&doc=fixture-gift`);
+  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#doc=fixture-gift`);
   await waitForStatus(page, 'connected');
   for (const envelope of makeTestGiftCombo(3, { giftName: 'Rose', diamondCount: 1 })) {
     gateway.sendEvent(envelope);
@@ -117,18 +119,36 @@ test('gift combo aggregates over the real widget transport', async ({ page }) =>
   await expect(card).toBeHidden({ timeout: 8000 });
 });
 
-test('wrong widget credential never renders', async ({ page }) => {
-  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#token=ttw_wrong_credential&doc=fixture-follow`);
-  await waitForStatus(page, 'auth-failed');
+test('cross-origin pages cannot subscribe to the widget stream', async ({ page }) => {
+  // A foreign page tries the widget stream directly. Browsers always send
+  // the real Origin and page scripts cannot forge it, so the gateway must
+  // refuse the handshake before granting any topic — no credential needed
+  // anywhere for the same-origin path to stay safe.
+  const socketUrl = `${gateway.baseUrl.replace(/^http/, 'ws')}/ws/widgets?doc=fixture-follow`;
+  await page.route('http://127.0.0.1:9/**', async (route) => {
+    await route.fulfill({
+      contentType: 'text/html',
+      body: [
+        '<!doctype html><title>pending</title><script>',
+        `const socket = new WebSocket(${JSON.stringify(socketUrl)});`,
+        "socket.onopen = () => { document.title = 'open'; };",
+        "socket.onerror = () => { document.title = 'error'; };",
+        '</script>',
+      ].join('\n'),
+    });
+  });
+  await page.goto('http://127.0.0.1:9/evil.html');
+  await expect
+    .poll(() => page.evaluate(() => document.title))
+    .toBe('error');
   gateway.sendEvent(makeTestFollowEnvelope());
-  await page.waitForTimeout(1000);
   await expect(page.locator('.fixture-card')).toHaveCount(0);
 });
 
 
 test('opaque chat and standalone emotes retain metadata through the real gateway', async ({ page }) => {
   await page.route('https://cdn.example.test/**', (route) => route.fulfill({ status: 200, contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aDQAAAABJRU5ErkJggg==', 'base64') }));
-  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#token=${gateway.widgetToken}&doc=fixture-chat`);
+  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#doc=fixture-chat`);
   await waitForStatus(page, 'connected');
   const envelope = makeTestChatEnvelope({ comment: 'Hola 👩🏽‍💻 世界', msgId: '9007199254740993' });
   const payload = envelope.data as { event: { data: Record<string, unknown> } };
