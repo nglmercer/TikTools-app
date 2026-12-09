@@ -134,7 +134,9 @@ pub enum DomainEvent {
     // Boxed: LiveEnvelope dominates the enum size (clippy
     // large_enum_variant); serde transparency keeps the wire format
     // unchanged.
-    LivePlatformEvent { event: Box<tiktools_live::LiveEnvelope> },
+    LivePlatformEvent {
+        event: Box<tiktools_live::LiveEnvelope>,
+    },
     /// The provider or host ingestion boundary reports lost events.
     #[serde(rename = "live.platform.gap", rename_all = "camelCase")]
     LivePlatformGap { connection_id: String, lost: u64 },
