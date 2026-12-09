@@ -598,7 +598,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-api"
-version = "4.6.0"
+version = "4.7.0"
 dependencies = [
  "schemars",
  "semver",
@@ -611,11 +611,11 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-macros"
-version = "4.6.0"
+version = "4.7.0"
 
 [[package]]
 name = "tiktools-plugin-sdk"
-version = "4.6.0"
+version = "4.7.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -627,7 +627,7 @@ dependencies = [
 
 [[package]]
 name = "tiktools-plugin-store"
-version = "4.6.0"
+version = "4.7.0"
 dependencies = [
  "serde",
  "serde_json",
