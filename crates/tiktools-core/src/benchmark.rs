@@ -70,6 +70,8 @@ impl LiveBenchmarkInput {
             nickname: "Benchmark viewer".to_owned(),
             sec_uid: String::new(),
             avatar_url: image_url.map(str::to_owned),
+            is_subscriber: Some(false),
+            is_moderator: Some(false),
         };
         let (base, gift) = if mixed && index.is_multiple_of(10) {
             (

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import BaseDateText from '../../../../../../src/web/shared/ui/date-text/BaseDateText.vue';
 import { mountWithPlugins } from '@/shared/lib/testing/mount.ts';
 
@@ -39,8 +39,11 @@ describe('BaseDateText', () => {
   });
 
   it('shows only the clock in compact datetime when the day is today', () => {
-    const todayNoon = Math.floor(Date.now() / 1_000) - 3600;
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 23, 13, 0, 0));
+    const todayNoon = new Date(2026, 10, 23, 12, 0, 0).getTime() / 1_000;
     const wrapper = mountWithPlugins(BaseDateText, { props: { value: todayNoon, mode: 'datetime' } });
+    vi.useRealTimers();
     const compact = wrapper.get('.base-date-text__compact').text();
     expect(compact).toMatch(/^\d{2}:\d{2}$/);
     // The full variant keeps the date.
