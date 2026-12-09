@@ -283,11 +283,12 @@ mod tests {
     /// The same table the `tiktok-signer` fixture pins. Duplicated here only
     /// because the fixture lives in the other repository.
     #[test]
-    fn action_table_is_follow_share_or_unclassified() {
+    fn action_table_is_follow_share_repost_or_unclassified() {
         assert_eq!(classify_social_action(1), SocialKind::Follow);
         assert_eq!(classify_social_action(3), SocialKind::Share);
+        assert_eq!(classify_social_action(4), SocialKind::Repost);
         assert_eq!(classify_social_action(0), SocialKind::Unknown);
-        for code in [-1, 2, 4, 5, 8, 97, i64::MAX] {
+        for code in [-1, 2, 5, 8, 97, i64::MAX] {
             assert_eq!(
                 classify_social_action(code),
                 SocialKind::Other,
