@@ -369,6 +369,7 @@ export type ProcessorStatusMetrics = {
   successes: number;
   failures: number;
   timeouts: number;
+  queueTimeouts: number;
   skippedCircuitOpen: number;
   skippedOverloaded: number;
   averageLatencyMs: number;

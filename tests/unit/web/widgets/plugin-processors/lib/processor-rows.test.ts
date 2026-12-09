@@ -16,6 +16,7 @@ function entry(pluginId: string, processorId: string, eventTypes: string[], stat
       successes: 0,
       failures: 0,
       timeouts: 0,
+      queueTimeouts: 0,
       skippedCircuitOpen: 0,
       skippedOverloaded: 0,
       averageLatencyMs: 0,

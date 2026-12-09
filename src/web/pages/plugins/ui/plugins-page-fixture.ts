@@ -71,6 +71,7 @@ const processor: ProcessorStatusEntry = {
     successes: 11,
     failures: 1,
     timeouts: 0,
+    queueTimeouts: 0,
     skippedCircuitOpen: 0,
     skippedOverloaded: 0,
     averageLatencyMs: 4,

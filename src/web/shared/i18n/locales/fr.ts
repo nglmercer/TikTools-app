@@ -1663,6 +1663,7 @@ export default {
         successes: 'Réussis',
         failures: 'Échecs',
         timeouts: 'Expirés',
+        queueTimeouts: 'Expirés en file d’attente',
         skippedCircuitOpen: 'Ignorés (circuit ouvert)',
         skippedOverloaded: 'Ignorés (surchargé)',
         averageLatencyMs: 'Latence moyenne',

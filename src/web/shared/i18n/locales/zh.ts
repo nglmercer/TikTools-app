@@ -1661,6 +1661,7 @@ export default {
         successes: "成功",
         failures: "失败",
         timeouts: "已超时",
+        queueTimeouts: "队列超时",
         skippedCircuitOpen: "已跳过（熔断器已打开）",
         skippedOverloaded: "已跳过（过载）",
         averageLatencyMs: "平均延迟",

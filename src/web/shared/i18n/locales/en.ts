@@ -1661,6 +1661,7 @@ export default {
         successes: 'Succeeded',
         failures: 'Failed',
         timeouts: 'Timed out',
+        queueTimeouts: 'Queue timeouts',
         skippedCircuitOpen: 'Skipped (circuit open)',
         skippedOverloaded: 'Skipped (overloaded)',
         averageLatencyMs: 'Average latency',

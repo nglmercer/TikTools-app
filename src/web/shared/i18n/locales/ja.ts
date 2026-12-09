@@ -1661,6 +1661,7 @@ export default {
         successes: "成功",
         failures: "失敗",
         timeouts: "タイムアウト",
+        queueTimeouts: "キュー内のタイムアウト",
         skippedCircuitOpen: "スキップ（サーキット開放）",
         skippedOverloaded: "スキップ（過負荷）",
         averageLatencyMs: "平均遅延",

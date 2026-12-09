@@ -11,6 +11,7 @@ const metrics: ProcessorStatusMetrics = {
   successes: 8,
   failures: 1,
   timeouts: 1,
+  queueTimeouts: 4,
   skippedCircuitOpen: 2,
   skippedOverloaded: 3,
   averageLatencyMs: 12,
@@ -45,11 +46,13 @@ describe('processor panel helpers', () => {
       'successes',
       'failures',
       'timeouts',
+      'queueTimeouts',
       'skippedCircuitOpen',
       'skippedOverloaded',
       'averageLatencyMs',
       'maxLatencyMs',
     ]);
+    expect(rows.find((row) => row.key === 'queueTimeouts')?.value).toBe('4');
     expect(rows.find((row) => row.key === 'skippedOverloaded')?.value).toBe('3');
     expect(rows.find((row) => row.key === 'averageLatencyMs')?.value).toBe('12 ms');
   });

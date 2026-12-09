@@ -21,6 +21,7 @@ export function processorMetricRows(metrics: ProcessorStatusMetrics): ProcessorM
     { key: 'successes', value: `${metrics.successes}` },
     { key: 'failures', value: `${metrics.failures}` },
     { key: 'timeouts', value: `${metrics.timeouts}` },
+    { key: 'queueTimeouts', value: `${metrics.queueTimeouts}` },
     { key: 'skippedCircuitOpen', value: `${metrics.skippedCircuitOpen}` },
     { key: 'skippedOverloaded', value: `${metrics.skippedOverloaded}` },
     { key: 'averageLatencyMs', value: `${metrics.averageLatencyMs} ms` },
