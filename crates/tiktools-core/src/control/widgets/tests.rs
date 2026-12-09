@@ -178,6 +178,8 @@ fn widget_credential_rejects_placeholders_and_blanks() {
 #[test]
 fn documents_seed_defaults_and_round_trip_locally() {
     let (core, root) = core_with_gateway();
+    std::fs::create_dir_all(root.join("packages/gateway/dist/widgets/cloud-overlay"))
+        .expect("served dir");
     let summaries = core.widgets_documents_list().unwrap();
     assert_eq!(summaries.len(), 8);
     assert!(summaries
@@ -231,6 +233,28 @@ fn documents_seed_defaults_and_round_trip_locally() {
 
     core.widgets_documents_delete(&saved.id).unwrap();
     assert!(core.widgets_documents_get(&saved.id).is_err());
+    std::fs::remove_dir_all(&root).ok();
+}
+
+#[test]
+fn missing_artifacts_are_rewritten_on_list() {
+    let (core, root) = core_with_gateway();
+    let served = root.join("packages/gateway/dist/widgets/cloud-overlay");
+    std::fs::create_dir_all(&served).expect("served dir");
+    let saved = core
+        .widgets_documents_save(
+            None,
+            "Probe",
+            &serde_json::json!({"type": "alert", "event": "follow", "visibleMs": 4000}),
+            "<template><p>{{ name }}</p></template>",
+        )
+        .unwrap();
+    assert!(saved.diagnostics.is_empty(), "{:?}", saved.diagnostics);
+    let artifact = served.join("documents").join(format!("{}.js", saved.id));
+    assert!(artifact.exists());
+    std::fs::remove_file(&artifact).unwrap();
+    let _ = core.widgets_documents_list().unwrap();
+    assert!(artifact.exists(), "listing rewrites missing artifacts");
     std::fs::remove_dir_all(&root).ok();
 }
 

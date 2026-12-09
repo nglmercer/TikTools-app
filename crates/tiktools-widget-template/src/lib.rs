@@ -682,7 +682,13 @@ fn check_attrs(
 /// Packages a `<script setup>` block may import. The bundle emits
 /// exactly these assets and maps them in the page importmap; anything
 /// else would fail to resolve in the OBS page.
-const ALLOWED_SCRIPT_IMPORTS: &[&str] = &["vue", "animejs"];
+/// Bare specifiers scripted templates may import, mapped to the asset
+/// files the widget bundle emits for them. Resolution goes through
+/// oxc_resolver against a per-process placeholder asset tree (the
+/// resolver checks the real filesystem), so the allowlist is a
+/// resolution map — the shape per-document libraries will plug into
+/// later — not a string comparison.
+const SCRIPT_ASSETS: &[(&str, &str)] = &[("vue", "vue.js"), ("animejs", "animejs.js")];
 
 #[derive(Debug, Clone, PartialEq)]
 enum ScriptToken {
@@ -775,10 +781,45 @@ fn lex_script(source: &str) -> Vec<ScriptToken> {
     tokens
 }
 
+fn script_import_resolves(specifier: &str) -> bool {
+    use std::path::PathBuf;
+    use std::sync::OnceLock;
+    static RESOLVER: OnceLock<(PathBuf, oxc_resolver::Resolver)> = OnceLock::new();
+    let (root, resolver) = RESOLVER.get_or_init(|| {
+        let root = std::env::temp_dir().join("tiktools-widget-template-assets");
+        let _ = std::fs::create_dir_all(&root);
+        for (_, file) in SCRIPT_ASSETS {
+            let _ = std::fs::write(root.join(file), "");
+        }
+        let alias = SCRIPT_ASSETS
+            .iter()
+            .map(|(name, file)| {
+                (
+                    format!("{name}$"),
+                    vec![oxc_resolver::AliasValue::Path(
+                        root.join(file).to_string_lossy().into_owned(),
+                    )],
+                )
+            })
+            .collect();
+        let resolver = oxc_resolver::Resolver::new(oxc_resolver::ResolveOptions {
+            alias,
+            ..Default::default()
+        });
+        (root, resolver)
+    });
+    resolver.resolve(root, specifier).is_ok()
+}
+
 fn check_import_specifier(specifier: &str, problems: &mut Vec<WidgetDiagnostic>) {
-    if !ALLOWED_SCRIPT_IMPORTS.contains(&specifier) {
+    if !script_import_resolves(specifier) {
+        let allowed = SCRIPT_ASSETS
+            .iter()
+            .map(|(name, _)| *name)
+            .collect::<Vec<_>>()
+            .join(", ");
         problems.push(WidgetDiagnostic::new(format!(
-            "import of `{specifier}` is not allowed; allowed packages: vue, animejs"
+            "import of `{specifier}` is not allowed; allowed packages: {allowed}"
         )));
     }
 }

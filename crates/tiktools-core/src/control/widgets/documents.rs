@@ -241,6 +241,21 @@ impl AppCore {
         match tiktools_widget_template::compile_template(template, behavior, &scope) {
             Ok(compiled) => {
                 let css = stored_css(&compiled.css);
+                if self.documents_dir().is_none() {
+                    // The template compiles and previews, but OBS could
+                    // never load it: surface that instead of silently
+                    // skipping the artifacts (the old behavior hid a
+                    // missing gateway bundle for weeks).
+                    return Ok((
+                        vec![WidgetDiagnostic {
+                            message: "widget assets directory not available: reinstall or                                       repair the Event Gateway plugin bundle"
+                                .to_owned(),
+                            line: None,
+                            column: None,
+                        }],
+                        css,
+                    ));
+                }
                 self.write_artifact_files(id, behavior, &compiled)?;
                 Ok((Vec::new(), css))
             }
@@ -307,6 +322,18 @@ impl AppCore {
         let mut summaries = Vec::new();
         for id in ids {
             if let Some(document) = self.load_document_raw(&id)? {
+                // Self-heal: restaging the gateway bundle replaces the
+                // served directory and wipes documents/ artifacts while
+                // app state keeps the sources — rewrite missing ones.
+                if let Some(dir) = self.documents_dir() {
+                    if !dir.join(format!("{}.js", document.id)).exists() {
+                        let _ = self.compile_and_write(
+                            &document.id,
+                            &document.behavior,
+                            &document.template,
+                        );
+                    }
+                }
                 summaries.push(WidgetDocumentSummary {
                     behavior_type: behavior_type(&document.behavior)
                         .unwrap_or_default()

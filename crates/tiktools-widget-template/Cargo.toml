@@ -8,6 +8,7 @@ description = "Restricted Vue template validation and compilation for TikTools w
 publish = false
 
 [dependencies]
+oxc_resolver = "11.25.0"
 schemars.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
