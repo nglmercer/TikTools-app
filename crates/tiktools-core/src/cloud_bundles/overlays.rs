@@ -7,9 +7,9 @@ use super::{
     validation::{bounded_document, canonical_id, page_params},
 };
 use super::{
-    CloudDeleted, CloudPageQuery, OverlayCreateParams, OverlayIdParams, OverlayPage, OverlayRecord,
-    OverlayReviseParams, OverlayRevisionPage, OverlayRevisionParams, OverlayRevisionRecord,
-    OverlayRevisionsQuery, OverlayWriteResult,
+    CloudDeleted, CloudPageQuery, OverlayCreateParams, OverlayIdParams, OverlayPage,
+    OverlayPublicReadParams, OverlayRecord, OverlayReviseParams, OverlayRevisionPage,
+    OverlayRevisionParams, OverlayRevisionRecord, OverlayRevisionsQuery, OverlayWriteResult,
 };
 use crate::{cloud_http::decode, cloud_teams::valid_uuid};
 use reqwest::Method;
@@ -43,6 +43,26 @@ pub async fn read_overlay(
         None,
     )
     .await?;
+    decode(value)
+}
+
+/// Reads a published overlay from the public catalog (review-gated):
+/// another user's overlay at its current public revision, or a specific
+/// published revision. The response shape matches `OverlayRecord` plus
+/// title/sha/hasScript metadata, which decoding ignores here.
+pub async fn read_public_overlay(
+    auth: &CloudAuth,
+    params: OverlayPublicReadParams,
+) -> Result<OverlayRecord, OperationError> {
+    let id = canonical_id(&params.id)?;
+    if params.revision.is_some_and(|revision| revision < 1) {
+        return Err(OperationError::invalid("revision must be positive"));
+    }
+    let path = match params.revision {
+        Some(revision) => format!("/api/v3/catalog/overlays/{id}/versions/{revision}"),
+        None => format!("/api/v3/catalog/overlays/{id}"),
+    };
+    let value = call(auth, Method::GET, path, None).await?;
     decode(value)
 }
 

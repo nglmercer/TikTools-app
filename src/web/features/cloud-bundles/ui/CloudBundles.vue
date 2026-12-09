@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { failureText } from '@/shared/api/cloud-failure.ts';
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useBundlesStore } from '@/entities/cloud-bundles/model/bundles-store.ts';
 import CloudImageUpload from './CloudImageUpload.vue';
@@ -8,11 +8,15 @@ import BaseAlert from '@/shared/ui/alert/BaseAlert.vue';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconInfo from '@/shared/ui/icon/icons/IconInfo.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
+import BaseCheckbox from '@/shared/ui/checkbox/BaseCheckbox.vue';
 import { vTooltip } from '@/shared/ui/tooltip/v-tooltip.ts';
 
 const { t, te } = useI18n();
 const bundles = useBundlesStore();
 const packageInput = ref('');
+const scriptConsent = ref(false);
+// A fresh preflight (or a different package) always re-asks for consent.
+watch(() => bundles.preflight, () => { scriptConsent.value = false; });
 function statusLabel(value: string): string {
   const key = `cloudBundles.status.${value}`;
   return te(key) ? t(key) : value;
@@ -100,10 +104,22 @@ async function check(): Promise<void> {
             <span>{{ statusLabel(item.status) }}</span>
           </li>
         </ul>
+        <BaseAlert
+          v-if="bundles.preflight.requiresScriptReview"
+          tone="warning"
+          :title="t('cloudBundles.scriptReviewWarning')"
+        />
+        <BaseCheckbox
+          v-if="bundles.preflight.requiresScriptReview"
+          v-model="scriptConsent"
+        >
+          {{ t('cloudBundles.scriptConsent') }}
+        </BaseCheckbox>
         <div class="cloud-bundles__row">
           <BaseButton
             v-if="bundles.preflight.canApply && !bundles.applying"
             variant="primary"
+            :disabled="bundles.preflight.requiresScriptReview === true && !scriptConsent"
             @click="apply"
           >
             {{ t('cloudBundles.apply') }}

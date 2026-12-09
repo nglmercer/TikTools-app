@@ -20,6 +20,7 @@ mod validation;
 pub use assets::{delete_asset, list_assets, set_asset_label, upload_asset};
 pub use library::{fork_catalog_document, list_library_items};
 pub use overlays::{
+    read_public_overlay,
     create_overlay, delete_overlay, list_overlay_revisions, list_overlays, read_overlay,
     read_overlay_revision, revise_overlay,
 };
@@ -273,6 +274,15 @@ pub struct OverlayRevisionParams {
     pub id: String,
     /// Positive revision number.
     pub revision: i64,
+}
+
+/// Reads a *published* overlay (review-gated public catalog), owned or not.
+#[derive(Debug, Clone, Deserialize, Serialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct OverlayPublicReadParams {
+    pub id: String,
+    /// A published revision number; the current public revision when absent.
+    pub revision: Option<i64>,
 }
 
 /// Fork a document that is visible in the public catalog.

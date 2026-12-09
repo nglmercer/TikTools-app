@@ -7,7 +7,8 @@ use crate::{
         self, AssetIdParams, AssetSetLabelParams, AssetUploadParams, CatalogForkParams,
         CatalogForkResult, CloudAsset, CloudAssetPage, CloudDeleted, CloudPageQuery,
         LibraryItemPage, LibraryItemsQuery, OverlayCreateParams, OverlayIdParams, OverlayPage,
-        OverlayRecord, OverlayReviseParams, OverlayRevisionPage, OverlayRevisionParams,
+        OverlayPublicReadParams, OverlayRecord, OverlayReviseParams, OverlayRevisionPage,
+        OverlayRevisionParams,
         OverlayRevisionRecord, OverlayRevisionsQuery, OverlayWriteResult, PackageCreateParams,
         PackageCreated, PackageIdParams, PackagePreflight, PackageRecord,
     },
@@ -37,6 +38,12 @@ impl AppCore {
         params: OverlayIdParams,
     ) -> Result<OverlayRecord, OperationError> {
         cloud_bundles::read_overlay(self.cloud.auth(), params).await
+    }
+    pub async fn bundles_overlay_public_read(
+        &self,
+        params: OverlayPublicReadParams,
+    ) -> Result<OverlayRecord, OperationError> {
+        cloud_bundles::read_public_overlay(self.cloud.auth(), params).await
     }
     pub async fn bundles_overlay_revise(
         &self,

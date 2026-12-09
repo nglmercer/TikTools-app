@@ -2107,6 +2107,8 @@ export default {
     packageId: "パッケージID",
     check: "確認",
     canApply: "このPCにパッケージを適用できます。",
+    scriptReviewWarning: "このパッケージにはスクリプト付きオーバーレイが含まれます。公開前にレビューされ、コンパイル検証済みですが、あなたのOBSページで実行されます。",
+    scriptConsent: "警告を確認し、このスクリプト付きオーバーレイの適用に同意します。",
     blocked: "パッケージを適用する前に、いくつかの項目を修正する必要があります。",
     kinds: { plugin: "プラグイン", template: "テンプレート", profile: "プロファイル", overlay: "オーバーレイ" },
     status: { ready: "準備完了", missing: "不足", notInstallable: "インストール不可", revisionChanged: "パッケージ作成後に変更あり", noActiveGeneration: "有効なレジストリなし" },

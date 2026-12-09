@@ -174,8 +174,17 @@ export const useBundlesStore = defineStore('cloud-bundles', () => {
   async function runOverlay(id: string, revision: number | null): Promise<Outcome> {
     if (revision === null) return { status: 'failed', message: 'the overlay has no revision' };
     try {
-      const record = await client.call<{ revision: number; document: unknown }>('bundles.overlays.read', { id });
-      if (record.revision !== revision) return { status: 'failed', message: 'the overlay changed since it was packaged' };
+      // Own overlays read owner-scoped first; another user's published
+      // overlay (review-gated) reads from the public catalog at the pinned
+      // revision. Restore was consented at preflight when it is scripted.
+      let record: { revision: number; document: unknown };
+      try {
+        record = await client.call<{ revision: number; document: unknown }>('bundles.overlays.read', { id });
+        if (record.revision !== revision) throw new Error('revision drift');
+      } catch {
+        record = await client.call<{ revision: number; document: unknown }>('bundles.overlays.publicRead', { id, revision });
+        if (record.revision !== revision) return { status: 'failed', message: 'the overlay changed since it was packaged' };
+      }
       const document = record.document;
       if (!isPlainRecord(document)
         || typeof document.title !== 'string'

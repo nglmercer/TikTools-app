@@ -2109,6 +2109,8 @@ export default {
     packageId: 'Id do pacote',
     check: 'Verificar',
     canApply: 'Este pacote pode ser aplicado neste PC.',
+    scriptReviewWarning: 'Este pacote inclui um overlay com script. Seu código foi revisado antes da publicação e validado na compilação, mas será executado na sua página do OBS.',
+    scriptConsent: 'Revisei o aviso e aceito aplicar este overlay com script.',
     blocked: 'Alguns itens precisam ser corrigidos antes de aplicar este pacote.',
     kinds: { plugin: 'Plugin', template: 'Modelo', profile: 'Perfil', overlay: 'Overlay' },
     status: { ready: 'Pronto', missing: 'Ausente', notInstallable: 'Não instalável', revisionChanged: 'Mudou desde que foi empacotado', noActiveGeneration: 'Sem registro ativo' },

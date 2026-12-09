@@ -2107,6 +2107,8 @@ export default {
     packageId: "包 ID",
     check: "检查",
     canApply: "此包可在此电脑上应用。",
+    scriptReviewWarning: "此包包含带脚本的叠加层。其代码已在发布前审查并通过编译验证，但将在你的 OBS 页面中运行。",
+    scriptConsent: "我已查看警告，接受应用此带脚本的叠加层。",
     blocked: "应用此包前，必须先修复部分项目。",
     kinds: { plugin: "插件", template: "模板", profile: "配置方案", overlay: "叠加层" },
     status: { ready: "就绪", missing: "缺失", notInstallable: "无法安装", revisionChanged: "自打包后已更改", noActiveGeneration: "无可用注册表" },

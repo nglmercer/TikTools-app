@@ -6,9 +6,10 @@ use std::sync::Arc;
 pub use tiktools_core::cloud_bundles::{
     AssetIdParams, AssetSetLabelParams, AssetUploadParams, CatalogForkOrigin, CatalogForkParams,
     CatalogForkResult, CloudAsset, CloudAssetPage, CloudDeleted, CloudPageQuery, LibraryItemPage,
-    LibraryItemsQuery, OverlayCreateParams, OverlayIdParams, OverlayPage, OverlayRecord,
-    OverlayReviseParams, OverlayRevisionPage, OverlayRevisionParams, OverlayRevisionRecord,
-    OverlayRevisionSummary, OverlayRevisionsQuery, OverlaySummary, OverlayWriteResult,
+    LibraryItemsQuery, OverlayCreateParams, OverlayIdParams, OverlayPage, OverlayPublicReadParams,
+    OverlayRecord, OverlayReviseParams, OverlayRevisionPage, OverlayRevisionParams,
+    OverlayRevisionRecord, OverlayRevisionSummary, OverlayRevisionsQuery, OverlaySummary,
+    OverlayWriteResult,
     PackageCreateParams, PackageCreated, PackageIdParams, PackageItemParams, PackagePreflight,
     PackageRecord, PreflightItem,
 };
@@ -53,6 +54,16 @@ pub fn register(router: &mut ControlRouter) {
         false,
         |core: Arc<AppCore>, params: OverlayIdParams| async move {
             core.bundles_overlay_read(params)
+                .await
+                .map_err(ApiError::from)
+        },
+    );
+    router.register_typed::<OverlayPublicReadParams, OverlayRecord, _, _>(
+        "bundles.overlays.publicRead",
+        "Reads one published overlay from the public catalog (review-gated), owned or not",
+        false,
+        |core: Arc<AppCore>, params: OverlayPublicReadParams| async move {
+            core.bundles_overlay_public_read(params)
                 .await
                 .map_err(ApiError::from)
         },
