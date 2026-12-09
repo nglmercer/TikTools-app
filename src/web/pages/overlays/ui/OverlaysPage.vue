@@ -43,6 +43,10 @@ function serialize(doc: WidgetDocument | null): string {
 }
 
 const dirty = computed(() => serialize(draft.value) !== snapshot.value);
+const firstDiagnosticMark = computed(() => {
+  const first = diagnostics.value[0];
+  return first?.line ? { line: first.line, column: first.column ?? 1 } : null;
+});
 const behavior = computed<Record<string, unknown>>(() => draft.value?.behavior ?? {});
 const behaviorType = computed(() => String(behavior.value.type ?? ''));
 
@@ -364,6 +368,8 @@ onBeforeUnmount(() => {
             :template="savedDocument.template"
             :css="savedDocument.css"
             :behavior-type="String(savedDocument.behavior.type ?? '')"
+            :dirty="dirty"
+            :saved-tick="savedTick"
           />
           <p
             v-else
@@ -471,6 +477,7 @@ onBeforeUnmount(() => {
             </div>
             <CodeEditor
               ref="textArea"
+              :error-mark="firstDiagnosticMark"
               :model-value="draft.template"
               :rows="16"
               :aria-label="t('overlays.documents.template')"

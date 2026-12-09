@@ -12,19 +12,21 @@
  * once. Replay remounts the samples so CSS enter animations run again;
  * pause freezes them via animation-play-state.
  */
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import IconPause from '@/shared/ui/icon/icons/IconPause.vue';
 import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
 import { avatarDataUri, giftIconDataUri } from './sample-images.ts';
 
-const props = defineProps<{
+const props = withDefaults(defineProps<{
   docId: string;
   template: string;
   css: string;
   behaviorType: string;
-}>();
+  dirty?: boolean;
+  savedTick?: number;
+}>(), { dirty: false, savedTick: 0 });
 
 const { t } = useI18n();
 
@@ -96,12 +98,25 @@ function extractTemplate(source: string): string {
   return source.slice(openEnd + 1, closeStart);
 }
 
+const STAGE_WIDTHS: Record<string, number> = {
+  alert: 440,
+  'gift-combo': 500,
+  'chat-list': 520,
+  leaderboard: 360,
+  ranking: 420,
+  reveal: 420,
+};
+
+const stageStyle = computed(() => ({
+  width: `min(100%, ${STAGE_WIDTHS[props.behaviorType] ?? 440}px)`,
+}));
+
 function applyCss(): void {
-  if (!styleElement && container.value) {
+  if (!styleElement) {
     styleElement = document.createElement('style');
-    container.value.ownerDocument.head.append(styleElement);
+    document.head.append(styleElement);
   }
-  if (styleElement) styleElement.textContent = props.css;
+  styleElement.textContent = props.css;
 }
 
 function dispose(): void {
@@ -164,6 +179,18 @@ onMounted(() => {
   void renderPreview();
 });
 
+onActivated(() => {
+  applyCss();
+  void renderPreview();
+});
+
+watch(
+  () => props.savedTick,
+  (tick, previous) => {
+    if (tick > 0 && tick !== previous) replay();
+  },
+);
+
 onBeforeUnmount(() => {
   renderToken += 1;
   dispose();
@@ -175,6 +202,14 @@ onBeforeUnmount(() => {
 <template>
   <div class="widget-preview">
     <div class="widget-preview__toolbar">
+      <span
+        class="widget-preview__status"
+        :class="{ 'widget-preview__status--dirty': dirty }"
+        role="status"
+      >
+        <span class="widget-preview__status-dot" />
+        {{ dirty ? t('overlays.documents.previewUnsaved') : t('overlays.documents.previewSaved') }}
+      </span>
       <BaseButton
         size="sm"
         variant="ghost"
@@ -203,6 +238,7 @@ onBeforeUnmount(() => {
       <div
         ref="container"
         class="widget-preview__samples"
+        :style="stageStyle"
       ></div>
       <p
         v-if="error"

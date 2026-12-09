@@ -1,6 +1,5 @@
 /* src/web/pages/overlays/ui/CodeEditor.vue. */
 .code-editor {
-  position: relative;
   min-width: 0;
   border: var(--border-width) solid var(--color-border);
   border-radius: var(--radius-md);
@@ -16,6 +15,23 @@
   box-shadow: var(--focus-ring);
 }
 
+.code-editor__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--border-width) solid var(--color-border-subtle);
+}
+
+.code-editor__toolbar-spacer {
+  flex: 1;
+}
+
+.code-editor__body {
+  position: relative;
+  min-width: 0;
+}
+
 .code-editor__highlight,
 .code-editor__input {
   padding: var(--space-3) var(--control-padding-x);
@@ -25,13 +41,15 @@
   white-space: pre-wrap;
   word-break: break-word;
   tab-size: 2;
+  scrollbar-gutter: stable;
 }
 
 .code-editor__highlight {
   position: absolute;
   inset: 0;
   margin: 0;
-  overflow: hidden;
+  overflow-y: scroll;
+  scrollbar-width: none;
   color: var(--color-text);
   pointer-events: none;
 }
@@ -41,11 +59,12 @@
   display: block;
   width: 100%;
   min-height: 0;
+  overflow-y: scroll;
   border: 0;
   background: transparent;
   color: transparent;
   caret-color: var(--color-text);
-  resize: vertical;
+  resize: none;
   outline: none;
   box-shadow: none;
 }
@@ -78,4 +97,11 @@
 .code-editor .tk-comment {
   color: var(--color-text-subtle);
   font-style: italic;
+}
+
+.code-editor .tk-error {
+  background: rgb(200 56 63 / 25%);
+  border-radius: 2px;
+  text-decoration: underline wavy var(--color-text-danger) 1px;
+  text-underline-offset: 3px;
 }
