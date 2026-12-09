@@ -267,7 +267,8 @@ impl AnalyticsEventRecord {
                 match tiktools_tiktok::events::classify_social_action(social.action) {
                     tiktools_tiktok::events::SocialKind::Follow => record.follows = 1,
                     tiktools_tiktok::events::SocialKind::Share => record.shares = 1,
-                    tiktools_tiktok::events::SocialKind::Other
+                    tiktools_tiktok::events::SocialKind::Repost
+                    | tiktools_tiktok::events::SocialKind::Other
                     | tiktools_tiktok::events::SocialKind::Unknown => return None,
                 }
             }
@@ -283,6 +284,8 @@ impl AnalyticsEventRecord {
             | CanonicalLiveEvent::GoalUpdate(_)
             | CanonicalLiveEvent::LinkMic(_)
             | CanonicalLiveEvent::Unknown { .. } => return None,
+            // Newly normalized upstream methods have no analytics counters yet.
+            _ => return None,
         }
         Some(record)
     }

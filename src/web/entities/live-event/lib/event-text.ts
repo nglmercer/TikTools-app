@@ -35,6 +35,8 @@ export function eventText(event: DisplayEvent, t: Translate): string {
       return t('feed.events.followed');
     case 'sharedLive':
       return t('feed.events.shared');
+    case 'reposted':
+      return t('feed.events.reposted');
     case 'chatMessage':
       return String(params.comment ?? event.text);
     case 'subscribed':

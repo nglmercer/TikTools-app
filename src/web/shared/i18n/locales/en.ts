@@ -580,6 +580,7 @@ export default {
       joined: 'joined the LIVE',
       followed: 'followed the creator',
       shared: 'shared the LIVE',
+      reposted: 'reposted',
       subscribed: 'subscribed to the creator',
       envelopeSent: 'sent a red envelope ({diamonds} diamonds)',
       roomPinned: 'pinned a message',

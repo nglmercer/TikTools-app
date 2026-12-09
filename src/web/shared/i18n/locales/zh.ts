@@ -580,6 +580,7 @@ export default {
       joined: "进入了直播间",
       followed: "关注了主播",
       shared: "分享了直播",
+      reposted: '转发了直播',
       subscribed: "订阅了主播",
       envelopeSent: "送出红包（{diamonds}钻石）",
       roomPinned: "置顶了一条消息",

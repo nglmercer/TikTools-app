@@ -214,6 +214,9 @@ impl AppCore {
                         SocialKind::Share => {
                             ("shared the LIVE", "sharedLive", PointAction::Share, "share")
                         }
+                        SocialKind::Repost => {
+                            ("reposted", "reposted", PointAction::Manual, "repost")
+                        }
                         // An unconfirmed social action is shown as a generic
                         // social event and awards nothing: it is never counted
                         // as a follow or a share.
@@ -452,8 +455,8 @@ impl AppCore {
                     "link_mic",
                 ))
             }
-            tiktools_tiktok::events::CanonicalLiveEvent::RoomUser(_)
-            | tiktools_tiktok::events::CanonicalLiveEvent::Unknown { .. } => None,
+            // New upstream system/link-mic events are parsed but not yet feed automation types.
+            _ => None,
         }?;
         // The feed card renders the avatar only when present; omitting the
         // key (instead of a null) keeps the UI shape identical to before
@@ -582,7 +585,8 @@ impl AppCore {
                 match tiktools_tiktok::events::classify_social_action(social.action) {
                     tiktools_tiktok::events::SocialKind::Follow => "tiktok.follow",
                     tiktools_tiktok::events::SocialKind::Share => "tiktok.share",
-                    tiktools_tiktok::events::SocialKind::Other
+                    tiktools_tiktok::events::SocialKind::Repost
+                    | tiktools_tiktok::events::SocialKind::Other
                     | tiktools_tiktok::events::SocialKind::Unknown => "tiktok.social",
                 },
                 serde_json::to_value(crate::contracts::SocialAutomationData {
@@ -827,7 +831,8 @@ impl AppCore {
                 .expect("link mic automation data must serialize"),
                 None,
             ),
-            tiktools_tiktok::events::CanonicalLiveEvent::Unknown { .. } => return None,
+            // New upstream system/link-mic events are parsed but not yet automation types.
+            _ => return None,
         };
         Some(match context {
             Some(context) => {

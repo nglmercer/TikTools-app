@@ -580,6 +580,7 @@ export default {
       joined: "LIVEに参加しました",
       followed: "クリエイターをフォローしました",
       shared: "LIVEをシェアしました",
+      reposted: '再投稿しました',
       subscribed: "クリエイターをサブスクライブしました",
       envelopeSent: "赤い封筒を送りました（{diamonds}ダイヤモンド）",
       roomPinned: "メッセージを固定しました",

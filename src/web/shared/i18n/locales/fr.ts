@@ -582,6 +582,7 @@ export default {
       joined: 'a rejoint le LIVE',
       followed: 'a suivi le créateur',
       shared: 'a partagé le LIVE',
+      reposted: 'a reposté',
       subscribed: 's’est abonné au créateur',
       envelopeSent: 'a envoyé une enveloppe rouge ({diamonds} diamants)',
       roomPinned: 'a épinglé un message',

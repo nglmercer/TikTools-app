@@ -16,7 +16,8 @@ pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {
         CanonicalLiveEvent::Social(social) => {
             match tiktools_tiktok::events::classify_social_action(social.action) {
                 tiktools_tiktok::events::SocialKind::Follow
-                | tiktools_tiktok::events::SocialKind::Share => DataClass::Critical,
+                | tiktools_tiktok::events::SocialKind::Share
+                | tiktools_tiktok::events::SocialKind::Repost => DataClass::Critical,
                 // An unconfirmed social action has no durable side effect yet,
                 // so it sheds under overload like the other high-volume ticks.
                 tiktools_tiktok::events::SocialKind::Other

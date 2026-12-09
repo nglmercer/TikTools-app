@@ -582,6 +582,7 @@ export default {
       joined: 'se unió al LIVE',
       followed: 'siguió al creador',
       shared: 'compartió el LIVE',
+      reposted: 'reposteó',
       subscribed: 'se suscribió al creador',
       envelopeSent: 'envió un sobre rojo ({diamonds} diamantes)',
       roomPinned: 'fijó un mensaje',

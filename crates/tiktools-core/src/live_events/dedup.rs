@@ -394,5 +394,8 @@ pub(crate) fn event_tag(base: &tiktools_tiktok::events::CanonicalLiveEvent) -> u
         CanonicalLiveEvent::Banner(_) => 15,
         CanonicalLiveEvent::GoalUpdate(_) => 16,
         CanonicalLiveEvent::LinkMic(_) => 17,
+        // Newly normalized upstream methods share a fallback namespace until
+        // per-kind dedup semantics are designed for them.
+        _ => 18,
     }
 }
