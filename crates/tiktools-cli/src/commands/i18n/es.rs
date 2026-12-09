@@ -49,6 +49,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.automation.fire" => Some("disparar un trigger manualmente"),
         "verb.automation.get" => Some("leer una regla"),
         "verb.automation.list" => Some("listar las reglas de automatización"),
+        "verb.automation.match" => Some("explicar qué eventos coincidirían, sin ejecutar"),
         "verb.automation.test" => Some("probar una regla en seco contra un evento de muestra"),
         "verb.automation.update" => Some("actualizar una regla"),
         "verb.cloud.backup.create" => Some("escribir un archivo de copia portátil"),

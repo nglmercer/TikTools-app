@@ -49,6 +49,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.automation.fire" => Some("手动触发触发器"),
         "verb.automation.get" => Some("读取一条规则"),
         "verb.automation.list" => Some("列出自动化规则"),
+        "verb.automation.match" => Some("解释哪些事件会匹配，不执行"),
         "verb.automation.test" => Some("对示例事件空跑一条规则"),
         "verb.automation.update" => Some("更新规则"),
         "verb.cloud.backup.create" => Some("写入便携式备份存档"),

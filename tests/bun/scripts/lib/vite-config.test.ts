@@ -46,7 +46,7 @@ describe('vite dev server plugin assets', () => {
 
   test('the web adapter mode still proxies plugin assets and local transport', async () => {
     const config = await loadConfig('adapter-proxy', 'http://127.0.0.1:4010');
-    expect(Object.keys(config.server.proxy ?? {}).sort()).toEqual(['/__local', '/__plugins']);
+    expect(Object.keys(config.server.proxy ?? {}).sort()).toEqual(['/__local', '/__plugins', '^/[^/]+/__tiktools/']);
   });
 
   test('without the adapter nothing is proxied', async () => {

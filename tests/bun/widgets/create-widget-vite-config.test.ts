@@ -16,7 +16,8 @@ describe('createWidgetViteConfig', () => {
       emptyOutDir: true,
       sourcemap: false,
     });
-    expect(config.plugins).toHaveLength(1);
+    expect(config.plugins).toHaveLength(2);
+    expect(config.plugins?.[1]).toMatchObject({ name: 'tiktools-vue-runtime-asset' });
   });
 
   test('each call creates its own Vue plugin instance', () => {

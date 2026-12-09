@@ -49,6 +49,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.automation.fire" => Some("déclencher un déclencheur manuellement"),
         "verb.automation.get" => Some("lire une règle"),
         "verb.automation.list" => Some("lister les règles d'automatisation"),
+        "verb.automation.match" => Some("expliquer quels événements correspondraient, sans exécuter"),
         "verb.automation.test" => Some("tester une règle à blanc contre un événement d'exemple"),
         "verb.automation.update" => Some("mettre à jour une règle"),
         "verb.cloud.backup.create" => Some("écrire une archive de sauvegarde portable"),
