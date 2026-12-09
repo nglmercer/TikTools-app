@@ -255,12 +255,10 @@ pub fn register(router: &mut ControlRouter) {
                 until_ms: params.until_ms,
                 limit: params.limit.unwrap_or(50),
             };
-            Ok(
-                crate::modules::blocking_task("live history query", move || {
-                    core.live_history_investigate(&query)
-                })
-                .await?,
-            )
+            crate::modules::blocking_task("live history query", move || {
+                core.live_history_investigate(&query)
+            })
+            .await
         },
     );
     #[cfg(feature = "persistence")]
@@ -269,19 +267,17 @@ pub fn register(router: &mut ControlRouter) {
         "Live history recording coverage: memory depth, disk totals and writer counters",
         false,
         |core: Arc<AppCore>, _params: crate::modules::Empty| async move {
-            Ok(
-                crate::modules::blocking_task("live history stats", move || {
-                    let (memory_depth, memory_per_kind) = core.events.live_history_memory_stats();
-                    let writer = core.events.live_history_writer_diagnostics();
-                    let disk = core.live_history_stats().ok();
-                    serde_json::json!({
-                        "memory": { "depth": memory_depth, "perKind": memory_per_kind },
-                        "disk": disk,
-                        "writer": writer,
-                    })
+            crate::modules::blocking_task("live history stats", move || {
+                let (memory_depth, memory_per_kind) = core.events.live_history_memory_stats();
+                let writer = core.events.live_history_writer_diagnostics();
+                let disk = core.live_history_stats().ok();
+                serde_json::json!({
+                    "memory": { "depth": memory_depth, "perKind": memory_per_kind },
+                    "disk": disk,
+                    "writer": writer,
                 })
-                .await?,
-            )
+            })
+            .await
         },
     );
 }
