@@ -592,8 +592,22 @@ fn prune_documents(directory: &std::path::Path) {
 
 #[cfg(not(target_os = "android"))]
 fn copy_text_to_clipboard(text: &str) -> Result<(), OperationError> {
-    arboard::Clipboard::new()
-        .and_then(|mut clipboard| clipboard.set_text(text))
+    use std::sync::{Mutex, OnceLock};
+    // Keep one Clipboard alive for the process lifetime: on X11 the
+    // selection is owned by the process that set it, so dropping the
+    // handle right after writing loses the contents within ~100ms
+    // (arboard warns and paste managers may never see the text).
+    static CLIPBOARD: OnceLock<Mutex<Option<arboard::Clipboard>>> = OnceLock::new();
+    let slot = CLIPBOARD.get_or_init(|| Mutex::new(None));
+    let mut guard = slot.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if guard.is_none() {
+        *guard = arboard::Clipboard::new().ok();
+    }
+    let clipboard = guard
+        .as_mut()
+        .ok_or_else(|| OperationError::unavailable("could not access the OS clipboard"))?;
+    clipboard
+        .set_text(text)
         .map_err(|_| OperationError::unavailable("could not access the OS clipboard"))
 }
 

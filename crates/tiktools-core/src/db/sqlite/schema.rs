@@ -791,7 +791,13 @@ impl DatabaseManager {
         Ok(())
     }
     pub(in crate::db) fn open(&self, path: &std::path::Path) -> Result<Connection, DatabaseError> {
-        Ok(Connection::open(path)?)
+        let connection = Connection::open(path)?;
+        // Every connection waits out momentary locks instead of failing
+        // instantly: readers (analytics summaries) and short writers
+        // otherwise surface SQLITE_BUSY under ordinary contention.
+        // Callers that must fail fast override this explicitly.
+        connection.busy_timeout(std::time::Duration::from_secs(5))?;
+        Ok(connection)
     }
 }
 

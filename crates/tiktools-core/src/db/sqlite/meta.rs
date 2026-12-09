@@ -182,7 +182,23 @@ impl DatabaseManager {
     }
     #[cfg(feature = "native-tiktok")]
     pub(crate) fn save_gift_catalog(&self, gifts: &[Value]) -> Result<(), DatabaseError> {
-        let connection = self.open(&self.points_path())?;
+        // One transaction for the whole catalog ingest: per-gift
+        // autocommits at connect time starved the points writer of the
+        // write lock for tens of seconds (thousands of lock cycles).
+        let mut connection = self.open(&self.points_path())?;
+        let transaction = connection.transaction()?;
+        let mut statement = transaction.prepare(
+            "INSERT INTO gift_catalog (id, name, diamond_count, icon_url, updated_at)
+             VALUES (?, ?, ?, ?, ?)
+             ON CONFLICT(id) DO UPDATE SET
+               name = excluded.name,
+               diamond_count = excluded.diamond_count,
+               icon_url = COALESCE(excluded.icon_url, gift_catalog.icon_url),
+               updated_at = excluded.updated_at
+             WHERE excluded.name IS NOT gift_catalog.name
+                OR excluded.diamond_count IS NOT gift_catalog.diamond_count
+                OR excluded.icon_url IS NOT gift_catalog.icon_url",
+        )?;
         let now = now();
         for gift in gifts {
             let Some(object) = gift.as_object() else {
@@ -207,23 +223,16 @@ impl DatabaseManager {
                 .and_then(Value::as_u64)
                 .unwrap_or_default()
                 .min(i64::MAX as u64) as i64;
-            connection.execute(
-                "INSERT INTO gift_catalog (id, name, diamond_count, icon_url, updated_at)
-                 VALUES (?, ?, ?, ?, ?)
-                 ON CONFLICT(id) DO UPDATE SET
-                   name = excluded.name,
-                   diamond_count = excluded.diamond_count,
-                   icon_url = COALESCE(excluded.icon_url, gift_catalog.icon_url),
-                   updated_at = excluded.updated_at",
-                params![
-                    id,
-                    name,
-                    diamond_count,
-                    object.get("iconUrl").and_then(Value::as_str),
-                    now,
-                ],
-            )?;
+            statement.execute(params![
+                id,
+                name,
+                diamond_count,
+                object.get("iconUrl").and_then(Value::as_str),
+                now,
+            ])?;
         }
+        drop(statement);
+        transaction.commit()?;
         Ok(())
     }
 }
