@@ -1,7 +1,12 @@
 import { chmod, copyFile, cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { PLUGINS_REPO_ENV, PLUGINS_REPO_NAME, resolvePluginsRepository } from './lib/external-plugins.ts';
-import { developmentPluginSources, type DevelopmentPluginSource } from './lib/dev-plugin-sources.ts';
+import {
+  developmentPluginBuildProfile,
+  developmentPluginSources,
+  type DevelopmentPluginBuildProfile,
+  type DevelopmentPluginSource,
+} from './lib/dev-plugin-sources.ts';
 import { compilePluginArtifacts } from './lib/devkit.ts';
 import { compileNapiVmGuest, prepareNativeAddons, siblingSourceDirectory } from './lib/napi-vm.ts';
 import { readExamplePluginManifest, requiredManifestString, type ExamplePluginManifest } from './lib/plugin-manifest.ts';
@@ -61,9 +66,12 @@ function stagedEntryName(entry: string): string {
  * fail before the plugin itself compiles. Creating the two directories is
  * harmless for every other crate and keeps local development unblocked; the
  * proper fix belongs upstream in ort-sys. */
-async function prepareOrtCopyDylibsDirectories(targetDirectory: string): Promise<void> {
+async function prepareOrtCopyDylibsDirectories(
+  targetDirectory: string,
+  profile: DevelopmentPluginBuildProfile,
+): Promise<void> {
   for (const directory of ['examples', 'deps']) {
-    await mkdir(join(targetDirectory, 'debug', 'build', directory), { recursive: true });
+    await mkdir(join(targetDirectory, profile, 'build', directory), { recursive: true });
   }
 }
 
@@ -93,6 +101,7 @@ async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
   let builtEntryPath: string | null = null;
   let entry: string | null = null;
   let targetDirectory: string | null = null;
+  let buildProfile: DevelopmentPluginBuildProfile = 'debug';
   let stagedManifest: PluginManifest = { ...manifest };
   if (runtime === 'process') {
     const cargoManifestPath = await pluginCargoManifest(packageDirectory);
@@ -101,10 +110,14 @@ async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
     }
     const binaryName = await processBinaryName(cargoManifestPath, requiredManifestString(manifest.entry, 'entry', manifestPath));
     targetDirectory = source.cargoTargetDirectory;
-    console.log(`Building development plugin ${id}...`);
-    await prepareOrtCopyDylibsDirectories(targetDirectory);
-    run('node', [cargoWrapper, 'build', '--locked', '--bin', binaryName, '--manifest-path', cargoManifestPath, '--target-dir', targetDirectory], repositoryRoot, quietCargoEnvironment);
-    builtEntryPath = join(targetDirectory, 'debug', executableName(binaryName, detectHostTarget().os === 'windows'));
+    // Performance-sensitive plugins (see RELEASE_DEVELOPMENT_PLUGIN_IDS)
+    // stage optimized builds so their manifest timeouts reflect the shipped
+    // release cost, not debug glue; ordinary plugins stay debug.
+    buildProfile = developmentPluginBuildProfile(id);
+    console.log(`Building development plugin ${id} (${buildProfile})...`);
+    await prepareOrtCopyDylibsDirectories(targetDirectory, buildProfile);
+    run('node', [cargoWrapper, 'build', '--locked', ...(buildProfile === 'release' ? ['--release'] : []), '--bin', binaryName, '--manifest-path', cargoManifestPath, '--target-dir', targetDirectory], repositoryRoot, quietCargoEnvironment);
+    builtEntryPath = join(targetDirectory, buildProfile, executableName(binaryName, detectHostTarget().os === 'windows'));
     if (!(await exists(builtEntryPath))) {
       throw new Error(`Cargo built ${id}, but its binary was not found at ${builtEntryPath}`);
     }
@@ -124,10 +137,11 @@ async function stagePlugin(source: DevelopmentPluginSource): Promise<boolean> {
       await copyFile(builtEntryPath, stagedEntryPath);
       // Rust plugins linking the ORT WebGPU EP need libwebgpu_dawn next to the
       // binary: ort ships it as a NEEDED dependency resolved through $ORIGIN.
+      // The library must come from the same profile that produced the binary.
       for (const runtimeLibrary of ['libwebgpu_dawn.so', 'webgpu_dawn.dll', 'libwebgpu_dawn.dylib']) {
         for (const runtimeLibraryPath of [
-          join(targetDirectory, 'debug', runtimeLibrary),
-          join(targetDirectory, 'debug', 'build', runtimeLibrary),
+          join(targetDirectory, buildProfile, runtimeLibrary),
+          join(targetDirectory, buildProfile, 'build', runtimeLibrary),
         ]) {
           if (await exists(runtimeLibraryPath)) {
             // copyFile dereferences the cache symlink: a staged development plugin must keep

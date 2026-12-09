@@ -8,6 +8,43 @@ export type DevelopmentPluginSource = {
   origin: 'first-party' | 'external';
 };
 
+/** Cargo build profile used when staging a process plugin into `.dev-plugins`. */
+export type DevelopmentPluginBuildProfile = 'debug' | 'release';
+
+/**
+ * Performance-sensitive process plugins staged as release builds by default.
+ *
+ * Development staging otherwise builds every process plugin in the debug
+ * profile, whose unoptimized code cannot meet these plugins' manifest
+ * timeouts (textintel runs a 250ms evidence budget per chat event;
+ * moderation runs neural inference on every comment): a debug textintel
+ * binary is ~16x the release size and its per-event cost blows the budget
+ * on live input, surfacing as spurious processor timeouts. Ordinary
+ * plugins stay debug so their rebuilds remain fast.
+ */
+export const RELEASE_DEVELOPMENT_PLUGIN_IDS: readonly string[] = ['moderation', 'textintel'];
+
+/** Environment variable that replaces {@link RELEASE_DEVELOPMENT_PLUGIN_IDS} wholesale. */
+export const RELEASE_DEVELOPMENT_PLUGINS_ENV = 'TIKTOOLS_DEV_PLUGINS_RELEASE';
+
+/**
+ * Resolves the staging profile for one plugin id. When
+ * `TIKTOOLS_DEV_PLUGINS_RELEASE` is set — even to an empty value — it is a
+ * comma-separated id list that replaces the default release set exactly
+ * (empty means every plugin stages debug, e.g. for fast local iteration on
+ * textintel itself). When it is unset, the default set applies.
+ */
+export function developmentPluginBuildProfile(
+  pluginId: string,
+  environment: NodeJS.ProcessEnv = process.env,
+): DevelopmentPluginBuildProfile {
+  const override = environment[RELEASE_DEVELOPMENT_PLUGINS_ENV];
+  const releaseIds = override === undefined
+    ? RELEASE_DEVELOPMENT_PLUGIN_IDS
+    : override.split(',').map((entry) => entry.trim()).filter(Boolean);
+  return releaseIds.includes(pluginId) ? 'release' : 'debug';
+}
+
 async function isFile(path: string): Promise<boolean> {
   return stat(path).then((entry) => entry.isFile(), () => false);
 }
