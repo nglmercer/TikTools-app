@@ -475,18 +475,13 @@ impl EventBus {
     /// Writer counters for health/diagnostics surfaces, when a writer is
     /// injected. The writer type stays crate-private behind the bus.
     #[cfg(feature = "persistence")]
-    pub fn live_history_writer_diagnostics(
-        &self,
-    ) -> Option<crate::db::history::WriterDiagnostics> {
+    pub fn live_history_writer_diagnostics(&self) -> Option<crate::db::history::WriterDiagnostics> {
         self.live_history_writer()
             .map(|writer| writer.diagnostics())
     }
 
     #[cfg(feature = "persistence")]
-    pub async fn flush_live_history(
-        &self,
-        deadline: std::time::Duration,
-    ) -> Result<(), String> {
+    pub async fn flush_live_history(&self, deadline: std::time::Duration) -> Result<(), String> {
         match self.live_history_writer() {
             Some(writer) => writer.flush(deadline).await,
             None => Ok(()),

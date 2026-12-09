@@ -236,12 +236,16 @@ fn flag_time_ms(args: &[String], flag: &str) -> Result<Option<i64>, CommandError
         Some(raw) => {
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
-                .map_err(|_| -> CommandError { "system time before unix epoch".to_owned().into() })?;
+                .map_err(|_| -> CommandError {
+                    "system time before unix epoch".to_owned().into()
+                })?;
             let now_ms = i64::try_from(now.as_millis())
                 .map_err(|_| -> CommandError { "system time too large".to_owned().into() })?;
-            Ok(Some(parse_time_spec(&raw, now_ms).map_err(|error| -> CommandError {
-                format!("{flag} needs a valid time spec: {error}").into()
-            })?))
+            Ok(Some(parse_time_spec(&raw, now_ms).map_err(
+                |error| -> CommandError {
+                    format!("{flag} needs a valid time spec: {error}").into()
+                },
+            )?))
         }
         None => Ok(None),
     }
