@@ -126,7 +126,8 @@ impl AppCore {
         .map_err(|error| format!("could not encode plugin action: {error}"))?;
         let invoker = crate::plugin_invoker::PluginInvoker::new(Arc::clone(&self.plugins));
         self.execution_context_guard(context)?;
-        let invoke_error = |error: crate::plugin_invoker::InvokeError| match error {
+        let invoke_error = |error: crate::plugin_invoker::InvokeError| {
+            match error {
             crate::plugin_invoker::InvokeError::Timeout => format!(
                 "plugin `{}` timed out after {} seconds",
                 plugin.manifest.id,
@@ -139,6 +140,7 @@ impl AppCore {
             ),
             crate::plugin_invoker::InvokeError::Unavailable(reason)
             | crate::plugin_invoker::InvokeError::Plugin(reason) => reason,
+        }
         };
         // Start only while still enabled, under the same gate disable uses:
         // a dispatch that passed the readiness check above cannot resurrect a

@@ -465,9 +465,11 @@ fn run_vm_owner(args: VmOwnerArgs) -> Result<(), PluginLoaderError> {
                 // Same queue-deadline rule as the generic worker: expire
                 // here so a timed-out caller never causes stale guest work.
                 if Instant::now() >= call.deadline {
-                    let _ = call.respond.send(Err(PluginLoaderError::QueueTimeout(format!(
-                        "plugin `{name}` call expired while queued"
-                    ))));
+                    let _ = call
+                        .respond
+                        .send(Err(PluginLoaderError::QueueTimeout(format!(
+                            "plugin `{name}` call expired while queued"
+                        ))));
                     continue;
                 }
                 call.mark_started();

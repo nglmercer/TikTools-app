@@ -111,9 +111,11 @@ pub(crate) fn run_instance_worker(
             continue;
         }
         if Instant::now() >= call.deadline {
-            let _ = call.respond.send(Err(PluginLoaderError::QueueTimeout(format!(
-                "plugin `{id}` call expired while queued"
-            ))));
+            let _ = call
+                .respond
+                .send(Err(PluginLoaderError::QueueTimeout(format!(
+                    "plugin `{id}` call expired while queued"
+                ))));
             continue;
         }
         // Execution boundary: from here on a deadline expiry is an
@@ -232,7 +234,9 @@ mod tests {
         // Neither call started execution, so the manager-side clone of the
         // flag still reads "queued" for both; the expired call's waiter
         // gets the typed queue timeout, not an execution timeout.
-        assert!(started_flags.iter().all(|flag| !flag.load(Ordering::Acquire)));
+        assert!(started_flags
+            .iter()
+            .all(|flag| !flag.load(Ordering::Acquire)));
         let expired = retained_answers
             .into_iter()
             .next()
