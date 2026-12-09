@@ -14,6 +14,7 @@
 
 #![forbid(unsafe_code)]
 
+mod animations;
 mod expr;
 
 use std::collections::HashSet;
@@ -191,6 +192,169 @@ pub fn compile_template(
     Ok(CompiledWidget { js, css })
 }
 
+/// Built-in animation utilities the utilitycss compiler already emits
+/// (with their `@keyframes`); never partitioned into our preset rules.
+const BUILTIN_ANIMATIONS: &[&str] = &[
+    "animate-none",
+    "animate-spin",
+    "animate-ping",
+    "animate-pulse",
+    "animate-bounce",
+];
+
+fn lookup(table: &'static [(&'static str, &'static str)], token: &str) -> Option<&'static str> {
+    table
+        .iter()
+        .find(|(name, _)| *name == token)
+        .map(|(_, value)| *value)
+}
+
+fn numeric_ms(token: &str) -> Option<String> {
+    if !token.is_empty() && token.bytes().all(|byte| byte.is_ascii_digit()) {
+        Some(format!("{token}ms"))
+    } else {
+        None
+    }
+}
+
+fn contains_word(haystack: &str, needle: &str) -> bool {
+    haystack.match_indices(needle).any(|(index, _)| {
+        let before = haystack[..index].chars().next_back();
+        let after = haystack[index + needle.len()..].chars().next();
+        !matches!(before, Some(ch) if ch.is_ascii_alphanumeric() || ch == '-')
+            && !matches!(after, Some(ch) if ch.is_ascii_alphanumeric() || ch == '-')
+    })
+}
+
+/// Splits animation candidates the utility compiler does not know (the
+/// replicated preset catalog and its modifiers) from the rest, emitting
+/// scoped rules plus only the `@keyframes` actually used.
+fn partition_animation_candidates(
+    candidates: Vec<utilitycss_compiler::CandidateInput>,
+    scope: &str,
+) -> Result<(Vec<utilitycss_compiler::CandidateInput>, String), Vec<WidgetDiagnostic>> {
+    use std::collections::BTreeSet;
+    let mut rest = Vec::new();
+    let mut rules: Vec<String> = Vec::new();
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut used_keyframes: BTreeSet<&'static str> = BTreeSet::new();
+    let mut problems = Vec::new();
+    for candidate in candidates {
+        let raw = candidate.raw().to_owned();
+        if raw.contains(':') || BUILTIN_ANIMATIONS.contains(&raw.as_str()) {
+            rest.push(candidate);
+            continue;
+        }
+        let mut emit = |property: &str, value: &str, rules: &mut Vec<String>| {
+            if seen.insert(raw.clone()) {
+                rules.push(format!("{scope} .{raw} {{ {property}: {value}; }}"));
+            }
+        };
+        if let Some(preset_name) = raw.strip_prefix("animate-") {
+            if let Some(preset) = animations::ANIMATION_PRESETS
+                .iter()
+                .find(|preset| preset.name == preset_name)
+            {
+                emit("animation", preset.shorthand, &mut rules);
+                used_keyframes.insert(preset.name);
+                continue;
+            }
+        }
+        if let Some(token) = raw.strip_prefix("animate-delay-") {
+            match numeric_ms(token)
+                .or_else(|| lookup(animations::ANIMATION_DELAYS, token).map(str::to_owned))
+            {
+                Some(value) => emit("animation-delay", &value, &mut rules),
+                None => problems.push(WidgetDiagnostic::new(format!(
+                    "unknown animation delay `{token}`"
+                ))),
+            }
+            continue;
+        }
+        if let Some(token) = raw.strip_prefix("animate-duration-") {
+            match numeric_ms(token)
+                .or_else(|| lookup(animations::ANIMATION_DURATIONS, token).map(str::to_owned))
+            {
+                Some(value) => emit("animation-duration", &value, &mut rules),
+                None => problems.push(WidgetDiagnostic::new(format!(
+                    "unknown animation duration `{token}`"
+                ))),
+            }
+            continue;
+        }
+        if let Some(token) = raw.strip_prefix("animate-fill-mode-") {
+            match lookup(animations::ANIMATION_FILL_MODES, token) {
+                Some(value) => emit("animation-fill-mode", value, &mut rules),
+                None => problems.push(WidgetDiagnostic::new(format!(
+                    "unknown animation fill mode `{token}`"
+                ))),
+            }
+            continue;
+        }
+        if let Some(token) = raw.strip_prefix("animate-iteration-count-") {
+            let numeric = (!token.is_empty() && token.bytes().all(|byte| byte.is_ascii_digit()))
+                .then(|| token.to_owned());
+            match numeric.or_else(|| {
+                lookup(animations::ANIMATION_ITERATION_COUNTS, token).map(str::to_owned)
+            }) {
+                Some(value) => emit("animation-iteration-count", &value, &mut rules),
+                None => problems.push(WidgetDiagnostic::new(format!(
+                    "unknown animation iteration count `{token}`"
+                ))),
+            }
+            continue;
+        }
+        if let Some(token) = raw.strip_prefix("animate-steps-") {
+            let numeric = (!token.is_empty() && token.bytes().all(|byte| byte.is_ascii_digit()))
+                .then(|| token.to_owned());
+            match numeric.or_else(|| lookup(animations::ANIMATION_STEPS, token).map(str::to_owned))
+            {
+                Some(value) => emit(
+                    "animation-timing-function",
+                    &format!("steps({value})"),
+                    &mut rules,
+                ),
+                None => problems.push(WidgetDiagnostic::new(format!(
+                    "unknown animation steps `{token}`"
+                ))),
+            }
+            continue;
+        }
+        if let Some(token) = raw.strip_prefix("animate-bezier-") {
+            match lookup(animations::ANIMATION_BEZIERS, token) {
+                Some(value) => emit("animation-timing-function", value, &mut rules),
+                None => problems.push(WidgetDiagnostic::new(format!(
+                    "unknown animation bezier `{token}`"
+                ))),
+            }
+            continue;
+        }
+        if let Some(token) = raw.strip_prefix("animate-direction-") {
+            if ["normal", "reverse", "alternate", "alternate-reverse"].contains(&token) {
+                emit("animation-direction", token, &mut rules);
+                continue;
+            }
+            problems.push(WidgetDiagnostic::new(format!(
+                "unknown animation direction `{token}`"
+            )));
+            continue;
+        }
+        match raw.as_str() {
+            "animate-ease" => emit("animation-timing-function", "ease", &mut rules),
+            "animate-ease-in" => emit("animation-timing-function", "ease-in", &mut rules),
+            "animate-ease-out" => emit("animation-timing-function", "ease-out", &mut rules),
+            "animate-ease-in-out" => emit("animation-timing-function", "ease-in-out", &mut rules),
+            "animate-linear" => emit("animation-timing-function", "linear", &mut rules),
+            _ => rest.push(candidate),
+        }
+    }
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    let mut css = rules.join("\n");
+    Ok((rest, std::mem::take(&mut css)))
+}
+
 fn compile_css(
     source: &str,
     style_blocks: Option<&str>,
@@ -200,6 +364,7 @@ fn compile_css(
         source,
         StaticExtractionMode::ClassAttributesAndConstants,
     );
+    let (candidates, animation_rules) = partition_animation_candidates(candidates, scope)?;
     let config = CompilerConfig::new().with_scope(scope.to_owned());
     let mut compiler = Compiler::new(config);
     let input = SourceInput::new(SourceId::new("App.vue".to_owned()), source.to_owned())
@@ -221,6 +386,28 @@ fn compile_css(
     }
     if !problems.is_empty() {
         return Err(problems);
+    }
+    if !animation_rules.is_empty() {
+        if !css.is_empty() {
+            css.push('\n');
+        }
+        css.push_str(&animation_rules);
+    }
+    // Keyframes for emitted preset rules plus any catalogued animation an
+    // arbitrary `animate-[...]` value references.
+    let mut emitted: Vec<&str> = Vec::new();
+    for preset in animations::ANIMATION_PRESETS {
+        if (animation_rules.contains(&format!(".animate-{}", preset.name))
+            || contains_word(&css, preset.name))
+            && !emitted.contains(&preset.name)
+        {
+            css.push('\n');
+            css.push_str(&format!(
+                "@keyframes {} {{{}}}",
+                preset.name, preset.keyframes
+            ));
+            emitted.push(preset.name);
+        }
     }
     if let Some(blocks) = style_blocks {
         if !blocks.trim().is_empty() {
@@ -499,6 +686,64 @@ mod tests {
             "[data-widget-doc=\"doc-1\"]",
         );
         assert!(compiled.is_ok(), "{compiled:?}");
+    }
+
+    #[test]
+    fn emits_preset_animation_rules_and_keyframes() {
+        let source = r#"<template><div class="animate-fade-in-up animate-delay-200 animate-duration-slow animate-fill-mode-both"><p>{{ name }}</p></div></template>"#;
+        let compiled = compile_template(
+            source,
+            &json!({"type": "alert", "event": "follow", "visibleMs": 4000}),
+            "[data-widget-doc=\"doc-1\"]",
+        )
+        .unwrap();
+        assert!(
+            compiled.css.contains(".animate-fade-in-up"),
+            "{}",
+            compiled.css
+        );
+        assert!(
+            compiled.css.contains("animation-delay: 200ms"),
+            "{}",
+            compiled.css
+        );
+        assert!(
+            compiled.css.contains("animation-duration: 400ms"),
+            "{}",
+            compiled.css
+        );
+        assert!(
+            compiled.css.contains("@keyframes fade-in-up"),
+            "{}",
+            compiled.css
+        );
+        assert!(
+            !compiled.css.contains("@keyframes pop"),
+            "unused keyframes stay out: {}",
+            compiled.css
+        );
+    }
+
+    #[test]
+    fn rejects_unknown_animation_tokens() {
+        let source = r#"<template><div class="animate-delay-banana"><p>x</p></div></template>"#;
+        let errors =
+            compile_template(source, &gift_behavior(), "[data-widget-doc=\"doc-1\"]").unwrap_err();
+        assert!(
+            errors
+                .iter()
+                .any(|error| error.message.contains("unknown animation delay")),
+            "{errors:?}"
+        );
+    }
+
+    #[test]
+    fn arbitrary_animation_values_pull_matching_keyframes() {
+        let source =
+            r#"<template><div class="animate-[pop_1s_ease-out_both]"><p>x</p></div></template>"#;
+        let compiled =
+            compile_template(source, &gift_behavior(), "[data-widget-doc=\"doc-1\"]").unwrap();
+        assert!(compiled.css.contains("@keyframes pop"), "{}", compiled.css);
     }
 
     #[test]
