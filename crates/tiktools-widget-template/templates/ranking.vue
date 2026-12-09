@@ -1,12 +1,16 @@
 <template>
-  <section class="rounded-md bg-[#16161d] px-5 py-4 text-white shadow-lg">
-    <h2 class="mb-3 text-lg font-extrabold text-[#fb7185]">Ranking</h2>
-    <p v-if="paused" class="mb-2 text-xs text-[#fbbf24]">Paused</p>
+  <section class="rounded-md bg-[linear-gradient(160deg,#1b1b2c,#12121a)] px-5 py-4 text-white shadow-lg">
+    <div class="mb-3 flex items-center gap-2">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-[#fb7185]"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+      <h2 class="text-lg font-extrabold text-[#fb7185]">Ranking</h2>
+      <span v-if="paused" class="ml-auto rounded-full bg-[#fbbf2433] px-2 py-0 text-xs font-bold text-[#fbbf24]">Paused</span>
+    </div>
     <ol class="grid gap-2">
-      <li v-for="row in rows" :key="row.rank" class="relative flex items-center gap-3 overflow-hidden rounded-lg px-2 py-1">
-        <span class="w-6 shrink-0 text-center font-extrabold">{{ row.rank }}</span>
+      <li v-for="row in rows" :key="row.rank" class="relative flex items-center gap-3 overflow-hidden rounded-md bg-[#ffffff08] px-2 py-2">
+        <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-extrabold" :class="row.rank === 1 ? 'bg-[#ffd700] text-[#101018]' : row.rank === 2 ? 'bg-[#c7ccd6] text-[#101018]' : row.rank === 3 ? 'bg-[#e09a63] text-[#101018]' : 'bg-[#2a2a3a] text-white'">{{ row.rank }}</span>
         <img v-if="row.avatarUrl" :src="row.avatarUrl" alt="" referrerpolicy="no-referrer" class="h-8 w-8 shrink-0 rounded-full object-cover" />
-        <span class="min-w-0 flex-1 truncate">{{ row.label }}</span>
+        <span v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2a2a3d] text-xs font-extrabold">{{ row.label[0] }}</span>
+        <span class="min-w-0 flex-1 truncate font-bold">{{ row.label }}</span>
         <span class="text-xs text-[#ffffff80]">{{ row.percent }}</span>
         <span class="font-extrabold">{{ row.score }}</span>
         <span class="absolute bottom-0 left-0 h-0.5 bg-[#fb7185]" :style="'width:' + row.percent" />

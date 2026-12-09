@@ -11,12 +11,12 @@ import BaseButton from '@/shared/ui/button/BaseButton.vue';
 import BaseIconButton from '@/shared/ui/button/BaseIconButton.vue';
 import BaseTextField from '@/shared/ui/text-field/BaseTextField.vue';
 import BaseFormRow from '@/shared/ui/form/BaseFormRow.vue';
-import BaseTextArea from '@/shared/ui/text-area/BaseTextArea.vue';
 import BaseComboBox from '@/shared/ui/combo-box/BaseComboBox.vue';
 import BaseConfirmDialog from '@/shared/ui/dialog/BaseConfirmDialog.vue';
 import IconCheck from '@/shared/ui/icon/icons/IconCheck.vue';
 import IconCopy from '@/shared/ui/icon/icons/IconCopy.vue';
 import TemplatePreview from './TemplatePreview.vue';
+import CodeEditor from './CodeEditor.vue';
 import IconLink from '@/shared/ui/icon/icons/IconLink.vue';
 import IconPlus from '@/shared/ui/icon/icons/IconPlus.vue';
 import IconRefresh from '@/shared/ui/icon/icons/IconRefresh.vue';
@@ -35,7 +35,7 @@ const newKind = ref<WidgetKind>('gift');
 const confirmOpen = ref(false);
 const pendingAction = ref<{ type: 'open'; id: string } | { type: 'create' } | { type: 'delete' } | null>(null);
 const copied = ref(false);
-const textArea = ref<InstanceType<typeof BaseTextArea> | null>(null);
+const textArea = ref<InstanceType<typeof CodeEditor> | null>(null);
 
 function serialize(doc: WidgetDocument | null): string {
   if (!doc) return '';
@@ -469,11 +469,10 @@ onBeforeUnmount(() => {
                 {{ chipLabel(prop) }}
               </BaseButton>
             </div>
-            <BaseTextArea
+            <CodeEditor
               ref="textArea"
               :model-value="draft.template"
               :rows="16"
-              monospace
               :aria-label="t('overlays.documents.template')"
               @update:model-value="(value: string) => { if (draft) draft = { ...draft, template: value }; }"
             />

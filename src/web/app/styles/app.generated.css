@@ -8308,6 +8308,87 @@ button.explore-list__open:focus-visible {
   }
 }
 
+/* src/web/pages/overlays/ui/CodeEditor.vue. */
+.code-editor {
+  position: relative;
+  min-width: 0;
+  border: var(--border-width) solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-bg-field);
+}
+
+.code-editor:hover {
+  border-color: var(--color-border-strong);
+}
+
+.code-editor:focus-within {
+  border-color: var(--color-border-focus);
+  box-shadow: var(--focus-ring);
+}
+
+.code-editor__highlight,
+.code-editor__input {
+  padding: var(--space-3) var(--control-padding-x);
+  font-family: var(--font-family-mono);
+  font-size: var(--font-size-sm);
+  line-height: var(--line-height-normal);
+  white-space: pre-wrap;
+  word-break: break-word;
+  tab-size: 2;
+}
+
+.code-editor__highlight {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  pointer-events: none;
+}
+
+.code-editor__input {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: var(--color-text);
+  resize: vertical;
+  outline: none;
+  box-shadow: none;
+}
+
+.code-editor__input::selection {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.code-editor .tk-tag {
+  color: #7dd3fc;
+}
+
+.code-editor .tk-attr {
+  color: #fbbf24;
+}
+
+.code-editor .tk-dir {
+  color: #f472b6;
+}
+
+.code-editor .tk-string {
+  color: #86efac;
+}
+
+.code-editor .tk-interp {
+  color: #facc15;
+}
+
+.code-editor .tk-comment {
+  color: var(--color-text-subtle);
+  font-style: italic;
+}
 /* src/web/pages/rankings/ui/CompetitionDetail.vue. */
 .competition-detail { display: grid; gap: var(--space-3); }
 .competition-detail__muted { margin: 0; color: var(--color-text-muted); }

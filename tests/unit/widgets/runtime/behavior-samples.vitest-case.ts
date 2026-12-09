@@ -9,6 +9,7 @@ import {
   makeTestGiftCombo,
 } from '../../../../src/widgets/shared/test-events.ts';
 import type { DomainEventEnvelope } from '../../../../src/widgets/shared/event-types.ts';
+import { TOPIC } from '../../../shared/index.ts';
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -36,7 +37,7 @@ describe('behavior samples', () => {
 
   it('shapes the ranking sample as a ranking.updated snapshot', () => {
     const [sample] = samplesForBehavior({ type: 'ranking', rankingId: 'preview' });
-    if (!isRecord(sample) || sample.topic !== 'ranking.updated') {
+    if (!isRecord(sample) || sample.topic !== TOPIC.rankingUpdated) {
       throw new Error('ranking sample must be a ranking.updated envelope');
     }
     if (!isRecord(sample.data) || !isRecord(sample.data.snapshot)) {

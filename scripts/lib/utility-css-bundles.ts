@@ -164,6 +164,7 @@ export const APP_RECIPE_MODULES = [
   'src/web/pages/debug/ui/DebugPage.css',
   'src/web/pages/feed/ui/FeedPage.css',
   'src/web/pages/points/ui/PointsPage.css',
+  'src/web/pages/overlays/ui/CodeEditor.css',
   'src/web/pages/rankings/ui/CompetitionDetail.css',
   'src/web/pages/rankings/ui/CompetitionForm.css',
   'src/web/pages/rankings/ui/CompetitionOptionRow.css',

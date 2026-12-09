@@ -9,6 +9,7 @@
  * itself still loads the host-compiled artifacts through the gateway.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { avatarDataUri, giftIconDataUri } from './sample-images.ts';
 
 const props = defineProps<{
   docId: string;
@@ -27,26 +28,26 @@ const ALL_PROPS = [
 ];
 
 const SAMPLE_PROPS: Record<string, Record<string, unknown>> = {
-  alert: { name: 'Viewer Name', username: 'viewer.name', avatarUrl: '' },
+  alert: { name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name') },
   'gift-combo': {
-    name: 'Viewer Name', username: 'viewer.name', avatarUrl: '', gift: 'Galaxy', count: 5,
-    diamonds: 100, giftIconUrl: '', streaking: false,
+    name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name'),
+    gift: 'Galaxy', count: 5, diamonds: 100, giftIconUrl: giftIconDataUri(), streaking: false,
   },
   'chat-list': {
-    name: 'Viewer Name', username: 'viewer.name', avatarUrl: '', message: 'Hello everyone!',
-    emoteOnly: false, emotes: [],
+    name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name'),
+    message: 'Hello everyone!', emoteOnly: false, emotes: [],
   },
   leaderboard: {
     rows: [
-      { rank: 1, name: 'Ana', username: 'ana', avatarUrl: '', count: 34, score: 34 },
-      { rank: 2, name: 'Ben', username: 'ben', avatarUrl: '', count: 12, score: 12 },
+      { rank: 1, name: 'Ana', username: 'ana', avatarUrl: avatarDataUri('Ana'), count: 34, score: 34 },
+      { rank: 2, name: 'Ben', username: 'ben', avatarUrl: avatarDataUri('Ben'), count: 12, score: 12 },
     ],
     degraded: false,
   },
   ranking: {
     rows: [
-      { rank: 1, label: 'Ana', score: 125, percent: '50.0%', avatarUrl: '', iconUrl: '' },
-      { rank: 2, label: 'Ben', score: 80, percent: '32.0%', avatarUrl: '', iconUrl: '' },
+      { rank: 1, label: 'Ana', score: 125, percent: '50.0%', avatarUrl: avatarDataUri('Ana'), iconUrl: '' },
+      { rank: 2, label: 'Ben', score: 80, percent: '32.0%', avatarUrl: avatarDataUri('Ben'), iconUrl: '' },
     ],
     total: 250,
     paused: false,
