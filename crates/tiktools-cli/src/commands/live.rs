@@ -7,7 +7,7 @@ use tiktools_control_api::modules::ui::LiveHistoryParams;
 
 use super::args::{flag_value, split_first};
 use super::spec::{DomainSpec, VerbSpec};
-use super::{CommandError, result_value};
+use super::{result_value, CommandError};
 
 pub enum Command {
     Connect {

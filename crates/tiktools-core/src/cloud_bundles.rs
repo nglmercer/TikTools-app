@@ -20,9 +20,8 @@ mod validation;
 pub use assets::{delete_asset, list_assets, set_asset_label, upload_asset};
 pub use library::{fork_catalog_document, list_library_items};
 pub use overlays::{
-    read_public_overlay,
     create_overlay, delete_overlay, list_overlay_revisions, list_overlays, read_overlay,
-    read_overlay_revision, revise_overlay,
+    read_overlay_revision, read_public_overlay, revise_overlay,
 };
 pub use packages::{create_package, delete_package, preflight_package, read_package};
 

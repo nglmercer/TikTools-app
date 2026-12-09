@@ -1,13 +1,13 @@
-use crate::AppCore;
-#[cfg(feature = "native-tiktok")]
-use crate::NativeLiveEvent;
-use crate::helpers::{LiveContext, now_millis};
 #[cfg(feature = "native-tiktok")]
 use crate::helpers::{clean_unique_id, native_user, user_value};
+use crate::helpers::{now_millis, LiveContext};
 #[cfg(all(test, feature = "native-tiktok"))]
 use crate::recover_rwlock_read;
 #[cfg(feature = "native-tiktok")]
 use crate::services::{AwardOptions, PointAction};
+use crate::AppCore;
+#[cfg(feature = "native-tiktok")]
+use crate::NativeLiveEvent;
 use serde_json::json;
 
 #[cfg(feature = "native-tiktok")]
@@ -881,7 +881,7 @@ impl AppCore {
 mod regression_tests {
     use super::*;
     use crate::ipc::messages::HostMessage;
-    use crate::{HostEmitter, recover_rwlock_read, recover_rwlock_write};
+    use crate::{recover_rwlock_read, recover_rwlock_write, HostEmitter};
     use std::sync::Arc;
     struct Emitter;
     impl HostEmitter for Emitter {
@@ -1076,13 +1076,12 @@ mod regression_tests {
             .unwrap();
         assert_eq!(scoped.events.len(), 1);
         assert_eq!(scoped.events[0].kind, "gift");
-        assert!(
-            core.events
-                .creator_feed("other-creator", None, 0, 64, 2048)
-                .unwrap()
-                .events
-                .is_empty()
-        );
+        assert!(core
+            .events
+            .creator_feed("other-creator", None, 0, 64, 2048)
+            .unwrap()
+            .events
+            .is_empty());
         // A context from a later generation must never attribute an older
         // stamped event to that later creator, even if the ID matches.
         *recover_rwlock_write(&core.connection_context, "test context") = Some(LiveContext {
@@ -1092,17 +1091,15 @@ mod regression_tests {
             creator_verified: true,
         });
         gift.metadata.msg_id += 1;
-        assert!(
-            core.prepare_live_event_with_generation(gift.clone(), Some(7))
-                .is_some()
-        );
+        assert!(core
+            .prepare_live_event_with_generation(gift.clone(), Some(7))
+            .is_some());
         // Missing context also remains available only to the unscoped feed.
         *recover_rwlock_write(&core.connection_context, "test context") = None;
         gift.metadata.msg_id += 1;
-        assert!(
-            core.prepare_live_event_with_generation(gift, Some(7))
-                .is_some()
-        );
+        assert!(core
+            .prepare_live_event_with_generation(gift, Some(7))
+            .is_some());
         assert_eq!(core.events.feed_backfill(0, 64).events.len(), 3);
         let after_context_loss = core
             .events
@@ -1419,11 +1416,9 @@ mod regression_tests {
             assert_eq!(ui["kind"], expected_kind);
             assert_eq!(ui["sourceType"], expected_type);
             assert_eq!(ui["msgId"], event.msg_id().to_string());
-            assert!(
-                ui["author"]
-                    .as_str()
-                    .is_some_and(|author| !author.is_empty())
-            );
+            assert!(ui["author"]
+                .as_str()
+                .is_some_and(|author| !author.is_empty()));
             assert!(ui["text"].as_str().is_some_and(|text| !text.is_empty()));
             // Display-only kinds award no points directly.
             assert_eq!(action, crate::services::PointAction::Manual);

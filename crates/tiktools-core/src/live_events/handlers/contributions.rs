@@ -2,8 +2,8 @@
 //! event identities, streak increments or deltas are coalesced here.
 
 use crate::{
-    AppCore, LiveContext, NativeLiveEvent,
     helpers::{clean_unique_id, native_user},
+    AppCore, LiveContext, NativeLiveEvent,
 };
 use serde_json::Value;
 

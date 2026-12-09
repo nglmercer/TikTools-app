@@ -8,7 +8,7 @@
 //! discriminator-correct sentinels (share action 3, plain join action 0,
 //! fresh emit depth 0).
 
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 
 use crate::contracts::{
     AutomationUser, ChatAutomationData, ConnectionAutomationData, GiftAutomationData,

@@ -1,6 +1,6 @@
 //! Stamped event admission, bounded backpressure and explicit overload loss.
-use super::{CRITICAL_SEND_TIMEOUT, DataClass, IngressItem, LiveIngressStats, Ordering};
-use crate::{AppCore, recover_rwlock_read};
+use super::{DataClass, IngressItem, LiveIngressStats, Ordering, CRITICAL_SEND_TIMEOUT};
+use crate::{recover_rwlock_read, AppCore};
 #[cfg(feature = "native-tiktok")]
 use crate::{ClientEvent, NativeLiveEvent};
 
@@ -237,7 +237,7 @@ async fn admit_full(
 
 #[cfg(all(test, feature = "native-tiktok"))]
 mod tests {
-    use super::{DataClass, data_class_for_live_event_type};
+    use super::{data_class_for_live_event_type, DataClass};
 
     #[test]
     fn monetary_and_engagement_kinds_are_critical_in_both_namespaces() {

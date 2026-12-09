@@ -10,22 +10,22 @@ use std::collections::BTreeSet;
 
 use serde_json::{Map, Value};
 use tiktools_client::{
-    TikToolsClient,
     automation_library::{
         OwnerLibraryAcknowledgement, OwnerLibraryEntry, OwnerLibraryMutation, OwnerLibraryProfile,
         OwnerLibrarySnapshot, OwnerLibrarySubmit,
     },
+    TikToolsClient,
 };
 use tiktools_control_api::ClientError;
 use tiktools_core::services::templates::{
-    RuleTemplate, TemplateInstantiationBudget, TemplateInstantiationError,
     instantiate_template_bounded, merge_params, param_defaults, parse_profile, parse_rule_template,
-    parse_rule_template_list, template_requirements,
+    parse_rule_template_list, template_requirements, RuleTemplate, TemplateInstantiationBudget,
+    TemplateInstantiationError,
 };
 
 use super::args::{flag_value, flag_values, positional, split_first};
 use super::spec::{DomainSpec, VerbSpec};
-use super::{CommandError, result_value};
+use super::{result_value, CommandError};
 
 /// Built-in triggers mirrored from the web `BUILTIN_EVENT_TYPES` contract.
 /// Advisory only: the host owns trigger validation at create time.
@@ -874,8 +874,8 @@ async fn export_profile(
 
 #[cfg(test)]
 mod tests {
-    use super::Command;
     use super::parse;
+    use super::Command;
 
     fn args(words: &[&str]) -> Vec<String> {
         words.iter().map(ToString::to_string).collect()
