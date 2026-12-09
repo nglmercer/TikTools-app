@@ -29,6 +29,27 @@ pub struct BrowserFeedParams {
     pub after: String,
 }
 
+/// Persisted live-history query (diagnostics): what actually arrived at the
+/// host, including decision-suppressed events the feed never shows.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "camelCase", deny_unknown_fields)]
+pub struct LiveHistoryParams {
+    #[serde(default)]
+    pub creator: Option<String>,
+    #[serde(default)]
+    pub kinds: Option<Vec<String>>,
+    #[serde(default)]
+    pub author: Option<String>,
+    #[serde(default)]
+    pub text: Option<String>,
+    #[serde(default)]
+    pub since_ms: Option<i64>,
+    #[serde(default)]
+    pub until_ms: Option<i64>,
+    #[serde(default)]
+    pub limit: Option<usize>,
+}
+
 fn display_text(value: &str, max: usize) -> String {
     value
         .chars()
@@ -217,6 +238,50 @@ pub fn register(router: &mut ControlRouter) {
             Ok(core
                 .events
                 .feed_backfill(params.after, params.limit.unwrap_or(512)))
+        },
+    );
+    #[cfg(feature = "persistence")]
+    router.register_typed::<LiveHistoryParams, serde_json::Value, _, _>(
+        "live.history",
+        "Merged memory+disk live event history for investigations (includes decision-suppressed events)",
+        false,
+        |core: Arc<AppCore>, params: LiveHistoryParams| async move {
+            let query = tiktools_core::db::history::HistoryQuery {
+                creator: params.creator,
+                kinds: params.kinds.unwrap_or_default(),
+                author: params.author,
+                text: params.text,
+                since_ms: params.since_ms,
+                until_ms: params.until_ms,
+                limit: params.limit.unwrap_or(50),
+            };
+            Ok(
+                crate::modules::blocking_task("live history query", move || {
+                    core.live_history_investigate(&query)
+                })
+                .await?,
+            )
+        },
+    );
+    #[cfg(feature = "persistence")]
+    router.register_typed::<crate::modules::Empty, serde_json::Value, _, _>(
+        "live.history.stats",
+        "Live history recording coverage: memory depth, disk totals and writer counters",
+        false,
+        |core: Arc<AppCore>, _params: crate::modules::Empty| async move {
+            Ok(
+                crate::modules::blocking_task("live history stats", move || {
+                    let (memory_depth, memory_per_kind) = core.events.live_history_memory_stats();
+                    let writer = core.events.live_history_writer_diagnostics();
+                    let disk = core.live_history_stats().ok();
+                    serde_json::json!({
+                        "memory": { "depth": memory_depth, "perKind": memory_per_kind },
+                        "disk": disk,
+                        "writer": writer,
+                    })
+                })
+                .await?,
+            )
         },
     );
 }

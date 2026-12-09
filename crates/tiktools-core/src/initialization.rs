@@ -192,6 +192,11 @@ impl AppCore {
             }
         };
 
+        #[cfg(feature = "persistence")]
+        let live_history_writer =
+            Arc::new(db::history::writer::LiveHistoryWriter::new(Arc::clone(&db)));
+        #[cfg(feature = "persistence")]
+        events.set_live_history_writer(Arc::clone(&live_history_writer));
         let points = Arc::new(PointsService::new(db.clone()));
         #[cfg(feature = "native-tiktok")]
         let live_points_work = services::points_work::PointsWorkService::new(Arc::clone(&points));

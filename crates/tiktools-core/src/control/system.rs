@@ -103,6 +103,12 @@ impl AppCore {
         let analytics = self.analytics_writer.diagnostics();
         #[cfg(not(feature = "persistence"))]
         let analytics = Value::Null;
+        #[cfg(feature = "persistence")]
+        let live_history = json!({
+            "writer": self.events.live_history_writer_diagnostics(),
+        });
+        #[cfg(not(feature = "persistence"))]
+        let live_history = Value::Null;
         #[cfg(feature = "native-tiktok")]
         let automation_active =
             32usize.saturating_sub(self.automation_state.slots.available_permits());
@@ -302,6 +308,7 @@ impl AppCore {
                 "automationActive": automation_active,
             },
             "analytics": analytics,
+            "liveHistory": live_history,
             "automationActiveTasks": automation_active,
             "automation": {
                 "activeTasks": automation_active,

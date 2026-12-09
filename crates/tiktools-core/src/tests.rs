@@ -282,6 +282,8 @@ async fn native_live_event_reaches_the_domain_boundary() {
                     nickname: "Alice".to_owned(),
                     sec_uid: String::new(),
                     avatar_url: None,
+                    is_subscriber: None,
+                    is_moderator: None,
                 },
                 comment: "hello".to_owned(),
                 ..Default::default()
@@ -330,6 +332,8 @@ async fn native_avatar_reaches_ui_points_and_room_tops() {
             nickname: "Alice".to_owned(),
             sec_uid: "sec-alice".to_owned(),
             avatar_url: Some(AVATAR.to_owned()),
+            is_subscriber: None,
+            is_moderator: None,
         }
     }
 

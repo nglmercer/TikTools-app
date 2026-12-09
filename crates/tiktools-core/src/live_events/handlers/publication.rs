@@ -70,6 +70,12 @@ impl AppCore {
             self.ui_event_and_points(event, context)
         {
             ui["correlationId"] = json!(correlation);
+            // Gift streak accounting (`increment`/`cumulative`/`diamonds`) is
+            // the evidence combo investigations need; without it a repeatEnd
+            // finalization row reads as a duplicate. Additive and small.
+            if ui["kind"] == "gift" && !totals.is_null() {
+                ui["aggregation"] = totals.clone();
+            }
             let suppress_feed = admission_decisions
                 .iter()
                 .any(|decision| decision.blocks_target(tiktools_plugin_api::DecisionTarget::Feed));
@@ -142,6 +148,22 @@ impl AppCore {
             }
             if !suppress_feed {
                 self.events.publish_live_event_from_creator(ui, creator);
+            } else {
+                // Decision-suppressed events are invisible in the feed by
+                // design, but they are exactly the evidence a post-hoc
+                // investigation needs ("did the gift arrive and who hid it?").
+                // Record them in the live history with an explicit marker;
+                // they never enter the feed journal or recovery.
+                ui["suppressed"] = json!(true);
+                ui["moderation"] = json!({
+                    "action": "suppress",
+                    "reasons": admission_decisions
+                        .iter()
+                        .find(|decision| decision.blocks_target(tiktools_plugin_api::DecisionTarget::Feed))
+                        .map(|decision| decision.reasons.clone())
+                        .unwrap_or_default(),
+                });
+                self.events.record_suppressed_live_event(ui, creator);
             }
             if let (tiktools_tiktok::events::CanonicalLiveEvent::Like(like), Some(context)) =
                 (&event.base, context)

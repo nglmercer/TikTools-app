@@ -87,6 +87,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.live.channels" => Some("发现直播频道；无需会话即可工作"),
         "verb.live.connect" => Some("连接到直播房间"),
         "verb.live.disconnect" => Some("断开当前房间的连接"),
+        "verb.live.history" => Some("读取有界直播事件历史（内存+磁盘，含被抑制的事件）"),
         "verb.live.pick" => Some("交互式选择直播房间"),
         "verb.live.status" => Some("当前连接状态"),
         "verb.media.validate" => Some("在动作中使用前验证媒体文件"),

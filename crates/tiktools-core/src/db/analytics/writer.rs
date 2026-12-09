@@ -455,6 +455,8 @@ mod tests {
                         nickname: "Synthetic".into(),
                         sec_uid: String::new(),
                         avatar_url: None,
+                        is_subscriber: None,
+                        is_moderator: None,
                     },
                     comment: "synthetic fixture".into(),
                     ..Default::default()

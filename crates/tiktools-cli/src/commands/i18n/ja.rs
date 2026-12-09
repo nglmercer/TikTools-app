@@ -87,6 +87,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.live.channels" => Some("ライブチャンネルを発見；セッションなしで動作"),
         "verb.live.connect" => Some("ライブルームに接続"),
         "verb.live.disconnect" => Some("現在のルームから切断"),
+        "verb.live.history" => Some("メモリ+ディスクのライブイベント履歴を読む（抑制されたイベントを含む）"),
         "verb.live.pick" => Some("ライブルームを対話的に選択"),
         "verb.live.status" => Some("現在の接続状態"),
         "verb.media.validate" => Some("アクションで使用する前にメディアファイルを検証"),

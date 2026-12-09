@@ -5,6 +5,7 @@ use tiktools_control_api::modules::live::{
     LiveChannelsParams, LiveChannelsResult, LiveConnectParams, LiveMonitorStartParams,
     LiveMonitorStatus, LivePickParams, LiveStatus,
 };
+use tiktools_control_api::modules::ui::LiveHistoryParams;
 use tiktools_control_api::modules::Empty;
 use tiktools_control_api::ClientError;
 
@@ -20,6 +21,8 @@ pub(crate) const METHODS: &[&str] = &[
     LIVE_MONITOR_START,
     LIVE_MONITOR_STOP,
     LIVE_MONITOR_STATUS,
+    LIVE_HISTORY,
+    LIVE_HISTORY_STATS,
 ];
 
 const LIVE_CONNECT: &str = "live.connect";
@@ -30,6 +33,8 @@ const LIVE_CHANNELS: &str = "live.channels";
 const LIVE_MONITOR_START: &str = "live.monitor.start";
 const LIVE_MONITOR_STOP: &str = "live.monitor.stop";
 const LIVE_MONITOR_STATUS: &str = "live.monitor.status";
+const LIVE_HISTORY: &str = "live.history";
+const LIVE_HISTORY_STATS: &str = "live.history.stats";
 
 impl TikToolsClient {
     /// Connects the native TikTok live client.
@@ -51,6 +56,19 @@ impl TikToolsClient {
     /// RPC method `live.status`.
     pub async fn live_status(&self) -> Result<LiveStatus, ClientError> {
         self.call(LIVE_STATUS, Empty::default()).await
+    }
+    /// Merged memory+disk live event history for investigations.
+    /// RPC method `live.history`.
+    pub async fn live_history(
+        &self,
+        params: LiveHistoryParams,
+    ) -> Result<serde_json::Value, ClientError> {
+        self.call(LIVE_HISTORY, params).await
+    }
+    /// Live history recording coverage diagnostics.
+    /// RPC method `live.history.stats`.
+    pub async fn live_history_stats(&self) -> Result<serde_json::Value, ClientError> {
+        self.call(LIVE_HISTORY_STATS, Empty::default()).await
     }
     /// Browses currently live rooms without connecting.
     /// RPC method `live.channels`.

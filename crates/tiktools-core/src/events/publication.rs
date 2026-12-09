@@ -82,6 +82,10 @@ impl EventBus {
                     history.entries.pop_front();
                 }
             }
+            let at = crate::helpers::now_millis() as i64;
+            self.record_live_history_memory(*sequence, at, creator, &event);
+            #[cfg(feature = "persistence")]
+            self.submit_live_history(&event, at, creator);
             self.send(
                 PublishedEvent {
                     event,

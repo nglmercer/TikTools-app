@@ -7,6 +7,8 @@
 #[cfg(feature = "persistence")]
 mod analytics;
 #[cfg(feature = "persistence")]
+pub mod history;
+#[cfg(feature = "persistence")]
 mod sqlite;
 #[cfg(feature = "persistence")]
 pub(crate) use analytics::writer::{AnalyticsWrite, AnalyticsWriter};
@@ -121,6 +123,10 @@ impl DatabaseManager {
 
     pub fn analytics_path(&self) -> std::path::PathBuf {
         self.paths.analytics_database()
+    }
+
+    pub fn live_history_path(&self) -> std::path::PathBuf {
+        self.paths.live_history_database()
     }
 }
 

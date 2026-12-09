@@ -40,6 +40,8 @@ fn user() -> EventUser {
         nickname: "Spectator".to_owned(),
         sec_uid: "sec-spectator".to_owned(),
         avatar_url: None,
+        is_subscriber: None,
+        is_moderator: None,
     }
 }
 

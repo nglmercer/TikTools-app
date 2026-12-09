@@ -93,6 +93,12 @@ impl AppPaths {
     pub fn analytics_database(&self) -> PathBuf {
         self.data.join("tiktok-analytics.db")
     }
+
+    /// Bounded per-kind live event history for post-hoc investigation.
+    /// Individual event payloads, unlike the aggregate analytics store.
+    pub fn live_history_database(&self) -> PathBuf {
+        self.data.join("tiktok-live-history.db")
+    }
 }
 
 fn configured_path(variable: &str, fallback: PathBuf) -> PathBuf {
@@ -201,6 +207,9 @@ mod tests {
         assert!(paths
             .analytics_database()
             .ends_with("data/tiktok-analytics.db"));
+        assert!(paths
+            .live_history_database()
+            .ends_with("data/tiktok-live-history.db"));
     }
 
     #[test]

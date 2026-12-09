@@ -8,15 +8,18 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::{Arc, Mutex};
+use tiktools_plugin_api::sync::recover_mutex;
 use tokio::sync::broadcast;
 
 mod domain;
 #[cfg(feature = "native-tiktok")]
 mod generations;
 mod history;
+mod live_history;
 mod projection;
 mod publication;
 mod subscriptions;
+pub use live_history::{LiveHistoryFilter, LiveHistoryMemoryEntry};
 use projection::project_creator_event;
 
 /// Domain event observed identically by every control client.
@@ -308,10 +311,37 @@ struct CreatorFeedStream {
     ingress_gap: bool,
     events: std::collections::VecDeque<CreatorFeedEvent>,
 }
+/// One per-kind ring entry. The shared `Arc` costs nothing extra beyond the
+/// global feed journal; the copy here only protects rare kinds from being
+/// evicted by high-volume ones (likes, joins) before anyone can investigate.
+struct KindRingEntry {
+    cursor: u64,
+    /// Unix milliseconds when the host published the event. Capture-time
+    /// ordering matches cursor ordering because publication is serialized.
+    at: i64,
+    /// Host-bound creator attribution; payload JSON never supplies this.
+    creator: Option<String>,
+    event: Arc<DomainEvent>,
+}
+
+/// Per-kind in-memory capacity for the investigation rings. Rare but
+/// high-value kinds get the same depth as noisy ones: a like flood must never
+/// evict gifts. These rings back `live.history`; the 512-entry mixed feed
+/// journal backing `ui.feed.backfill` is unchanged.
+pub(crate) fn kind_ring_capacity(kind: &str) -> usize {
+    match kind {
+        "gift" | "chat" | "member" | "social" => 1024,
+        _ => 512,
+    }
+}
+
 #[derive(Default)]
 #[cfg_attr(not(feature = "native-tiktok"), allow(dead_code))]
 struct FeedHistoryState {
     entries: std::collections::VecDeque<FeedHistoryEntry>,
+    /// Investigation rings keyed by the ui event `kind`. Written on the same
+    /// serialized publication path as `entries`; read by `live.history`.
+    by_kind: std::collections::BTreeMap<String, std::collections::VecDeque<KindRingEntry>>,
     creators: std::collections::BTreeMap<String, CreatorFeedStream>,
     /// Host-only bindings; event payload JSON never supplies these values.
     live_generations: std::collections::BTreeMap<u64, String>,
@@ -335,6 +365,10 @@ pub struct EventBus {
     ui_sequence: Arc<Mutex<u64>>,
     history_subscribers: Arc<std::sync::atomic::AtomicUsize>,
     feed_history: FeedHistory,
+    /// Persisted live event history writer, injected once at startup when
+    /// the persistence feature is on. `None` keeps the bus memory-only.
+    #[cfg(feature = "persistence")]
+    live_history: Arc<Mutex<Option<Arc<crate::db::history::writer::LiveHistoryWriter>>>>,
 }
 
 /// Lane-aware `recv` failure. A lagged lane reports once and then
@@ -414,6 +448,56 @@ impl EventBus {
             ui_sequence: Arc::new(Mutex::new(0)),
             history_subscribers: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             feed_history: Arc::new(Mutex::new(FeedHistoryState::default())),
+            #[cfg(feature = "persistence")]
+            live_history: Arc::new(Mutex::new(None)),
+        }
+    }
+
+    /// Injects the persisted live history writer exactly once at startup.
+    /// A second call is ignored: tests swap isolated writers by constructing
+    /// their own bus instead.
+    #[cfg(feature = "persistence")]
+    pub(crate) fn set_live_history_writer(
+        &self,
+        writer: Arc<crate::db::history::writer::LiveHistoryWriter>,
+    ) {
+        let mut slot = recover_mutex(&self.live_history, "live history writer");
+        if slot.is_none() {
+            *slot = Some(writer);
+        }
+    }
+
+    #[cfg(feature = "persistence")]
+    fn live_history_writer(&self) -> Option<Arc<crate::db::history::writer::LiveHistoryWriter>> {
+        recover_mutex(&self.live_history, "live history writer").clone()
+    }
+
+    /// Writer counters for health/diagnostics surfaces, when a writer is
+    /// injected. The writer type stays crate-private behind the bus.
+    #[cfg(feature = "persistence")]
+    pub fn live_history_writer_diagnostics(
+        &self,
+    ) -> Option<crate::db::history::WriterDiagnostics> {
+        self.live_history_writer()
+            .map(|writer| writer.diagnostics())
+    }
+
+    #[cfg(feature = "persistence")]
+    pub async fn flush_live_history(
+        &self,
+        deadline: std::time::Duration,
+    ) -> Result<(), String> {
+        match self.live_history_writer() {
+            Some(writer) => writer.flush(deadline).await,
+            None => Ok(()),
+        }
+    }
+
+    #[cfg(feature = "persistence")]
+    pub async fn shutdown_live_history(&self) -> bool {
+        match self.live_history_writer() {
+            Some(writer) => writer.shutdown().await,
+            None => true,
         }
     }
 }

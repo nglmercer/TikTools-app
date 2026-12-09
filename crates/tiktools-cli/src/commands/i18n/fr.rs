@@ -87,6 +87,7 @@ pub fn lookup(key: &str) -> Option<&'static str> {
         "verb.live.channels" => Some("découvrir les chaînes en direct ; fonctionne sans session"),
         "verb.live.connect" => Some("se connecter à une salle en direct"),
         "verb.live.disconnect" => Some("se déconnecter de la salle actuelle"),
+        "verb.live.history" => Some("lire l'historique borné des événements en direct (mémoire+disque, y compris les supprimés)"),
         "verb.live.pick" => Some("choisir une salle en direct interactivement"),
         "verb.live.status" => Some("état actuel de la connexion"),
         "verb.media.validate" => Some("valider un fichier multimédia avant utilisation dans des actions"),

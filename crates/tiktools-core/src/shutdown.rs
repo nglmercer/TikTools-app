@@ -86,6 +86,22 @@ impl AppCore {
         if !self.analytics_writer.shutdown().await {
             self.shutdown_update_safe.store(false, Ordering::Release);
         }
+        #[cfg(feature = "persistence")]
+        {
+            // History is best-effort diagnostics: drain what we can, but a
+            // wedged history writer must not block updates or shutdown.
+            if self
+                .events
+                .flush_live_history(std::time::Duration::from_secs(5))
+                .await
+                .is_err()
+            {
+                tracing::warn!("live history flush did not drain before shutdown");
+            }
+            if !self.events.shutdown_live_history().await {
+                tracing::warn!("live history writer shutdown was incomplete");
+            }
+        }
         // Join the owned points writer last: every earlier shutdown step may
         // still award points (disconnect handling included), and accepted
         // writes must reach SQLite before the process exits.
