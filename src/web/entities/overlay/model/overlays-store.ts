@@ -216,16 +216,48 @@ export const useOverlaysStore = defineStore('overlays', () => {
     }
   }
 
+  /**
+   * Deletes any document by id (list context menu). Deleting a
+   * background document leaves the open editor untouched; deleting
+   * the open one adopts the first remaining document.
+   */
+  async function deleteDocumentById(id: string): Promise<boolean> {
+    try {
+      await client.call('widgets.documentsDelete', { id });
+      const wasCurrent = current.value?.id === id;
+      if (wasCurrent) {
+        current.value = null;
+        diagnostics.value = [];
+      }
+      await loadDocuments();
+      if (wasCurrent) {
+        const next = documents.value[0];
+        if (next) await openDocument(next.id);
+      }
+      return true;
+    } catch (failure) {
+      documentsError.value = errorMessage(failure);
+      return false;
+    }
+  }
+
   async function deleteCurrent(): Promise<boolean> {
     const draft = current.value;
-    if (!draft) return false;
+    return draft ? deleteDocumentById(draft.id) : false;
+  }
+
+  /** Duplicates any document by id without switching the editor to it. */
+  async function duplicateDocumentById(id: string): Promise<boolean> {
     try {
-      await client.call('widgets.documentsDelete', { id: draft.id });
-      current.value = null;
-      diagnostics.value = [];
+      const loaded = parseDocument(await client.call<unknown>('widgets.documentsGet', { id }));
+      if (!loaded) return false;
+      const result = await client.call<unknown>('widgets.documentsSave', {
+        title: `${loaded.title} copy`,
+        behavior: loaded.behavior,
+        template: loaded.template,
+      });
+      if (!isPlainRecord(result) || typeof result.id !== 'string') return false;
       await loadDocuments();
-      const next = documents.value[0];
-      if (next) await openDocument(next.id);
       return true;
     } catch (failure) {
       documentsError.value = errorMessage(failure);
@@ -258,15 +290,19 @@ export const useOverlaysStore = defineStore('overlays', () => {
     }
   }
 
-  async function copyCurrentUrl(): Promise<{ ok: boolean; message: string }> {
-    const draft = current.value;
-    if (!draft) return { ok: false, message: '' };
+  async function copyDocumentUrlById(id: string): Promise<{ ok: boolean; message: string }> {
     try {
-      const result = await client.call<{ ok?: unknown }>('widgets.copyDocumentUrl', { id: draft.id });
+      const result = await client.call<{ ok?: unknown }>('widgets.copyDocumentUrl', { id });
       return { ok: result?.ok === true, message: '' };
     } catch (failure) {
       return { ok: false, message: errorMessage(failure) };
     }
+  }
+
+  async function copyCurrentUrl(): Promise<{ ok: boolean; message: string }> {
+    const draft = current.value;
+    if (!draft) return { ok: false, message: '' };
+    return copyDocumentUrlById(draft.id);
   }
 
   return {
@@ -286,9 +322,12 @@ export const useOverlaysStore = defineStore('overlays', () => {
     createDocument,
     saveCurrent,
     deleteCurrent,
+    deleteDocumentById,
     duplicateCurrent,
+    duplicateDocumentById,
     publishBackup,
     copyCurrentUrl,
+    copyDocumentUrlById,
     dispose: clearRetry,
   };
 });

@@ -1149,6 +1149,7 @@ export default {
       saveFirst: 'Enregistrez le widget pour mettre à jour l’aperçu et la sortie OBS.',
       backup: 'Sauvegarder dans le cloud',
       backedUp: 'Sauvegarde enregistrée.',
+      open: 'Ouvrir',
       scriptLocalOnly: 'Contient un script — local uniquement, sauvegarde impossible.',
       scriptNoBackup: 'Les widgets avec script ne peuvent pas être sauvegardés dans le cloud.',
       scriptNeedsGateway: 'Les widgets avec script se prévisualisent via la page de la gateway. Démarrez l’Event Gateway, enregistrez le widget et l’aperçu se charge ici.',

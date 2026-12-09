@@ -119,6 +119,39 @@ describe('overlays store', () => {
     expect(calls).toHaveLength(0);
   });
 
+  it('duplicates another document by id without switching to it', async () => {
+    const { store, calls } = setup((method) => {
+      if (method === 'widgets.documentsGet') return giftDocument;
+      if (method === 'widgets.documentsSave') return { id: 'doc-copy', diagnostics: [], updatedAt: 10 };
+      if (method === 'widgets.documentsList') return [];
+      return {};
+    });
+    store.current = { ...giftDocument, behavior: { ...giftDocument.behavior } };
+    await expect(store.duplicateDocumentById('doc-1')).resolves.toBe(true);
+    const saved = calls.find((call) => call.method === 'widgets.documentsSave');
+    expect(saved?.params).toEqual({
+      title: 'Gift alert copy',
+      behavior: giftDocument.behavior,
+      template: giftDocument.template,
+    });
+    // The open editor stays on the original document.
+    expect(store.current?.id).toBe('doc-1');
+  });
+
+  it('deletes a background document without disturbing the open one', async () => {
+    const { store, calls } = setup((method) => {
+      if (method === 'widgets.documentsList') {
+        return [{ id: 'doc-1', title: 'Gift alert', behaviorType: 'gift-combo', updatedAt: 7 }];
+      }
+      return { ok: true };
+    });
+    store.current = { ...giftDocument, behavior: { ...giftDocument.behavior } };
+    await expect(store.deleteDocumentById('doc-2')).resolves.toBe(true);
+    expect(calls.find((call) => call.method === 'widgets.documentsDelete')?.params).toEqual({ id: 'doc-2' });
+    expect(store.current?.id).toBe('doc-1');
+    expect(calls.some((call) => call.method === 'widgets.documentsGet')).toBe(false);
+  });
+
   it('reports copy failures without token material', async () => {
     const { store } = setup(() => {
       throw new ControlCallError('unavailable', 'no widget credential is stored');

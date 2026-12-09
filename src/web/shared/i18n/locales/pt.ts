@@ -1149,6 +1149,7 @@ export default {
       saveFirst: 'Salve o widget para atualizar a pré-visualização e a saída do OBS.',
       backup: 'Fazer backup na nuvem',
       backedUp: 'Backup salvo.',
+      open: 'Abrir',
       scriptLocalOnly: 'Contém um script — apenas local, não pode ser copiado para a nuvem.',
       scriptNoBackup: 'Widgets com script não podem ser copiados para a nuvem.',
       scriptNeedsGateway: 'Widgets com script são pré-visualizados na página do gateway. Inicie o Event Gateway, salve o widget e a pré-visualização carrega aqui.',

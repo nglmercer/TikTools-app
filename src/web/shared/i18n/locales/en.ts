@@ -1147,6 +1147,7 @@ export default {
       saveFirst: 'Save the widget to update the preview and OBS output.',
       backup: 'Back up to cloud',
       backedUp: 'Backup saved.',
+      open: 'Open',
       scriptLocalOnly: 'Contains a script — local only, cannot be backed up.',
       scriptNoBackup: 'Scripted widgets cannot be backed up to the cloud.',
       scriptNeedsGateway: 'Scripted widgets preview through the gateway page. Start the Event Gateway, save the widget, and the preview loads here.',
