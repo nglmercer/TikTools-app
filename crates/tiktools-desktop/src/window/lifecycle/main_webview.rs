@@ -33,7 +33,10 @@ fn allows_widget_preview_navigation(raw_url: &str) -> bool {
     if url.scheme() != "http" || !url.username().is_empty() || url.password().is_some() {
         return false;
     }
-    let loopback = matches!(url.host_str(), Some("127.0.0.1" | "localhost" | "::1" | "[::1]"));
+    let loopback = matches!(
+        url.host_str(),
+        Some("127.0.0.1" | "localhost" | "::1" | "[::1]")
+    );
     loopback && url.path().starts_with("/widgets/cloud-overlay/")
 }
 

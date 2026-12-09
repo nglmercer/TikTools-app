@@ -65,7 +65,7 @@ const PACKAGED_CONTENT_SECURITY_POLICY: &str = concat!(
     // frame the Event Gateway widget preview (scripted editor preview);
     // the gateway binds loopback only and serves that page under its
     // own strict CSP.
-    "frame-src tiktools-plugin: http://tiktools-plugin.app http://127.0.0.1:* http://localhost:* http://[::1]:*; ",
+    "frame-src tiktools-plugin: http://tiktools-plugin.app http://127.0.0.1:* http://localhost:*; ",
     "form-action 'none'; ",
     "script-src 'self'; ",
     "style-src 'self' 'unsafe-inline'; ",
@@ -547,7 +547,6 @@ mod tests {
         // bare host wildcard that would frame arbitrary origins.
         assert!(frame_src.contains("http://127.0.0.1:*"));
         assert!(frame_src.contains("http://localhost:*"));
-        assert!(frame_src.contains("http://[::1]:*"));
         assert!(!frame_src.contains("http://*"));
         assert!(!frame_src.contains("'self'"));
         assert!(!frame_src.contains("https:"));
