@@ -1,16 +1,24 @@
 //! Restricted widget templates: Vue SFC in, compiled JS + utility CSS out.
 //!
-//! A widget document is a template-only `.vue` source plus a behavior config.
-//! Validation is deliberately small and deterministic so the same crate can
-//! guard the editor locally today and the cloud backup endpoint later:
+//! A widget document is a `.vue` source plus a behavior config. Validation
+//! is deliberately small and deterministic so the same crate can guard the
+//! editor locally today and the cloud backup endpoint later:
 //!
-//! - no script blocks, no imports, no external block references;
-//! - no event handlers, `v-html`, `v-model` or bare `v-bind` objects;
-//! - expressions may only read the props of the chosen behavior (plus
+//! - plain templates stay declarative: no script blocks, no event
+//!   handlers, `v-html`, `v-model` or bare `v-bind` objects, and
+//!   expressions may only read the props of the chosen behavior (plus
 //!   `v-for` aliases) — see `expr` for the grammar;
-//! - compilation goes through the embedded vize compiler, styles through the
-//!   utilitycss compiler with a fixed scope. Nothing user-supplied executes
-//!   here: the output is a render function module and a stylesheet.
+//! - a document may opt into code by adding a `<script setup lang="ts">`
+//!   block. Scripted templates additionally allow calls and event
+//!   handlers whose roots are behavior props or names the script
+//!   defines, and imports of the allowlisted packages (`vue`, `three`,
+//!   `gsap`) only. Detection is [`template_has_script`]; scripted
+//!   documents are local-only by policy (the backup paths refuse them),
+//!   never a sandbox boundary — the compiled module runs in the OBS
+//!   page under the gateway CSP with no credential present;
+//! - compilation goes through the embedded vize compiler (which lowers
+//!   TypeScript), styles through the utilitycss compiler with a fixed
+//!   scope. Nothing user-supplied executes here.
 
 #![forbid(unsafe_code)]
 
@@ -44,6 +52,12 @@ impl WidgetDiagnostic {
             line: None,
             column: None,
         }
+    }
+
+    fn with_loc(mut self, line: Option<usize>, column: Option<usize>) -> Self {
+        self.line = line;
+        self.column = column;
+        self
     }
 }
 
@@ -122,16 +136,35 @@ pub fn compile_template(
             "external template references are not allowed",
         ));
     }
-    for script in descriptor
-        .script
-        .iter()
-        .chain(descriptor.script_setup.iter())
-    {
+    // A non-empty <script setup> opts the document into scripted mode;
+    // plain <script> and external references stay rejected.
+    let mut scripted = false;
+    let mut script_sources: Vec<String> = Vec::new();
+    if let Some(script) = &descriptor.script_setup {
+        if script.src.is_some() {
+            problems.push(WidgetDiagnostic::new(
+                "external script references are not allowed",
+            ));
+        } else if !script.content.trim().is_empty() {
+            scripted = true;
+            match script.lang.as_deref() {
+                None | Some("js") | Some("ts") => {}
+                Some(lang) => problems.push(WidgetDiagnostic::new(format!(
+                    "script lang `{lang}` is not supported; use ts or js"
+                ))),
+            }
+            script_sources.push(script.content.to_string());
+        }
+    }
+    if let Some(script) = &descriptor.script {
         if script.src.is_some() || !script.content.trim().is_empty() {
             problems.push(WidgetDiagnostic::new(
-                "script blocks are not allowed; templates only receive behavior props",
+                "plain <script> blocks are not supported; use <script setup>",
             ));
         }
+    }
+    if scripted {
+        validate_script_imports(&script_sources, &mut problems);
     }
     if !descriptor.custom_blocks.is_empty() {
         problems.push(WidgetDiagnostic::new("custom SFC blocks are not allowed"));
@@ -151,31 +184,51 @@ pub fn compile_template(
         }
     }
 
-    let allowed: HashSet<String> = props_for_behavior(behavior)
+    // Compile first: for scripted templates the compiler's binding
+    // metadata names everything the setup script defines, which the
+    // template scan then accepts alongside the behavior props.
+    let compiled = compile_sfc_for_embedding(&descriptor, SfcCompileOptions::default());
+    let mut allowed: HashSet<String> = props_for_behavior(behavior)
         .iter()
         .map(|prop| prop.to_string())
         .collect();
-    scan_template(&template.content, &allowed, &mut problems);
+    let result = match compiled {
+        Ok(result) => {
+            if scripted {
+                if let Some(bindings) = &result.bindings {
+                    allowed.extend(bindings.bindings.keys().map(ToString::to_string));
+                    allowed.extend(bindings.props_aliases.keys().map(ToString::to_string));
+                }
+            }
+            Some(result)
+        }
+        Err(error) => {
+            problems.push(WidgetDiagnostic::new(format!("{error:?}")));
+            None
+        }
+    };
+    if let Some(result) = &result {
+        for error in &result.errors {
+            problems.push(WidgetDiagnostic::new(error.message.to_string()).with_loc(
+                error.loc.as_ref().map(|loc| loc.start_line),
+                error.loc.as_ref().map(|loc| loc.start_column),
+            ));
+        }
+    }
+    scan_template(&template.content, &allowed, scripted, &mut problems);
 
     if !problems.is_empty() {
         return Err(problems);
     }
 
-    let result = match compile_sfc_for_embedding(&descriptor, SfcCompileOptions::default()) {
-        Ok(result) => result,
-        Err(error) => return Err(vec![WidgetDiagnostic::new(format!("{error:?}"))]),
+    let result = match result {
+        Some(result) => result,
+        None => {
+            return Err(vec![WidgetDiagnostic::new(
+                "template did not produce a component",
+            )]);
+        }
     };
-    if !result.errors.is_empty() {
-        return Err(result
-            .errors
-            .iter()
-            .map(|error| WidgetDiagnostic {
-                message: error.message.to_string(),
-                line: error.loc.as_ref().map(|loc| loc.start_line),
-                column: error.loc.as_ref().map(|loc| loc.start_column),
-            })
-            .collect());
-    }
     if !result.exports_component {
         return Err(vec![WidgetDiagnostic::new(
             "template did not produce a component",
@@ -420,7 +473,12 @@ fn compile_css(
 
 /// Scans one template block for forbidden constructs and validates every
 /// expression against the allowed prop roots (plus `v-for` aliases).
-fn scan_template(content: &str, allowed: &HashSet<String>, problems: &mut Vec<WidgetDiagnostic>) {
+fn scan_template(
+    content: &str,
+    allowed: &HashSet<String>,
+    scripted: bool,
+    problems: &mut Vec<WidgetDiagnostic>,
+) {
     let allowed = &mut allowed.clone();
     let bytes = content.as_bytes();
     let mut cursor = 0;
@@ -436,7 +494,7 @@ fn scan_template(content: &str, allowed: &HashSet<String>, problems: &mut Vec<Wi
             match content[cursor + 2..].find("}}") {
                 Some(end) => {
                     let expression = &content[cursor + 2..cursor + 2 + end];
-                    check_expression(expression, allowed, problems);
+                    check_expression(expression, allowed, scripted, problems);
                     cursor += 2 + end + 2;
                 }
                 None => {
@@ -450,7 +508,7 @@ fn scan_template(content: &str, allowed: &HashSet<String>, problems: &mut Vec<Wi
             && cursor + 1 < bytes.len()
             && (bytes[cursor + 1].is_ascii_alphabetic() || bytes[cursor + 1] == b'/')
         {
-            cursor = scan_tag(content, cursor, allowed, problems);
+            cursor = scan_tag(content, cursor, allowed, scripted, problems);
             continue;
         }
         cursor += content[cursor..].chars().next().map_or(1, char::len_utf8);
@@ -460,9 +518,11 @@ fn scan_template(content: &str, allowed: &HashSet<String>, problems: &mut Vec<Wi
 fn check_expression(
     expression: &str,
     allowed: &HashSet<String>,
+    scripted: bool,
     problems: &mut Vec<WidgetDiagnostic>,
 ) {
-    if let Err(message) = expr::validate_expression(expression.trim(), allowed) {
+    let result = expr::validate_expression_calls(expression.trim(), allowed, scripted);
+    if let Err(message) = result {
         problems.push(WidgetDiagnostic::new(format!(
             "invalid expression `{}`: {message}",
             expression.trim()
@@ -474,6 +534,7 @@ fn scan_tag(
     content: &str,
     start: usize,
     allowed: &mut HashSet<String>,
+    scripted: bool,
     problems: &mut Vec<WidgetDiagnostic>,
 ) -> usize {
     let bytes = content.as_bytes();
@@ -493,11 +554,11 @@ fn scan_tag(
         }
         match bytes.get(cursor) {
             Some(b'>') => {
-                check_attrs(&attrs, allowed, problems);
+                check_attrs(&attrs, allowed, scripted, problems);
                 return cursor + 1;
             }
             Some(b'/') if bytes.get(cursor + 1) == Some(&b'>') => {
-                check_attrs(&attrs, allowed, problems);
+                check_attrs(&attrs, allowed, scripted, problems);
                 return cursor + 2;
             }
             None => return cursor,
@@ -538,13 +599,14 @@ fn scan_tag(
             attrs.push((name, value));
         }
     }
-    check_attrs(&attrs, allowed, problems);
+    check_attrs(&attrs, allowed, scripted, problems);
     cursor
 }
 
 fn check_attrs(
     attrs: &[(String, Option<String>)],
     allowed: &mut HashSet<String>,
+    scripted: bool,
     problems: &mut Vec<WidgetDiagnostic>,
 ) {
     // v-for first: its aliases are in scope for the element's other bindings.
@@ -553,7 +615,7 @@ fn check_attrs(
             if let Some(value) = value {
                 match expr::parse_v_for(value) {
                     Ok((aliases, source_expr)) => {
-                        check_expression(&source_expr, allowed, problems);
+                        check_expression(&source_expr, allowed, scripted, problems);
                         allowed.extend(aliases);
                     }
                     Err(message) => problems.push(WidgetDiagnostic::new(message)),
@@ -564,9 +626,19 @@ fn check_attrs(
     for (name, value) in attrs {
         let lower = name.to_ascii_lowercase();
         if lower.starts_with('@') || lower.starts_with("v-on") {
-            problems.push(WidgetDiagnostic::new(format!(
-                "event handlers (`{name}`) are not allowed"
-            )));
+            if scripted {
+                if let Some(value) = value {
+                    if let Err(message) = expr::validate_handler(value.trim(), allowed) {
+                        problems.push(WidgetDiagnostic::new(format!(
+                            "invalid handler `{name}`: {message}"
+                        )));
+                    }
+                }
+            } else {
+                problems.push(WidgetDiagnostic::new(format!(
+                    "event handlers (`{name}`) are not allowed"
+                )));
+            }
             continue;
         }
         if lower == "v-html" {
@@ -591,7 +663,7 @@ fn check_attrs(
         let bound = lower.starts_with(':') || lower.starts_with("v-bind:");
         let directive = matches!(lower.as_str(), "v-if" | "v-else-if" | "v-show" | "v-text");
         if bound || directive {
-            check_expression(value, allowed, problems);
+            check_expression(value, allowed, scripted, problems);
         } else if matches!(lower.as_str(), "src" | "href") {
             let trimmed = value.trim();
             if trimmed.starts_with("javascript:") || trimmed.starts_with("data:text/html") {
@@ -605,6 +677,163 @@ fn check_attrs(
             ));
         }
     }
+}
+
+/// Packages a `<script setup>` block may import. The bundle emits
+/// exactly these assets and maps them in the page importmap; anything
+/// else would fail to resolve in the OBS page.
+const ALLOWED_SCRIPT_IMPORTS: &[&str] = &["vue", "three", "gsap"];
+
+#[derive(Debug, Clone, PartialEq)]
+enum ScriptToken {
+    Ident(String),
+    Text(String),
+    Punct(char),
+}
+
+/// Minimal script lexer for the import policy: strings and comments
+/// never yield tokens the policy could mistake for imports, and
+/// template literals are consumed whole. This guards accidental
+/// resolution failures in scripted (already trusted) documents; it is
+/// deliberately not a sandbox.
+fn lex_script(source: &str) -> Vec<ScriptToken> {
+    let bytes = source.as_bytes();
+    let mut tokens = Vec::new();
+    let mut cursor = 0;
+    while cursor < bytes.len() {
+        let byte = bytes[cursor];
+        match byte {
+            b' ' | b'\t' | b'\n' | b'\r' => cursor += 1,
+            b'/' if bytes.get(cursor + 1) == Some(&b'/') => {
+                while cursor < bytes.len() && bytes[cursor] != b'\n' {
+                    cursor += 1;
+                }
+            }
+            b'/' if bytes.get(cursor + 1) == Some(&b'*') => {
+                cursor += 2;
+                while cursor + 1 < bytes.len()
+                    && !(bytes[cursor] == b'*' && bytes[cursor + 1] == b'/')
+                {
+                    cursor += 1;
+                }
+                cursor = (cursor + 2).min(bytes.len());
+            }
+            b'\'' | b'"' => {
+                let quote = byte;
+                cursor += 1;
+                let start = cursor;
+                while cursor < bytes.len() {
+                    match bytes[cursor] {
+                        b'\\' => cursor += 2,
+                        value if value == quote => break,
+                        _ => cursor += 1,
+                    }
+                }
+                let end = cursor.min(bytes.len());
+                tokens.push(ScriptToken::Text(source[start..end].to_owned()));
+                cursor = (cursor + 1).min(bytes.len());
+            }
+            b'`' => {
+                cursor += 1;
+                while cursor < bytes.len() {
+                    match bytes[cursor] {
+                        b'\\' => cursor += 2,
+                        b'`' => break,
+                        _ => cursor += 1,
+                    }
+                }
+                tokens.push(ScriptToken::Text(String::new()));
+                cursor = (cursor + 1).min(bytes.len());
+            }
+            value if value.is_ascii_alphabetic() || value == b'_' || value == b'$' => {
+                let start = cursor;
+                while cursor < bytes.len()
+                    && (bytes[cursor].is_ascii_alphanumeric()
+                        || bytes[cursor] == b'_'
+                        || bytes[cursor] == b'$')
+                {
+                    cursor += 1;
+                }
+                tokens.push(ScriptToken::Ident(source[start..cursor].to_owned()));
+            }
+            value if value.is_ascii_digit() => {
+                while cursor < bytes.len()
+                    && (bytes[cursor].is_ascii_alphanumeric()
+                        || bytes[cursor] == b'.'
+                        || bytes[cursor] == b'_')
+                {
+                    cursor += 1;
+                }
+            }
+            _ => {
+                let ch = source[cursor..].chars().next().unwrap_or('?');
+                tokens.push(ScriptToken::Punct(ch));
+                cursor += ch.len_utf8();
+            }
+        }
+    }
+    tokens
+}
+
+fn check_import_specifier(specifier: &str, problems: &mut Vec<WidgetDiagnostic>) {
+    if !ALLOWED_SCRIPT_IMPORTS.contains(&specifier) {
+        problems.push(WidgetDiagnostic::new(format!(
+            "import of `{specifier}` is not allowed; allowed packages: vue, three, gsap"
+        )));
+    }
+}
+
+fn validate_script_imports(sources: &[String], problems: &mut Vec<WidgetDiagnostic>) {
+    for source in sources {
+        let tokens = lex_script(source);
+        for (index, token) in tokens.iter().enumerate() {
+            let ScriptToken::Ident(word) = token else {
+                continue;
+            };
+            match word.as_str() {
+                "import" => match tokens.get(index + 1) {
+                    Some(ScriptToken::Punct('(')) => {
+                        problems.push(WidgetDiagnostic::new(
+                            "dynamic import() is not allowed in widget scripts",
+                        ));
+                    }
+                    Some(ScriptToken::Text(specifier)) => {
+                        check_import_specifier(specifier, problems);
+                    }
+                    _ => {}
+                },
+                "require" if matches!(tokens.get(index + 1), Some(ScriptToken::Punct('('))) => {
+                    problems.push(WidgetDiagnostic::new(
+                        "require() is not allowed in widget scripts",
+                    ));
+                }
+                "from" => {
+                    if let Some(ScriptToken::Text(specifier)) = tokens.get(index + 1) {
+                        check_import_specifier(specifier, problems);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
+/// True when the source carries a script block with content (or an
+/// external script reference): the document opted into scripted mode
+/// and is local-only — backup paths refuse such documents.
+pub fn template_has_script(source: &str) -> bool {
+    let options = SfcParseOptions {
+        filename: "App.vue".into(),
+        ..SfcParseOptions::default()
+    };
+    let Ok(descriptor) = parse_sfc(source, options) else {
+        return false;
+    };
+    descriptor
+        .script_setup
+        .iter()
+        .chain(descriptor.script.iter())
+        .any(|script| script.src.is_some() || !script.content.trim().is_empty())
 }
 
 /// Built-in starter templates, one per behavior family the editor offers.
@@ -662,14 +891,54 @@ mod tests {
     }
 
     #[test]
-    fn rejects_scripts_handlers_and_calls() {
+    fn plain_templates_reject_handlers_calls_and_unknown_names() {
         let behavior = gift_behavior();
         for source in [
-            "<script setup>const x = alert(1)</script><template><p>x</p></template>",
             "<template><p v-html=\"name\"></p></template>",
             "<template><button @click=\"name\">x</button></template>",
             "<template><p>{{ name.toUpperCase() }}</p></template>",
             "<template><p>{{ secret }}</p></template>",
+            "<script>const x = 1</script><template><p>x</p></template>",
+        ] {
+            let errors =
+                compile_template(source, &behavior, "[data-widget-doc=\"doc-1\"]").unwrap_err();
+            assert!(!errors.is_empty(), "expected rejection for {source}");
+        }
+    }
+
+    #[test]
+    fn script_setup_ts_compiles_with_calls_handlers_and_allowed_imports() {
+        let source = r#"<script setup lang="ts">
+import { ref } from "vue";
+import * as THREE from "three";
+const count = ref(0);
+const fx = THREE.MathUtils.clamp(1, 0, 2);
+function fmt(value: string): string {
+    return value.toUpperCase();
+}
+function inc(): void {
+    count.value += 1;
+}
+</script><template><div @click="inc()"><p>{{ fmt(name) }} x{{ count }}</p><p>{{ fx }}</p></div></template>"#;
+        let compiled =
+            compile_template(source, &gift_behavior(), "[data-widget-doc=\"doc-1\"]").unwrap();
+        assert!(compiled.js.contains("from 'three'"), "{}", compiled.js);
+        assert!(compiled.js.contains("inc"), "{}", compiled.js);
+        // TypeScript is lowered away by the compiler.
+        assert!(!compiled.js.contains(": string"), "{}", compiled.js);
+        assert!(template_has_script(source));
+        assert!(!template_has_script("<template><p>x</p></template>"));
+    }
+
+    #[test]
+    fn scripted_templates_reject_disallowed_imports_and_unknown_names() {
+        let behavior = gift_behavior();
+        for source in [
+            "<script setup>import fs from \"node:fs\";</script><template><p>x</p></template>",
+            "<script setup>import \"./local.js\";</script><template><p>x</p></template>",
+            "<script setup>const load = () => import(\"three\");</script><template><p>x</p></template>",
+            "<script setup lang=\"jsx\">const x = <p/>;</script><template><p>x</p></template>",
+            "<script setup>const known = 1;</script><template><p>{{ unknown }}</p></template>",
         ] {
             let errors =
                 compile_template(source, &behavior, "[data-widget-doc=\"doc-1\"]").unwrap_err();

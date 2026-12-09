@@ -11,6 +11,10 @@
  * Samples are per-behavior: chat renders several messages, boards render
  * once. Replay remounts the samples so CSS enter animations run again;
  * pause freezes them via animation-play-state.
+ *
+ * Scripted documents never run in this page (the desktop webview is a
+ * privileged origin): they preview through the gateway page in an
+ * iframe (`#demo=1` samples), where the strict gateway CSP applies.
  */
 import { computed, onActivated, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -26,7 +30,9 @@ const props = withDefaults(defineProps<{
   behaviorType: string;
   dirty?: boolean;
   savedTick?: number;
-}>(), { dirty: false, savedTick: 0 });
+  scripted?: boolean;
+  gatewayPreviewUrl?: string;
+}>(), { dirty: false, savedTick: 0, scripted: false, gatewayPreviewUrl: '' });
 
 const { t } = useI18n();
 
@@ -139,6 +145,8 @@ function dispose(): void {
 async function renderPreview(): Promise<void> {
   const token = ++renderToken;
   dispose();
+  // Scripted widgets run only inside the gateway iframe below.
+  if (props.scripted) return;
   error.value = '';
   applyCss();
   const el = container.value;
@@ -254,6 +262,7 @@ onBeforeUnmount(() => {
         </template>{{ t('overlays.documents.replay') }}
       </BaseButton>
       <BaseButton
+        v-if="!scripted"
         size="sm"
         variant="ghost"
         @click="togglePause"
@@ -269,7 +278,22 @@ onBeforeUnmount(() => {
       :class="{ 'widget-preview__stage--paused': paused }"
       :data-widget-doc="docId"
     >
+      <iframe
+        v-if="scripted && gatewayPreviewUrl"
+        :key="`${docId}:${savedTick}:${replayKey}:${gatewayPreviewUrl}`"
+        :src="gatewayPreviewUrl"
+        :title="t('overlays.documents.template')"
+        class="widget-preview__samples"
+        :style="{ ...stageStyle, border: '0', background: 'transparent' }"
+      />
+      <p
+        v-else-if="scripted"
+        class="m-0 px-[var(--space-4)] text-center text-[length:var(--font-size-sm)] text-[var(--color-text-muted)]"
+      >
+        {{ t('overlays.documents.scriptNeedsGateway') }}
+      </p>
       <div
+        v-else
         ref="container"
         class="widget-preview__samples"
         :style="stageStyle"

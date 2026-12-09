@@ -3,7 +3,7 @@ import { storeToRefs } from 'pinia';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { gatewayTone, widgetKinds, type WidgetKind } from '@/entities/overlay/lib/overlay-host.ts';
-import { useOverlaysStore, type WidgetDocument } from '@/entities/overlay/model/overlays-store.ts';
+import { templateHasScript, useOverlaysStore, type WidgetDocument } from '@/entities/overlay/model/overlays-store.ts';
 import { useCapabilityStore } from '@/entities/runtime/model/capabilities-store.ts';
 import GuideButton from '@/features/guided-help/ui/GuideButton.vue';
 import EditorWorkspace from '@/shared/ui/editor/EditorWorkspace.vue';
@@ -61,6 +61,24 @@ const gatewayHint = computed(() => store.statusError ?? status.value?.error ?? n
 const kindOptions = computed(() => widgetKinds.map((kind) => ({ value: kind, label: t(`overlays.kinds.${kind}.name`) })));
 
 const savedDocument = computed(() => store.current);
+
+/** The draft carries a `<script setup>` block (live while typing). */
+const draftHasScript = computed(() => templateHasScript(draft.value?.template ?? ''));
+
+/** The saved document is scripted: preview goes through the gateway. */
+const savedHasScript = computed(() => templateHasScript(savedDocument.value?.template ?? ''));
+
+/**
+ * Gateway preview URL for scripted documents (demo mode: built-in
+ * samples, no live stream). The host is loopback by construction; the
+ * status RPC carries the port but no bind, so 127.0.0.1 is assumed.
+ */
+const gatewayPreviewUrl = computed(() => {
+  const doc = savedDocument.value;
+  const port = status.value?.port;
+  if (!doc || !savedHasScript.value || status.value?.state !== 'ready' || !port) return '';
+  return `http://127.0.0.1:${port}/widgets/cloud-overlay/#doc=${doc.id}&demo=1`;
+});
 
 /** Template props the current behavior feeds — shown as insert chips. */
 const insertableProps = computed<string[]>(() => {
@@ -282,7 +300,7 @@ onBeforeUnmount(() => {
               >
                 <span class="min-w-0 flex-1">
                   <span class="block truncate">{{ doc.title }}</span>
-                  <span class="block truncate text-[length:var(--font-size-sm)] text-[var(--color-text-subtle)]">{{ doc.behaviorType }}</span>
+                  <span class="block truncate text-[length:var(--font-size-sm)] text-[var(--color-text-subtle)]">{{ doc.behaviorType }}<template v-if="doc.hasScript"> — {{ t('overlays.documents.scriptLocalOnly') }}</template></span>
                 </span>
                 <span
                   v-if="doc.id === selectedId && dirty"
@@ -370,6 +388,8 @@ onBeforeUnmount(() => {
             :behavior-type="String(savedDocument.behavior.type ?? '')"
             :dirty="dirty"
             :saved-tick="savedTick"
+            :scripted="savedHasScript"
+            :gateway-preview-url="gatewayPreviewUrl"
           />
           <p
             v-else
@@ -393,6 +413,13 @@ onBeforeUnmount(() => {
               @update:model-value="setTitle"
             />
           </BaseFormRow>
+          <p
+            v-if="draftHasScript"
+            class="m-0 rounded-[var(--radius-sm)] border border-[length:var(--border-width)] border-[var(--color-warning)] px-[var(--space-3)] py-[var(--space-2)] text-[length:var(--font-size-sm)] text-[var(--color-warning)]"
+            role="status"
+          >
+            {{ t('overlays.documents.scriptLocalOnly') }}
+          </p>
 
           <fieldset class="m-0 grid gap-[var(--space-3)] border-0 p-0">
             <legend class="mb-[var(--space-2)] text-[length:var(--font-size-sm)] font-semibold text-[var(--color-text-muted)]">
@@ -504,8 +531,8 @@ onBeforeUnmount(() => {
           <div class="grid gap-[var(--space-2)]">
             <BaseButton
               size="sm"
-              :disabled="saving || dirty"
-              :title="dirty ? t('overlays.documents.saveFirst') : ''"
+              :disabled="saving || dirty || draftHasScript"
+              :title="draftHasScript ? t('overlays.documents.scriptNoBackup') : dirty ? t('overlays.documents.saveFirst') : ''"
               @click="backupToCloud"
             >
               {{ t('overlays.documents.backup') }}

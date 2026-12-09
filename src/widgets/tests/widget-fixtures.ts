@@ -83,6 +83,27 @@ interface Fixture {
   js: string;
 }
 
+// Scripted fixture: mimics a host-compiled <script setup> module —
+// imports three through the page importmap and reacts to gateway
+// events through the window bridge instead of behavior props.
+const scriptedJs = `
+import { h, ref } from "vue";
+import * as THREE from "three";
+export default {
+  props: ["name", "username", "avatarUrl"],
+  setup(props) {
+    const bonus = ref(THREE.MathUtils.clamp(2, 0, 5));
+    if (window.__tiktools) {
+      window.__tiktools.on("tiktok.gift", () => { bonus.value += 1; });
+    }
+    return () => h("div", { class: "fixture-card" }, [
+      h("p", props.name),
+      h("p", "bonus " + bonus.value),
+    ]);
+  },
+};
+`;
+
 const FIXTURES: Fixture[] = [
   { id: 'fixture-follow', behavior: { type: 'alert', event: 'follow', visibleMs: 1200 }, js: followJs },
   { id: 'fixture-gift', behavior: { type: 'gift-combo', visibleMs: 1200, comboTimeoutMs: 8000, minDiamonds: 1 }, js: giftJs },
@@ -90,6 +111,7 @@ const FIXTURES: Fixture[] = [
   { id: 'fixture-share', behavior: { type: 'alert', event: 'share', visibleMs: 1500 }, js: shareJs },
   { id: 'fixture-subscribe', behavior: { type: 'alert', event: 'subscribe', visibleMs: 1500 }, js: subscribeJs },
   { id: 'fixture-ranking', behavior: { type: 'ranking', rankingId: 'preview' }, js: rankingJs },
+  { id: 'fixture-scripted', behavior: { type: 'alert', event: 'follow', visibleMs: 60000 }, js: scriptedJs },
 ];
 
 export async function writeWidgetFixtures(documentsDir: string): Promise<void> {

@@ -71,7 +71,7 @@
         "tiktok.chat"
       ],
       "stage": "decision",
-      "timeoutMs": 50,
+      "timeoutMs": 250,
       "failureMode": "pass-through"
     }
   ],

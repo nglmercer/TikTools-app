@@ -52,6 +52,17 @@ export function tokenizeTemplate(source: string, errorRange?: HighlightErrorRang
       index = stop;
       continue;
     }
+    if (source.startsWith('<script', index) && /[\s/>]/.test(source[index + 7] ?? '')) {
+      // Script bodies are code, not template: highlight only the tags
+      // and leave the body plain so `<`/`{{` inside JS cannot create
+      // bogus tag or interpolation tokens.
+      index = tokenizeTag(source, index, emit);
+      const close = source.indexOf('</script', index);
+      const stop = close < 0 ? source.length : close;
+      emit(null, index, stop);
+      index = stop;
+      continue;
+    }
     if (source[index] === '<' && isTagStart(source, index)) {
       index = tokenizeTag(source, index, emit);
       continue;

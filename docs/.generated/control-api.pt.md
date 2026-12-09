@@ -36866,6 +36866,10 @@ Local widget documents (template + behavior), seeding built-in defaults on first
         "behaviorType": {
           "type": "string"
         },
+        "hasScript": {
+          "description": "True when the template carries a `<script setup>` block: the\ndocument opted into scripted mode and is local-only (no cloud\nbackup, previewed through the gateway page instead of in-page).",
+          "type": "boolean"
+        },
         "id": {
           "type": "string"
         },
@@ -36882,6 +36886,7 @@ Local widget documents (template + behavior), seeding built-in defaults on first
         "id",
         "title",
         "behaviorType",
+        "hasScript",
         "updatedAt"
       ],
       "type": "object"

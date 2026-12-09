@@ -6,6 +6,7 @@ import {
   makeTestChatEnvelope,
   makeTestFollowEnvelope,
   makeTestGiftCombo,
+  makeTestGiftEnvelope,
   makeTestShareEnvelope,
   makeTestSubscribeEnvelope,
 } from '../shared/test-events.ts';
@@ -117,6 +118,16 @@ test('gift combo aggregates over the real widget transport', async ({ page }) =>
   await expect(card.getByText('Rose')).toBeVisible();
   await expect(card.getByText('×3')).toBeVisible();
   await expect(card).toBeHidden({ timeout: 8000 });
+});
+
+test('scripted document runs in the gateway page and hears the bridge', async ({ page }) => {
+  await page.goto(`${gateway.baseUrl}/widgets/cloud-overlay/#doc=fixture-scripted`);
+  await waitForStatus(page, 'connected');
+  gateway.sendEvent(makeTestFollowEnvelope());
+  const card = page.locator('.fixture-card');
+  await expect(card.getByText('bonus 2')).toBeVisible();
+  gateway.sendEvent(makeTestGiftEnvelope());
+  await expect(card.getByText('bonus 3')).toBeVisible();
 });
 
 test('cross-origin pages cannot subscribe to the widget stream', async ({ page }) => {

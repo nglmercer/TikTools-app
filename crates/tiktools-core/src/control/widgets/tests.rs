@@ -203,10 +203,31 @@ fn documents_seed_defaults_and_round_trip_locally() {
             Some(&saved.id),
             "My gift alert",
             &serde_json::json!({"type": "gift-combo", "visibleMs": 3000, "comboTimeoutMs": 5000, "minDiamonds": 1}),
-            "<script setup>const x = 1</script><template><p>hi</p></template>",
+            "<template><p v-html=\"name\"></p></template>",
         )
         .unwrap();
     assert!(!broken.diagnostics.is_empty());
+
+    // Scripted templates save cleanly and are flagged in summaries.
+    let scripted = core
+        .widgets_documents_save(
+            Some(&saved.id),
+            "My gift alert",
+            &serde_json::json!({"type": "gift-combo", "visibleMs": 3000, "comboTimeoutMs": 5000, "minDiamonds": 1}),
+            "<script setup lang=\"ts\">const label: string = 'hi';</script><template><p>{{ label }}</p></template>",
+        )
+        .unwrap();
+    assert!(
+        scripted.diagnostics.is_empty(),
+        "{:?}",
+        scripted.diagnostics
+    );
+    let summaries = core.widgets_documents_list().unwrap();
+    let mine = summaries
+        .iter()
+        .find(|doc| doc.id == saved.id)
+        .expect("saved document listed");
+    assert!(mine.has_script);
 
     core.widgets_documents_delete(&saved.id).unwrap();
     assert!(core.widgets_documents_get(&saved.id).is_err());

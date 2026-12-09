@@ -66,7 +66,7 @@ describe('overlays store', () => {
     });
     await store.loadDocuments();
     expect(store.documents).toEqual([
-      { id: 'doc-1', title: 'Gift alert', behaviorType: 'gift-combo', updatedAt: 7 },
+      { id: 'doc-1', title: 'Gift alert', behaviorType: 'gift-combo', hasScript: false, updatedAt: 7 },
     ]);
     await expect(store.openDocument('doc-1')).resolves.toBe(true);
     expect(store.current?.template).toContain('{{ name }}');
@@ -104,6 +104,19 @@ describe('overlays store', () => {
     store.current = { ...giftDocument, behavior: { ...giftDocument.behavior } };
     await expect(store.copyCurrentUrl()).resolves.toEqual({ ok: true, message: '' });
     expect(calls).toEqual([{ method: 'widgets.copyDocumentUrl', params: { id: 'doc-1' } }]);
+  });
+
+  it('refuses cloud backup for scripted documents', async () => {
+    const { store, calls } = setup(() => ({}));
+    store.current = {
+      ...giftDocument,
+      behavior: { ...giftDocument.behavior },
+      template: '<script setup>const x = 1</script><template><p>hi</p></template>',
+    };
+    const outcome = await store.publishBackup();
+    expect(outcome.ok).toBe(false);
+    expect(outcome.message).toContain('local-only');
+    expect(calls).toHaveLength(0);
   });
 
   it('reports copy failures without token material', async () => {

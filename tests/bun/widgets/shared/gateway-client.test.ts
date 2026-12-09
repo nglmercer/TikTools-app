@@ -190,7 +190,7 @@ describe('gateway client', () => {
     ).toThrow('loopback');
   });
 
-  test('stays idle without a token', () => {
+  test('connects tokenlessly and subscribes on open', async () => {
     const gateway = startFakeGateway();
     const client = new GatewayClient({
       host: '127.0.0.1',
@@ -199,8 +199,11 @@ describe('gateway client', () => {
       reconnectRandom: () => 0,
     });
     clients.push(client);
+    const seen = track(client);
     client.connect();
-    expect(client.currentStatus).toBe('idle');
-    expect(gateway.received).toHaveLength(0);
+    await waitFor(() => seen.statuses.includes('connected'));
+    const first: Record<string, unknown> = JSON.parse(gateway.received[0] ?? '{}');
+    expect(first['type']).toBe('subscribe');
+    expect(first['topics']).toEqual([...DEFAULT_TOPICS]);
   });
 });

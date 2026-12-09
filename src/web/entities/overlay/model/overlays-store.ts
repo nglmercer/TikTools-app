@@ -18,7 +18,18 @@ export interface WidgetDocumentSummary {
   id: string;
   title: string;
   behaviorType: string;
+  /** True when the saved template carries a `<script setup>` block. */
+  hasScript: boolean;
   updatedAt: number;
+}
+
+/**
+ * UI-side script detection for badges and guards. The host validator is
+ * authoritative; this only mirrors its opt-in marker so the editor can
+ * react live while typing.
+ */
+export function templateHasScript(template: string): boolean {
+  return /<script[\s>]/.test(template);
 }
 
 export interface WidgetDocument {
@@ -33,9 +44,15 @@ export interface WidgetDocument {
 
 function parseSummary(value: unknown): WidgetDocumentSummary | null {
   if (!isPlainRecord(value)) return null;
-  const { id, title, behaviorType, updatedAt } = value;
+  const { id, title, behaviorType, hasScript, updatedAt } = value;
   if (typeof id !== 'string' || typeof title !== 'string' || typeof behaviorType !== 'string') return null;
-  return { id, title, behaviorType, updatedAt: typeof updatedAt === 'number' ? updatedAt : 0 };
+  return {
+    id,
+    title,
+    behaviorType,
+    hasScript: hasScript === true,
+    updatedAt: typeof updatedAt === 'number' ? updatedAt : 0,
+  };
 }
 
 function parseDocument(value: unknown): WidgetDocument | null {
@@ -164,6 +181,7 @@ export const useOverlaysStore = defineStore('overlays', () => {
         id: draft.id,
         title: draft.title,
         behaviorType: String(draft.behavior.type ?? ''),
+        hasScript: templateHasScript(draft.template),
         updatedAt: typeof result.updatedAt === 'number' ? result.updatedAt : draft.updatedAt,
       };
       documents.value = documents.value.map((doc) => (doc.id === draft.id ? summary : doc));
@@ -223,6 +241,12 @@ export const useOverlaysStore = defineStore('overlays', () => {
   async function publishBackup(): Promise<{ ok: boolean; message: string }> {
     const draft = current.value;
     if (!draft) return { ok: false, message: '' };
+    if (templateHasScript(draft.template)) {
+      return {
+        ok: false,
+        message: 'scripted widgets are local-only and cannot be backed up to the cloud',
+      };
+    }
     try {
       const result = await client.call<{ id?: unknown; revision?: unknown }>('bundles.overlays.create', {
         document: { title: draft.title, behavior: draft.behavior, template: draft.template },

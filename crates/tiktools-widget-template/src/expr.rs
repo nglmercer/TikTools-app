@@ -1,10 +1,13 @@
 //! A tiny expression grammar for widget templates.
 //!
-//! Templates may only read the props the host passes in (and `v-for` aliases).
-//! The grammar deliberately has no calls, no assignment and no free
-//! identifiers: every path root must be in the allowed set, member access is
-//! plain identifiers or literal indexes, and operators are the small set a
-//! template needs for conditions, class toggles and string concatenation.
+//! Plain templates may only read the props the host passes in (and
+//! `v-for` aliases): no calls, no assignment and no free identifiers —
+//! every path root must be in the allowed set, member access is plain
+//! identifiers or literal indexes, and operators are the small set a
+//! template needs for conditions, class toggles and string
+//! concatenation. Scripted templates (`validate_expression_calls` with
+//! calls enabled, and `validate_handler`) additionally accept calls and
+//! handler code whose roots are script-defined names.
 
 use std::collections::HashSet;
 
@@ -71,8 +74,8 @@ fn lex(input: &str) -> Result<Vec<Token>, String> {
         }
         let rest = &input[cursor..];
         let punct = [
-            "===", "!==", "==", "!=", ">=", "<=", "&&", "||", "?", ":", ".", ",", "(", ")", "[",
-            "]", "+", "-", "*", "/", "%", "!", ">", "<",
+            "===", "!==", "==", "!=", ">=", "<=", "=>", "&&", "||", "?", ":", ".", ",", "(", ")",
+            "[", "]", "+", "-", "*", "/", "%", "!", ">", "<",
         ]
         .into_iter()
         .find(|candidate| rest.starts_with(candidate));
@@ -96,6 +99,7 @@ struct Parser<'a> {
     tokens: &'a [Token],
     pos: usize,
     allowed: &'a HashSet<String>,
+    allow_calls: bool,
 }
 
 impl Parser<'_> {
@@ -222,7 +226,20 @@ impl Parser<'_> {
                 }
                 self.expect("]")?;
             } else if matches!(self.peek(), Some(Token::Punct("("))) {
-                return Err("function calls are not allowed in widget templates".to_owned());
+                if !self.allow_calls {
+                    return Err("function calls are not allowed in widget templates".to_owned());
+                }
+                self.pos += 1;
+                if !self.eat(")") {
+                    loop {
+                        self.ternary()?;
+                        if self.eat(",") {
+                            continue;
+                        }
+                        self.expect(")")?;
+                        break;
+                    }
+                }
             } else {
                 return Ok(());
             }
@@ -230,8 +247,17 @@ impl Parser<'_> {
     }
 }
 
-/// Validates one template expression against the allowed roots.
-pub fn validate_expression(input: &str, allowed: &HashSet<String>) -> Result<(), String> {
+/// Validates one template expression against the allowed roots, with
+/// calls permitted when scripted
+/// templates define their own helpers. The callee root must still be in
+/// the allowed set (checked in `primary`), so calls on unknown names and
+/// on behavior props' methods like `name.toUpperCase()` fail at their
+/// root only when the root itself is unavailable.
+pub fn validate_expression_calls(
+    input: &str,
+    allowed: &HashSet<String>,
+    allow_calls: bool,
+) -> Result<(), String> {
     let tokens = lex(input)?;
     if tokens.is_empty() {
         return Err("empty expression".to_owned());
@@ -240,10 +266,67 @@ pub fn validate_expression(input: &str, allowed: &HashSet<String>) -> Result<(),
         tokens: &tokens,
         pos: 0,
         allowed,
+        allow_calls,
     };
     parser.ternary()?;
     if parser.pos != tokens.len() {
         return Err("unexpected trailing tokens in expression".to_owned());
+    }
+    Ok(())
+}
+
+/// Validates an event-handler expression (`@click="…"`) for scripted
+/// templates. Handlers are real code — calls, assignments and arrows are
+/// expected — so instead of the expression grammar this only collects
+/// identifier roots and requires each to be an allowed name, an arrow
+/// parameter, `$event`, or a literal. Member names (after `.`) and
+/// object-literal keys are not roots.
+pub fn validate_handler(input: &str, allowed: &HashSet<String>) -> Result<(), String> {
+    let tokens = lex(input)?;
+    if tokens.is_empty() {
+        return Err("empty handler expression".to_owned());
+    }
+    let mut allowed: HashSet<String> = allowed.clone();
+    allowed.insert("$event".to_owned());
+    // Arrow parameters (`e => …`, `(a, b) => …`) introduce their own names.
+    for (index, token) in tokens.iter().enumerate() {
+        if !matches!(token, Token::Punct("=>")) {
+            continue;
+        }
+        let mut cursor = index;
+        while cursor > 0 {
+            cursor -= 1;
+            match &tokens[cursor] {
+                Token::Ident(name) => {
+                    allowed.insert(name.clone());
+                    break;
+                }
+                Token::Punct("(") => break,
+                Token::Punct(",") => continue,
+                _ => break,
+            }
+        }
+    }
+    for (index, token) in tokens.iter().enumerate() {
+        let Token::Ident(name) = token else { continue };
+        if LITERALS.contains(&name.as_str()) {
+            continue;
+        }
+        let previous = index.checked_sub(1).and_then(|index| tokens.get(index));
+        if matches!(previous, Some(Token::Punct("."))) {
+            continue;
+        }
+        let next = tokens.get(index + 1);
+        let object_key = matches!(next, Some(Token::Punct(":")))
+            && matches!(previous, None | Some(Token::Punct("{") | Token::Punct(",")));
+        if object_key {
+            continue;
+        }
+        if !allowed.contains(name) {
+            return Err(format!(
+                "`{name}` is not an available prop or script binding"
+            ));
+        }
     }
     Ok(())
 }

@@ -7,19 +7,45 @@ import { defineConfig, type Plugin, type UserConfig } from 'vite';
 const WIDGET_KIND = /^[a-z][a-z0-9-]*$/;
 
 /**
- * Emits the vendored Vue runtime as `vue.js` next to the bundle. Compiled
- * widget templates (built by the host's vize pipeline) import bare `vue`;
- * the page importmap resolves that specifier to this asset. The importmap
- * stays inline in `index.html`: browsers do not fetch external ones, and
- * the gateway allowlists this exact inline script by SHA-256 in its CSP.
+ * Emits the vendored runtimes next to the bundle: `vue.js`, `three.js`
+ * and the gsap entry trio (`gsap.js` + its relative siblings). Compiled
+ * widget templates (built by the host's vize pipeline) import bare
+ * `vue`/`three`/`gsap`; the page importmap resolves those specifiers to
+ * these assets, so scripted templates never fetch third-party code.
+ * The importmap stays inline in `index.html`: browsers do not fetch
+ * external ones, and the gateway allowlists this exact inline script
+ * by SHA-256 in its CSP.
  */
-function vueRuntimeAsset(): Plugin {
+function widgetRuntimeAssets(): Plugin {
   return {
-    name: 'tiktools-vue-runtime-asset',
+    name: 'tiktools-widget-runtime-assets',
     generateBundle() {
-      const vueEntry = createRequire(import.meta.url).resolve('vue');
-      const source = readFileSync(join(dirname(vueEntry), 'dist/vue.runtime.esm-browser.prod.js'));
-      this.emitFile({ type: 'asset', fileName: 'vue.js', source });
+      const requireEntry = createRequire(import.meta.url);
+      const vueEntry = requireEntry.resolve('vue');
+      const vueSource = readFileSync(join(dirname(vueEntry), 'dist/vue.runtime.esm-browser.prod.js'));
+      this.emitFile({ type: 'asset', fileName: 'vue.js', source: vueSource });
+      // three's exports map hides ./package.json; its entry resolves
+      // into build/, so the package root is one level up.
+      const threeDir = join(dirname(requireEntry.resolve('three')), '..');
+      this.emitFile({
+        type: 'asset',
+        fileName: 'three.js',
+        source: readFileSync(join(threeDir, 'build/three.module.js')),
+      });
+      // three.module.js re-exports from three.core.js (relative import).
+      this.emitFile({
+        type: 'asset',
+        fileName: 'three.core.js',
+        source: readFileSync(join(threeDir, 'build/three.core.js')),
+      });
+      const gsapDir = dirname(requireEntry.resolve('gsap/package.json'));
+      for (const file of ['index.js', 'gsap-core.js', 'CSSPlugin.js']) {
+        this.emitFile({
+          type: 'asset',
+          fileName: file === 'index.js' ? 'gsap.js' : file,
+          source: readFileSync(join(gsapDir, file)),
+        });
+      }
     },
   };
 }
@@ -46,8 +72,15 @@ export function createWidgetViteConfig(widgetRoot: string, kind: string): UserCo
   return defineConfig({
     root: widgetRoot,
     base: './',
-    plugins: [vue(), vueRuntimeAsset()],
+    plugins: [vue(), widgetRuntimeAssets()],
     build: {
+      rollupOptions: {
+        // Template and runtime code must share ONE Vue instance: the
+        // importmap-resolved vue.js. Bundling a second copy into the
+        // entry chunk would split reactivity (refs from compiled
+        // templates would not trigger renders in the host app).
+        external: ['vue'],
+      },
       outDir: resolve(widgetRoot, '..', '..', '..', 'dist', 'widgets', kind),
       emptyOutDir: true,
       sourcemap: false,

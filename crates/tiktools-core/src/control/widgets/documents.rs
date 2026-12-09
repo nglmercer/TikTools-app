@@ -114,6 +114,10 @@ pub struct WidgetDocumentSummary {
     pub id: String,
     pub title: String,
     pub behavior_type: String,
+    /// True when the template carries a `<script setup>` block: the
+    /// document opted into scripted mode and is local-only (no cloud
+    /// backup, previewed through the gateway page instead of in-page).
+    pub has_script: bool,
     pub updated_at: u64,
 }
 
@@ -307,6 +311,7 @@ impl AppCore {
                     behavior_type: behavior_type(&document.behavior)
                         .unwrap_or_default()
                         .to_owned(),
+                    has_script: tiktools_widget_template::template_has_script(&document.template),
                     id: document.id,
                     title: document.title,
                     updated_at: document.updated_at,

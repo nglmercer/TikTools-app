@@ -12,12 +12,15 @@ describe('createWidgetViteConfig', () => {
     expect(config.root).toBe(join(repositoryRoot, 'src', 'widgets', 'follow'));
     expect(config.base).toBe('./');
     expect(config.build).toEqual({
+      // Vue stays external so host and templates share the single
+      // importmap-resolved instance (one reactivity system per page).
+      rollupOptions: { external: ['vue'] },
       outDir: join(repositoryRoot, 'dist', 'widgets', 'follow'),
       emptyOutDir: true,
       sourcemap: false,
     });
     expect(config.plugins).toHaveLength(2);
-    expect(config.plugins?.[1]).toMatchObject({ name: 'tiktools-vue-runtime-asset' });
+    expect(config.plugins?.[1]).toMatchObject({ name: 'tiktools-widget-runtime-assets' });
   });
 
   test('each call creates its own Vue plugin instance', () => {
