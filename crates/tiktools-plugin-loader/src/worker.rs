@@ -1,5 +1,8 @@
 use std::{
-    sync::{atomic::AtomicBool, Mutex},
+    sync::{
+        atomic::{AtomicBool, Ordering},
+        Arc, Mutex,
+    },
     thread,
     time::{Duration, Instant},
 };
@@ -16,12 +19,26 @@ use crate::{PluginInstance, PluginLoaderError};
 /// The deadline covers queueing plus execution; the worker discards expired
 /// requests before executing them so a timed-out caller never causes stale
 /// plugin work to accumulate.
+///
+/// `started` is the shared queue-vs-execution boundary: the worker sets it
+/// immediately before handing the request to the plugin, and the manager
+/// keeps a clone while awaiting the answer. If the caller's deadline fires
+/// with the flag still clear, the call expired in the queue (shedding);
+/// once set, it is an execution timeout. Classification never parses
+/// error strings.
 pub(crate) struct QueuedCall {
     pub(crate) admission: Option<OwnedSemaphorePermit>,
     pub(crate) request: Vec<u8>,
     pub(crate) timeout: Duration,
     pub(crate) deadline: Instant,
+    pub(crate) started: Arc<AtomicBool>,
     pub(crate) respond: oneshot::Sender<Result<Vec<u8>, PluginLoaderError>>,
+}
+
+impl QueuedCall {
+    pub(crate) fn mark_started(&self) {
+        self.started.store(true, Ordering::Release);
+    }
 }
 
 pub(crate) enum WorkerMsg {
@@ -94,11 +111,14 @@ pub(crate) fn run_instance_worker(
             continue;
         }
         if Instant::now() >= call.deadline {
-            let _ = call.respond.send(Err(PluginLoaderError::Timeout(format!(
+            let _ = call.respond.send(Err(PluginLoaderError::QueueTimeout(format!(
                 "plugin `{id}` call expired while queued"
             ))));
             continue;
         }
+        // Execution boundary: from here on a deadline expiry is an
+        // execution timeout, never queue shedding.
+        call.mark_started();
         let remaining = call.deadline.saturating_duration_since(Instant::now());
         let result =
             instance.handle_message_with_timeout(&call.request, remaining.min(call.timeout));
@@ -151,6 +171,7 @@ mod tests {
                 request: vec![0; 1024],
                 timeout: Duration::from_secs(30),
                 deadline: Instant::now() + Duration::from_secs(30),
+                started: Arc::new(AtomicBool::new(false)),
                 respond,
             }))
             .unwrap();
@@ -175,8 +196,11 @@ mod tests {
     fn cancelled_and_expired_calls_never_execute() {
         let (tx, rx) = mpsc::unbounded_channel();
         let mut retained_answers = Vec::new();
+        let mut started_flags = Vec::new();
         for cancelled in [true, false] {
             let (respond, answer) = oneshot::channel();
+            let started = Arc::new(AtomicBool::new(false));
+            started_flags.push(Arc::clone(&started));
             tx.send(WorkerMsg::Call(QueuedCall {
                 admission: None,
                 request: Vec::new(),
@@ -186,6 +210,7 @@ mod tests {
                 } else {
                     Instant::now()
                 },
+                started,
                 respond,
             }))
             .unwrap();
@@ -204,5 +229,47 @@ mod tests {
         )
         .unwrap();
         assert_eq!(calls.load(Ordering::Relaxed), 0);
+        // Neither call started execution, so the manager-side clone of the
+        // flag still reads "queued" for both; the expired call's waiter
+        // gets the typed queue timeout, not an execution timeout.
+        assert!(started_flags.iter().all(|flag| !flag.load(Ordering::Acquire)));
+        let expired = retained_answers
+            .into_iter()
+            .next()
+            .expect("expired call keeps its answer")
+            .try_recv()
+            .expect("expired call was answered")
+            .expect_err("expired queued call must fail");
+        assert!(
+            matches!(expired, PluginLoaderError::QueueTimeout(_)),
+            "expected a queue timeout, got {expired:?}"
+        );
+    }
+
+    #[test]
+    fn executed_call_marks_started_before_running_the_plugin() {
+        let (tx, rx) = mpsc::unbounded_channel();
+        let (respond, mut answer) = oneshot::channel();
+        let started = Arc::new(AtomicBool::new(false));
+        tx.send(WorkerMsg::Call(QueuedCall {
+            admission: None,
+            request: Vec::new(),
+            timeout: Duration::from_secs(5),
+            deadline: Instant::now() + Duration::from_secs(5),
+            started: Arc::clone(&started),
+            respond,
+        }))
+        .unwrap();
+        tx.send(WorkerMsg::Shutdown).unwrap();
+        let calls = Arc::new(AtomicUsize::new(0));
+        run_instance_worker(
+            "test".into(),
+            Box::new(CountingPlugin(Arc::clone(&calls))),
+            rx,
+        )
+        .unwrap();
+        assert_eq!(calls.load(Ordering::Relaxed), 1);
+        assert!(started.load(Ordering::Acquire));
+        assert!(answer.try_recv().expect("call was answered").is_ok());
     }
 }

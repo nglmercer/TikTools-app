@@ -470,7 +470,93 @@ async fn processor_timeout_passes_raw_event_through() {
     assert_eq!(metric.calls, 2);
     assert_eq!(metric.successes, 1);
     assert_eq!(metric.timeouts, 1);
+    assert_eq!(metric.queue_timeouts, 0);
     assert_eq!(metric.failures, 1);
+    drop(metrics);
+    // A started-but-slow call is an execution timeout: it trips the
+    // circuit backoff, and a later success resets it.
+    let key = ProcessorKey::new("slow", "slow.analyze");
+    assert!(!processor_retry_allowed(&harness.health, &key));
+    record_processor_success(&harness.health, &key);
+    assert!(processor_retry_allowed(&harness.health, &key));
+    drop_harness(harness);
+}
+
+#[tokio::test]
+async fn queued_processor_timeout_sheds_without_tripping_the_circuit() {
+    use std::sync::atomic::AtomicBool;
+    let manifest = processor_manifest(
+        "queued",
+        &["events.enrich"],
+        json!([{
+            "id": "queued.analyze",
+            "title": {"default": "Queued"},
+            "timeoutMs": 100,
+        }]),
+    );
+    let calls = Arc::new(AtomicU64::new(0));
+    let release = Arc::new(AtomicBool::new(false));
+    let calls_for_handler = Arc::clone(&calls);
+    let release_for_handler = Arc::clone(&release);
+    let harness = make_harness(
+        &[("queued", manifest)],
+        scripted(move |_| {
+            if calls_for_handler.fetch_add(1, Ordering::AcqRel) == 0 {
+                // Occupy the worker until the test releases it (bounded so
+                // a failed assertion can never wedge the harness thread).
+                let deadline = std::time::Instant::now() + Duration::from_secs(5);
+                while !release_for_handler.load(Ordering::Acquire)
+                    && std::time::Instant::now() < deadline
+                {
+                    std::thread::sleep(Duration::from_millis(5));
+                }
+            }
+            Ok(enrich_response(
+                json!({"comment": {"normalized": "hi"}}),
+                json!({}),
+            ))
+        }),
+    );
+    let event = chat_event();
+    // Two enrichments race: whichever reaches the worker first blocks it
+    // (and claims cold-start grace, so its 100ms budget is extended and it
+    // succeeds once released); the other expires in the queue behind it.
+    // A third future releases the worker after the queue budget lapses.
+    let release_for_timer = Arc::clone(&release);
+    let (first, second, ()) = tokio::join!(
+        enrich(&harness, event.clone()),
+        enrich(&harness, event.clone()),
+        async move {
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            release_for_timer.store(true, Ordering::Release);
+        }
+    );
+    // Exactly one of the racing calls executed; the queued one never ran.
+    assert_eq!(calls.load(Ordering::Acquire), 1);
+    let successes = [first, second]
+        .iter()
+        .filter(|enriched| enriched["intel"]["comment"]["normalized"] == "hi")
+        .count();
+    assert_eq!(successes, 1, "exactly one racing call should enrich");
+    let key = ProcessorKey::new("queued", "queued.analyze");
+    {
+        let metrics = harness.metrics.lock().unwrap();
+        let metric = &metrics[&key];
+        assert_eq!(metric.queue_timeouts, 1, "shed call: {metric:?}");
+        assert_eq!(metric.timeouts, 0);
+        assert_eq!(metric.failures, 0);
+        assert_eq!(metric.successes, 1);
+    }
+    // Queue shedding is backpressure, not plugin failure: no backoff.
+    assert!(processor_retry_allowed(&harness.health, &key));
+
+    // The next event enriches normally and the circuit stays closed.
+    let enriched = enrich(&harness, event).await;
+    assert_eq!(enriched["intel"]["comment"]["normalized"], "hi");
+    assert!(processor_retry_allowed(&harness.health, &key));
+    let metrics = harness.metrics.lock().unwrap();
+    assert_eq!(metrics[&key].successes, 2);
+    assert_eq!(metrics[&key].queue_timeouts, 1);
     drop(metrics);
     drop_harness(harness);
 }

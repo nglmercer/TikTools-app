@@ -178,6 +178,7 @@ impl PluginInstance for NapiVmPluginInstance {
             request: request.to_vec(),
             timeout: DIRECT_CALL_TIMEOUT,
             deadline: Instant::now() + DIRECT_CALL_TIMEOUT,
+            started: Arc::new(AtomicBool::new(false)),
             respond,
         }))
         .map_err(|_| {
@@ -464,11 +465,12 @@ fn run_vm_owner(args: VmOwnerArgs) -> Result<(), PluginLoaderError> {
                 // Same queue-deadline rule as the generic worker: expire
                 // here so a timed-out caller never causes stale guest work.
                 if Instant::now() >= call.deadline {
-                    let _ = call.respond.send(Err(PluginLoaderError::Timeout(format!(
+                    let _ = call.respond.send(Err(PluginLoaderError::QueueTimeout(format!(
                         "plugin `{name}` call expired while queued"
                     ))));
                     continue;
                 }
+                call.mark_started();
                 let kind = request_kind(&call.request);
                 let call_started = Instant::now();
                 let outcome = handle_vm_call(&mut host, &call.request, &context);
@@ -779,6 +781,7 @@ mod tests {
             request: br#"{"type":"poll"}"#.to_vec(),
             timeout: Duration::from_secs(30),
             deadline: Instant::now() + Duration::from_secs(30),
+            started: Arc::new(AtomicBool::new(false)),
             respond,
         }))
         .unwrap();

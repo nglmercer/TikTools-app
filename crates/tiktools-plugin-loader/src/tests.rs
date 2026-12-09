@@ -765,8 +765,8 @@ async fn worker_discards_calls_that_expire_while_queued() {
         )
         .await;
     assert!(
-        matches!(expired, Err(PluginLoaderError::Timeout(_))),
-        "expired queued call should time out, got {expired:?}"
+        matches!(expired, Err(PluginLoaderError::QueueTimeout(_))),
+        "expired queued call should shed as a queue timeout, got {expired:?}"
     );
     assert!(first.await.unwrap().is_ok());
     assert_eq!(executions.load(Ordering::Acquire), 1);
@@ -900,8 +900,8 @@ async fn queued_call_timeout_does_not_retire_a_process_instance() {
             )
             .await;
         assert!(
-            matches!(queued, Err(PluginLoaderError::Timeout(_))),
-            "queued call should shed as a timeout, got {queued:?}"
+            matches!(queued, Err(PluginLoaderError::QueueTimeout(_))),
+            "queued call should shed as a queue timeout, got {queued:?}"
         );
         assert!(
             manager.is_running("busy"),

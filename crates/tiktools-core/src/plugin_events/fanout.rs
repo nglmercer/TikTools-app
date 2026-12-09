@@ -211,8 +211,12 @@ pub(crate) struct PluginDeliveryStats {
     pub(crate) completed: u64,
     /// Deliveries that failed (including timeouts).
     pub(crate) failed: u64,
-    /// Deliveries that hit the loader deadline.
+    /// Deliveries that hit the loader deadline while executing.
     pub(crate) timeouts: u64,
+    /// Deliveries shed because their deadline expired in the loader queue
+    /// before the plugin ever started them. Kept separate from
+    /// `timeouts`: the plugin ran nothing.
+    pub(crate) queue_timeouts: u64,
     /// Worker (re)starts for this plugin.
     pub(crate) restarts: u64,
     /// Sum of delivery latencies (ms) for mean computation.
@@ -237,6 +241,7 @@ pub(crate) fn delivery_snapshot(
                 "completed": stats.completed,
                 "failed": stats.failed,
                 "timeouts": stats.timeouts,
+                "queueTimeouts": stats.queue_timeouts,
                 "restarts": stats.restarts,
                 "queued": stats.queued.max(0),
                 "meanLatencyMs": if stats.latency_samples == 0 {

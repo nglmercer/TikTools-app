@@ -132,6 +132,11 @@ impl AppCore {
                 plugin.manifest.id,
                 action_timeout.as_secs()
             ),
+            crate::plugin_invoker::InvokeError::QueueTimeout => format!(
+                "plugin `{}` expired while queued after {} seconds; the action never started, so it is safe to retry",
+                plugin.manifest.id,
+                action_timeout.as_secs()
+            ),
             crate::plugin_invoker::InvokeError::Unavailable(reason)
             | crate::plugin_invoker::InvokeError::Plugin(reason) => reason,
         };

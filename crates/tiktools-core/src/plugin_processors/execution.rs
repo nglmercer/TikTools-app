@@ -117,8 +117,15 @@ pub(crate) async fn execute_processors(
         match outcome {
             Ok(_) => record_processor_success(health, &key),
             // Circuit-open skips must not extend the backoff they observe,
-            // and host-side overload is backpressure, not plugin failure.
-            Err(ProcessorError::CircuitOpen | ProcessorError::Overloaded) => {}
+            // and host-side overload — including a call shed from the
+            // loader queue before execution started — is backpressure,
+            // not plugin failure. Queue timeouts are counted in metrics
+            // (see `record_processor_metrics`) instead of logged here.
+            Err(
+                ProcessorError::CircuitOpen
+                | ProcessorError::Overloaded
+                | ProcessorError::QueueTimeout,
+            ) => {}
             Err(error) => record_processor_failure(health, &key, error.to_string()),
         }
     }
@@ -204,7 +211,11 @@ pub(crate) async fn execute_decision_processors(
         record_processor_metrics(metrics, &key, outcome, duration_ms);
         match outcome {
             Ok(_) => record_processor_success(health, &key),
-            Err(ProcessorError::CircuitOpen | ProcessorError::Overloaded) => {}
+            Err(
+                ProcessorError::CircuitOpen
+                | ProcessorError::Overloaded
+                | ProcessorError::QueueTimeout,
+            ) => {}
             Err(error) => record_processor_failure(health, &key, error.to_string()),
         }
     }
@@ -242,6 +253,7 @@ async fn call_processor_once(
             .await
             .map_err(|error| match error {
                 InvokeError::Timeout => ProcessorError::Timeout,
+                InvokeError::QueueTimeout => ProcessorError::QueueTimeout,
                 InvokeError::Unavailable(reason) => ProcessorError::Unavailable(reason),
                 InvokeError::Plugin(reason) => ProcessorError::PluginError(reason),
             })?;
@@ -370,6 +382,9 @@ pub(crate) async fn run_single_processor(
     record_processor_metrics(metrics, &key, &outcome, duration_ms);
     match &outcome {
         Ok(_) => record_processor_success(health, &key),
+        // Same shedding semantics as the live path: a queue timeout never
+        // started the plugin, so a preview must not trip its circuit.
+        Err(ProcessorError::QueueTimeout) => {}
         Err(error) => record_processor_failure(health, &key, error.to_string()),
     }
     ProcessorTestOutcome {

@@ -51,6 +51,10 @@ pub(crate) type ProcessorOutcome = (
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum ProcessorError {
     Timeout,
+    /// The call expired in the loader queue before the plugin ever
+    /// started it: overload shedding, not a plugin failure. It must not
+    /// escalate the consecutive-failure circuit backoff.
+    QueueTimeout,
     Unavailable(String),
     InvalidResponse(String),
     CapabilityDenied(String),
@@ -64,6 +68,7 @@ impl std::fmt::Display for ProcessorError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Timeout => formatter.write_str("processor timed out"),
+            Self::QueueTimeout => formatter.write_str("processor queue timed out"),
             Self::Unavailable(reason) => write!(formatter, "processor unavailable: {reason}"),
             Self::InvalidResponse(reason) => {
                 write!(formatter, "invalid processor response: {reason}")

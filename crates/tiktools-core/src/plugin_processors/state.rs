@@ -19,6 +19,10 @@ pub(crate) struct ProcessorMetrics {
     pub(crate) successes: u64,
     pub(crate) failures: u64,
     pub(crate) timeouts: u64,
+    /// Calls shed because their deadline expired in the loader queue
+    /// before execution started. Counted separately from execution
+    /// `timeouts` and from `failures`: the plugin never ran.
+    pub(crate) queue_timeouts: u64,
     pub(crate) skipped_circuit_open: u64,
     pub(crate) skipped_overloaded: u64,
     pub(crate) total_latency_ms: u64,
@@ -162,6 +166,12 @@ pub(crate) fn record_processor_metrics(
             entry.failures = entry.failures.saturating_add(1);
             entry.timeouts = entry.timeouts.saturating_add(1);
             entry.last_error = Some(ProcessorError::Timeout.to_string());
+        }
+        Err(ProcessorError::QueueTimeout) => {
+            // Shedding, not failure: counted here so the status surface
+            // keeps the signal, but never in `failures`/`timeouts`.
+            entry.queue_timeouts = entry.queue_timeouts.saturating_add(1);
+            entry.last_error = Some(ProcessorError::QueueTimeout.to_string());
         }
         Err(ProcessorError::CircuitOpen) => {
             entry.skipped_circuit_open = entry.skipped_circuit_open.saturating_add(1);

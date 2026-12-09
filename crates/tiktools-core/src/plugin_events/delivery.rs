@@ -34,6 +34,7 @@ pub(crate) async fn deliver_event(
                     started.elapsed().as_millis() as u64,
                     true,
                     false,
+                    false,
                 );
                 return false;
             }
@@ -53,6 +54,7 @@ pub(crate) async fn deliver_event(
                 started.elapsed().as_millis() as u64,
                 false,
                 false,
+                false,
             );
             true
         }
@@ -62,6 +64,7 @@ pub(crate) async fn deliver_event(
                 started.elapsed().as_millis() as u64,
                 true,
                 true,
+                false,
             );
             core.record_plugin_failure(plugin_id, "plugin call timed out".to_owned());
             tracing::warn!(
@@ -78,11 +81,32 @@ pub(crate) async fn deliver_event(
             tracing::debug!(plugin = %plugin_id, %reason, "plugin event delivery skipped");
             false
         }
+        Err(crate::plugin_invoker::InvokeError::QueueTimeout) => {
+            // Shed while queued: the plugin never started this delivery,
+            // so this is overload backpressure, not a plugin failure. No
+            // retry-backoff escalation; the queue-timeout counter in the
+            // delivery diagnostics keeps the signal.
+            core.record_plugin_delivered(
+                plugin_id,
+                started.elapsed().as_millis() as u64,
+                true,
+                false,
+                true,
+            );
+            tracing::debug!(
+                plugin = %plugin_id,
+                topic = %topic,
+                lossy,
+                "plugin event delivery shed while queued"
+            );
+            false
+        }
         Err(error) => {
             core.record_plugin_delivered(
                 plugin_id,
                 started.elapsed().as_millis() as u64,
                 true,
+                false,
                 false,
             );
             core.record_plugin_failure(plugin_id, error.to_string());

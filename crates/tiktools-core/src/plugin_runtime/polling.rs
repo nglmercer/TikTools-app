@@ -75,6 +75,18 @@ impl AppCore {
                     Err(crate::plugin_invoker::InvokeError::Timeout) => {
                         Some(Err("plugin poll timed out".to_owned()))
                     }
+                    Err(crate::plugin_invoker::InvokeError::QueueTimeout) => {
+                        // The poll never started (queued behind other work
+                        // past its deadline): shed this tick silently
+                        // instead of escalating plugin retry backoff for
+                        // work the plugin never ran. The next tick polls
+                        // again.
+                        tracing::debug!(
+                            plugin = %plugin_id_for_call,
+                            "plugin poll shed while queued"
+                        );
+                        None
+                    }
                     Err(
                         crate::plugin_invoker::InvokeError::Unavailable(reason)
                         | crate::plugin_invoker::InvokeError::Plugin(reason),

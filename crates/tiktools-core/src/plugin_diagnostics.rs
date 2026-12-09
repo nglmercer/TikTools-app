@@ -102,13 +102,16 @@ impl AppCore {
 
     /// Records one finished delivery with its latency. Timeouts count both
     /// as failures and as timeouts so overload is distinguishable from
-    /// ordinary plugin errors.
+    /// ordinary plugin errors. Queue timeouts (shed before the plugin
+    /// started) also count as not-completed deliveries, but in their own
+    /// `queue_timeouts` counter instead of `timeouts`.
     pub(crate) fn record_plugin_delivered(
         &self,
         plugin_id: &str,
         latency_ms: u64,
         failed: bool,
         timed_out: bool,
+        queue_timed_out: bool,
     ) {
         let mut stats = recover_mutex(&self.plugin_delivery, "plugin delivery");
         let entry = stats.entry(plugin_id.to_owned()).or_default();
@@ -119,6 +122,9 @@ impl AppCore {
         }
         if timed_out {
             entry.timeouts = entry.timeouts.saturating_add(1);
+        }
+        if queue_timed_out {
+            entry.queue_timeouts = entry.queue_timeouts.saturating_add(1);
         }
         entry.latency_sum_ms = entry.latency_sum_ms.saturating_add(latency_ms);
         entry.latency_samples = entry.latency_samples.saturating_add(1);

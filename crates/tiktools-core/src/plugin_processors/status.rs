@@ -64,6 +64,7 @@ pub(crate) fn processor_status_entries(
                     "successes": metric.successes,
                     "failures": metric.failures,
                     "timeouts": metric.timeouts,
+                    "queueTimeouts": metric.queue_timeouts,
                     "skippedCircuitOpen": metric.skipped_circuit_open,
                     "skippedOverloaded": metric.skipped_overloaded,
                     "averageLatencyMs": metric.average_latency_ms(),

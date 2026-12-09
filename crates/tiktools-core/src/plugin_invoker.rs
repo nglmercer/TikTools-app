@@ -15,6 +15,10 @@ use tiktools_plugin_loader::{PluginLoaderError, PluginManager};
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) enum InvokeError {
     Timeout,
+    /// The deadline expired before the worker started the call: queue
+    /// shedding under load, not a plugin failure. Callers that escalate
+    /// failure backoff on `Timeout` must not do so here.
+    QueueTimeout,
     Unavailable(String),
     Plugin(String),
 }
@@ -23,6 +27,7 @@ impl std::fmt::Display for InvokeError {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Timeout => formatter.write_str("plugin call timed out"),
+            Self::QueueTimeout => formatter.write_str("plugin call expired while queued"),
             Self::Unavailable(reason) => write!(formatter, "plugin unavailable: {reason}"),
             Self::Plugin(reason) => write!(formatter, "plugin error: {reason}"),
         }
@@ -156,6 +161,7 @@ impl PluginInvoker {
             .await
             .map_err(|error| match error {
                 PluginLoaderError::Timeout(_) => InvokeError::Timeout,
+                PluginLoaderError::QueueTimeout(_) => InvokeError::QueueTimeout,
                 PluginLoaderError::Overloaded(_) | PluginLoaderError::RuntimeUnavailable(_) => {
                     InvokeError::Unavailable(error.to_string())
                 }
@@ -179,6 +185,7 @@ impl PluginInvoker {
             .await
             .map_err(|error| match error {
                 PluginLoaderError::Timeout(_) => InvokeError::Timeout,
+                PluginLoaderError::QueueTimeout(_) => InvokeError::QueueTimeout,
                 PluginLoaderError::RuntimeUnavailable(reason) => InvokeError::Unavailable(reason),
                 PluginLoaderError::Overloaded(reason) => {
                     InvokeError::Unavailable(format!("call queue full: {reason}"))
@@ -195,6 +202,10 @@ mod tests {
     #[test]
     fn invoke_errors_render_for_logs() {
         assert_eq!(InvokeError::Timeout.to_string(), "plugin call timed out");
+        assert_eq!(
+            InvokeError::QueueTimeout.to_string(),
+            "plugin call expired while queued"
+        );
         assert_eq!(
             InvokeError::Unavailable("gone".to_owned()).to_string(),
             "plugin unavailable: gone"

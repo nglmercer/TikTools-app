@@ -163,11 +163,13 @@ impl PluginManager {
         let bytes = serde_json::to_vec(request)
             .map_err(|error| PluginLoaderError::Runtime(error.to_string()))?;
         if Instant::now() >= deadline {
-            return Err(PluginLoaderError::Timeout(format!(
+            // Expired before the call was even queued: it never started
+            // execution, so this is queue shedding, not a plugin timeout.
+            return Err(PluginLoaderError::QueueTimeout(format!(
                 "plugin `{id}` call already expired"
             )));
         }
-        let (instance, remaining, answer, sent) = {
+        let (instance, remaining, answer, sent, started) = {
             // Admission and enqueue are synchronous and ordered against package
             // reservation; never hold this mutex across the asynchronous reply.
             let fences = self
@@ -202,7 +204,7 @@ impl PluginManager {
                 .map_err(|_| PluginLoaderError::Overloaded(id.to_owned()))?;
             let now = Instant::now();
             if now >= deadline {
-                return Err(PluginLoaderError::Timeout(format!(
+                return Err(PluginLoaderError::QueueTimeout(format!(
                     "plugin `{id}` call already expired"
                 )));
             }
@@ -214,14 +216,20 @@ impl PluginManager {
             };
             let remaining = deadline - now;
             let (respond, answer) = oneshot::channel();
+            // Shared with the queued call: the worker sets this right
+            // before executing, so a caller-side deadline expiry can be
+            // classified as queue shedding vs execution timeout without
+            // parsing error strings.
+            let started = Arc::new(std::sync::atomic::AtomicBool::new(false));
             let sent = instance.tx.send(WorkerMsg::Call(QueuedCall {
                 admission: Some(admission),
                 request: bytes,
                 timeout: remaining,
                 deadline,
+                started: Arc::clone(&started),
                 respond,
             }));
-            (instance, remaining, answer, sent)
+            (instance, remaining, answer, sent, started)
         };
         sent.map_err(|_| {
             self.remove_failed_worker(id, instance.token);
@@ -241,17 +249,32 @@ impl PluginManager {
         // answering, exactly like a disconnected channel before.
         let response = tokio::time::timeout(remaining, answer)
             .await
-            .map_err(|_| PluginLoaderError::Timeout(format!("plugin `{id}` call timed out")))?
+            .map_err(|_| {
+                // The shared flag is the classification boundary: unset
+                // means the worker never started this call (queue
+                // shedding), set means the plugin was executing when the
+                // budget ran out.
+                if started.load(Ordering::Acquire) {
+                    PluginLoaderError::Timeout(format!("plugin `{id}` call timed out"))
+                } else {
+                    PluginLoaderError::QueueTimeout(format!(
+                        "plugin `{id}` call expired while queued"
+                    ))
+                }
+            })?
             .map_err(|_| {
                 self.remove_failed_worker(id, instance.token);
                 PluginLoaderError::Runtime(format!("plugin `{id}` worker died"))
             })?;
         let response = match response {
             Ok(response) => response,
-            // The worker discarded this request as expired, or a process
-            // call timed out and will reclaim its late response on the next
-            // call; either way the instance itself is healthy and stays.
-            Err(error @ PluginLoaderError::Timeout(_)) => return Err(error),
+            // The worker discarded this request as expired while queued,
+            // an execution deadline expired, or a process call timed out
+            // and will reclaim its late response on the next call; either
+            // way the instance itself is healthy and stays.
+            Err(error @ (PluginLoaderError::Timeout(_) | PluginLoaderError::QueueTimeout(_))) => {
+                return Err(error)
+            }
             Err(error) => {
                 self.remove_failed_worker(id, instance.token);
                 return Err(error);

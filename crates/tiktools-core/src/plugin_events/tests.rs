@@ -246,10 +246,12 @@ fn delivery_counters_distinguish_overload_from_failure() {
     core.record_plugin_accepted("fast");
     core.record_plugin_accepted("fast");
     core.record_plugin_taken("fast");
-    core.record_plugin_delivered("fast", 12, false, false);
+    core.record_plugin_delivered("fast", 12, false, false, false);
     core.record_plugin_queue_drop("slow");
     core.record_plugin_drops("slow", 1);
-    core.record_plugin_delivered("slow", 5_000, true, true);
+    core.record_plugin_delivered("slow", 5_000, true, true, false);
+    // A queue shed counts apart from execution timeouts.
+    core.record_plugin_delivered("slow", 5_000, true, false, true);
     core.record_plugin_worker_start("slow");
     core.record_plugin_worker_start("slow");
     let diagnostics = core.plugin_diagnostics();
@@ -270,8 +272,9 @@ fn delivery_counters_distinguish_overload_from_failure() {
         .find(|entry| entry["pluginId"] == "slow")
         .expect("slow stats");
     assert_eq!(slow["dropped"], 1);
-    assert_eq!(slow["failed"], 1);
+    assert_eq!(slow["failed"], 2);
     assert_eq!(slow["timeouts"], 1);
+    assert_eq!(slow["queueTimeouts"], 1);
     assert_eq!(slow["restarts"], 2);
 }
 

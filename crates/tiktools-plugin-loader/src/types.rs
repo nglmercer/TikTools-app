@@ -55,6 +55,12 @@ pub enum PluginLoaderError {
     NotFound(String),
     #[error("plugin call timed out: {0}")]
     Timeout(String),
+    /// The caller's deadline expired before the worker ever started this
+    /// call. This is queue shedding under load, not a plugin failure: the
+    /// plugin executed nothing, so callers must not escalate failure
+    /// backoff for it.
+    #[error("plugin call expired while queued: {0}")]
+    QueueTimeout(String),
     #[error("plugin call queue is full: {0}")]
     Overloaded(String),
     #[error("plugin lock poisoned: {0}")]
