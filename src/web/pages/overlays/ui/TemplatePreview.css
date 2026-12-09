@@ -28,6 +28,14 @@
   padding: var(--space-4);
 }
 
+/* Scripted preview frame: sized by the gateway page's own height
+   reports. No padding (unlike the samples stack) so the inline height
+   is the frame viewport height exactly. */
+.widget-preview__frame {
+  display: block;
+  margin-inline: auto;
+}
+
 .widget-preview__status {
   display: inline-flex;
   align-items: center;

@@ -8416,6 +8416,18 @@ button.explore-list__open:focus-visible {
   font-style: italic;
 }
 
+.code-editor .tk-keyword {
+  color: #c4b5fd;
+}
+
+.code-editor .tk-type {
+  color: #5eead4;
+}
+
+.code-editor .tk-number {
+  color: #fdba74;
+}
+
 .code-editor .tk-error {
   background: rgb(200 56 63 / 25%);
   border-radius: 2px;
@@ -8450,6 +8462,14 @@ button.explore-list__open:focus-visible {
   gap: var(--space-3);
   margin-inline: auto;
   padding: var(--space-4);
+}
+
+/* Scripted preview frame: sized by the gateway page's own height
+   reports. No padding (unlike the samples stack) so the inline height
+   is the frame viewport height exactly. */
+.widget-preview__frame {
+  display: block;
+  margin-inline: auto;
 }
 
 .widget-preview__status {

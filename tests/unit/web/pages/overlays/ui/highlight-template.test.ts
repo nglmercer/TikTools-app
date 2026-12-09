@@ -19,6 +19,19 @@ describe('highlight-template', () => {
     expect(tokens).toContainEqual({ kind: 'tk-comment', text: '<!-- note -->' });
   });
 
+  it('highlights script bodies without mistaking strings for tags', () => {
+    const source = '<script setup lang="ts">const label: string = "<div>{{ x }}</div>"; // note\nreturn 42;</script>';
+    const tokens = tokenizeTemplate(source);
+    expect(tokens).toContainEqual({ kind: 'tk-keyword', text: 'const' });
+    expect(tokens).toContainEqual({ kind: 'tk-type', text: 'string' });
+    expect(tokens).toContainEqual({ kind: 'tk-string', text: '"<div>{{ x }}</div>"' });
+    expect(tokens).toContainEqual({ kind: 'tk-comment', text: '// note' });
+    expect(tokens).toContainEqual({ kind: 'tk-number', text: '42' });
+    // Markup inside the string is not tokenized as template tags.
+    expect(tokens.filter((token) => token.kind === 'tk-tag').map((token) => token.text)).not.toContain('<div>');
+    expect(tokens.map((token) => token.text).join('')).toBe(source);
+  });
+
   it('splits the error range out of its token', () => {
     const source = '<p>{{ badCall() }}</p>';
     const start = source.indexOf('badCall');

@@ -106,6 +106,18 @@
   font-style: italic;
 }
 
+.code-editor .tk-keyword {
+  color: #c4b5fd;
+}
+
+.code-editor .tk-type {
+  color: #5eead4;
+}
+
+.code-editor .tk-number {
+  color: #fdba74;
+}
+
 .code-editor .tk-error {
   background: rgb(200 56 63 / 25%);
   border-radius: 2px;

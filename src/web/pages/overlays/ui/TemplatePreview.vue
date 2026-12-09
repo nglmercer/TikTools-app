@@ -128,6 +128,63 @@ const stageStyle = computed(() => ({
   width: `min(100%, ${STAGE_WIDTHS[props.behaviorType] ?? 440}px)`,
 }));
 
+/**
+ * Fallback frame heights per behavior, used until the gateway page
+ * reports its real height (see the resize listener below). Sized from
+ * the built-in preview samples so the first paint has no scrollbar.
+ */
+const STAGE_HEIGHTS: Record<string, number> = {
+  alert: 96,
+  'gift-combo': 120,
+  'chat-list': 224,
+  leaderboard: 200,
+  ranking: 200,
+  reveal: 170,
+};
+
+const previewFrame = ref<HTMLIFrameElement | null>(null);
+const frameHeight = ref<number | null>(null);
+const gatewayOrigin = computed(() => {
+  try {
+    return props.gatewayPreviewUrl ? new URL(props.gatewayPreviewUrl).origin : '';
+  } catch {
+    return '';
+  }
+});
+const frameStyle = computed(() => ({
+  ...stageStyle.value,
+  height: `${frameHeight.value ?? STAGE_HEIGHTS[props.behaviorType] ?? 160}px`,
+  border: '0',
+  background: 'transparent',
+}));
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Accepts height reports only from our own preview frame at the
+ * gateway origin — other frames on the page must not resize it.
+ */
+function onPreviewMessage(event: MessageEvent): void {
+  if (!gatewayOrigin.value || event.origin !== gatewayOrigin.value) return;
+  if (event.source !== previewFrame.value?.contentWindow) return;
+  if (!isRecord(event.data) || event.data.type !== 'tiktools:widget-resize') return;
+  const height = event.data.height;
+  if (typeof height === 'number' && Number.isFinite(height) && height > 0 && height < 10_000) {
+    // +8px slack so enter animations (scale/translate overshoot) are
+    // not clipped at the frame edge.
+    frameHeight.value = Math.ceil(height) + 8;
+  }
+}
+
+watch(
+  () => [props.docId, props.gatewayPreviewUrl, props.savedTick] as const,
+  () => {
+    frameHeight.value = null;
+  },
+);
+
 function applyCss(): void {
   if (!styleElement) {
     styleElement = document.createElement('style');
@@ -216,6 +273,7 @@ watch(
 
 onMounted(() => {
   applyCss();
+  window.addEventListener('message', onPreviewMessage);
   void renderPreview();
 });
 
@@ -232,6 +290,7 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  window.removeEventListener('message', onPreviewMessage);
   renderToken += 1;
   if (seqTimer) clearInterval(seqTimer);
   seqTimer = null;
@@ -280,11 +339,13 @@ onBeforeUnmount(() => {
     >
       <iframe
         v-if="scripted && gatewayPreviewUrl"
+        ref="previewFrame"
         :key="`${docId}:${savedTick}:${replayKey}:${gatewayPreviewUrl}`"
         :src="gatewayPreviewUrl"
         :title="t('overlays.documents.template')"
-        class="widget-preview__samples"
-        :style="{ ...stageStyle, border: '0', background: 'transparent' }"
+        scrolling="no"
+        class="widget-preview__frame"
+        :style="frameStyle"
       />
       <p
         v-else-if="scripted"

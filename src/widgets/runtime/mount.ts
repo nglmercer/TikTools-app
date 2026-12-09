@@ -115,4 +115,31 @@ export async function boot(): Promise<void> {
   createApp({
     render: () => h(WidgetHost, { componentUrl, behavior: manifest.behavior, docId: id, mode }),
   }).mount('#app');
+  reportHeightToParent();
+}
+
+/**
+ * Reports the rendered widget height to the embedding page (the
+ * editor's scripted preview iframe) so it can size the frame to the
+ * content instead of showing scrollbars. The payload is a number
+ * only; receivers must validate origin/source themselves. Top-level
+ * OBS loads ignore it (parent is this window).
+ */
+function reportHeightToParent(): void {
+  const host = document.querySelector('.widget-host');
+  if (!host || !('ResizeObserver' in window)) return;
+  let scheduled = false;
+  const report = (): void => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => {
+      scheduled = false;
+      const height = Math.ceil(host.getBoundingClientRect().height);
+      if (height > 0) {
+        window.parent.postMessage({ type: 'tiktools:widget-resize', height }, '*');
+      }
+    });
+  };
+  new ResizeObserver(report).observe(host);
+  report();
 }

@@ -53,13 +53,13 @@ export function tokenizeTemplate(source: string, errorRange?: HighlightErrorRang
       continue;
     }
     if (source.startsWith('<script', index) && /[\s/>]/.test(source[index + 7] ?? '')) {
-      // Script bodies are code, not template: highlight only the tags
-      // and leave the body plain so `<`/`{{` inside JS cannot create
-      // bogus tag or interpolation tokens.
+      // Script bodies are code, not template: the tags tokenize as
+      // usual, the body gets the small JS/TS scanner below so `<`/`{{`
+      // inside code cannot create bogus tag or interpolation tokens.
       index = tokenizeTag(source, index, emit);
       const close = source.indexOf('</script', index);
       const stop = close < 0 ? source.length : close;
-      emit(null, index, stop);
+      tokenizeScriptBody(source, index, stop, emit);
       index = stop;
       continue;
     }
@@ -98,6 +98,85 @@ function markError(tokens: OffsetToken[], range: HighlightErrorRange): Highlight
 }
 
 type Emit = (kind: string | null, start: number, stop: number) => void;
+
+const SCRIPT_KEYWORDS = new Set([
+  'as', 'async', 'await', 'break', 'case', 'catch', 'class', 'const', 'continue',
+  'default', 'delete', 'do', 'else', 'enum', 'export', 'extends', 'false', 'finally',
+  'for', 'from', 'function', 'get', 'if', 'implements', 'import', 'in', 'instanceof',
+  'interface', 'let', 'new', 'null', 'of', 'readonly', 'return', 'set', 'static',
+  'super', 'switch', 'this', 'throw', 'true', 'try', 'type', 'typeof', 'undefined',
+  'var', 'void', 'while', 'yield',
+]);
+
+const SCRIPT_TYPES = new Set([
+  'any', 'bigint', 'boolean', 'never', 'number', 'object', 'string', 'symbol', 'unknown',
+]);
+
+/**
+ * Minimal JS/TS scanner for `<script setup>` bodies: comments, strings
+ * (template literals consumed whole), numbers, keywords and types are
+ * classified; everything else stays plain. Hand-rolled on purpose —
+ * the editor's token/offset invariants (lossless concatenation, error
+ * ranges) are what a library highlighter (HTML-string output, extra
+ * bundle weight) cannot preserve here.
+ */
+function tokenizeScriptBody(source: string, start: number, stop: number, emit: Emit): void {
+  let index = start;
+  while (index < stop) {
+    const char = source[index] ?? '';
+    if (char === '/' && source[index + 1] === '/') {
+      const end = source.indexOf('\n', index + 2);
+      const tokenStop = end < 0 || end > stop ? stop : end;
+      emit('tk-comment', index, tokenStop);
+      index = tokenStop;
+      continue;
+    }
+    if (char === '/' && source[index + 1] === '*') {
+      const end = source.indexOf('*/', index + 2);
+      const tokenStop = end < 0 ? stop : Math.min(end + 2, stop);
+      emit('tk-comment', index, tokenStop);
+      index = tokenStop;
+      continue;
+    }
+    if (char === "'" || char === '"' || char === '`') {
+      let cursor = index + 1;
+      while (cursor < stop) {
+        const inside = source[cursor] ?? '';
+        if (inside === '\\') {
+          cursor += 2;
+          continue;
+        }
+        cursor += 1;
+        if (inside === char) break;
+      }
+      emit('tk-string', index, Math.min(cursor, stop));
+      index = Math.min(cursor, stop);
+      continue;
+    }
+    if (/[0-9]/.test(char)) {
+      let cursor = index;
+      while (cursor < stop && /[0-9a-fA-FxXoObBeE._]/.test(source[cursor] ?? '')) cursor += 1;
+      emit('tk-number', index, cursor);
+      index = cursor;
+      continue;
+    }
+    if (/[A-Za-z_$]/.test(char)) {
+      let cursor = index;
+      while (cursor < stop && /[A-Za-z0-9_$]/.test(source[cursor] ?? '')) cursor += 1;
+      const word = source.slice(index, cursor);
+      const kind = SCRIPT_KEYWORDS.has(word)
+        ? 'tk-keyword'
+        : SCRIPT_TYPES.has(word) || /^[A-Z]/.test(word)
+          ? 'tk-type'
+          : null;
+      emit(kind, index, cursor);
+      index = cursor;
+      continue;
+    }
+    emit(null, index, index + 1);
+    index += 1;
+  }
+}
 
 function tokenizeTag(source: string, start: number, emit: Emit): number {
   let index = start;

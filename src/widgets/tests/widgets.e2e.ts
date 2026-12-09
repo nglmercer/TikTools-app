@@ -1,4 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
+
+declare global {
+  interface Window {
+    __resizeReports?: number[];
+  }
+}
 import { resolve } from 'node:path';
 import { writeWidgetFixtures } from './widget-fixtures.ts';
 
@@ -71,6 +77,25 @@ test('chat document renders one card per message', async ({ page }) => {
   });
   await expect(page.locator('.fixture-card')).toHaveCount(2);
   await expect(page.getByText('second message')).toBeVisible();
+});
+
+test('reports its rendered height to the embedding parent', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__resizeReports = [];
+    window.addEventListener('message', (event: MessageEvent) => {
+      const data: unknown = event.data;
+      if (typeof data === 'object' && data !== null && Reflect.get(data, 'type') === 'tiktools:widget-resize') {
+        const height: unknown = Reflect.get(data, 'height');
+        if (typeof height === 'number') window.__resizeReports?.push(height);
+      }
+    });
+  });
+  await page.goto('/overlay/#doc=fixture-ranking&demo=1');
+  await expect(page.locator('.fixture-card')).toBeVisible();
+  // The first report can precede the samples; wait for a full height.
+  await expect
+    .poll(() => page.evaluate(() => Math.max(0, ...(window.__resizeReports ?? []))))
+    .toBeGreaterThan(50);
 });
 
 test('ranking document renders sample rows in preview mode', async ({ page }) => {
