@@ -1127,6 +1127,9 @@ export default {
       backup: 'Respaldar en la nube',
       backedUp: 'Respaldo guardado.',
       duplicate: 'Duplicar',
+      replay: 'Reproducir',
+      pause: 'Pausar',
+      resume: 'Reanudar',
     },
     kinds: {
       follow: { name: 'Alerta de seguidor', description: 'Muestra una tarjeta cada vez que alguien sigue al creador.' },

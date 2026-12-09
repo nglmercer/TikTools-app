@@ -1125,6 +1125,9 @@ export default {
       backup: 'クラウドにバックアップ',
       backedUp: 'バックアップを保存しました。',
       duplicate: '複製',
+      replay: '再生',
+      pause: '一時停止',
+      resume: '再開',
     },
     kinds: {
       follow: { name: "フォロー通知", description: "視聴者がクリエイターをフォローするたびにカードを表示します。" },

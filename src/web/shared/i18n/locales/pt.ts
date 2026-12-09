@@ -1127,6 +1127,9 @@ export default {
       backup: 'Fazer backup na nuvem',
       backedUp: 'Backup salvo.',
       duplicate: 'Duplicar',
+      replay: 'Reproduzir',
+      pause: 'Pausar',
+      resume: 'Retomar',
     },
     kinds: {
       follow: { name: 'Alerta de seguidor', description: 'Mostra um cartão sempre que um espectador segue o criador.' },

@@ -36,7 +36,14 @@ const RANKINGS_HOST = `(() => {
     'competitions.state': () => ({ lifecycle: 'draft', generation: 0, deadlineMs: null, remainingMs: null }),
     'competitions.results': () => ({ results: [] }),
     'automation.list': () => ({ actions: [] }),
-    'widgets.documentsEnsure': (params) => ({ id: 'doc-ensure-1', title: 'Ranking', behavior: { type: 'ranking', rankingId: params.rankingId }, template: '<template><p>{{ rows }}</p></template>', css: '', updatedAt: 1 }),
+    'widgets.documentsEnsure': (params) => ({
+      id: 'doc-ensure-1',
+      title: 'Ranking',
+      behavior: { type: 'ranking', rankingId: params.rankingId },
+      template: '<template><p>{{ rows }}</p></template>',
+      css: '',
+      updatedAt: 1,
+    }),
     'widgets.copyDocumentUrl': () => ({ ok: true }),
   };
   window.ipc.postMessage = (raw) => {

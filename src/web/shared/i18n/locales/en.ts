@@ -1125,6 +1125,9 @@ export default {
       backup: 'Back up to cloud',
       backedUp: 'Backup saved.',
       duplicate: 'Duplicate',
+      replay: 'Replay',
+      pause: 'Pause',
+      resume: 'Resume',
     },
     kinds: {
       follow: { name: 'Follow alert', description: 'Shows a card every time a viewer follows the creator.' },

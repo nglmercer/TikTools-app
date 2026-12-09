@@ -7,8 +7,16 @@
  * next to the CSS the host compiled on save. This keeps the preview working
  * without a running gateway (dev server, public demo); the OBS source
  * itself still loads the host-compiled artifacts through the gateway.
+ *
+ * Samples are per-behavior: chat renders several messages, boards render
+ * once. Replay remounts the samples so CSS enter animations run again;
+ * pause freezes them via animation-play-state.
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import BaseButton from '@/shared/ui/button/BaseButton.vue';
+import IconPause from '@/shared/ui/icon/icons/IconPause.vue';
+import IconPlay from '@/shared/ui/icon/icons/IconPlay.vue';
 import { avatarDataUri, giftIconDataUri } from './sample-images.ts';
 
 const props = defineProps<{
@@ -17,6 +25,8 @@ const props = defineProps<{
   css: string;
   behaviorType: string;
 }>();
+
+const { t } = useI18n();
 
 interface PreviewApp {
   unmount: () => void;
@@ -27,38 +37,50 @@ const ALL_PROPS = [
   'message', 'emoteOnly', 'emotes', 'rows', 'degraded', 'total', 'paused', 'winner',
 ];
 
-const SAMPLE_PROPS: Record<string, Record<string, unknown>> = {
-  alert: { name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name') },
-  'gift-combo': {
+const SAMPLES: Record<string, Array<Record<string, unknown>>> = {
+  alert: [{ name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name') }],
+  'gift-combo': [{
     name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name'),
     gift: 'Galaxy', count: 5, diamonds: 100, giftIconUrl: giftIconDataUri(), streaking: false,
-  },
-  'chat-list': {
-    name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name'),
-    message: 'Hello everyone!', emoteOnly: false, emotes: [],
-  },
-  leaderboard: {
+  }],
+  'chat-list': [
+    {
+      name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name'),
+      message: 'Hello everyone!', emoteOnly: false, emotes: [],
+    },
+    {
+      name: 'Ana', username: 'ana', avatarUrl: avatarDataUri('Ana'),
+      message: 'Love this LIVE!', emoteOnly: false, emotes: [],
+    },
+    {
+      name: 'Ben', username: 'ben', avatarUrl: avatarDataUri('Ben'),
+      message: 'Let’s go!', emoteOnly: false, emotes: [],
+    },
+  ],
+  leaderboard: [{
     rows: [
       { rank: 1, name: 'Ana', username: 'ana', avatarUrl: avatarDataUri('Ana'), count: 34, score: 34 },
       { rank: 2, name: 'Ben', username: 'ben', avatarUrl: avatarDataUri('Ben'), count: 12, score: 12 },
     ],
     degraded: false,
-  },
-  ranking: {
+  }],
+  ranking: [{
     rows: [
       { rank: 1, label: 'Ana', score: 125, percent: '50.0%', avatarUrl: avatarDataUri('Ana'), iconUrl: '' },
       { rank: 2, label: 'Ben', score: 80, percent: '32.0%', avatarUrl: avatarDataUri('Ben'), iconUrl: '' },
     ],
     total: 250,
     paused: false,
-  },
-  reveal: { winner: 'Ana' },
+  }],
+  reveal: [{ winner: 'Ana' }],
 };
 
 const container = ref<HTMLElement | null>(null);
-let styleElement: HTMLStyleElement | null = null;
 const error = ref('');
-let app: PreviewApp | null = null;
+const paused = ref(false);
+const replayKey = ref(0);
+let styleElement: HTMLStyleElement | null = null;
+let apps: PreviewApp[] = [];
 let renderToken = 0;
 let fullVue: Promise<typeof import('vue/dist/vue.esm-browser.prod.js')> | null = null;
 
@@ -74,9 +96,17 @@ function extractTemplate(source: string): string {
   return source.slice(openEnd + 1, closeStart);
 }
 
+function applyCss(): void {
+  if (!styleElement && container.value) {
+    styleElement = document.createElement('style');
+    container.value.ownerDocument.head.append(styleElement);
+  }
+  if (styleElement) styleElement.textContent = props.css;
+}
+
 function dispose(): void {
-  app?.unmount();
-  app = null;
+  for (const app of apps) app.unmount();
+  apps = [];
   container.value?.replaceChildren();
 }
 
@@ -84,19 +114,34 @@ async function renderPreview(): Promise<void> {
   const token = ++renderToken;
   dispose();
   error.value = '';
+  applyCss();
   const el = container.value;
   const inner = extractTemplate(props.template);
   if (!el || !inner.trim()) return;
   try {
     const vue = await loadFullVue();
     if (token !== renderToken || !container.value) return;
-    const samples = SAMPLE_PROPS[props.behaviorType] ?? SAMPLE_PROPS.alert;
-    const fullApp = vue.createApp({ template: inner, props: ALL_PROPS }, samples);
-    fullApp.mount(el);
-    app = fullApp;
+    const samples = SAMPLES[props.behaviorType] ?? SAMPLES.alert ?? [];
+    for (const sample of samples) {
+      const item = document.createElement('div');
+      item.className = 'widget-preview__item';
+      el.append(item);
+      const fullApp = vue.createApp({ template: inner, props: ALL_PROPS }, sample);
+      fullApp.mount(item);
+      apps.push(fullApp);
+    }
   } catch (failure) {
     if (token === renderToken) error.value = failure instanceof Error ? failure.message : String(failure);
   }
+}
+
+function replay(): void {
+  replayKey.value += 1;
+  void renderPreview();
+}
+
+function togglePause(): void {
+  paused.value = !paused.value;
 }
 
 watch(
@@ -107,21 +152,17 @@ watch(
   { immediate: true },
 );
 
-onMounted(() => {
-  void renderPreview();
-});
-
 watch(
   () => props.css,
-  (css) => {
-    if (!styleElement && container.value) {
-      styleElement = document.createElement('style');
-      container.value.ownerDocument.head.append(styleElement);
-    }
-    if (styleElement) styleElement.textContent = css;
+  () => {
+    applyCss();
   },
-  { immediate: true },
 );
+
+onMounted(() => {
+  applyCss();
+  void renderPreview();
+});
 
 onBeforeUnmount(() => {
   renderToken += 1;
@@ -132,20 +173,44 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div
-    class="min-h-0 flex-1 overflow-auto"
-    :data-widget-doc="docId"
-  >
+  <div class="widget-preview">
+    <div class="widget-preview__toolbar">
+      <BaseButton
+        size="sm"
+        variant="ghost"
+        @click="replay"
+      >
+        <template #icon>
+          <IconPlay />
+        </template>{{ t('overlays.documents.replay') }}
+      </BaseButton>
+      <BaseButton
+        size="sm"
+        variant="ghost"
+        @click="togglePause"
+      >
+        <template #icon>
+          <IconPause v-if="!paused" />
+          <IconPlay v-else />
+        </template>{{ paused ? t('overlays.documents.resume') : t('overlays.documents.pause') }}
+      </BaseButton>
+    </div>
     <div
-      ref="container"
-      class="flex min-h-[280px] items-center justify-center p-[var(--space-4)]"
-    ></div>
-    <p
-      v-if="error"
-      role="alert"
-      class="m-0 px-[var(--space-4)] pb-[var(--space-4)] text-center text-[length:var(--font-size-sm)] text-[var(--color-danger-hover)]"
+      class="widget-preview__stage"
+      :class="{ 'widget-preview__stage--paused': paused }"
+      :data-widget-doc="docId"
     >
-      {{ error }}
-    </p>
+      <div
+        ref="container"
+        class="widget-preview__samples"
+      ></div>
+      <p
+        v-if="error"
+        role="alert"
+        class="m-0 px-[var(--space-4)] pb-[var(--space-4)] text-center text-[length:var(--font-size-sm)] text-[var(--color-danger-hover)]"
+      >
+        {{ error }}
+      </p>
+    </div>
   </div>
 </template>

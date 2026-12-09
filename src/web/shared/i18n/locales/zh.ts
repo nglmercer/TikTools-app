@@ -1125,6 +1125,9 @@ export default {
       backup: '备份到云端',
       backedUp: '备份已保存。',
       duplicate: '复制',
+      replay: '重播',
+      pause: '暂停',
+      resume: '继续',
     },
     kinds: {
       follow: { name: "关注提醒", description: "每当观众关注主播时显示卡片。" },

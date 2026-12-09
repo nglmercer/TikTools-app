@@ -1127,6 +1127,9 @@ export default {
       backup: 'Sauvegarder dans le cloud',
       backedUp: 'Sauvegarde enregistrée.',
       duplicate: 'Dupliquer',
+      replay: 'Rejouer',
+      pause: 'Pause',
+      resume: 'Reprendre',
     },
     kinds: {
       follow: { name: 'Alerte d’abonnement', description: 'Affiche une carte chaque fois qu’un spectateur suit le créateur.' },
