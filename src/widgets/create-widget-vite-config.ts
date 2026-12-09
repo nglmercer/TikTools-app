@@ -7,14 +7,13 @@ import { defineConfig, type Plugin, type UserConfig } from 'vite';
 const WIDGET_KIND = /^[a-z][a-z0-9-]*$/;
 
 /**
- * Emits the vendored runtimes next to the bundle: `vue.js`, `three.js`
- * and the gsap entry trio (`gsap.js` + its relative siblings). Compiled
- * widget templates (built by the host's vize pipeline) import bare
- * `vue`/`three`/`gsap`; the page importmap resolves those specifiers to
- * these assets, so scripted templates never fetch third-party code.
- * The importmap stays inline in `index.html`: browsers do not fetch
- * external ones, and the gateway allowlists this exact inline script
- * by SHA-256 in its CSP.
+ * Emits the vendored runtimes next to the bundle: `vue.js` and the
+ * animejs ESM bundle as `animejs.js`. Compiled widget templates (built
+ * by the host's vize pipeline) import bare `vue`/`animejs`; the page
+ * importmap resolves those specifiers to these assets, so scripted
+ * templates never fetch third-party code. The importmap stays inline
+ * in `index.html`: browsers do not fetch external ones, and the
+ * gateway allowlists this exact inline script by SHA-256 in its CSP.
  */
 function widgetRuntimeAssets(): Plugin {
   return {
@@ -24,28 +23,12 @@ function widgetRuntimeAssets(): Plugin {
       const vueEntry = requireEntry.resolve('vue');
       const vueSource = readFileSync(join(dirname(vueEntry), 'dist/vue.runtime.esm-browser.prod.js'));
       this.emitFile({ type: 'asset', fileName: 'vue.js', source: vueSource });
-      // three's exports map hides ./package.json; its entry resolves
-      // into build/, so the package root is one level up.
-      const threeDir = join(dirname(requireEntry.resolve('three')), '..');
+      const animeDir = dirname(requireEntry.resolve('animejs/package.json'));
       this.emitFile({
         type: 'asset',
-        fileName: 'three.js',
-        source: readFileSync(join(threeDir, 'build/three.module.js')),
+        fileName: 'animejs.js',
+        source: readFileSync(join(animeDir, 'dist/bundles/anime.esm.min.js')),
       });
-      // three.module.js re-exports from three.core.js (relative import).
-      this.emitFile({
-        type: 'asset',
-        fileName: 'three.core.js',
-        source: readFileSync(join(threeDir, 'build/three.core.js')),
-      });
-      const gsapDir = dirname(requireEntry.resolve('gsap/package.json'));
-      for (const file of ['index.js', 'gsap-core.js', 'CSSPlugin.js']) {
-        this.emitFile({
-          type: 'asset',
-          fileName: file === 'index.js' ? 'gsap.js' : file,
-          source: readFileSync(join(gsapDir, file)),
-        });
-      }
     },
   };
 }

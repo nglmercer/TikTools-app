@@ -11,8 +11,8 @@
 //! - a document may opt into code by adding a `<script setup lang="ts">`
 //!   block. Scripted templates additionally allow calls and event
 //!   handlers whose roots are behavior props or names the script
-//!   defines, and imports of the allowlisted packages (`vue`, `three`,
-//!   `gsap`) only. Detection is [`template_has_script`]; scripted
+//!   defines, and imports of the allowlisted packages (`vue`,
+//!   `animejs`) only. Detection is [`template_has_script`]; scripted
 //!   documents are local-only by policy (the backup paths refuse them),
 //!   never a sandbox boundary — the compiled module runs in the OBS
 //!   page under the gateway CSP with no credential present;
@@ -682,7 +682,7 @@ fn check_attrs(
 /// Packages a `<script setup>` block may import. The bundle emits
 /// exactly these assets and maps them in the page importmap; anything
 /// else would fail to resolve in the OBS page.
-const ALLOWED_SCRIPT_IMPORTS: &[&str] = &["vue", "three", "gsap"];
+const ALLOWED_SCRIPT_IMPORTS: &[&str] = &["vue", "animejs"];
 
 #[derive(Debug, Clone, PartialEq)]
 enum ScriptToken {
@@ -778,7 +778,7 @@ fn lex_script(source: &str) -> Vec<ScriptToken> {
 fn check_import_specifier(specifier: &str, problems: &mut Vec<WidgetDiagnostic>) {
     if !ALLOWED_SCRIPT_IMPORTS.contains(&specifier) {
         problems.push(WidgetDiagnostic::new(format!(
-            "import of `{specifier}` is not allowed; allowed packages: vue, three, gsap"
+            "import of `{specifier}` is not allowed; allowed packages: vue, animejs"
         )));
     }
 }
@@ -910,19 +910,20 @@ mod tests {
     fn script_setup_ts_compiles_with_calls_handlers_and_allowed_imports() {
         let source = r#"<script setup lang="ts">
 import { ref } from "vue";
-import * as THREE from "three";
+import { animate } from "animejs";
 const count = ref(0);
-const fx = THREE.MathUtils.clamp(1, 0, 2);
+const proxy: { v: number } = { v: 1 };
+void animate(proxy, { v: 2, duration: 100 });
 function fmt(value: string): string {
     return value.toUpperCase();
 }
 function inc(): void {
     count.value += 1;
 }
-</script><template><div @click="inc()"><p>{{ fmt(name) }} x{{ count }}</p><p>{{ fx }}</p></div></template>"#;
+</script><template><div @click="inc()"><p>{{ fmt(name) }} x{{ count }}</p><p>{{ proxy.v }}</p></div></template>"#;
         let compiled =
             compile_template(source, &gift_behavior(), "[data-widget-doc=\"doc-1\"]").unwrap();
-        assert!(compiled.js.contains("from 'three'"), "{}", compiled.js);
+        assert!(compiled.js.contains("animejs"), "{}", compiled.js);
         assert!(compiled.js.contains("inc"), "{}", compiled.js);
         // TypeScript is lowered away by the compiler.
         assert!(!compiled.js.contains(": string"), "{}", compiled.js);
@@ -936,7 +937,7 @@ function inc(): void {
         for source in [
             "<script setup>import fs from \"node:fs\";</script><template><p>x</p></template>",
             "<script setup>import \"./local.js\";</script><template><p>x</p></template>",
-            "<script setup>const load = () => import(\"three\");</script><template><p>x</p></template>",
+            "<script setup>const load = () => import(\"animejs\");</script><template><p>x</p></template>",
             "<script setup lang=\"jsx\">const x = <p/>;</script><template><p>x</p></template>",
             "<script setup>const known = 1;</script><template><p>{{ unknown }}</p></template>",
         ] {
@@ -1013,6 +1014,27 @@ function inc(): void {
         let compiled =
             compile_template(source, &gift_behavior(), "[data-widget-doc=\"doc-1\"]").unwrap();
         assert!(compiled.css.contains("@keyframes pop"), "{}", compiled.css);
+    }
+
+    #[test]
+    fn embedded_compiler_handles_modern_setup_features() {
+        // Probe of the embedded vize path: features scripted widgets may
+        // reach for. Failures here are upstream vize gaps to report, not
+        // to silence — adjust only with a linked issue.
+        let behavior = gift_behavior();
+        for source in [
+            // useTemplateRef + type-only imports + defineSlots typing
+            "<script setup lang=\"ts\">import { useTemplateRef } from \"vue\"; import type { Ref } from \"vue\"; const card: Ref<HTMLElement | null> = useTemplateRef(\"card\"); void card;</script><template><div ref=\"card\">{{ name }}</div></template>",
+            // top-level await (async setup)
+            "<script setup lang=\"ts\">const ready: number = await Promise.resolve(1);</script><template><p>{{ ready }}</p></template>",
+            // generic component
+            "<script setup lang=\"ts\" generic=\"T extends string\">const props = defineProps<{ items: T[] }>();</script><template><p>{{ props.items[0] }}</p></template>",
+            // defineModel
+            "<script setup lang=\"ts\">const model = defineModel<string>();</script><template><p>{{ model }}</p></template>",
+        ] {
+            let compiled = compile_template(source, &behavior, "[data-widget-doc=\"doc-1\"]");
+            assert!(compiled.is_ok(), "{source}: {compiled:?}");
+        }
     }
 
     #[test]

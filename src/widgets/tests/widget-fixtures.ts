@@ -84,15 +84,16 @@ interface Fixture {
 }
 
 // Scripted fixture: mimics a host-compiled <script setup> module —
-// imports three through the page importmap and reacts to gateway
+// imports animejs through the page importmap and reacts to gateway
 // events through the window bridge instead of behavior props.
 const scriptedJs = `
 import { h, ref } from "vue";
-import * as THREE from "three";
+import { animate } from "animejs";
 export default {
   props: ["name", "username", "avatarUrl"],
   setup(props) {
-    const bonus = ref(THREE.MathUtils.clamp(2, 0, 5));
+    const bonus = ref(2);
+    animate({ v: 0 }, { v: 1, duration: 1 });
     if (window.__tiktools) {
       window.__tiktools.on("tiktok.gift", () => { bonus.value += 1; });
     }
