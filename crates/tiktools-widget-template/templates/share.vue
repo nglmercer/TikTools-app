@@ -3,7 +3,7 @@
     <img v-if="avatarUrl" :src="avatarUrl" alt="" referrerpolicy="no-referrer" class="h-14 w-14 shrink-0 rounded-full object-cover" />
     <div v-else class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#22d3ee] text-xl font-extrabold text-[#101018]">{{ name[0] }}</div>
     <div class="min-w-0">
-      <p class="truncate text-xl font-extrabold">{{ name }}</p>
+      <p :key="name" class="animate-fade-in truncate text-xl font-extrabold">{{ name }}</p>
       <p class="text-sm text-[#22d3ee]">shared the LIVE!</p>
     </div>
   </div>

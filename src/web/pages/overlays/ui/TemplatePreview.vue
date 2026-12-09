@@ -39,12 +39,21 @@ const ALL_PROPS = [
   'message', 'emoteOnly', 'emotes', 'rows', 'degraded', 'total', 'paused', 'winner',
 ];
 
-const SAMPLES: Record<string, Array<Record<string, unknown>>> = {
-  alert: [{ name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name') }],
-  'gift-combo': [{
+const SEQUENCE_BEHAVIORS = new Set(['alert', 'gift-combo']);
+
+function giftSample(count: number): Record<string, unknown> {
+  return {
     name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name'),
-    gift: 'Galaxy', count: 5, diamonds: 100, giftIconUrl: giftIconDataUri(), streaking: false,
-  }],
+    gift: 'Galaxy', count, diamonds: count * 20, giftIconUrl: giftIconDataUri(), streaking: count < 5,
+  };
+}
+
+const SAMPLES: Record<string, Array<Record<string, unknown>>> = {
+  alert: [
+    { name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name') },
+    { name: 'Ana', username: 'ana', avatarUrl: avatarDataUri('Ana') },
+  ],
+  'gift-combo': [1, 2, 3, 5].map((count) => giftSample(count)),
   'chat-list': [
     {
       name: 'Viewer Name', username: 'viewer.name', avatarUrl: avatarDataUri('Viewer Name'),
@@ -81,6 +90,8 @@ const container = ref<HTMLElement | null>(null);
 const error = ref('');
 const paused = ref(false);
 const replayKey = ref(0);
+const seqIndex = ref(0);
+let seqTimer: ReturnType<typeof setInterval> | null = null;
 let styleElement: HTMLStyleElement | null = null;
 let apps: PreviewApp[] = [];
 let renderToken = 0;
@@ -136,7 +147,9 @@ async function renderPreview(): Promise<void> {
   try {
     const vue = await loadFullVue();
     if (token !== renderToken || !container.value) return;
-    const samples = SAMPLES[props.behaviorType] ?? SAMPLES.alert ?? [];
+    const all = SAMPLES[props.behaviorType] ?? SAMPLES.alert ?? [];
+    const sequencing = SEQUENCE_BEHAVIORS.has(props.behaviorType);
+    const samples = sequencing ? [all[seqIndex.value % Math.max(1, all.length)] ?? {}] : all;
     for (const sample of samples) {
       const item = document.createElement('div');
       item.className = 'widget-preview__item';
@@ -150,19 +163,38 @@ async function renderPreview(): Promise<void> {
   }
 }
 
+function syncSequence(): void {
+  if (seqTimer) {
+    clearInterval(seqTimer);
+    seqTimer = null;
+  }
+  if (paused.value || !SEQUENCE_BEHAVIORS.has(props.behaviorType)) return;
+  seqTimer = setInterval(() => {
+    const all = SAMPLES[props.behaviorType] ?? [];
+    if (all.length < 2) return;
+    seqIndex.value = (seqIndex.value + 1) % all.length;
+    void renderPreview();
+  }, 1500);
+}
+
 function replay(): void {
   replayKey.value += 1;
+  seqIndex.value = 0;
   void renderPreview();
+  syncSequence();
 }
 
 function togglePause(): void {
   paused.value = !paused.value;
+  syncSequence();
 }
 
 watch(
   () => [props.template, props.behaviorType, props.docId] as const,
   () => {
+    seqIndex.value = 0;
     void renderPreview();
+    syncSequence();
   },
   { immediate: true },
 );
@@ -193,6 +225,8 @@ watch(
 
 onBeforeUnmount(() => {
   renderToken += 1;
+  if (seqTimer) clearInterval(seqTimer);
+  seqTimer = null;
   dispose();
   styleElement?.remove();
   styleElement = null;

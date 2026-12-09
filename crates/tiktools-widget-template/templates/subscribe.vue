@@ -4,7 +4,7 @@
     <div v-else class="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#fb7185] text-xl font-extrabold text-[#101018]">{{ name[0] }}</div>
     <div class="min-w-0">
       <p class="text-xs font-bold tracking-widest text-[#fb7185] uppercase">New subscriber</p>
-      <p class="truncate text-xl font-extrabold">{{ name }}</p>
+      <p :key="name" class="animate-fade-in truncate text-xl font-extrabold">{{ name }}</p>
       <p class="text-sm text-[#ffffffb3]">just subscribed!</p>
     </div>
   </div>

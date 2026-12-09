@@ -10,7 +10,7 @@
         <img v-if="row.avatarUrl" :src="row.avatarUrl" alt="" referrerpolicy="no-referrer" class="h-8 w-8 shrink-0 rounded-full object-cover" />
         <span v-else class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2a2a3d] text-xs font-extrabold">{{ row.name[0] }}</span>
         <span class="min-w-0 flex-1 truncate font-bold">{{ row.name }}</span>
-        <span class="font-extrabold text-[#fb7185]">x{{ row.count }}</span>
+        <span :key="row.count" class="animate-pop font-extrabold text-[#fb7185]">x{{ row.count }}</span>
       </li>
     </ol>
     <p v-if="degraded" class="mt-2 text-xs text-[#fbbf24]">Ranking incomplete</p>

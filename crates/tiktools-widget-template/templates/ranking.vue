@@ -13,7 +13,7 @@
         <span class="min-w-0 flex-1 truncate font-bold">{{ row.label }}</span>
         <span class="text-xs text-[#ffffff80]">{{ row.percent }}</span>
         <span class="font-extrabold">{{ row.score }}</span>
-        <span class="absolute bottom-0 left-0 h-0.5 bg-[#fb7185]" :style="'width:' + row.percent" />
+        <span class="absolute bottom-0 left-0 h-0.5 bg-[#fb7185] transition-all duration-700" :style="'width:' + row.percent" />
       </li>
     </ol>
   </section>

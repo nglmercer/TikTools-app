@@ -126,7 +126,11 @@ pub enum TikTokError {
 
 /// Events emitted by the native client. The core consumes this stream and
 /// decides what belongs in the UI, points engine, automation, and plugins.
+/// `TikToolsEvent` dominates the size; events are Arc-wrapped on the bus
+/// after ingress, so boxing the variant would churn every match site for
+/// no hot-path gain.
 #[derive(Debug, Clone)]
+#[allow(clippy::large_enum_variant)]
 pub enum ClientEvent {
     Connected(ConnectionInfo),
     Event(events::TikToolsEvent),

@@ -44,6 +44,13 @@
   scrollbar-gutter: stable;
 }
 
+.code-editor__highlight code {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  letter-spacing: inherit;
+}
+
 .code-editor__highlight {
   position: absolute;
   inset: 0;
