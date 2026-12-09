@@ -45,6 +45,7 @@ export function sampleForField(name: string, schema: Schema, root: JsonRecord, e
     // be follows, so filters and previews tested against the wrong shape.
     case 'action': {
       if (eventType === 'tiktok.share') return 3;
+      if (eventType === 'tiktok.repost') return 4;
       if (eventType === 'tiktok.follow') return 1;
       if (eventType === 'tiktok.social' || eventType === 'tiktok.join') return 0;
       return sampleForSchema(schema, root);

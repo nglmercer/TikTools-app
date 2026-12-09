@@ -2,8 +2,8 @@
 //! event identities, streak increments or deltas are coalesced here.
 
 use crate::{
-    helpers::{clean_unique_id, native_user},
     AppCore, LiveContext, NativeLiveEvent,
+    helpers::{clean_unique_id, native_user},
 };
 use serde_json::Value;
 
@@ -101,6 +101,7 @@ impl AppCore {
                         vec![("share.count", 1), ("event.count", 1)],
                     ),
                     SocialKind::Follow => ("tiktok.follow", user, None, vec![("event.count", 1)]),
+                    SocialKind::Repost => ("tiktok.repost", user, None, vec![("event.count", 1)]),
                     _ => ("tiktok.social", user, None, vec![("event.count", 1)]),
                 }
             }

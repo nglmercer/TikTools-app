@@ -5955,6 +5955,26 @@ export const GENERATED_EVENT_REGISTRY = {
       },
       "fields": [...ENVELOPE_FIELDS, ...DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
     },
+    "tiktok.repost": {
+      "dataInterface": "SocialAutomationData",
+      "sourceInterface": "WebcastSocialMessage",
+      "sampleEvent": {
+        "id": "sample-event",
+        "type": "tiktok.repost",
+        "timestamp": 0,
+        "user": USER_SAMPLE,
+        "data": {
+          "action": 4,
+          "followCount": 1,
+          "isHistory": false,
+          "method": "WebcastSampleMessage",
+          "msgId": "1",
+          "shareCount": 1
+        },
+        "intel": INTEL_SAMPLE_DEFAULT
+      },
+      "fields": [...ENVELOPE_FIELDS, ...DATA_FIELDS_SOCIAL_AUTOMATION_DATA, ...INTEL_FIELDS_USER]
+    },
     "tiktok.join": {
       "dataInterface": "MemberAutomationData",
       "sourceInterface": "WebcastMemberMessage",

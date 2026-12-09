@@ -1,13 +1,13 @@
+use crate::AppCore;
+#[cfg(feature = "native-tiktok")]
+use crate::NativeLiveEvent;
+use crate::helpers::{LiveContext, now_millis};
 #[cfg(feature = "native-tiktok")]
 use crate::helpers::{clean_unique_id, native_user, user_value};
-use crate::helpers::{now_millis, LiveContext};
 #[cfg(all(test, feature = "native-tiktok"))]
 use crate::recover_rwlock_read;
 #[cfg(feature = "native-tiktok")]
 use crate::services::{AwardOptions, PointAction};
-use crate::AppCore;
-#[cfg(feature = "native-tiktok")]
-use crate::NativeLiveEvent;
 use serde_json::json;
 
 #[cfg(feature = "native-tiktok")]
@@ -585,8 +585,8 @@ impl AppCore {
                 match tiktools_tiktok::events::classify_social_action(social.action) {
                     tiktools_tiktok::events::SocialKind::Follow => "tiktok.follow",
                     tiktools_tiktok::events::SocialKind::Share => "tiktok.share",
-                    tiktools_tiktok::events::SocialKind::Repost
-                    | tiktools_tiktok::events::SocialKind::Other
+                    tiktools_tiktok::events::SocialKind::Repost => "tiktok.repost",
+                    tiktools_tiktok::events::SocialKind::Other
                     | tiktools_tiktok::events::SocialKind::Unknown => "tiktok.social",
                 },
                 serde_json::to_value(crate::contracts::SocialAutomationData {
@@ -881,7 +881,7 @@ impl AppCore {
 mod regression_tests {
     use super::*;
     use crate::ipc::messages::HostMessage;
-    use crate::{recover_rwlock_read, recover_rwlock_write, HostEmitter};
+    use crate::{HostEmitter, recover_rwlock_read, recover_rwlock_write};
     use std::sync::Arc;
     struct Emitter;
     impl HostEmitter for Emitter {
@@ -1076,12 +1076,13 @@ mod regression_tests {
             .unwrap();
         assert_eq!(scoped.events.len(), 1);
         assert_eq!(scoped.events[0].kind, "gift");
-        assert!(core
-            .events
-            .creator_feed("other-creator", None, 0, 64, 2048)
-            .unwrap()
-            .events
-            .is_empty());
+        assert!(
+            core.events
+                .creator_feed("other-creator", None, 0, 64, 2048)
+                .unwrap()
+                .events
+                .is_empty()
+        );
         // A context from a later generation must never attribute an older
         // stamped event to that later creator, even if the ID matches.
         *recover_rwlock_write(&core.connection_context, "test context") = Some(LiveContext {
@@ -1091,15 +1092,17 @@ mod regression_tests {
             creator_verified: true,
         });
         gift.metadata.msg_id += 1;
-        assert!(core
-            .prepare_live_event_with_generation(gift.clone(), Some(7))
-            .is_some());
+        assert!(
+            core.prepare_live_event_with_generation(gift.clone(), Some(7))
+                .is_some()
+        );
         // Missing context also remains available only to the unscoped feed.
         *recover_rwlock_write(&core.connection_context, "test context") = None;
         gift.metadata.msg_id += 1;
-        assert!(core
-            .prepare_live_event_with_generation(gift, Some(7))
-            .is_some());
+        assert!(
+            core.prepare_live_event_with_generation(gift, Some(7))
+                .is_some()
+        );
         assert_eq!(core.events.feed_backfill(0, 64).events.len(), 3);
         let after_context_loss = core
             .events
@@ -1219,7 +1222,7 @@ mod regression_tests {
         use tiktools_tiktok::events::{
             BannerEvent, CanonicalLiveEvent, ChatEvent, ControlEvent, EnvelopeEvent, EventMetadata,
             EventUser, GoalPinInfo, GoalSubGoal, GoalUpdateEvent, LinkMicEvent, QuestionEvent,
-            RoomEvent, RoomPinEvent, SubscribeEvent,
+            RoomEvent, RoomPinEvent, SocialEvent, SubscribeEvent,
         };
 
         let core = Arc::new(AppCore::new(Arc::new(Emitter)));
@@ -1416,14 +1419,39 @@ mod regression_tests {
             assert_eq!(ui["kind"], expected_kind);
             assert_eq!(ui["sourceType"], expected_type);
             assert_eq!(ui["msgId"], event.msg_id().to_string());
-            assert!(ui["author"]
-                .as_str()
-                .is_some_and(|author| !author.is_empty()));
+            assert!(
+                ui["author"]
+                    .as_str()
+                    .is_some_and(|author| !author.is_empty())
+            );
             assert!(ui["text"].as_str().is_some_and(|text| !text.is_empty()));
             // Display-only kinds award no points directly.
             assert_eq!(action, crate::services::PointAction::Manual);
             assert_eq!(reason, expected_kind);
         }
+
+        let repost = wrap(
+            CanonicalLiveEvent::Social(SocialEvent {
+                user: user(),
+                action: 4,
+                ..Default::default()
+            }),
+            "WebcastSocialMessage",
+            90,
+        );
+        let automation = core
+            .normalize_native_event_with_context(&repost, Some(&context))
+            .expect("repost must normalize");
+        assert_eq!(automation["type"], "tiktok.repost");
+        assert_eq!(automation["data"]["action"], 4);
+        let (ui, action, _options, reason) = core
+            .ui_event_and_points(&repost, Some(&context))
+            .expect("repost must render in the feed");
+        assert_eq!(ui["kind"], "social");
+        assert_eq!(ui["i18nKey"], "reposted");
+        assert_eq!(ui["sourceType"], "tiktok.repost");
+        assert_eq!(action, crate::services::PointAction::Manual);
+        assert_eq!(reason, "repost");
 
         // Type-specific payload spot checks.
         let control = wrap(

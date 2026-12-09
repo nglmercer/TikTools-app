@@ -7,7 +7,7 @@ use tiktools_control_api::modules::ui::LiveHistoryParams;
 
 use super::args::{flag_value, split_first};
 use super::spec::{DomainSpec, VerbSpec};
-use super::{result_value, CommandError};
+use super::{CommandError, result_value};
 
 pub enum Command {
     Connect {
@@ -43,12 +43,12 @@ pub(crate) const SPEC: DomainSpec = DomainSpec {
     verbs: &[
         VerbSpec::new(
             "connect",
-            "live connect --unique-id <id> --session-cookie <cookie> [--room-id <id>]",
+            "live connect --unique-id <id> [--session-cookie <cookie>|--guest] [--room-id <id>]",
             "connect to a live room",
         ),
         VerbSpec::new(
             "pick",
-            "live pick --session-cookie <cookie>",
+            "live pick [--session-cookie <cookie>|--guest]",
             "pick a live room interactively",
         ),
         VerbSpec::new(
@@ -126,10 +126,14 @@ fn flag_u32(args: &[String], flag: &str) -> Result<Option<u32>, CommandError> {
 /// the flag wins when both are set. The cookie value never appears in
 /// usage text or diagnostics.
 fn session_cookie(args: &[String], usage: &str) -> Result<String, CommandError> {
+    if args.iter().any(|arg| arg == "--guest") {
+        // The native connector treats blank/whitespace cookies as guest mode.
+        return Ok(" ".to_owned());
+    }
     let value = optional_session_cookie(args);
     if value.is_empty() {
         return Err(format!(
-            "{usage} needs --session-cookie <cookie> (or TIKTOOLS_SESSION_COOKIE)"
+            "{usage} needs --session-cookie <cookie>, TIKTOOLS_SESSION_COOKIE, or --guest"
         )
         .into());
     }

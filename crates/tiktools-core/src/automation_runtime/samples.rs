@@ -8,7 +8,7 @@
 //! discriminator-correct sentinels (share action 3, plain join action 0,
 //! fresh emit depth 0).
 
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 use crate::contracts::{
     AutomationUser, ChatAutomationData, ConnectionAutomationData, GiftAutomationData,
@@ -117,6 +117,17 @@ fn sample_data_for(event_type: &str) -> (Value, Option<Value>) {
         "tiktok.share" => (
             sample_data(SocialAutomationData {
                 action: 3,
+                follow_count: 1,
+                share_count: 1,
+                method: method(),
+                msg_id: msg_id(),
+                is_history: false,
+            }),
+            user(),
+        ),
+        "tiktok.repost" => (
+            sample_data(SocialAutomationData {
+                action: 4,
                 follow_count: 1,
                 share_count: 1,
                 method: method(),
@@ -736,6 +747,18 @@ mod tests {
                 true,
             ),
             (
+                "tiktok.repost",
+                &[
+                    "action",
+                    "followCount",
+                    "shareCount",
+                    "method",
+                    "msgId",
+                    "isHistory",
+                ],
+                true,
+            ),
+            (
                 "tiktok.social",
                 &[
                     "action",
@@ -812,6 +835,10 @@ mod tests {
             1
         );
         assert_eq!(sample_automation_event("tiktok.share")["data"]["action"], 3);
+        assert_eq!(
+            sample_automation_event("tiktok.repost")["data"]["action"],
+            4
+        );
         assert_eq!(
             sample_automation_event("tiktok.social")["data"]["action"],
             0

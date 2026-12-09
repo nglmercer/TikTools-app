@@ -1,6 +1,6 @@
 //! Stamped event admission, bounded backpressure and explicit overload loss.
-use super::{DataClass, IngressItem, LiveIngressStats, Ordering, CRITICAL_SEND_TIMEOUT};
-use crate::{recover_rwlock_read, AppCore};
+use super::{CRITICAL_SEND_TIMEOUT, DataClass, IngressItem, LiveIngressStats, Ordering};
+use crate::{AppCore, recover_rwlock_read};
 #[cfg(feature = "native-tiktok")]
 use crate::{ClientEvent, NativeLiveEvent};
 
@@ -35,7 +35,7 @@ pub(crate) fn classify_data_event(event: &NativeLiveEvent) -> DataClass {
 /// path, where the canonical event is no longer available and only the
 /// published type string remains. THE TWO MUST STAY IN SYNC for the
 /// `tiktok.` namespace: critical native kinds are exactly gifts, follows,
-/// shares, subscriptions and envelopes; every other native kind — including
+/// shares, reposts, subscriptions and envelopes; every other native kind — including
 /// new ones — is sheddable noise, mirroring the canonical rule's default arm.
 ///
 /// Both live namespaces classify the same way: `tiktok.` is the native
@@ -56,7 +56,7 @@ pub(crate) fn data_class_for_live_event_type(event_type: &str) -> Option<DataCla
         .strip_prefix("tiktok.")
         .or_else(|| event_type.strip_prefix("live."))?;
     Some(match kind {
-        "gift" | "follow" | "share" | "subscribe" | "envelope" => DataClass::Critical,
+        "gift" | "follow" | "share" | "repost" | "subscribe" | "envelope" => DataClass::Critical,
         _ => DataClass::Sheddable,
     })
 }
@@ -237,11 +237,11 @@ async fn admit_full(
 
 #[cfg(all(test, feature = "native-tiktok"))]
 mod tests {
-    use super::{data_class_for_live_event_type, DataClass};
+    use super::{DataClass, data_class_for_live_event_type};
 
     #[test]
     fn monetary_and_engagement_kinds_are_critical_in_both_namespaces() {
-        for kind in ["gift", "follow", "share", "subscribe", "envelope"] {
+        for kind in ["gift", "follow", "share", "repost", "subscribe", "envelope"] {
             for ns in ["tiktok", "live"] {
                 assert_eq!(
                     data_class_for_live_event_type(&format!("{ns}.{kind}")),

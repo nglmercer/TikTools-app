@@ -4,6 +4,7 @@ export const EVENT_KIND = {
   tiktokGift: 'tiktok.gift',
   tiktokLike: 'tiktok.like',
   tiktokShare: 'tiktok.share',
+  tiktokRepost: 'tiktok.repost',
   tiktokFollow: 'tiktok.follow',
   tiktokEmoteChat: 'tiktok.emote_chat',
   tiktokSocial: 'tiktok.social',

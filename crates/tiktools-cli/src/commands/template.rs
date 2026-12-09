@@ -10,22 +10,22 @@ use std::collections::BTreeSet;
 
 use serde_json::{Map, Value};
 use tiktools_client::{
+    TikToolsClient,
     automation_library::{
         OwnerLibraryAcknowledgement, OwnerLibraryEntry, OwnerLibraryMutation, OwnerLibraryProfile,
         OwnerLibrarySnapshot, OwnerLibrarySubmit,
     },
-    TikToolsClient,
 };
 use tiktools_control_api::ClientError;
 use tiktools_core::services::templates::{
+    RuleTemplate, TemplateInstantiationBudget, TemplateInstantiationError,
     instantiate_template_bounded, merge_params, param_defaults, parse_profile, parse_rule_template,
-    parse_rule_template_list, template_requirements, RuleTemplate, TemplateInstantiationBudget,
-    TemplateInstantiationError,
+    parse_rule_template_list, template_requirements,
 };
 
 use super::args::{flag_value, flag_values, positional, split_first};
 use super::spec::{DomainSpec, VerbSpec};
-use super::{result_value, CommandError};
+use super::{CommandError, result_value};
 
 /// Built-in triggers mirrored from the web `BUILTIN_EVENT_TYPES` contract.
 /// Advisory only: the host owns trigger validation at create time.
@@ -35,6 +35,7 @@ const BUILTIN_TRIGGERS: &[&str] = &[
     "tiktok.like",
     "tiktok.follow",
     "tiktok.share",
+    "tiktok.repost",
     "tiktok.join",
     "tiktok.social",
     "tiktok.room_stats",
@@ -108,8 +109,7 @@ fn collect_params(rest: &[String]) -> Result<Map<String, Value>, CommandError> {
     Ok(params)
 }
 
-const U_IMPORT: &str =
-    "template import [<file>] [--from-catalog id] [--param k=v]... [--event-name n] [--action-name n] [--dry-run] [--no-save] [--disabled]";
+const U_IMPORT: &str = "template import [<file>] [--from-catalog id] [--param k=v]... [--event-name n] [--action-name n] [--dry-run] [--no-save] [--disabled]";
 const U_EXPORT: &str = "template export --event <id> --out <file> [--title t] [--id template-id]";
 const U_DELETE: &str = "template delete <template-id>";
 const U_PROFILE_IMPORT: &str =
@@ -385,7 +385,10 @@ async fn submit_library(
         .first()
         .filter(|r| r.outcome == tiktools_client::automation_library::OwnerLibraryOutcome::Rejected)
         .and_then(|r| r.error_code.as_deref());
-    let mut error=ClientError::new(rejected.unwrap_or("unconfirmed"),"The native library outcome requires review; inspect automation.library.get before another operation.");
+    let mut error = ClientError::new(
+        rejected.unwrap_or("unconfirmed"),
+        "The native library outcome requires review; inspect automation.library.get before another operation.",
+    );
     error.data = Some(serde_json::json!({"state":submission.state}));
     Err(error)
 }
@@ -871,8 +874,8 @@ async fn export_profile(
 
 #[cfg(test)]
 mod tests {
-    use super::parse;
     use super::Command;
+    use super::parse;
 
     fn args(words: &[&str]) -> Vec<String> {
         words.iter().map(ToString::to_string).collect()
