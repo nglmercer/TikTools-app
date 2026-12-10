@@ -6,11 +6,13 @@ const supportedPlatforms = {
   'windows-x86_64': {
     archiveExtension: '.zip',
     binaryName: 'tiktools-desktop.exe',
+    toolchainBinaryName: 'tiktools-toolchain.exe',
     rustTarget: 'x86_64-pc-windows-msvc',
   },
   'linux-x86_64': {
     archiveExtension: '.tar.gz',
     binaryName: 'tiktools-desktop',
+    toolchainBinaryName: 'tiktools-toolchain',
     rustTarget: 'x86_64-unknown-linux-gnu',
   },
 } as const;
@@ -70,6 +72,13 @@ const binaryPath = resolve(
 if (!(await isFile(binaryPath))) {
   fail(`compiled desktop binary is missing ${binaryPath}`);
 }
+const toolchainBinaryPath = resolve(
+  repositoryRoot,
+  process.env.RELEASE_TOOLCHAIN_BINARY?.trim() || join('target', 'release', platform.toolchainBinaryName),
+);
+if (!(await isFile(toolchainBinaryPath))) {
+  fail(`compiled toolchain binary is missing ${toolchainBinaryPath}`);
+}
 
 // Packaging may also be invoked outside release CI. Check the tag, manifests,
 // Packager config, and actual executable before touching existing staging.
@@ -94,8 +103,11 @@ await rm(archivePath, { force: true });
 await mkdir(bundleDirectory, { recursive: true });
 
 await cp(binaryPath, join(bundleDirectory, platform.binaryName));
-// Plugins are not bundled: they install separately (marketplace or .plugin
-// files) and their sources live in the plugins-example-tiktools repository.
+await cp(toolchainBinaryPath, join(bundleDirectory, platform.toolchainBinaryName));
+// User plugins are not bundled: they install separately (marketplace or .plugin
+// files). The toolchain executable is the integrated compiler provider and is
+// staged next to the desktop executable so the host can copy it into its
+// built-in plugin package at runtime.
 await cp(webRoot, join(bundleDirectory, 'web'), { recursive: true });
 for (const file of ['LICENSE', 'README.md']) {
   const source = resolve(repositoryRoot, file);
@@ -115,6 +127,7 @@ const archiveListing = platformValue === 'windows-x86_64'
 const listingEntries = archiveListing.split(/\r?\n/).map((entry) => entry.replaceAll('\\', '/'));
 const expectedEntries = [
   `${bundleName}/${platform.binaryName}`,
+  `${bundleName}/${platform.toolchainBinaryName}`,
   `${bundleName}/web/index.html`,
   `${bundleName}/LICENSE`,
   `${bundleName}/README.md`,
@@ -136,6 +149,7 @@ run('tar', platformValue === 'windows-x86_64'
 const extractedBundle = join(extractedDirectory, bundleName);
 for (const relative of [
   platform.binaryName,
+  platform.toolchainBinaryName,
   'web/index.html',
   'LICENSE',
   'README.md',

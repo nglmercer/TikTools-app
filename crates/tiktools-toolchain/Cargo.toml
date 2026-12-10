@@ -1,0 +1,16 @@
+[package]
+name = "tiktools-toolchain"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Out-of-process TikTools widget compiler provider (vize + utilitycss)"
+publish = false
+
+[dependencies]
+serde_json.workspace = true
+tiktools-plugin-api = { path = "../tiktools-plugin-api" }
+tiktools-plugin-artifact-compiler = { path = "../tiktools-plugin-artifact-compiler" }
+tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk" }
+tiktools-toolchain-contract = { path = "../tiktools-toolchain-contract" }
+tiktools-widget-template = { path = "../tiktools-widget-template" }

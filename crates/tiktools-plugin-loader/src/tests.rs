@@ -84,6 +84,24 @@ fn scanned_process_plugins() -> (PathBuf, Arc<PluginManager>) {
 }
 
 #[test]
+fn blocking_call_uses_the_same_worker_queue_and_deadline_path() {
+    let (root, manager) = scanned_process_plugins();
+    manager.start("first").unwrap();
+
+    let response = manager
+        .call_blocking_with_timeout(
+            "first",
+            &serde_json::json!({"type": "poll"}),
+            Duration::from_secs(1),
+        )
+        .unwrap();
+
+    assert_eq!(response, serde_json::Value::Null);
+    assert!(manager.stop_all_checked());
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
 fn package_lease_fences_racing_starts_and_preserves_other_plugins() {
     let (root, manager) = scanned_process_plugins();
     manager.start("first").unwrap();

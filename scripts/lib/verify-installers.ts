@@ -121,6 +121,13 @@ async function checkContents(staging: string, resources: string, binary: string,
   }
   const stagedBinary = join(staging, basename(binary));
   if (await digest(stagedBinary) !== await digest(binary) && !(appimage && await matchesPatchedElf(stagedBinary, binary))) throw new Error('installer binary differs from staged binary');
+  const toolchainName = basename(binary).endsWith('.exe') ? 'tiktools-toolchain.exe' : 'tiktools-toolchain';
+  const stagedToolchain = join(staging, toolchainName);
+  const packagedToolchain = join(binary, '..', toolchainName);
+  if (await digest(stagedToolchain) !== await digest(packagedToolchain) &&
+      !(appimage && await matchesPatchedElf(stagedToolchain, packagedToolchain))) {
+    throw new Error('installer toolchain binary differs from staged binary');
+  }
   if ((await run([binary, '--version'], resources, 15_000)).trim() !== version) throw new Error('installer binary version does not match the release');
 }
 

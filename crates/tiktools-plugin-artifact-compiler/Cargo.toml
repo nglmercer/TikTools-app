@@ -1,0 +1,17 @@
+[package]
+name = "tiktools-plugin-artifact-compiler"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Heavy Vue SFC and utility CSS compiler for TikTools plugin artifacts"
+publish = false
+
+[dependencies]
+regex.workspace = true
+tiktools-plugin-api = { path = "../tiktools-plugin-api", version = "4.7.0" }
+tiktools-plugin-package = { path = "../tiktools-plugin-package", version = "4.7.0" }
+tiktools-utilitycss = { path = "../tiktools-utilitycss" }
+tracing.workspace = true
+utilitycss-compiler = { git = "https://github.com/nglmercer/tailwind-rs", rev = "3e9fcf201af5053e6e380eb88f67ebbed7d44ac5" }
+vize_atelier_sfc = { git = "https://github.com/nglmercer/vize", rev = "f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4", default-features = false }

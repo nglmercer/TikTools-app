@@ -29,47 +29,15 @@ mod expr;
 
 use std::collections::HashSet;
 
-use serde::{Deserialize, Serialize};
 use tiktools_utilitycss::StaticExtractionMode;
 use utilitycss_compiler::{Compiler, CompilerConfig, SourceInput};
 use utilitycss_span::SourceId;
 use vize_atelier_sfc::{compile_sfc_for_embedding, parse_sfc, SfcCompileOptions, SfcParseOptions};
 
-pub const MAX_TEMPLATE_BYTES: usize = 32 * 1024;
-
-#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, schemars::JsonSchema)]
-#[serde(rename_all = "camelCase")]
-pub struct WidgetDiagnostic {
-    pub message: String,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub line: Option<usize>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub column: Option<usize>,
-}
-
-impl WidgetDiagnostic {
-    fn new(message: impl Into<String>) -> Self {
-        Self {
-            message: message.into(),
-            line: None,
-            column: None,
-        }
-    }
-
-    fn with_loc(mut self, line: Option<usize>, column: Option<usize>) -> Self {
-        self.line = line;
-        self.column = column;
-        self
-    }
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct CompiledWidget {
-    /// ES module with a default component export; imports bare `vue`.
-    pub js: String,
-    /// Utility stylesheet scoped to the widget root, plus any style blocks.
-    pub css: String,
-}
+pub use tiktools_toolchain_contract::{
+    default_behavior, default_template, template_has_script, CompiledWidget, WidgetDiagnostic,
+    MAX_TEMPLATE_BYTES,
+};
 
 /// Props a behavior exposes to templates. The runtime feeds exactly these
 /// names, so a template referencing anything else can never render.
@@ -859,62 +827,6 @@ fn validate_script_imports(sources: &[String], problems: &mut Vec<WidgetDiagnost
             }
         }
     }
-}
-
-/// True when the source carries a script block with content (or an
-/// external script reference): the document opted into scripted mode.
-/// Backup and package paths label such documents `hasScript`; the
-/// compiler still refuses plain `<script>`, external references,
-/// dynamic imports and non-allowlisted specifiers.
-pub fn template_has_script(source: &str) -> bool {
-    let options = SfcParseOptions {
-        filename: "App.vue".into(),
-        ..SfcParseOptions::default()
-    };
-    let Ok(descriptor) = parse_sfc(source, options) else {
-        return false;
-    };
-    descriptor
-        .script_setup
-        .iter()
-        .chain(descriptor.script.iter())
-        .any(|script| script.src.is_some() || !script.content.trim().is_empty())
-}
-
-/// Built-in starter templates, one per behavior family the editor offers.
-pub fn default_template(kind: &str) -> Option<&'static str> {
-    let source = match kind {
-        "follow" => include_str!("../templates/follow.vue"),
-        "gift" => include_str!("../templates/gift.vue"),
-        "chat" => include_str!("../templates/chat.vue"),
-        "share" => include_str!("../templates/share.vue"),
-        "subscribe" => include_str!("../templates/subscribe.vue"),
-        "likes" => include_str!("../templates/likes.vue"),
-        "ranking" => include_str!("../templates/ranking.vue"),
-        "reveal" => include_str!("../templates/reveal.vue"),
-        _ => return None,
-    };
-    Some(source)
-}
-
-/// Default behavior config for a starter kind.
-pub fn default_behavior(kind: &str, ranking_id: &str) -> Option<serde_json::Value> {
-    let value = match kind {
-        "follow" => serde_json::json!({"type": "alert", "event": "follow", "visibleMs": 4000}),
-        "share" => serde_json::json!({"type": "alert", "event": "share", "visibleMs": 4000}),
-        "subscribe" => {
-            serde_json::json!({"type": "alert", "event": "subscribe", "visibleMs": 5000})
-        }
-        "gift" => {
-            serde_json::json!({"type": "gift-combo", "visibleMs": 4000, "comboTimeoutMs": 8000, "minDiamonds": 1})
-        }
-        "chat" => serde_json::json!({"type": "chat-list", "limit": 6}),
-        "likes" => serde_json::json!({"type": "leaderboard", "limit": 5}),
-        "ranking" => serde_json::json!({"type": "ranking", "rankingId": ranking_id}),
-        "reveal" => serde_json::json!({"type": "reveal", "rankingId": ranking_id}),
-        _ => return None,
-    };
-    Some(value)
 }
 
 #[cfg(test)]

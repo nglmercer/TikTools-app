@@ -222,7 +222,7 @@ pub(crate) const DEV_CACHE_DIRECTORY: &str = ".devcache";
 /// failures degrade to warnings exactly like install-time compilation — the
 /// staged plugin still loads, only its dynamic artifacts are missing.
 fn compile_dev_artifacts(plugin_id: &str, directory: &Path) {
-    use tiktools_plugin_installer::{compile_plugin_sfcs_into, compile_plugin_styles_into};
+    use tiktools_plugin_artifact_compiler::{compile_plugin_sfcs_into, compile_plugin_styles_into};
     // Development artifacts live inside the plugin directory itself: they
     // must travel with the package regardless of how the host resolves its
     // store (TIKTOOLS_HOME differs between the dev CLI and the app), and

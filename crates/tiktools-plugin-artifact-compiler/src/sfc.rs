@@ -18,8 +18,8 @@ use vize_atelier_sfc::{
     transform_typescript_to_js, SfcCompileOptions, SfcParseOptions,
 };
 
-use crate::layout::StoreLayout;
 use crate::styles::plugin_style_cache_dir;
+use crate::StoreLayout;
 
 /// Compiles every `.vue` component of one installed package into the store cache.
 ///

@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 2,
+  "id": "tiktools.toolchain",
+  "name": "TikTools Toolchain",
+  "version": "4.7.0",
+  "publisher": "tiktools",
+  "license": "MIT",
+  "description": "Integrated Vue and utility CSS compiler provider.",
+  "runtime": "process",
+  "trust": "trusted",
+  "entry": "tiktools-toolchain",
+  "protocolVersion": 1,
+  "capabilities": [],
+  "tags": ["integrated"],
+  "actionTypes": [
+    {
+      "id": "tiktools.toolchain.compileWidget",
+      "title": { "default": "Compile widget" }
+    },
+    {
+      "id": "tiktools.toolchain.compilePluginArtifacts",
+      "title": { "default": "Compile plugin artifacts" }
+    }
+  ]
+}

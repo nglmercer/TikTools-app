@@ -22,6 +22,10 @@ resources = [
 path = "tiktools-desktop"
 main = true
 
+[[binaries]]
+path = "tiktools-toolchain"
+main = false
+
 [deb]
 depends = [
   "libgtk-3-0 | libgtk-3-0t64",

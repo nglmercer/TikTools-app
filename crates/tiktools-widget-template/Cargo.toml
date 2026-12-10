@@ -12,6 +12,7 @@ oxc_resolver = "11.25.0"
 schemars.workspace = true
 serde = { workspace = true, features = ["derive"] }
 serde_json.workspace = true
+tiktools-toolchain-contract = { path = "../tiktools-toolchain-contract" }
 tiktools-utilitycss = { path = "../tiktools-utilitycss" }
 utilitycss-compiler = { git = "https://github.com/nglmercer/tailwind-rs", rev = "3e9fcf201af5053e6e380eb88f67ebbed7d44ac5" }
 utilitycss-span = { git = "https://github.com/nglmercer/tailwind-rs", rev = "3e9fcf201af5053e6e380eb88f67ebbed7d44ac5" }
