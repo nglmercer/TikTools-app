@@ -11,6 +11,51 @@ use tiktools_toolchain_contract::{
     CompileWidgetResponse, COMPILE_PLUGIN_ARTIFACTS_ACTION, COMPILE_WIDGET_ACTION,
 };
 
+fn validate_compile_artifacts_request(request: &CompilePluginArtifactsRequest) -> PluginResult<()> {
+    if !tiktools_plugin_api::manifest::is_valid_plugin_id(&request.plugin_id) {
+        return Err(PluginError::invalid_request(
+            "compile plugin artifacts request has an invalid plugin id",
+        ));
+    }
+    if !request.cache_dir.is_absolute() || !request.install_dir.is_absolute() {
+        return Err(PluginError::invalid_request(
+            "compile plugin artifacts paths must be absolute",
+        ));
+    }
+    if request.cache_dir.file_name().and_then(|part| part.to_str())
+        != Some(request.plugin_id.as_str())
+        || request
+            .cache_dir
+            .parent()
+            .and_then(|parent| parent.file_name())
+            .and_then(|part| part.to_str())
+            != Some("plugin-styles")
+        || request
+            .install_dir
+            .file_name()
+            .and_then(|part| part.to_str())
+            != Some(request.plugin_id.as_str())
+    {
+        return Err(PluginError::invalid_request(
+            "compile plugin artifacts paths do not match the plugin store layout",
+        ));
+    }
+    let manifest =
+        std::fs::read_to_string(request.install_dir.join("plugin.json")).map_err(|error| {
+            PluginError::invalid_request(format!("plugin manifest is unreadable: {error}"))
+        })?;
+    let manifest =
+        tiktools_plugin_api::PluginManifest::from_json_str(&manifest).map_err(|error| {
+            PluginError::invalid_request(format!("plugin manifest is invalid: {error}"))
+        })?;
+    if manifest.id != request.plugin_id {
+        return Err(PluginError::invalid_request(
+            "compile plugin artifacts plugin id does not match the package manifest",
+        ));
+    }
+    Ok(())
+}
+
 #[derive(Default)]
 struct ToolchainPlugin;
 
@@ -45,6 +90,7 @@ impl Plugin for ToolchainPlugin {
                         "invalid compile plugin artifacts request: {error}"
                     ))
                 })?;
+                validate_compile_artifacts_request(&request)?;
                 let styles = tiktools_plugin_artifact_compiler::compile_plugin_styles_into(
                     &request.cache_dir,
                     &request.plugin_id,
@@ -132,9 +178,14 @@ mod tests {
             "tiktools-toolchain-artifacts-{}",
             std::process::id()
         ));
-        let package = root.join("package");
-        let cache = root.join("cache");
+        let package = root.join("plugins/demo");
+        let cache = root.join("store/cache/plugin-styles/demo");
         std::fs::create_dir_all(&package).unwrap();
+        std::fs::write(
+            package.join("plugin.json"),
+            r#"{"schemaVersion":2,"id":"demo","name":"Demo","version":"1.0.0","runtime":"process","entry":"demo"}"#,
+        )
+        .unwrap();
         std::fs::write(package.join("index.js"), "module.exports = {}").unwrap();
         let mut plugin = ToolchainPlugin;
         let context = PluginContext::for_native_abi_v1();
@@ -156,6 +207,31 @@ mod tests {
 
         assert!(!response.styles);
         assert_eq!(response.sfcs, 0);
+        let _ = std::fs::remove_dir_all(root);
+    }
+
+    #[test]
+    fn compile_plugin_artifacts_rejects_paths_outside_the_store_layout() {
+        let root = std::env::temp_dir().join(format!(
+            "tiktools-toolchain-artifacts-invalid-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        let mut plugin = ToolchainPlugin;
+        let context = PluginContext::for_native_abi_v1();
+        let call = ActionCall {
+            action: json!({
+                "typeId": COMPILE_PLUGIN_ARTIFACTS_ACTION,
+                "config": {
+                    "cacheDir": root,
+                    "pluginId": "demo",
+                    "installDir": root,
+                }
+            }),
+            event: json!({}),
+        };
+
+        assert!(plugin.action(&context, call).is_err());
         let _ = std::fs::remove_dir_all(root);
     }
 
