@@ -3,6 +3,24 @@
 ## Git
 
 - Never add `Co-Authored-By` (or any co-author trailer) to commits in this repository.
+- Commits carry no agent attribution, but agent-authored issues and pull
+  requests must. End every issue or PR body an agent creates or edits with an
+  attribution footer naming the agent and whether the content was automated:
+  `Created automatically by an AI coding agent: <agent name>.` when a human
+  did not write or send it, or `Created by a human, with help from an AI
+  coding agent (not automated): <agent name>.` when a human authored and
+  sent it with agent assistance. Never leave attribution only in chat.
+
+## Language
+
+- Write commits, issues, pull requests, code comments, and agent-facing docs
+  in English by default.
+- Another language is allowed only when justified or necessary: localized
+  user-facing content (the six docs locales), quoted user- or
+  upstream-reported text, or an explicit user request. When an issue or PR
+  uses a non-English language, the justification should be obvious from the
+  content itself (for example, the requesting user speaks that language in
+  the conversation that produced it).
 
 ## Dev control CLI
 
@@ -44,6 +62,9 @@ only with evidence of maintenance, deprecation state, and measured time.
 - The tracking issue is [memelser/TikTools-app#159](https://github.com/memelser/TikTools-app/issues/159).
   Keep it as the parent for Forge work; after the docs-only first step, change
   one workflow per PR.
+- Rust test-suite and CI optimization, including extracting stable toolkits
+  into cached standalone repositories, is tracked in
+  [memelser/TikTools-app#161](https://github.com/memelser/TikTools-app/issues/161).
 - When you find any problem, bug, divergence, or future improvement — in
   actions, toolkits, dependencies, or unrelated code you happened to inspect —
   do not silence it and do not just mention it in chat. Create a GitHub issue
