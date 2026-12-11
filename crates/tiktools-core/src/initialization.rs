@@ -126,11 +126,7 @@ impl AppCore {
         let live = {
             #[cfg(feature = "native-tiktok")]
             {
-                let config = tiktools_tiktok::NativeTikTokConfig {
-                    bundle_cache_path: Some(db.paths().data.join("webmssdk.js")),
-                    ..Default::default()
-                };
-                LiveService::with_native_config(config)
+                LiveService::with_plugins(Arc::clone(&plugins))
             }
             #[cfg(not(feature = "native-tiktok"))]
             {
@@ -340,6 +336,10 @@ fn runtime_plugin_roots(
     if let Some(path) = stage_integrated_toolchain(paths) {
         insert_integrated_root(&mut roots, path);
     }
+    #[cfg(feature = "native-tiktok")]
+    if let Some(path) = stage_integrated_tiktok_connector(paths) {
+        insert_integrated_root(&mut roots, path);
+    }
     if optional_default_builtin
         && std::fs::symlink_metadata(&paths.builtin_plugins)
             .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
@@ -359,6 +359,9 @@ fn insert_integrated_root(
     // Later roots win an id conflict. The integrated provider must override
     // user packages that accidentally or maliciously claim its id, while a
     // development root still wins for local iteration on the toolchain.
+    if roots.iter().any(|root| root.path == path) {
+        return;
+    }
     let position = roots
         .iter()
         .position(|root| root.source == tiktools_plugin_loader::PluginSource::Development)
@@ -378,13 +381,42 @@ fn insert_integrated_root(
 /// binaries are non-fatal: widget compilation then reports one structured
 /// diagnostic instead of preventing the rest of the host from starting.
 fn stage_integrated_toolchain(paths: &AppPaths) -> Option<std::path::PathBuf> {
-    use tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID;
+    stage_integrated_process(
+        paths,
+        tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID,
+        tiktools_toolchain_contract::TOOLCHAIN_BINARY_NAME,
+        "TIKTOOLS_TOOLCHAIN_BIN",
+        integrated_toolchain_manifest,
+    )
+}
 
-    let binary = integrated_toolchain_binary()?;
+#[cfg(feature = "native-tiktok")]
+fn stage_integrated_tiktok_connector(paths: &AppPaths) -> Option<std::path::PathBuf> {
+    stage_integrated_process(
+        paths,
+        tiktools_tiktok::TIKTOK_CONNECTOR_PLUGIN_ID,
+        tiktools_tiktok::TIKTOK_CONNECTOR_BINARY_NAME,
+        "TIKTOOLS_TIKTOK_CONNECTOR_BIN",
+        integrated_tiktok_connector_manifest,
+    )
+}
+
+/// Stages one executable as a built-in process plugin package. The loader
+/// requires every entry to canonicalize inside its package root, so the
+/// executable is copied rather than symlinked. Missing development binaries
+/// are non-fatal: the host starts and the capability reports unavailable.
+fn stage_integrated_process(
+    paths: &AppPaths,
+    plugin_id: &str,
+    binary_name: &str,
+    binary_env: &str,
+    manifest: fn(&str) -> serde_json::Value,
+) -> Option<std::path::PathBuf> {
+    let binary = integrated_binary(binary_env, binary_name)?;
     let root = paths.data.join("integrated-plugins");
-    let package = root.join(TOOLCHAIN_PLUGIN_ID);
+    let package = root.join(plugin_id);
     if let Err(error) = std::fs::create_dir_all(&package) {
-        tracing::warn!(%error, path=%package.display(), "could not create integrated toolchain package");
+        tracing::warn!(%error, path=%package.display(), plugin=%plugin_id, "could not create integrated process package");
         return None;
     }
     let name = binary.file_name()?.to_owned();
@@ -400,16 +432,15 @@ fn stage_integrated_toolchain(paths: &AppPaths) -> Option<std::path::PathBuf> {
         }
         (Ok(_), Err(_)) => true,
         (Err(error), _) => {
-            tracing::warn!(%error, path=%binary.display(), "integrated toolchain binary is unreadable");
+            tracing::warn!(%error, path=%binary.display(), plugin=%plugin_id, "integrated process binary is unreadable");
             return None;
         }
     };
     if refresh {
         let temporary = package.join(format!("{}.new", name.to_string_lossy()));
-        // Prefer a hard link in development: debug compiler binaries are
-        // hundreds of MiB and usually live on the same filesystem as
-        // TIKTOOLS_HOME. Copy remains the cross-filesystem/install layout
-        // fallback, with executable permissions restored explicitly.
+        // Prefer a hard link in development: debug binaries are hundreds of
+        // MiB and usually live on the same filesystem as TIKTOOLS_HOME. Copy
+        // remains the cross-filesystem/install layout fallback.
         let staged = std::fs::hard_link(&binary, &temporary).or_else(|_| {
             std::fs::copy(&binary, &temporary)
                 .map(|_| ())
@@ -426,22 +457,22 @@ fn stage_integrated_toolchain(paths: &AppPaths) -> Option<std::path::PathBuf> {
                 })
         });
         if let Err(error) = staged {
-            tracing::warn!(%error, path=%destination.display(), "could not stage integrated toolchain binary");
+            tracing::warn!(%error, path=%destination.display(), plugin=%plugin_id, "could not stage integrated process binary");
             let _ = std::fs::remove_file(&temporary);
             return None;
         }
         if let Err(error) = std::fs::rename(&temporary, &destination) {
-            tracing::warn!(%error, path=%destination.display(), "could not activate integrated toolchain binary");
+            tracing::warn!(%error, path=%destination.display(), plugin=%plugin_id, "could not activate integrated process binary");
             let _ = std::fs::remove_file(&temporary);
             return None;
         }
     }
-    let manifest = integrated_toolchain_manifest(&name.to_string_lossy());
+    let manifest = manifest(&name.to_string_lossy());
     let manifest = serde_json::to_string_pretty(&manifest).ok()?;
     let manifest_path = package.join("plugin.json");
     if std::fs::read_to_string(&manifest_path).ok().as_deref() != Some(manifest.as_str()) {
         if let Err(error) = std::fs::write(&manifest_path, manifest) {
-            tracing::warn!(%error, path=%manifest_path.display(), "could not write integrated toolchain manifest");
+            tracing::warn!(%error, path=%manifest_path.display(), plugin=%plugin_id, "could not write integrated process manifest");
             return None;
         }
     }
@@ -476,20 +507,67 @@ fn integrated_toolchain_manifest(entry_name: &str) -> serde_json::Value {
     })
 }
 
-fn integrated_toolchain_binary() -> Option<std::path::PathBuf> {
-    use tiktools_toolchain_contract::TOOLCHAIN_BINARY_NAME;
+#[cfg(feature = "native-tiktok")]
+fn integrated_tiktok_connector_manifest(entry_name: &str) -> serde_json::Value {
+    serde_json::json!({
+        "schemaVersion": 2,
+        "id": tiktools_tiktok::TIKTOK_CONNECTOR_PLUGIN_ID,
+        "name": "TikTok Connector",
+        "version": env!("CARGO_PKG_VERSION"),
+        "publisher": "tiktools",
+        "license": "MIT",
+        "description": "Integrated TikTok LIVE connection provider.",
+        "runtime": "process",
+        "trust": "trusted",
+        "entry": entry_name,
+        "protocolVersion": tiktools_plugin_api::TIKTOOLS_PLUGIN_PROTOCOL_VERSION,
+        "capabilities": [],
+        "tags": ["integrated"],
+        "actionTypes": [
+            {
+                "id": tiktools_tiktok::TIKTOK_CONNECT_ACTION,
+                "title": {"default": "Connect to TikTok LIVE"},
+            },
+            {
+                "id": tiktools_tiktok::TIKTOK_DISCONNECT_ACTION,
+                "title": {"default": "Disconnect from TikTok LIVE"},
+            },
+            {
+                "id": tiktools_tiktok::TIKTOK_PICK_ACTION,
+                "title": {"default": "Pick a TikTok LIVE room"},
+            },
+            {
+                "id": tiktools_tiktok::TIKTOK_CHANNELS_ACTION,
+                "title": {"default": "Browse TikTok LIVE rooms"},
+            },
+            {
+                "id": tiktools_tiktok::TIKTOK_CREATOR_ROOM_ACTION,
+                "title": {"default": "Resolve creator room"},
+            },
+            {
+                "id": tiktools_tiktok::TIKTOK_DRAIN_EVENTS_ACTION,
+                "title": {"default": "Drain TikTok LIVE events"},
+            },
+            {
+                "id": tiktools_tiktok::TIKTOK_STATUS_ACTION,
+                "title": {"default": "Read TikTok connector status"},
+            },
+        ],
+    })
+}
 
+fn integrated_binary(binary_env: &str, binary_name: &str) -> Option<std::path::PathBuf> {
     let executable = if cfg!(windows) {
-        format!("{TOOLCHAIN_BINARY_NAME}.exe")
+        format!("{binary_name}.exe")
     } else {
-        TOOLCHAIN_BINARY_NAME.to_owned()
+        binary_name.to_owned()
     };
-    if let Some(configured) = std::env::var_os("TIKTOOLS_TOOLCHAIN_BIN") {
+    if let Some(configured) = std::env::var_os(binary_env) {
         let path = std::path::PathBuf::from(configured);
         if path.is_file() {
             return Some(path);
         }
-        tracing::warn!(path=%path.display(), "TIKTOOLS_TOOLCHAIN_BIN does not name a file");
+        tracing::warn!(path=%path.display(), env=%binary_env, "integrated binary override does not name a file");
     }
     let mut candidates = Vec::new();
     if let Ok(current) = std::env::current_exe() {
@@ -554,6 +632,17 @@ mod inventory_root_tests {
         );
         tiktools_plugin_api::PluginManifest::from_json_str(&manifest.to_string()).unwrap();
     }
+    #[cfg(feature = "native-tiktok")]
+    #[test]
+    fn integrated_tiktok_connector_manifest_uses_a_string_entry_and_parses() {
+        let manifest = integrated_tiktok_connector_manifest("tiktools-tiktok-connector");
+        assert_eq!(
+            manifest.get("entry").and_then(serde_json::Value::as_str),
+            Some("tiktools-tiktok-connector")
+        );
+        tiktools_plugin_api::PluginManifest::from_json_str(&manifest.to_string()).unwrap();
+    }
+
     #[test]
     fn integrated_root_overrides_user_but_not_development_roots() {
         let mut roots = vec![

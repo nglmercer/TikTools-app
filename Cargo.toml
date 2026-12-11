@@ -32,6 +32,8 @@ members = [
     "crates/tiktools-cloud-sync",
     "crates/tiktools-collaboration",
     "crates/tiktools-tiktok",
+    "crates/tiktools-tiktok-contract",
+    "crates/tiktools-tiktok-connector",
 ]
 exclude = [
     # Installable-plugin examples: built on their own, not part of the app workspace.

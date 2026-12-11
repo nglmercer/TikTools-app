@@ -81,6 +81,20 @@ fn mark_scoped_broadcast_loss(
     }
 }
 
+#[cfg(feature = "native-tiktok")]
+fn record_broadcast_loss(
+    core: &Arc<AppCore>,
+    count: u64,
+    generations: Option<Vec<tiktools_tiktok::LostGeneration>>,
+) {
+    mark_scoped_broadcast_loss(&core.events, generations);
+    core.live_ingress.lagged.fetch_add(1, Ordering::Relaxed);
+    core.record_event_gap();
+    core.aggregations.ingress_loss(count);
+    let context = recover_rwlock_read(&core.connection_context, "connection context");
+    core.live_totals.mark_like_ingress_loss(context.as_ref());
+}
+
 impl AppCore {
     #[cfg(feature = "native-tiktok")]
     pub(crate) fn start_live_event_pump(self: &Arc<Self>) {
@@ -117,21 +131,20 @@ impl AppCore {
                             kind = client_event_kind(&event.event),
                             "native TikTok event received"
                         );
+                        if let tiktools_tiktok::ClientEvent::TransportGap { count, generations } =
+                            event.event
+                        {
+                            record_broadcast_loss(&pump_core, count, generations);
+                            tracing::warn!(count, "TikTok connector transport dropped events; analytics and event stream incomplete");
+                            continue;
+                        }
                         // Admission owns its own cancellation accounting, so
                         // an event received but never admitted is still
                         // counted instead of vanishing with this task.
                         admit_stamped_event(&pump_core, &sender, event).await;
                     }
                     Err(tiktools_tiktok::TrackedReceiveError::Lagged { count, generations }) => {
-                        mark_scoped_broadcast_loss(&lag_core.events, generations);
-                        lag_core.live_ingress.lagged.fetch_add(1, Ordering::Relaxed);
-                        lag_core.record_event_gap();
-                        lag_core.aggregations.ingress_loss(count);
-                        let context =
-                            recover_rwlock_read(&lag_core.connection_context, "connection context");
-                        lag_core
-                            .live_totals
-                            .mark_like_ingress_loss(context.as_ref());
+                        record_broadcast_loss(&lag_core, count, generations);
                         tracing::warn!(count, "native TikTok event receiver lagged; analytics and event stream incomplete")
                     }
                     Err(tiktools_tiktok::TrackedReceiveError::Closed) => {

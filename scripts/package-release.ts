@@ -7,12 +7,14 @@ const supportedPlatforms = {
     archiveExtension: '.zip',
     binaryName: 'tiktools-desktop.exe',
     toolchainBinaryName: 'tiktools-toolchain.exe',
+    connectorBinaryName: 'tiktools-tiktok-connector.exe',
     rustTarget: 'x86_64-pc-windows-msvc',
   },
   'linux-x86_64': {
     archiveExtension: '.tar.gz',
     binaryName: 'tiktools-desktop',
     toolchainBinaryName: 'tiktools-toolchain',
+    connectorBinaryName: 'tiktools-tiktok-connector',
     rustTarget: 'x86_64-unknown-linux-gnu',
   },
 } as const;
@@ -79,6 +81,13 @@ const toolchainBinaryPath = resolve(
 if (!(await isFile(toolchainBinaryPath))) {
   fail(`compiled toolchain binary is missing ${toolchainBinaryPath}`);
 }
+const connectorBinaryPath = resolve(
+  repositoryRoot,
+  process.env.RELEASE_TIKTOK_CONNECTOR_BINARY?.trim() || join('target', 'release', platform.connectorBinaryName),
+);
+if (!(await isFile(connectorBinaryPath))) {
+  fail(`compiled TikTok connector binary is missing ${connectorBinaryPath}`);
+}
 
 // Packaging may also be invoked outside release CI. Check the tag, manifests,
 // Packager config, and actual executable before touching existing staging.
@@ -104,10 +113,11 @@ await mkdir(bundleDirectory, { recursive: true });
 
 await cp(binaryPath, join(bundleDirectory, platform.binaryName));
 await cp(toolchainBinaryPath, join(bundleDirectory, platform.toolchainBinaryName));
+await cp(connectorBinaryPath, join(bundleDirectory, platform.connectorBinaryName));
 // User plugins are not bundled: they install separately (marketplace or .plugin
-// files). The toolchain executable is the integrated compiler provider and is
-// staged next to the desktop executable so the host can copy it into its
-// built-in plugin package at runtime.
+// files). The toolchain and TikTok connector executables are integrated
+// providers staged next to the desktop executable so the host can copy them
+// into built-in plugin packages at runtime.
 await cp(webRoot, join(bundleDirectory, 'web'), { recursive: true });
 for (const file of ['LICENSE', 'README.md']) {
   const source = resolve(repositoryRoot, file);
@@ -128,6 +138,7 @@ const listingEntries = archiveListing.split(/\r?\n/).map((entry) => entry.replac
 const expectedEntries = [
   `${bundleName}/${platform.binaryName}`,
   `${bundleName}/${platform.toolchainBinaryName}`,
+  `${bundleName}/${platform.connectorBinaryName}`,
   `${bundleName}/web/index.html`,
   `${bundleName}/LICENSE`,
   `${bundleName}/README.md`,
@@ -150,6 +161,7 @@ const extractedBundle = join(extractedDirectory, bundleName);
 for (const relative of [
   platform.binaryName,
   platform.toolchainBinaryName,
+  platform.connectorBinaryName,
   'web/index.html',
   'LICENSE',
   'README.md',

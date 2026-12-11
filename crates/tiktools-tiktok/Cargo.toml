@@ -7,6 +7,7 @@ rust-version.workspace = true
 description = "Desktop-independent TikTok client boundary"
 
 [dependencies]
+tiktools-tiktok-contract = { path = "../tiktools-tiktok-contract" }
 tiktools-tls = { path = "../tiktools-tls" }
 tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk", features = ["http-client-no-provider"] }
 tiktools-plugin-api = { path = "../tiktools-plugin-api" }

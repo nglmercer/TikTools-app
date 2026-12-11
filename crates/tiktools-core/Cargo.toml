@@ -66,7 +66,7 @@ tiktools-contracts = { path = "../tiktools-contracts" }
 tiktools-plugin-api = { path = "../tiktools-plugin-api" }
 tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk" }
 tiktools-plugin-loader = { path = "../tiktools-plugin-loader", default-features = false }
-tiktools-tiktok = { path = "../tiktools-tiktok", optional = true }
+tiktools-tiktok = { path = "../tiktools-tiktok-contract", package = "tiktools-tiktok-contract", optional = true }
 tiktools-plugin-installer = { path = "../tiktools-plugin-installer", optional = true }
 tiktools-plugin-package = { path = "../tiktools-plugin-package", optional = true }
 tiktools-plugin-registry = { path = "../tiktools-plugin-registry", optional = true }

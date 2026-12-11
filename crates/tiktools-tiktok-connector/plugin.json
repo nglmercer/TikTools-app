@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 2,
+  "id": "tiktools.tiktok",
+  "name": "TikTok Connector",
+  "version": "4.7.0",
+  "publisher": "tiktools",
+  "license": "MIT",
+  "description": "Integrated TikTok LIVE connection provider.",
+  "runtime": "process",
+  "trust": "trusted",
+  "entry": "tiktools-tiktok-connector",
+  "protocolVersion": 1,
+  "capabilities": [],
+  "tags": ["integrated"],
+  "actionTypes": [
+    {
+      "id": "tiktools.tiktok.connect",
+      "title": { "default": "Connect to TikTok LIVE" }
+    },
+    {
+      "id": "tiktools.tiktok.disconnect",
+      "title": { "default": "Disconnect from TikTok LIVE" }
+    },
+    {
+      "id": "tiktools.tiktok.pick",
+      "title": { "default": "Pick a TikTok LIVE room" }
+    },
+    {
+      "id": "tiktools.tiktok.channels",
+      "title": { "default": "Browse TikTok LIVE rooms" }
+    },
+    {
+      "id": "tiktools.tiktok.creatorRoom",
+      "title": { "default": "Resolve creator room" }
+    },
+    {
+      "id": "tiktools.tiktok.drainEvents",
+      "title": { "default": "Drain TikTok LIVE events" }
+    },
+    {
+      "id": "tiktools.tiktok.status",
+      "title": { "default": "Read TikTok connector status" }
+    }
+  ]
+}

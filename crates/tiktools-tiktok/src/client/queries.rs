@@ -47,7 +47,7 @@ impl NativeTikTokClient {
         };
         let preset = default_preset();
         let mut client = ttl_live_discovery::DiscoveryClient::new(&preset)
-            .map_err(discovery::DiscoveryFailure::from_error)?
+            .map_err(discovery::failure_from_error)?
             .with_session(session.cookie_string());
         let mut result = client.live_channels_page(keyword, offset).await;
         let session_expired = match &result {
@@ -63,7 +63,7 @@ impl NativeTikTokClient {
                     Ok(refreshed) => {
                         session = refreshed;
                         client = ttl_live_discovery::DiscoveryClient::new(&preset)
-                            .map_err(discovery::DiscoveryFailure::from_error)?
+                            .map_err(discovery::failure_from_error)?
                             .with_session(session.cookie_string());
                         result = client.live_channels_page(keyword, offset).await;
                     }
@@ -72,9 +72,12 @@ impl NativeTikTokClient {
             }
         }
         match result {
-            Ok(rooms) => Ok(rooms.into_iter().map(Into::into).collect()),
+            Ok(rooms) => Ok(rooms
+                .into_iter()
+                .map(discovery::live_room_from_upstream)
+                .collect()),
             Err(error) => {
-                let failure = discovery::DiscoveryFailure::from_error(error);
+                let failure = discovery::failure_from_error(error);
                 if failure.kind == discovery::DiscoveryFailureKind::RateLimited {
                     self.cooldown.extend(Duration::from_secs(30)).await;
                 }

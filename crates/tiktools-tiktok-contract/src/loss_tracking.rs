@@ -10,8 +10,14 @@ use std::{
         Arc, Mutex,
     },
 };
-use tiktools_plugin_api::sync::recover_mutex;
 use tokio::sync::broadcast;
+
+fn recover_mutex<'a, T>(mutex: &'a Mutex<T>, name: &'static str) -> std::sync::MutexGuard<'a, T> {
+    mutex.lock().unwrap_or_else(|poisoned| {
+        tracing::warn!(name, "mutex poisoned; recovering inner state");
+        poisoned.into_inner()
+    })
+}
 
 use crate::{ClientEvent, StampedClientEvent};
 
@@ -134,7 +140,8 @@ impl History {
 }
 
 /// Host-internal identity derived from the native Connected event, when known.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct LostGeneration {
     pub generation: u64,
     pub creator: Option<String>,
@@ -154,7 +161,7 @@ pub enum TrackedReceiveError {
 type PauseBarriers = Option<(Arc<std::sync::Barrier>, Arc<std::sync::Barrier>)>;
 
 #[derive(Clone, Default)]
-pub(crate) struct LossTracker {
+pub struct LossTracker {
     history: Arc<Mutex<History>>,
     uncertainty: Arc<AtomicU64>,
     untracked_inflight: Arc<AtomicUsize>,
@@ -167,7 +174,7 @@ impl LossTracker {
     /// Record and broadcast under the same short nonblocking admission. A
     /// contending sender broadcasts normally but invalidates attribution for
     /// existing subscribers, because the ordering can no longer be proven.
-    pub(crate) fn send(
+    pub fn send(
         &self,
         sender: &broadcast::Sender<StampedClientEvent>,
         generation: u64,
@@ -207,10 +214,7 @@ impl LossTracker {
         }
     }
 
-    pub(crate) fn subscribe(
-        &self,
-        sender: &broadcast::Sender<StampedClientEvent>,
-    ) -> TrackedReceiver {
+    pub fn subscribe(&self, sender: &broadcast::Sender<StampedClientEvent>) -> TrackedReceiver {
         let history = recover_mutex(&self.history, "tiktok loss history");
         // Snapshot before subscribing: a producer that fails try_lock during
         // either step changes this epoch before it emits its untracked event.

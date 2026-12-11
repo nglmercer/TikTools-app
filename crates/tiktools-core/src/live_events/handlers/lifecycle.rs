@@ -43,6 +43,10 @@ impl AppCore {
                     .publish_domain(crate::events::DomainEvent::CreatorChanged { unique_id: None });
                 tracing::info!(%reason, "TikTok live disconnected");
             }
+            ClientEvent::TransportGap { .. } => {
+                // Transport gaps are accounted by the pump before admission;
+                // they carry no live content for the ordered handler.
+            }
             ClientEvent::Error { phase, message } => {
                 let phase_name = match phase {
                     tiktools_tiktok::ErrorPhase::Connect => "connect",

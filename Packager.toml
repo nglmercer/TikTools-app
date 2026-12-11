@@ -26,6 +26,10 @@ main = true
 path = "tiktools-toolchain"
 main = false
 
+[[binaries]]
+path = "tiktools-tiktok-connector"
+main = false
+
 [deb]
 depends = [
   "libgtk-3-0 | libgtk-3-0t64",

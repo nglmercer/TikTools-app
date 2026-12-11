@@ -120,7 +120,8 @@ pub(crate) async fn admit_stamped_event(
         lifecycle @ (ClientEvent::Connected(_)
         | ClientEvent::Reconnecting { .. }
         | ClientEvent::Disconnected { .. }
-        | ClientEvent::Error { .. }) => {
+        | ClientEvent::Error { .. }
+        | ClientEvent::TransportGap { .. }) => {
             tokio::select! {
                 biased;
                 () = core.live_admission.cancelled() => {

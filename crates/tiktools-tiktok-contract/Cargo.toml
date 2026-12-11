@@ -1,0 +1,20 @@
+[package]
+name = "tiktools-tiktok-contract"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Shared serializable TikTok LIVE connector contracts"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tokio.workspace = true
+ttl-live-events.workspace = true
+url.workspace = true
+
+[dev-dependencies]
+prost = "0.14"
+ttl-live-proto.workspace = true

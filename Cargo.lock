@@ -5613,7 +5613,7 @@ dependencies = [
  "tiktools-plugin-registry",
  "tiktools-plugin-sdk",
  "tiktools-plugin-store",
- "tiktools-tiktok",
+ "tiktools-tiktok-contract",
  "tiktools-toolchain-contract",
  "tiktools-widget-template",
  "tokio",
@@ -5849,6 +5849,7 @@ dependencies = [
  "thiserror 2.0.21",
  "tiktools-plugin-api",
  "tiktools-plugin-sdk",
+ "tiktools-tiktok-contract",
  "tiktools-tls",
  "tokio",
  "tokio-util",
@@ -5860,6 +5861,34 @@ dependencies = [
  "ttl-sign-core",
  "ttl-sign-embedded",
  "ttl-sign-headless",
+]
+
+[[package]]
+name = "tiktools-tiktok-connector"
+version = "4.7.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tiktools-plugin-sdk",
+ "tiktools-tiktok",
+ "tiktools-tiktok-contract",
+ "tokio",
+ "tracing",
+]
+
+[[package]]
+name = "tiktools-tiktok-contract"
+version = "4.7.0"
+dependencies = [
+ "prost",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "ttl-live-events",
+ "ttl-live-proto",
+ "url",
 ]
 
 [[package]]

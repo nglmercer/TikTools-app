@@ -1,0 +1,20 @@
+[package]
+name = "tiktools-tiktok-connector"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Builtin TikTok LIVE connector process plugin"
+
+[[bin]]
+name = "tiktools-tiktok-connector"
+path = "src/main.rs"
+
+[dependencies]
+tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk" }
+tiktools-tiktok = { path = "../tiktools-tiktok" }
+tiktools-tiktok-contract = { path = "../tiktools-tiktok-contract" }
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tracing.workspace = true

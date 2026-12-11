@@ -1,72 +1,14 @@
 //! Connection task ownership. Replacement waits for cancellation to complete;
 //! an uncooperative initialization retains its handle and blocks replacements.
-use crate::{ClientEvent, ConnectionInfo, TikTokError};
-use serde::Serialize;
+use crate::{ConnectionInfo, ConnectionSnapshot, ConnectionState, TikTokError};
 use std::{future::Future, time::Duration};
-use tokio::sync::{broadcast, oneshot, watch, Mutex};
+use tokio::sync::{oneshot, watch, Mutex};
 use tokio_util::sync::CancellationToken;
 
 const TEARDOWN_DEADLINE: Duration = Duration::from_secs(5);
 const NETWORK_DEADLINE: Duration = Duration::from_secs(60);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub enum ConnectionState {
-    Idle,
-    Connecting,
-    Connected,
-    Reconnecting,
-    Disconnecting,
-    Failed,
-}
-
-#[derive(Debug, Clone, Copy, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub struct ConnectionSnapshot {
-    pub generation: u64,
-    pub state: ConnectionState,
-}
-
-#[derive(Debug, Clone)]
-pub struct StampedClientEvent {
-    pub generation: u64,
-    pub event: ClientEvent,
-}
-
-#[derive(Clone)]
-pub(super) struct EventSender {
-    legacy: broadcast::Sender<ClientEvent>,
-    stamped: broadcast::Sender<StampedClientEvent>,
-    loss: crate::loss_tracking::LossTracker,
-}
-
-impl EventSender {
-    pub(super) fn new() -> Self {
-        Self {
-            legacy: broadcast::channel(512).0,
-            stamped: broadcast::channel(512).0,
-            loss: crate::loss_tracking::LossTracker::default(),
-        }
-    }
-    pub(super) fn send(&self, generation: u64, event: ClientEvent) {
-        // Preserve the public stream for existing consumers. With no legacy
-        // consumers, avoid retaining a second copy of every event.
-        if self.legacy.receiver_count() > 0 {
-            let _ = self.legacy.send(event.clone());
-        }
-        self.loss.send(&self.stamped, generation, event);
-    }
-    pub(super) fn subscribe(&self) -> broadcast::Receiver<ClientEvent> {
-        self.legacy.subscribe()
-    }
-    pub(super) fn subscribe_stamped(&self) -> broadcast::Receiver<StampedClientEvent> {
-        self.stamped.subscribe()
-    }
-
-    pub(super) fn subscribe_stamped_with_loss(&self) -> crate::TrackedReceiver {
-        self.loss.subscribe(&self.stamped)
-    }
-}
+pub(super) type EventSender = crate::ClientEventSender;
 
 #[derive(Clone)]
 pub(super) struct LifecycleState(watch::Sender<ConnectionSnapshot>);
@@ -242,6 +184,7 @@ pub(super) async fn interruptible<T>(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ClientEvent;
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::Arc;
 

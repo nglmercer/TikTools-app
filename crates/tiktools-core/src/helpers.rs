@@ -468,6 +468,7 @@ pub(crate) fn client_event_kind(event: &ClientEvent) -> &'static str {
         ClientEvent::Reconnecting { .. } => "reconnecting",
         ClientEvent::Disconnected { .. } => "disconnected",
         ClientEvent::Error { .. } => "error",
+        ClientEvent::TransportGap { .. } => "transport-gap",
     }
 }
 
