@@ -18,6 +18,9 @@ const USAGE: &str = "\
 tiktools-plugin dev stage [dir] --into <dev-plugins-dir> [--entry <built-entry>]
 tiktools-plugin dev compile-artifacts [dir] --staged <staged-plugin-dir>
 tiktools-plugin dev watch [dir] --into <dev-plugins-dir> [--interval-ms 1000] [--once]";
+// Bump together with scripts/lib/devkit.ts when the artifact command or its
+// output becomes incompatible with the checkout's development host.
+const ARTIFACT_PROTOCOL_VERSION: u32 = 1;
 const IGNORED: [&str; 6] = [
     "target",
     "node_modules",
@@ -32,6 +35,10 @@ pub(crate) fn run(raw: &[String]) -> CommandResult {
         println!("{USAGE}");
         return Ok(());
     };
+    if verb == "artifact-protocol" && rest.is_empty() {
+        println!("{ARTIFACT_PROTOCOL_VERSION}");
+        return Ok(());
+    }
     let args = Args::parse(rest);
     let manifest = manifest_path(args.positional(0));
     match verb.as_str() {
