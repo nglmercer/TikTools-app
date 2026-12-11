@@ -34,6 +34,32 @@
 - Web: `bun scripts/task.ts frontend-lint` (oxlint-vize + lint-custom + vue-tsc), `bun scripts/task.ts test web <filter>`
 - Contracts: `bun run check`
 
+## Forge: feedback loop for actions and toolkits
+
+Forge keeps this project fast instead of carrying deprecated or slow toolkits by
+habit. It audits every GitHub Actions workflow (`.github/workflows/`) and every
+toolkit they pin, measures before and after each change, and replaces a toolkit
+only with evidence of maintenance, deprecation state, and measured time.
+
+- The tracking issue is [memelser/TikTools-app#159](https://github.com/memelser/TikTools-app/issues/159).
+  Keep it as the parent for Forge work; after the docs-only first step, change
+  one workflow per PR.
+- When you find any problem, bug, divergence, or future improvement — in
+  actions, toolkits, dependencies, or unrelated code you happened to inspect —
+  do not silence it and do not just mention it in chat. Create a GitHub issue
+  in memelser/TikTools-app, label it `pending` (plus `forge` when it belongs to
+  Forge), and link it in your handoff. If it is already tracked, link the
+  existing issue instead of duplicating it.
+- When the cause belongs to another project, also report it upstream (issue,
+  and a PR when the fix is small) and link the upstream report from the local
+  pending issue. The local issue stays `pending` until there is an upstream
+  answer or a local fix; removing the label is the resolution, not filing it.
+- Never silence a divergence locally (ignore comments, lint exclusions,
+  timeout bumps, dependency pins) without linking the local pending issue
+  and, when applicable, the upstream report.
+- Record measured durations when you change a workflow. A slower or equal
+  result is not an optimization, however modern the replacement looks.
+
 ## Experimental Vize typecheck (upstream collaboration)
 
 - `bun scripts/task.ts frontend-typecheck:vize` typechecks `.vue` files through
