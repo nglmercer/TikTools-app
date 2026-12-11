@@ -333,12 +333,10 @@ fn runtime_plugin_roots(
         paths.plugins.clone(),
         paths.development_plugins.clone(),
     );
-    if let Some(path) = stage_integrated_toolchain(paths) {
-        insert_integrated_root(&mut roots, path);
-    }
-    #[cfg(feature = "native-tiktok")]
-    if let Some(path) = stage_integrated_tiktok_connector(paths) {
-        insert_integrated_root(&mut roots, path);
+    for provider in integrated_process_providers() {
+        if let Some(path) = stage_integrated_process(paths, &provider) {
+            insert_integrated_root(&mut roots, path);
+        }
     }
     if optional_default_builtin
         && std::fs::symlink_metadata(&paths.builtin_plugins)
@@ -358,7 +356,7 @@ fn insert_integrated_root(
 ) {
     // Later roots win an id conflict. The integrated provider must override
     // user packages that accidentally or maliciously claim its id, while a
-    // development root still wins for local iteration on the toolchain.
+    // development root still wins for local iteration on an integrated provider.
     if roots.iter().any(|root| root.path == path) {
         return;
     }
@@ -375,30 +373,33 @@ fn insert_integrated_root(
     );
 }
 
-/// Stages the compiler executable as a built-in process plugin package. The
-/// loader requires every entry to canonicalize inside its package root, so
-/// the executable is copied rather than symlinked. Missing development
-/// binaries are non-fatal: widget compilation then reports one structured
-/// diagnostic instead of preventing the rest of the host from starting.
-fn stage_integrated_toolchain(paths: &AppPaths) -> Option<std::path::PathBuf> {
-    stage_integrated_process(
-        paths,
-        tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID,
-        tiktools_toolchain_contract::TOOLCHAIN_BINARY_NAME,
-        "TIKTOOLS_TOOLCHAIN_BIN",
-        integrated_toolchain_manifest,
-    )
+/// Registration catalog for executable providers shipped with the host.
+/// Adding a builtin provider is data-first: declare its stable plugin id,
+/// binary and manifest here; discovery, staging, dependency order and loader
+/// precedence stay shared instead of growing provider-specific host code.
+#[derive(Clone, Copy)]
+struct IntegratedProcessProvider {
+    plugin_id: &'static str,
+    binary_name: &'static str,
+    binary_env: &'static str,
+    manifest: fn(&str) -> serde_json::Value,
 }
 
-#[cfg(feature = "native-tiktok")]
-fn stage_integrated_tiktok_connector(paths: &AppPaths) -> Option<std::path::PathBuf> {
-    stage_integrated_process(
-        paths,
-        tiktools_tiktok::TIKTOK_CONNECTOR_PLUGIN_ID,
-        tiktools_tiktok::TIKTOK_CONNECTOR_BINARY_NAME,
-        "TIKTOOLS_TIKTOK_CONNECTOR_BIN",
-        integrated_tiktok_connector_manifest,
-    )
+fn integrated_process_providers() -> Vec<IntegratedProcessProvider> {
+    let mut providers = vec![IntegratedProcessProvider {
+        plugin_id: tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID,
+        binary_name: tiktools_toolchain_contract::TOOLCHAIN_BINARY_NAME,
+        binary_env: "TIKTOOLS_TOOLCHAIN_BIN",
+        manifest: integrated_toolchain_manifest,
+    }];
+    #[cfg(feature = "native-tiktok")]
+    providers.push(IntegratedProcessProvider {
+        plugin_id: tiktools_tiktok::TIKTOK_CONNECTOR_PLUGIN_ID,
+        binary_name: tiktools_tiktok::TIKTOK_CONNECTOR_BINARY_NAME,
+        binary_env: "TIKTOOLS_TIKTOK_CONNECTOR_BIN",
+        manifest: integrated_tiktok_connector_manifest,
+    });
+    providers
 }
 
 /// Stages one executable as a built-in process plugin package. The loader
@@ -407,12 +408,10 @@ fn stage_integrated_tiktok_connector(paths: &AppPaths) -> Option<std::path::Path
 /// are non-fatal: the host starts and the capability reports unavailable.
 fn stage_integrated_process(
     paths: &AppPaths,
-    plugin_id: &str,
-    binary_name: &str,
-    binary_env: &str,
-    manifest: fn(&str) -> serde_json::Value,
+    provider: &IntegratedProcessProvider,
 ) -> Option<std::path::PathBuf> {
-    let binary = integrated_binary(binary_env, binary_name)?;
+    let plugin_id = provider.plugin_id;
+    let binary = integrated_binary(provider.binary_env, provider.binary_name)?;
     let root = paths.data.join("integrated-plugins");
     let package = root.join(plugin_id);
     if let Err(error) = std::fs::create_dir_all(&package) {
@@ -467,7 +466,7 @@ fn stage_integrated_process(
             return None;
         }
     }
-    let manifest = manifest(&name.to_string_lossy());
+    let manifest = (provider.manifest)(&name.to_string_lossy());
     let manifest = serde_json::to_string_pretty(&manifest).ok()?;
     let manifest_path = package.join("plugin.json");
     if std::fs::read_to_string(&manifest_path).ok().as_deref() != Some(manifest.as_str()) {
@@ -641,6 +640,28 @@ mod inventory_root_tests {
             Some("tiktools-tiktok-connector")
         );
         tiktools_plugin_api::PluginManifest::from_json_str(&manifest.to_string()).unwrap();
+    }
+
+    #[test]
+    fn integrated_process_providers_have_unique_stable_ids() {
+        let providers = integrated_process_providers();
+        assert!(
+            providers
+                .iter()
+                .any(|provider| provider.plugin_id
+                    == tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID)
+        );
+        #[cfg(feature = "native-tiktok")]
+        assert!(providers
+            .iter()
+            .any(|provider| provider.plugin_id == tiktools_tiktok::TIKTOK_CONNECTOR_PLUGIN_ID));
+        let mut ids = providers
+            .iter()
+            .map(|provider| provider.plugin_id)
+            .collect::<Vec<_>>();
+        ids.sort_unstable();
+        ids.dedup();
+        assert_eq!(ids.len(), providers.len());
     }
 
     #[test]
