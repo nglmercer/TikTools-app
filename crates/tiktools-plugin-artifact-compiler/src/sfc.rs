@@ -121,9 +121,9 @@ pub fn compile_plugin_sfcs_into(cache_dir: &Path, plugin_id: &str, install_dir: 
         };
         // The import map is unavailable inside the strict plugin CSP (inline
         // scripts are blocked), so compiled artifacts cannot resolve the bare
-        // `vue` specifier at runtime. Rewrite it to the absolute host-resource
-        // URL — resolution is a build-time concern and the installer is the
-        // build system for these artifacts. Both quote styles appear: vize
+        // `vue` specifier at runtime. Rewrite it to the transport-independent
+        // relative host-resource URL — resolution is a build-time concern and
+        // the installer is the build system for these artifacts. Both quote styles appear: vize
         // emits double quotes while re-emitted user code may keep single ones.
         let (code, unresolved) =
             rewrite_module_imports(&component.code, plugin_id, relative, &catalog);

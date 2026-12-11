@@ -933,6 +933,38 @@ async fn queued_call_timeout_does_not_retire_a_process_instance() {
 }
 
 #[tokio::test]
+async fn application_level_call_rejection_keeps_the_worker_running() {
+    let (manager, root) = scripted_manager(
+        &["rejects"],
+        Arc::new(|_| {
+            Err(PluginLoaderError::CallRejected(
+                "[invalid_params] missing host".to_owned(),
+            ))
+        }),
+    );
+    manager.start("rejects").unwrap();
+
+    let failed = manager
+        .call_with_deadline(
+            "rejects",
+            &serde_json::json!({"type": "poll"}),
+            Instant::now() + Duration::from_secs(5),
+        )
+        .await;
+
+    assert!(
+        matches!(failed, Err(PluginLoaderError::CallRejected(_))),
+        "got {failed:?}"
+    );
+    assert!(
+        manager.is_running("rejects"),
+        "a well-formed plugin error must not retire the runtime"
+    );
+    manager.stop_all();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
 async fn retired_workers_are_reaped_on_restart() {
     use std::sync::atomic::{AtomicU64, Ordering};
     let calls = Arc::new(AtomicU64::new(0));

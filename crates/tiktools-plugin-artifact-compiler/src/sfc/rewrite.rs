@@ -9,15 +9,13 @@ use super::*;
 /// would cache a module the browser cannot execute.
 pub(super) fn rewrite_module_imports(
     code: &str,
-    plugin_id: &str,
+    _plugin_id: &str,
     importer: &Path,
     catalog: &ModuleCatalog,
 ) -> (String, Vec<String>) {
-    let code = rewrite_vue_imports(code, plugin_id);
-    let code = rewrite_plugin_ui_imports(&code, plugin_id);
     let mut unresolved = BTreeSet::new();
     let rewritten = RELATIVE_MODULE_SPECIFIER
-        .replace_all(&code, |captures: &regex::Captures<'_>| {
+        .replace_all(code, |captures: &regex::Captures<'_>| {
             let specifier = captures.name("spec").expect("spec capture").as_str();
             let Some(target) = resolve_module_specifier(specifier, importer, catalog) else {
                 unresolved.insert(specifier.to_owned());
@@ -35,6 +33,12 @@ pub(super) fn rewrite_module_imports(
             )
         })
         .into_owned();
+    // Host resources are rewritten only after package-relative resolution:
+    // their transport-independent specifiers are themselves `../`-relative
+    // inside `__tiktools`, but they must never be interpreted as source-tree
+    // module references.
+    let rewritten = rewrite_vue_imports(&rewritten, importer);
+    let rewritten = rewrite_plugin_ui_imports(&rewritten, importer);
     (rewritten, unresolved.into_iter().collect())
 }
 
@@ -254,12 +258,34 @@ pub(super) fn artifact_module_specifier(importer: &Path, target: &Path) -> Optio
     Some(specifier)
 }
 
+/// Returns the module specifier from one mirrored artifact back to a resource
+/// at the root of `__tiktools/`. Artifacts always live below the cache's extra
+/// `sfc/` directory, so the importer's package depth plus that root determines
+/// how many `..` segments are needed. Keeping the URL relative is important:
+/// package entrypoints load host resources through transport-specific prefixes
+/// (`/__plugins/<token>/...` on local-web, custom protocols on desktop), and an
+/// absolute compiled URL would make the browser load a second copy of the Vue
+/// runtime even though both responses serve the same bytes.
+fn host_resource_specifier(importer: &Path, target: &str) -> String {
+    let package_depth = importer
+        .parent()
+        .map(|parent| {
+            parent
+                .components()
+                .filter(|component| matches!(component, Component::Normal(_)))
+                .count()
+        })
+        .unwrap_or(0);
+    let depth = package_depth + 1;
+    format!("{}{}", "../".repeat(depth), target)
+}
+
 /// Rewrites the narrow first-party plugin-ui surface to host resources. This
 /// is intentionally not general bare-package resolution: only the documented
 /// broker, tour, icon, DOM-kit and guide modules are part of the no-build
 /// contract, and unsupported subpaths remain invalid instead of resolving
 /// accidentally.
-pub(super) fn rewrite_plugin_ui_imports(code: &str, plugin_id: &str) -> String {
+pub(super) fn rewrite_plugin_ui_imports(code: &str, importer: &Path) -> String {
     FIRST_PARTY_PLUGIN_UI_SPECIFIER
         .replace_all(code, |captures: &regex::Captures<'_>| {
             let specifier = captures.name("spec").expect("spec capture").as_str();
@@ -274,16 +300,17 @@ pub(super) fn rewrite_plugin_ui_imports(code: &str, plugin_id: &str) -> String {
             };
             let prefix = captures.name("prefix").expect("prefix capture").as_str();
             let suffix = captures.name("suffix").expect("suffix capture").as_str();
-            format!("{prefix}/{plugin_id}/__tiktools/plugin-ui/{module}{suffix}")
+            let target = host_resource_specifier(importer, &format!("plugin-ui/{module}"));
+            format!("{prefix}{target}{suffix}")
         })
         .into_owned()
 }
 
-/// Rewrites bare `vue` module specifiers to the absolute host-resource URL
-/// serving the vendored runtime. Absolute paths survive the Windows WebView2
-/// protocol rewrite unchanged (only scheme and host differ there).
-pub(super) fn rewrite_vue_imports(code: &str, plugin_id: &str) -> String {
-    let target = format!("/{plugin_id}/__tiktools/vue.js");
+/// Rewrites bare `vue` module specifiers to the vendored runtime through the
+/// same host-resource base package entrypoints use. This keeps one browser
+/// module identity for Vue across the entrypoint and compiled artifacts.
+pub(super) fn rewrite_vue_imports(code: &str, importer: &Path) -> String {
+    let target = host_resource_specifier(importer, "vue.js");
     code.replace("from \"vue\"", &format!("from \"{target}\""))
         .replace("from 'vue'", &format!("from '{target}'"))
         .replace("import\"vue\"", &format!("import\"{target}\""))

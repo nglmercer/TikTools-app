@@ -74,9 +74,32 @@ export function tokenizeTemplate(source: string, errorRange?: HighlightErrorRang
     emit(null, index, stop);
     index = stop;
   }
+  const merged = mergeAdjacentTokens(tokens);
   return errorRange
-    ? markError(tokens, errorRange)
-    : tokens.map((token) => ({ kind: token.kind, text: token.text }));
+    ? markError(merged, errorRange)
+    : merged.map((token) => ({ kind: token.kind, text: token.text }));
+}
+
+/**
+ * Coalesces adjacent same-class tokens without changing the highlighted
+ * text. Script scanning intentionally emits punctuation and whitespace one
+ * character at a time; rendering that directly creates tens of thousands of
+ * Vue nodes for a maximum-size document and can freeze the editor while
+ * typing. Merging is lossless because token concatenation and classes are
+ * unchanged.
+ */
+function mergeAdjacentTokens(tokens: OffsetToken[]): OffsetToken[] {
+  const merged: OffsetToken[] = [];
+  for (const token of tokens) {
+    const previous = merged.at(-1);
+    if (previous && previous.kind === token.kind && previous.end === token.start) {
+      previous.text += token.text;
+      previous.end = token.end;
+    } else {
+      merged.push({ ...token });
+    }
+  }
+  return merged;
 }
 
 function markError(tokens: OffsetToken[], range: HighlightErrorRange): HighlightToken[] {
@@ -198,6 +221,14 @@ function tokenizeTag(source: string, start: number, emit: Emit): number {
     if (char === '/' && source[index + 1] === '>') {
       emit('tk-tag', index, index + 2);
       return index + 2;
+    }
+    if (char === '/') {
+      // A stray slash inside a malformed tag is not a self-close marker.
+      // Consume it explicitly: attribute scanning stops at '/', so without
+      // this branch an intermediate edit such as `<p</template>` loops forever.
+      emit(null, index, index + 1);
+      index += 1;
+      continue;
     }
     if (/\s/.test(char)) {
       emit(null, index, index + 1);

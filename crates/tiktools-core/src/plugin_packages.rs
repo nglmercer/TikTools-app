@@ -26,46 +26,63 @@ const REVIEW_TTL: Duration = Duration::from_secs(30 * 60);
 const MAX_REVIEWS: usize = 16;
 const CACHE_LIMIT_BYTES: u64 = 1024 * 1024 * 1024;
 
-/// Routes install-time artifact compilation through the integrated toolchain
-/// process. Compilation failures stay non-fatal exactly like the former
-/// embedded implementation: activation has already committed, so a missing
-/// artifact degrades the plugin UI instead of rolling back the package.
+static ARTIFACT_COMPILE_GATE: Mutex<()> = Mutex::new(());
+
+/// Routes artifact compilation through the integrated toolchain process.
+/// The gate serializes install-time and on-demand recompilation: concurrent
+/// callers otherwise delete and recreate the same cache directory. Compilation
+/// failures stay non-fatal exactly like the former embedded implementation.
+pub(crate) fn compile_plugin_artifacts_through_toolchain(
+    plugins: &PluginManager,
+    cache_dir: &Path,
+    plugin_id: &str,
+    install_dir: &Path,
+) {
+    use tiktools_toolchain_contract::{
+        CompilePluginArtifactsRequest, COMPILE_PLUGIN_ARTIFACTS_ACTION, TOOLCHAIN_PLUGIN_ID,
+    };
+
+    let _guard = recover_mutex(&ARTIFACT_COMPILE_GATE, "plugin artifact compilation");
+    let result = (|| -> Result<(), String> {
+        plugins
+            .start_generation(TOOLCHAIN_PLUGIN_ID)
+            .map_err(|error| error.to_string())?;
+        let request = serde_json::to_value(CompilePluginArtifactsRequest {
+            cache_dir: cache_dir.to_path_buf(),
+            plugin_id: plugin_id.to_owned(),
+            install_dir: install_dir.to_path_buf(),
+        })
+        .map_err(|error| error.to_string())?;
+        let call = serde_json::json!({
+            "type": "action",
+            "action": {
+                "typeId": COMPILE_PLUGIN_ARTIFACTS_ACTION,
+                "config": request,
+            },
+            "event": {},
+        });
+        plugins
+            .call_blocking_with_timeout(TOOLCHAIN_PLUGIN_ID, &call, Duration::from_secs(30))
+            .map_err(|error| error.to_string())?;
+        Ok(())
+    })();
+    if let Err(error) = result {
+        tracing::warn!(plugin = plugin_id, %error, "integrated plugin artifact compilation failed");
+    }
+}
+
 struct ProcessArtifactCompiler {
     plugins: Arc<PluginManager>,
 }
 
 impl ArtifactCompiler for ProcessArtifactCompiler {
     fn compile_artifacts(&self, cache_dir: &Path, plugin_id: &str, install_dir: &Path) {
-        use tiktools_toolchain_contract::{
-            CompilePluginArtifactsRequest, COMPILE_PLUGIN_ARTIFACTS_ACTION, TOOLCHAIN_PLUGIN_ID,
-        };
-
-        let result = (|| -> Result<(), String> {
-            self.plugins
-                .start_generation(TOOLCHAIN_PLUGIN_ID)
-                .map_err(|error| error.to_string())?;
-            let request = serde_json::to_value(CompilePluginArtifactsRequest {
-                cache_dir: cache_dir.to_path_buf(),
-                plugin_id: plugin_id.to_owned(),
-                install_dir: install_dir.to_path_buf(),
-            })
-            .map_err(|error| error.to_string())?;
-            let call = serde_json::json!({
-                "type": "action",
-                "action": {
-                    "typeId": COMPILE_PLUGIN_ARTIFACTS_ACTION,
-                    "config": request,
-                },
-                "event": {},
-            });
-            self.plugins
-                .call_blocking_with_timeout(TOOLCHAIN_PLUGIN_ID, &call, Duration::from_secs(30))
-                .map_err(|error| error.to_string())?;
-            Ok(())
-        })();
-        if let Err(error) = result {
-            tracing::warn!(plugin = plugin_id, %error, "integrated plugin artifact compilation failed");
-        }
+        compile_plugin_artifacts_through_toolchain(
+            &self.plugins,
+            cache_dir,
+            plugin_id,
+            install_dir,
+        );
     }
 }
 

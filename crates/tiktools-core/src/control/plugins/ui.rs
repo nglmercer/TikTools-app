@@ -25,6 +25,39 @@ pub(super) fn is_confined_ui_entry(entry: &str) -> bool {
         })
 }
 
+#[cfg(feature = "plugin-install")]
+fn artifact_cache_current(cache: &std::path::Path) -> bool {
+    std::fs::read_to_string(cache.join(tiktools_toolchain_contract::ARTIFACT_FORMAT_FILE))
+        .ok()
+        .is_some_and(|version| {
+            version.trim() == tiktools_toolchain_contract::ARTIFACT_FORMAT_VERSION
+        })
+}
+
+/// Recompiles installed-plugin artifacts once when their cache predates the
+/// versioned compiler output. Install and rollback already compile explicitly;
+/// this path covers plugins that were installed before a host/toolchain
+/// upgrade changed the artifact format. Development caches belong to the dev
+/// CLI and are never rewritten by the host.
+#[cfg(feature = "plugin-install")]
+fn ensure_current_artifacts(
+    core: &AppCore,
+    plugin: &tiktools_plugin_loader::DiscoveredPlugin,
+    cache: &std::path::Path,
+) {
+    if plugin.source == tiktools_plugin_loader::PluginSource::Development
+        || artifact_cache_current(cache)
+    {
+        return;
+    }
+    crate::plugin_packages::compile_plugin_artifacts_through_toolchain(
+        &core.plugins,
+        cache,
+        &plugin.manifest.id,
+        &plugin.directory,
+    );
+}
+
 impl AppCore {
     /// Resolves the isolated-UI target for a webview-mode plugin page.
     /// Fails when the plugin is missing, has no webview UI, the page is
@@ -103,6 +136,8 @@ impl AppCore {
             .map(|name| name.to_string_lossy().into_owned())
             .unwrap_or_else(|| "index.html".to_owned());
         let style_cache = self.plugin_style_cache(&plugin);
+        #[cfg(feature = "plugin-install")]
+        ensure_current_artifacts(self, &plugin, &style_cache);
         Ok(PluginUiAssets {
             id: manifest.id.clone(),
             name: manifest.name.clone(),
@@ -187,5 +222,27 @@ impl AppCore {
                 .join("plugin-styles")
                 .join(&plugin.manifest.id)
         }
+    }
+}
+
+#[cfg(all(test, feature = "plugin-install"))]
+mod tests {
+    use super::artifact_cache_current;
+
+    #[test]
+    fn artifact_cache_accepts_only_the_current_format_marker() {
+        let root = std::env::temp_dir().join(format!(
+            "tiktools-artifact-format-test-{}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        assert!(!artifact_cache_current(&root));
+        std::fs::write(
+            root.join(tiktools_toolchain_contract::ARTIFACT_FORMAT_FILE),
+            tiktools_toolchain_contract::ARTIFACT_FORMAT_VERSION,
+        )
+        .unwrap();
+        assert!(artifact_cache_current(&root));
+        let _ = std::fs::remove_dir_all(root);
     }
 }

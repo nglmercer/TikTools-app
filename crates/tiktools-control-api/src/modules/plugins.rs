@@ -126,7 +126,7 @@ pub struct PluginUiAssetsResult {
     pub asset_root: String,
     pub entry_file: String,
     pub page_ids: Vec<String>,
-    /// Install-time compiled-artifact cache (`__tiktools/sfc/**`, scoped
+    /// Compiled-artifact cache (`__tiktools/sfc/**`, scoped
     /// stylesheets). Local transports serve host resources from here; the
     /// desktop asset server resolves the same directory through core.
     #[serde(default)]

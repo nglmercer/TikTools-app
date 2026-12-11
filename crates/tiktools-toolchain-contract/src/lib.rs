@@ -13,6 +13,11 @@ pub const COMPILE_WIDGET_ACTION: &str = "tiktools.toolchain.compileWidget";
 pub const COMPILE_PLUGIN_ARTIFACTS_ACTION: &str = "tiktools.toolchain.compilePluginArtifacts";
 pub const TOOLCHAIN_BINARY_NAME: &str = "tiktools-toolchain";
 pub const MAX_TEMPLATE_BYTES: usize = 32 * 1024;
+/// Marker written beside compiled plugin artifacts when the complete
+/// styles+SFC artifact set matches this format version. Caches without the
+/// marker predate versioned compiler output and are recompiled once on demand.
+pub const ARTIFACT_FORMAT_FILE: &str = "artifact.format";
+pub const ARTIFACT_FORMAT_VERSION: &str = "1";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]

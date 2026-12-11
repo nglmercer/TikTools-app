@@ -8,7 +8,8 @@ use serde_json::Value;
 use tiktools_plugin_sdk::prelude::*;
 use tiktools_toolchain_contract::{
     CompilePluginArtifactsRequest, CompilePluginArtifactsResponse, CompileWidgetRequest,
-    CompileWidgetResponse, COMPILE_PLUGIN_ARTIFACTS_ACTION, COMPILE_WIDGET_ACTION,
+    CompileWidgetResponse, ARTIFACT_FORMAT_FILE, ARTIFACT_FORMAT_VERSION,
+    COMPILE_PLUGIN_ARTIFACTS_ACTION, COMPILE_WIDGET_ACTION,
 };
 
 fn validate_compile_artifacts_request(request: &CompilePluginArtifactsRequest) -> PluginResult<()> {
@@ -101,6 +102,20 @@ impl Plugin for ToolchainPlugin {
                     &request.plugin_id,
                     &request.install_dir,
                 );
+                // The marker is best-effort like compilation itself: a cache
+                // without it is simply recompiled on the next explicit install
+                // or UI access. It is written only after both compiler passes.
+                if let Err(error) = std::fs::create_dir_all(&request.cache_dir).and_then(|_| {
+                    std::fs::write(
+                        request.cache_dir.join(ARTIFACT_FORMAT_FILE),
+                        ARTIFACT_FORMAT_VERSION,
+                    )
+                }) {
+                    eprintln!(
+                        "plugin artifact format marker write failed for {}: {error}",
+                        request.plugin_id
+                    );
+                }
                 serde_json::to_value(CompilePluginArtifactsResponse { styles, sfcs }).map_err(
                     |error| {
                         PluginError::other(format!(
@@ -207,6 +222,10 @@ mod tests {
 
         assert!(!response.styles);
         assert_eq!(response.sfcs, 0);
+        assert_eq!(
+            std::fs::read_to_string(cache.join(ARTIFACT_FORMAT_FILE)).unwrap(),
+            ARTIFACT_FORMAT_VERSION
+        );
         let _ = std::fs::remove_dir_all(root);
     }
 

@@ -354,9 +354,9 @@ impl PluginManager {
             // an execution deadline expired, or a process call timed out
             // and will reclaim its late response on the next call; either
             // way the instance itself is healthy and stays.
-            error @ (PluginLoaderError::Timeout(_) | PluginLoaderError::QueueTimeout(_)) => {
-                Err(error)
-            }
+            error @ (PluginLoaderError::Timeout(_)
+            | PluginLoaderError::QueueTimeout(_)
+            | PluginLoaderError::CallRejected(_)) => Err(error),
             error => {
                 self.remove_failed_worker(id, token);
                 Err(error)
