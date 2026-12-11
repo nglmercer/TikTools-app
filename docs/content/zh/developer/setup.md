@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3dd24191fb33ac1ebfd42ca33e68a5a97537a89df09533c4588207ea6087daa5"
-translationRevision: "45d5894c226a273bc195b0e2f4970c4dacb660cf9a4b7e48255df162c2ea416e"
+sourceRevision: "a174cccede36c9fe9b3711389bdbc88fc2b7a1de706bd718ac08629e08815f98"
+translationRevision: "8bd20023738d2c033d8b83c3010af21a8066afd052cb400e2ee699f51c0c4e8a"
 order: 10
 ---
 
@@ -21,6 +21,14 @@ order: 10
 ## 平台设置 {#platform-setup}
 
 Windows 上安装 MSVC Build Tools、WebView2，以及供 vendored OpenSSL 使用的原生 Strawberry Perl。Cargo 包装器会发现 MSVC 环境和原生 Perl，同时保留明确设置的 `OPENSSL_SRC_PERL`/`PERL` 覆盖值。MSYS/Cygwin Perl 不适合此 MSVC 路径。LLVM 的 `lld-link` 为可选项。
+
+如果 Cargo 在检出 Vize 时报告 `path too long`，请在仓库中打开 PowerShell，并为当前会话设置一个简短且可写的 Cargo 主目录。如果无法写入 `C:\c`，请换成其他简短路径。先确认依赖检出成功，再启动应用。此操作不会修改 Git 设置或 Windows 注册表。
+
+```powershell
+$env:CARGO_HOME = 'C:\c'
+cargo fetch --locked
+bun run start
+```
 
 Ubuntu 24.04 桌面开发的 CI 依赖包含 `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev` 和 `pkg-config`。AppImage 打包还需要 GStreamer 开发元数据、base/good/libav 插件及其扫描器。可选的 `mold` 可加速 Linux 链接。Android/Termux 使用原生 Android 工具链，不使用这些桌面库。
 

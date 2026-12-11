@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3dd24191fb33ac1ebfd42ca33e68a5a97537a89df09533c4588207ea6087daa5"
-translationRevision: "62f30c303bb61e305480e537c6514a25828c7d7822b04798f5e8887e9826ef83"
+sourceRevision: "a174cccede36c9fe9b3711389bdbc88fc2b7a1de706bd718ac08629e08815f98"
+translationRevision: "dcaf403541d66f1f04e328d20f87f22ba9b600cd8d858091b1168a15d049aaed"
 order: 10
 ---
 
@@ -21,6 +21,14 @@ order: 10
 ## 環境別の準備 {#platform-setup}
 
 Windows は MSVC Build Tools、WebView2、同梱 OpenSSL 用のネイティブ Strawberry Perl を導入します。Cargo ラッパーは MSVC 環境とネイティブ Perl を検出し、明示的な `OPENSSL_SRC_PERL`/`PERL` 上書きを維持します。MSYS/Cygwin Perl はこの MSVC 経路に不適切です。LLVM の `lld-link` は任意です。
+
+Cargo が Vize の取得時に `path too long` を表示する場合は、リポジトリで PowerShell を開き、そのセッションで短い書き込み可能な Cargo ホームを使います。`C:\c` に書き込めない場合は別の短いパスに置き換えてください。最初に依存関係を取得できることを確認してからアプリを起動します。Git の設定や Windows レジストリは変更されません。
+
+```powershell
+$env:CARGO_HOME = 'C:\c'
+cargo fetch --locked
+bun run start
+```
 
 Ubuntu 24.04 の CI 依存関係には `libasound2-dev`、`libappindicator3-dev`、`libgtk-3-dev`、`libwebkit2gtk-4.1-dev`、`libxdo-dev`、`pkg-config` があります。AppImage 作成には GStreamer の開発情報、base/good/libav プラグイン、scanner も必要です。任意の `mold` は Linux リンクを高速化します。Android/Termux はこれらの代わりにネイティブ Android ツールチェーンを使います。
 

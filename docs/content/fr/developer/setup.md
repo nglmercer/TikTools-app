@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3dd24191fb33ac1ebfd42ca33e68a5a97537a89df09533c4588207ea6087daa5"
-translationRevision: "6a9da18f10ef56c23a272975990c7f3c08e86346de2dd5ae0a934771f5e35a96"
+sourceRevision: "a174cccede36c9fe9b3711389bdbc88fc2b7a1de706bd718ac08629e08815f98"
+translationRevision: "5ae9cfe991f3f36ca8eb8604a6a3f37ddc89cd6df19c11a7165f7fc0a69235e9"
 order: 10
 ---
 
@@ -21,6 +21,14 @@ Compiler les sources actuelles de `remake` sans modifier le profil installé de 
 ## Préparer la plateforme {#platform-setup}
 
 Sous Windows, installez MSVC Build Tools, WebView2 et Strawberry Perl natif pour OpenSSL embarqué. L’enveloppe Cargo détecte l’environnement MSVC et Perl natif, tout en préservant les surcharges explicites `OPENSSL_SRC_PERL`/`PERL`. MSYS/Cygwin Perl ne convient pas à ce parcours MSVC. `lld-link` de LLVM est facultatif.
+
+Si Cargo signale `path too long` lors de la récupération de Vize, ouvrez PowerShell dans le dépôt et utilisez un répertoire Cargo court et accessible en écriture pour cette session. Remplacez `C:\c` si ce dossier n’est pas accessible en écriture. Vérifiez d’abord la récupération, puis démarrez l’application. Cela ne modifie ni la configuration de Git ni le registre Windows.
+
+```powershell
+$env:CARGO_HOME = 'C:\c'
+cargo fetch --locked
+bun run start
+```
 
 Pour développer le bureau sous Ubuntu 24.04, les dépendances CI incluent `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` et `pkg-config`. L’empaquetage AppImage nécessite aussi les métadonnées de développement GStreamer, ses plugins base/good/libav et son scanner. L’outil facultatif `mold` accélère l’édition de liens Linux. Android/Termux utilise une chaîne d’outils Android native plutôt que ces bibliothèques de bureau.
 

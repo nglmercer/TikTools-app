@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3dd24191fb33ac1ebfd42ca33e68a5a97537a89df09533c4588207ea6087daa5"
-translationRevision: "3dd24191fb33ac1ebfd42ca33e68a5a97537a89df09533c4588207ea6087daa5"
+sourceRevision: "a174cccede36c9fe9b3711389bdbc88fc2b7a1de706bd718ac08629e08815f98"
+translationRevision: "a174cccede36c9fe9b3711389bdbc88fc2b7a1de706bd718ac08629e08815f98"
 order: 10
 ---
 
@@ -21,6 +21,14 @@ Build from the current `remake` source without changing the user's installed pro
 ## Platform setup {#platform-setup}
 
 On Windows install MSVC Build Tools, WebView2 and native Strawberry Perl for vendored OpenSSL. The Cargo wrapper discovers the MSVC environment and native Perl, preserving explicit `OPENSSL_SRC_PERL`/`PERL` overrides. MSYS/Cygwin Perl is unsuitable for this MSVC path. LLVM's `lld-link` is optional.
+
+If Cargo reports `path too long` while checking out Vize, open PowerShell in the repository and use a short, writable Cargo home for that session. Replace `C:\c` if that directory is not writable. Run the fetch first to confirm checkout succeeds, then start the app. This does not change Git settings or the Windows registry.
+
+```powershell
+$env:CARGO_HOME = 'C:\c'
+cargo fetch --locked
+bun run start
+```
 
 For Ubuntu 24.04 desktop development, the CI dependency set includes `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` and `pkg-config`. AppImage packaging also needs GStreamer's development metadata, base/good/libav plugins and its scanner. Optional `mold` accelerates Linux linking. Android/Termux uses a native Android toolchain rather than these desktop libraries.
 
