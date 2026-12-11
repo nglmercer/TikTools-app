@@ -380,6 +380,13 @@ impl LiveService {
         response.generation = response.generation.saturating_add(base);
         response.snapshot = PluginTikTokClient::translate_snapshot(base, response.snapshot);
         self.client.set_snapshot(response.snapshot);
+        // The native client broadcasts Connected before completing connect.
+        // Drain once before answering so a control-plane caller that reads
+        // status immediately observes the same ordering across the process
+        // boundary; the background drain keeps subsequent events flowing.
+        if let Err(error) = self.client.drain_once().await {
+            tracing::debug!(%error, "initial TikTok connector event drain failed");
+        }
         self.client.ensure_drain_task();
         Ok((response.generation, response.info.into()))
     }
@@ -401,6 +408,13 @@ impl LiveService {
         response.generation = response.generation.saturating_add(base);
         response.snapshot = PluginTikTokClient::translate_snapshot(base, response.snapshot);
         self.client.set_snapshot(response.snapshot);
+        // The native client broadcasts Connected before completing connect.
+        // Drain once before answering so a control-plane caller that reads
+        // status immediately observes the same ordering across the process
+        // boundary; the background drain keeps subsequent events flowing.
+        if let Err(error) = self.client.drain_once().await {
+            tracing::debug!(%error, "initial TikTok connector event drain failed");
+        }
         self.client.ensure_drain_task();
         Ok((response.generation, response.info.into()))
     }
