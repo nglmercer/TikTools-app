@@ -4,7 +4,7 @@ identifier = "com.nglmercer.tiktools"
 version = "4.7.0"
 publisher = "TikTools"
 description = "TikTools desktop application"
-homepage = "https://github.com/nglmercer/TikTools-app"
+homepage = "https://github.com/memelser/TikTools-app"
 authors = ["TikTools contributors"]
 category = "Utility"
 license-file = "LICENSE"
@@ -39,7 +39,7 @@ depends = [
 # so the Ubuntu-built AppImage also starts on Arch, Fedora, etc.
 # scripts/package-installers.ts installs the in-repo copy of this plugin into
 # cargo-packager's tool cache before packaging, so the URL is only a fallback.
-linuxdeploy-plugins = { "tiktoolswebkit" = "https://raw.githubusercontent.com/nglmercer/TikTools-app/remake/scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh" }
+linuxdeploy-plugins = { "tiktoolswebkit" = "https://raw.githubusercontent.com/memelser/TikTools-app/remake/scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh" }
 
 [nsis]
 installMode = "currentUser"

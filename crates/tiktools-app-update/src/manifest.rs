@@ -65,15 +65,6 @@ pub fn validate_manifest(
         return Err(ManifestError::UnsupportedFormat);
     }
     let url = &platform.url;
-    let mut expected_prefix =
-        Url::parse("https://github.com/nglmercer/TikTools-app/releases/download/")
-            .expect("static release origin is valid");
-    expected_prefix
-        .path_segments_mut()
-        .expect("static release URL is a base")
-        .pop_if_empty()
-        .push(&format!("v{}", release.version))
-        .push("");
     let extension = match target {
         "windows-x86_64" => "exe",
         "linux-x86_64" => "AppImage",
@@ -90,17 +81,34 @@ pub fn validate_manifest(
         "TikTools-{}-{asset_target}-installer.{extension}",
         release.version
     );
-    let prefix = expected_prefix.path();
-    let mut expected_paths = vec![format!("{prefix}{expected_file}")];
-    if target == "linux-x86_64" {
-        // Published channel heads before the asset-name fix used the full
-        // target in the AppImage file. Keep verifying those exact historical
-        // URLs so old feeds remain readable; new manifests still use the
-        // canonical name above.
-        expected_paths.push(format!(
-            "{prefix}TikTools-{}-linux-x86_64-installer.{extension}",
-            release.version
-        ));
+    // Current feeds publish under the memelser organization. Feeds published
+    // before the repository transfer still carry nglmercer URLs, and the
+    // transferred Pages feed keeps serving that snapshot until the next
+    // release regenerates it, so those exact historical URLs stay trusted.
+    let mut expected_paths = Vec::new();
+    for owner in ["memelser", "nglmercer"] {
+        let mut prefix_url = Url::parse(&format!(
+            "https://github.com/{owner}/TikTools-app/releases/download/"
+        ))
+        .expect("static release origin is valid");
+        prefix_url
+            .path_segments_mut()
+            .expect("static release URL is a base")
+            .pop_if_empty()
+            .push(&format!("v{}", release.version))
+            .push("");
+        let prefix = prefix_url.path().to_owned();
+        expected_paths.push(format!("{prefix}{expected_file}"));
+        if target == "linux-x86_64" {
+            // Published channel heads before the asset-name fix used the full
+            // target in the AppImage file. Keep verifying those exact historical
+            // URLs so old feeds remain readable; new manifests still use the
+            // canonical name above.
+            expected_paths.push(format!(
+                "{prefix}TikTools-{}-linux-x86_64-installer.{extension}",
+                release.version
+            ));
+        }
     }
     // `+` is legal in a path segment, but release URLs commonly percent-encode
     // it. Normalize only that byte; encoded slashes must not alter boundaries.

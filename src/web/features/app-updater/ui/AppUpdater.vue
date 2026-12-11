@@ -206,8 +206,8 @@ function requestInstall(): void {
       >
         {{ t(status?.state === 'failed' && status.installSupported ? 'appUpdater.manualRecovery' : 'appUpdater.manual') }} <a
           class="app-updater__url"
-          href="https://github.com/nglmercer/TikTools-app/releases"
-        >https://github.com/nglmercer/TikTools-app/releases</a>
+          href="https://github.com/memelser/TikTools-app/releases"
+        >https://github.com/memelser/TikTools-app/releases</a>
       </p>
     </div>
   </BaseGroupBox>
