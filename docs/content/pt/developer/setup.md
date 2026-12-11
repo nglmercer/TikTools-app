@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3dd24191fb33ac1ebfd42ca33e68a5a97537a89df09533c4588207ea6087daa5"
-translationRevision: "9c5c60eeb08092b74bbcb497a26847922650dd4694a92edcf9145945e9b6258e"
+sourceRevision: "a174cccede36c9fe9b3711389bdbc88fc2b7a1de706bd718ac08629e08815f98"
+translationRevision: "32b1bec5228ad48968a1272d61c16176fd642f4ce264266130f3ac41ab8cba5b"
 order: 10
 ---
 
@@ -21,6 +21,14 @@ Compile a partir do código atual de `remake` sem alterar o perfil instalado do 
 ## Configuração da plataforma {#platform-setup}
 
 No Windows, instale MSVC Build Tools, WebView2 e Strawberry Perl nativo para OpenSSL incorporado. O wrapper do Cargo descobre o ambiente MSVC e o Perl nativo, preservando substituições explícitas de `OPENSSL_SRC_PERL`/`PERL`. Perl de MSYS/Cygwin é inadequado para esse caminho MSVC. O `lld-link` do LLVM é opcional.
+
+Se o Cargo exibir `path too long` ao baixar o Vize, abra o PowerShell no repositório e use um diretório Cargo curto e gravável nessa sessão. Troque `C:\c` se não puder gravar nesse diretório. Confirme primeiro que o download funciona e depois inicie o aplicativo. Isso não altera a configuração do Git nem o registro do Windows.
+
+```powershell
+$env:CARGO_HOME = 'C:\c'
+cargo fetch --locked
+bun run start
+```
 
 Para desenvolvimento de desktop no Ubuntu 24.04, o conjunto de dependências da CI inclui `libasound2-dev`, `libappindicator3-dev`, `libgtk-3-dev`, `libwebkit2gtk-4.1-dev`, `libxdo-dev` e `pkg-config`. O empacotamento AppImage também precisa dos metadados de desenvolvimento do GStreamer, dos plugins base/good/libav e de seu scanner. O `mold` opcional acelera a vinculação no Linux. Android/Termux usa ferramentas Android nativas em vez dessas bibliotecas de desktop.
 

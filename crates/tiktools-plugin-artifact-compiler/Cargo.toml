@@ -14,4 +14,4 @@ tiktools-plugin-package = { path = "../tiktools-plugin-package", version = "4.7.
 tiktools-utilitycss = { path = "../tiktools-utilitycss" }
 tracing.workspace = true
 utilitycss-compiler = { git = "https://github.com/nglmercer/tailwind-rs", rev = "3e9fcf201af5053e6e380eb88f67ebbed7d44ac5" }
-vize_atelier_sfc = { git = "https://github.com/nglmercer/vize", rev = "f09207065a27b6aa7b464d9d0b7d5ce7a1c3e6e4", default-features = false }
+vize_atelier_sfc = { git = "https://github.com/nglmercer/vize", rev = "965da15f1011c049b0020eb9c4662c9b694bf779", default-features = false }
