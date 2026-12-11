@@ -737,7 +737,7 @@ fn decode_process_response(
         ));
     }
     if !response.ok {
-        return Err(PluginLoaderError::Runtime(
+        return Err(PluginLoaderError::CallRejected(
             response
                 .error
                 .unwrap_or_else(|| "plugin process rejected request".to_owned()),
@@ -776,6 +776,19 @@ mod tests {
     fn rejects_response_with_wrong_request_id() {
         let error = decode_process_response(Ok(response("other")), "request-1").unwrap_err();
         assert!(error.to_string().contains("different request"));
+    }
+
+    #[test]
+    fn negative_response_is_an_application_error_not_runtime_corruption() {
+        let mut response = response("request-1");
+        response.ok = false;
+        response.result = None;
+        response.error = Some("[invalid_params] missing host".to_owned());
+        let error = decode_process_response(Ok(response), "request-1").unwrap_err();
+        assert!(
+            matches!(&error, PluginLoaderError::CallRejected(message) if message == "[invalid_params] missing host"),
+            "got {error:?}"
+        );
     }
 
     struct EchoHandler;

@@ -11,7 +11,7 @@
 use super::{WidgetsCopyResult, GATEWAY_LOOPBACK_V4, GATEWAY_PLUGIN_ID};
 use crate::AppCore;
 use serde_json::{json, Value};
-use tiktools_widget_template::WidgetDiagnostic;
+use tiktools_toolchain_contract::WidgetDiagnostic;
 
 use super::super::OperationError;
 
@@ -195,9 +195,9 @@ impl AppCore {
         let mut ids = Vec::new();
         for kind in DEFAULT_KINDS {
             let id = format!("default-{kind}");
-            let behavior = tiktools_widget_template::default_behavior(kind, "preview")
+            let behavior = tiktools_toolchain_contract::default_behavior(kind, "preview")
                 .ok_or_else(|| OperationError::internal("missing default behavior"))?;
-            let template = tiktools_widget_template::default_template(kind)
+            let template = tiktools_toolchain_contract::default_template(kind)
                 .ok_or_else(|| OperationError::internal("missing default template"))?;
             let title = match kind {
                 "follow" => "Follow alert",
@@ -230,6 +230,86 @@ impl AppCore {
         Ok(())
     }
 
+    /// Compiles through the implementation selected for this build. Unit
+    /// tests keep the cheap in-process compiler; application builds use the
+    /// integrated process provider so vize and utilitycss stay out of the
+    /// host binary.
+    fn compile_widget_template(
+        &self,
+        template: &str,
+        behavior: &Value,
+        scope: &str,
+    ) -> Result<tiktools_toolchain_contract::CompiledWidget, Vec<WidgetDiagnostic>> {
+        #[cfg(test)]
+        {
+            tiktools_widget_template::compile_template(template, behavior, scope)
+        }
+        #[cfg(not(test))]
+        {
+            self.compile_widget_template_process(template, behavior, scope)
+        }
+    }
+
+    #[cfg(not(test))]
+    fn compile_widget_template_process(
+        &self,
+        template: &str,
+        behavior: &Value,
+        scope: &str,
+    ) -> Result<tiktools_toolchain_contract::CompiledWidget, Vec<WidgetDiagnostic>> {
+        use tiktools_toolchain_contract::{
+            CompileWidgetRequest, CompileWidgetResponse, COMPILE_WIDGET_ACTION, TOOLCHAIN_PLUGIN_ID,
+        };
+
+        fn unavailable(error: impl std::fmt::Display) -> Vec<WidgetDiagnostic> {
+            vec![WidgetDiagnostic::new(format!(
+                "integrated widget toolchain unavailable: {error}"
+            ))]
+        }
+
+        self.plugins
+            .start_generation(TOOLCHAIN_PLUGIN_ID)
+            .map_err(unavailable)?;
+        let request = serde_json::to_value(CompileWidgetRequest {
+            source: template.to_owned(),
+            behavior: behavior.clone(),
+            scope: scope.to_owned(),
+        })
+        .map_err(unavailable)?;
+        let call = json!({
+            "type": "action",
+            "action": {
+                "typeId": COMPILE_WIDGET_ACTION,
+                "config": request,
+            },
+            "event": {},
+        });
+        let response = self
+            .plugins
+            .call_blocking_with_timeout(
+                TOOLCHAIN_PLUGIN_ID,
+                &call,
+                std::time::Duration::from_secs(30),
+            )
+            .map_err(unavailable)?;
+        let result = response.get("result").cloned().ok_or_else(|| {
+            vec![WidgetDiagnostic::new(
+                "integrated widget toolchain returned no structured result",
+            )]
+        })?;
+        let response: CompileWidgetResponse =
+            serde_json::from_value(result).map_err(unavailable)?;
+        if let Some(compiled) = response.compiled {
+            Ok(compiled)
+        } else if response.diagnostics.is_empty() {
+            Err(vec![WidgetDiagnostic::new(
+                "integrated widget toolchain returned neither output nor diagnostics",
+            )])
+        } else {
+            Err(response.diagnostics)
+        }
+    }
+
     /// Compiles the template and writes runtime artifacts next to the served
     /// bundle. Returns the diagnostics and the CSS to persist on the
     /// document (empty when invalid); artifacts are removed when invalid.
@@ -240,7 +320,7 @@ impl AppCore {
         template: &str,
     ) -> Result<(Vec<WidgetDiagnostic>, String), OperationError> {
         let scope = format!("[data-widget-doc=\"{id}\"]");
-        match tiktools_widget_template::compile_template(template, behavior, &scope) {
+        match self.compile_widget_template(template, behavior, &scope) {
             Ok(compiled) => {
                 let css = stored_css(&compiled.css);
                 if self.documents_dir().is_none() {
@@ -272,7 +352,7 @@ impl AppCore {
         &self,
         id: &str,
         behavior: &Value,
-        compiled: &tiktools_widget_template::CompiledWidget,
+        compiled: &tiktools_toolchain_contract::CompiledWidget,
     ) -> Result<(), OperationError> {
         let Some(directory) = self.documents_dir() else {
             return Ok(());
@@ -340,7 +420,9 @@ impl AppCore {
                     behavior_type: behavior_type(&document.behavior)
                         .unwrap_or_default()
                         .to_owned(),
-                    has_script: tiktools_widget_template::template_has_script(&document.template),
+                    has_script: tiktools_toolchain_contract::template_has_script(
+                        &document.template,
+                    ),
                     id: document.id,
                     title: document.title,
                     updated_at: document.updated_at,
@@ -367,9 +449,9 @@ impl AppCore {
             return Err(OperationError::invalid("unknown widget kind"));
         }
         let behavior =
-            tiktools_widget_template::default_behavior(kind, ranking_id.unwrap_or("preview"))
+            tiktools_toolchain_contract::default_behavior(kind, ranking_id.unwrap_or("preview"))
                 .ok_or_else(|| OperationError::internal("missing default behavior"))?;
-        let template = tiktools_widget_template::default_template(kind)
+        let template = tiktools_toolchain_contract::default_template(kind)
             .ok_or_else(|| OperationError::internal("missing default template"))?;
         let mut ids = self.documents_index()?;
         let mut id = String::new();

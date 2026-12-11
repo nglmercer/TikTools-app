@@ -63,6 +63,21 @@ async fn plugin_assets_resolve_through_a_symlinked_root_and_stay_confined() {
     let _ = std::fs::remove_dir_all(base);
 }
 
+#[test]
+fn plugin_asset_responses_carry_the_local_web_plugin_csp() {
+    let response = plugin_response(StatusCode::OK, "text/plain", Vec::new());
+    let csp = response
+        .headers()
+        .get(header::CONTENT_SECURITY_POLICY)
+        .and_then(|value| value.to_str().ok())
+        .unwrap();
+    assert!(csp.contains("form-action 'none'"));
+    assert!(csp.contains("sandbox allow-scripts allow-forms"));
+    assert!(csp.contains("connect-src 'none'"));
+    assert!(csp.contains("script-src http://127.0.0.1:* http://localhost:*"));
+    assert!(!csp.contains("script-src tiktools-plugin:"));
+}
+
 #[tokio::test]
 async fn host_resources_serve_embedded_modules_and_cached_sfc_artifacts() {
     let base = std::env::temp_dir().join(format!(

@@ -14,7 +14,7 @@ mod uninstall;
 
 use std::{
     fs,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, RwLock},
 };
 
@@ -38,6 +38,20 @@ pub trait ActivationHooks: Send + Sync {
 }
 
 pub struct NoopHooks;
+
+/// Compiles package-authored Vue and utility-CSS artifacts after activation.
+/// Hosts inject the process-backed implementation; library consumers that do
+/// not inject one keep installation transactional but produce no compiled UI
+/// artifacts.
+pub trait ArtifactCompiler: Send + Sync {
+    fn compile_artifacts(&self, cache_dir: &Path, plugin_id: &str, install_dir: &Path);
+}
+
+struct NoopArtifactCompiler;
+
+impl ArtifactCompiler for NoopArtifactCompiler {
+    fn compile_artifacts(&self, _cache_dir: &Path, _plugin_id: &str, _install_dir: &Path) {}
+}
 
 impl ActivationHooks for NoopHooks {
     fn deactivate(&self, _plugin_id: &str) -> Result<bool, String> {
@@ -139,6 +153,7 @@ pub struct Installer {
     receipts: ReceiptStore,
     trust: Arc<RwLock<TrustStore>>,
     locks: KeyedLocks,
+    artifact_compiler: RwLock<Arc<dyn ArtifactCompiler>>,
 }
 
 /// Cooperative access through installers sharing either the plugin root or
@@ -174,7 +189,34 @@ impl Installer {
             provider_endpoints: config.provider_endpoints,
             trust,
             locks: KeyedLocks::default(),
+            artifact_compiler: RwLock::new(Arc::new(NoopArtifactCompiler)),
         }
+    }
+
+    /// Installs the artifact compiler used by future package mutations. The
+    /// compiler is deliberately outside the installer crate: production hosts
+    /// route this through the integrated toolchain process instead of linking
+    /// vize/utilitycss.
+    pub fn set_artifact_compiler(&self, compiler: Arc<dyn ArtifactCompiler>) {
+        let mut slot = self
+            .artifact_compiler
+            .write()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        *slot = compiler;
+    }
+
+    fn artifact_compiler(&self) -> Arc<dyn ArtifactCompiler> {
+        self.artifact_compiler
+            .read()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .clone()
+    }
+
+    fn compile_artifacts(&self, plugin_id: &str) {
+        let cache = self.layout.cache().join("plugin-styles").join(plugin_id);
+        let package = self.layout.package(plugin_id);
+        self.artifact_compiler()
+            .compile_artifacts(&cache, plugin_id, &package);
     }
 
     pub fn layout(&self) -> &StoreLayout {

@@ -3,8 +3,8 @@ use super::{
     multi_session_enabled, pair, pair_script, pairing_file, post, publish_pairing_code,
     publish_reset_token, renew_pairing, reset_file, reset_session, secret, session_touch, upgrade,
     App, Arc, Auth, ControlClient, DefaultBodyLimit, HeaderValue, Instant, IntoResponse, Mutex,
-    Next, PathBuf, Request, Response, Router, Semaphore, State, StatusCode, MAX_SESSIONS,
-    PAIRING_TTL_SECS, SESSION_RESET_PATH,
+    Next, PathBuf, Request, Response, Router, Semaphore, State, StatusCode,
+    LOCAL_WEB_PLUGIN_CONTENT_SECURITY_POLICY, MAX_SESSIONS, PAIRING_TTL_SECS, SESSION_RESET_PATH,
 };
 
 pub(super) async fn start(
@@ -135,7 +135,6 @@ async fn boundary(State(app): State<Arc<App>>, request: Request, next: Next) -> 
         header::REFERRER_POLICY,
         HeaderValue::from_static("no-referrer"),
     );
-    headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https:; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"));
     if plugin_asset {
         // Sandboxed plugin frames have an opaque origin; like the desktop
         // asset server, answer '*' so strict engines do not CORS-reject
@@ -144,7 +143,17 @@ async fn boundary(State(app): State<Arc<App>>, request: Request, next: Next) -> 
             header::ACCESS_CONTROL_ALLOW_ORIGIN,
             HeaderValue::from_static("*"),
         );
-        headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'none'; frame-ancestors 'self'; sandbox allow-scripts"));
+        // Plugin responses own their transport-specific CSP. Do not overwrite
+        // it here: the generic adapter policy both lacks the opaque-frame
+        // loopback sources and can impose a stricter sandbox than the iframe.
+        if !headers.contains_key(header::CONTENT_SECURITY_POLICY) {
+            headers.insert(
+                header::CONTENT_SECURITY_POLICY,
+                HeaderValue::from_static(LOCAL_WEB_PLUGIN_CONTENT_SECURITY_POLICY),
+            );
+        }
+    } else {
+        headers.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; img-src 'self' data: https:; frame-ancestors 'self'; base-uri 'none'; form-action 'self'"));
     }
     response
 }

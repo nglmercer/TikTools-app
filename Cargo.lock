@@ -5614,6 +5614,7 @@ dependencies = [
  "tiktools-plugin-sdk",
  "tiktools-plugin-store",
  "tiktools-tiktok",
+ "tiktools-toolchain-contract",
  "tiktools-widget-template",
  "tokio",
  "tokio-tungstenite",
@@ -5683,6 +5684,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "tiktools-plugin-artifact-compiler"
+version = "4.7.0"
+dependencies = [
+ "regex",
+ "tiktools-plugin-api",
+ "tiktools-plugin-package",
+ "tiktools-utilitycss",
+ "tracing",
+ "utilitycss-compiler",
+ "vize_atelier_sfc",
+]
+
+[[package]]
 name = "tiktools-plugin-devkit"
 version = "4.7.0"
 dependencies = [
@@ -5691,7 +5705,7 @@ dependencies = [
  "serde",
  "serde_json",
  "tiktools-plugin-api",
- "tiktools-plugin-installer",
+ "tiktools-plugin-artifact-compiler",
  "tiktools-plugin-package",
  "tiktools-plugin-registry",
  "tiktools-plugin-sdk",
@@ -5707,7 +5721,6 @@ dependencies = [
  "flate2",
  "fs2",
  "libc",
- "regex",
  "schemars",
  "semver",
  "serde",
@@ -5722,10 +5735,8 @@ dependencies = [
  "tiktools-plugin-sdk",
  "tiktools-route-stub",
  "tiktools-tls",
- "tiktools-utilitycss",
  "tokio",
  "tracing",
- "vize_atelier_sfc",
  "zip",
 ]
 
@@ -5859,6 +5870,27 @@ dependencies = [
 ]
 
 [[package]]
+name = "tiktools-toolchain"
+version = "4.7.0"
+dependencies = [
+ "serde_json",
+ "tiktools-plugin-api",
+ "tiktools-plugin-artifact-compiler",
+ "tiktools-plugin-sdk",
+ "tiktools-toolchain-contract",
+ "tiktools-widget-template",
+]
+
+[[package]]
+name = "tiktools-toolchain-contract"
+version = "4.7.0"
+dependencies = [
+ "schemars",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "tiktools-utilitycss"
 version = "4.7.0"
 dependencies = [
@@ -5876,6 +5908,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "tiktools-toolchain-contract",
  "tiktools-utilitycss",
  "utilitycss-compiler",
  "utilitycss-span",

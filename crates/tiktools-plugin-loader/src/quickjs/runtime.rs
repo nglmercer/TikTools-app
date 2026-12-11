@@ -179,7 +179,7 @@ impl PluginInstance for NapiVmPluginInstance {
             timeout: DIRECT_CALL_TIMEOUT,
             deadline: Instant::now() + DIRECT_CALL_TIMEOUT,
             started: Arc::new(AtomicBool::new(false)),
-            respond,
+            respond: respond.into(),
         }))
         .map_err(|_| {
             PluginLoaderError::Runtime(format!("napi-vm plugin `{}` worker is gone", self.id))
@@ -465,8 +465,7 @@ fn run_vm_owner(args: VmOwnerArgs) -> Result<(), PluginLoaderError> {
                 // Same queue-deadline rule as the generic worker: expire
                 // here so a timed-out caller never causes stale guest work.
                 if Instant::now() >= call.deadline {
-                    let _ = call
-                        .respond
+                    call.respond
                         .send(Err(PluginLoaderError::QueueTimeout(format!(
                             "plugin `{name}` call expired while queued"
                         ))));
@@ -494,7 +493,7 @@ fn run_vm_owner(args: VmOwnerArgs) -> Result<(), PluginLoaderError> {
                         "napi-vm guest call finished"
                     );
                 }
-                let _ = call.respond.send(outcome);
+                call.respond.send(outcome);
             }
             // A native callback, async completion, or finalizer arrived:
             // fall through to the pump below.
@@ -513,7 +512,7 @@ fn run_vm_owner(args: VmOwnerArgs) -> Result<(), PluginLoaderError> {
     // their deadlines; mirrors the generic worker.
     while let Ok(message) = rx.try_recv() {
         if let WorkerMsg::Call(call) = message {
-            let _ = call.respond.send(Err(PluginLoaderError::Runtime(format!(
+            call.respond.send(Err(PluginLoaderError::Runtime(format!(
                 "plugin `{name}` stopped"
             ))));
         }
@@ -784,7 +783,7 @@ mod tests {
             timeout: Duration::from_secs(30),
             deadline: Instant::now() + Duration::from_secs(30),
             started: Arc::new(AtomicBool::new(false)),
-            respond,
+            respond: respond.into(),
         }))
         .unwrap();
         let response = answer.blocking_recv().unwrap().unwrap();

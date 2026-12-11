@@ -8,6 +8,8 @@ mod readout;
 mod server;
 mod socket;
 
+#[cfg(test)]
+use assets::plugin_response;
 use assets::{asset, is_host_resource_path};
 #[cfg(test)]
 use assets::{host_resource_bytes, resolve_plugin_asset};
@@ -55,6 +57,29 @@ use tiktools_control_api::{
     MAX_OWNER_RESPONSE_BYTES,
 };
 use tokio::{sync::Semaphore, task::JoinSet};
+
+/// Local-web plugin document policy. Sandboxed frames have an opaque origin,
+/// so resource directives name the loopback transport explicitly instead of
+/// relying on `'self'`. Scripts stay external-only, forms cannot navigate
+/// (`form-action 'none'`), network fetches are denied, and the broker remains
+/// the only control channel. The sandbox tokens mirror the host iframe:
+/// `allow-forms` lets Vue submit handlers run before `form-action` blocks any
+/// real navigation; without it Chromium blocks the submit before listeners.
+const LOCAL_WEB_PLUGIN_CONTENT_SECURITY_POLICY: &str = concat!(
+    "default-src 'none'; ",
+    "base-uri 'none'; ",
+    "object-src 'none'; ",
+    "frame-ancestors http://127.0.0.1:* http://localhost:*; ",
+    "frame-src 'none'; ",
+    "form-action 'none'; ",
+    "script-src http://127.0.0.1:* http://localhost:*; ",
+    "style-src http://127.0.0.1:* http://localhost:* 'unsafe-inline'; ",
+    "img-src http://127.0.0.1:* http://localhost:* data:; ",
+    "font-src http://127.0.0.1:* http://localhost:* data:; ",
+    "media-src http://127.0.0.1:* http://localhost:* blob:; ",
+    "connect-src 'none'; ",
+    "sandbox allow-scripts allow-forms allow-popups allow-top-navigation-to-custom-protocols"
+);
 
 const PAIRING_RENEW_COOLDOWN: Duration = Duration::from_secs(30);
 /// Failed pair attempts before the pending code locks out. Shared by `pair`

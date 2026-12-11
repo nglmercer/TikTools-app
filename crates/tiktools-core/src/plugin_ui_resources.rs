@@ -23,6 +23,27 @@ pub const VUE_RUNTIME_BYTES: &[u8] = include_bytes!("../vendor/vue.esm-browser.p
 /// bundling.
 pub const BROKER_CLIENT_BYTES: &[u8] = include_bytes!("../vendor/broker.js");
 
+/// Strict plugin-page policy for the desktop plugin asset protocol: no
+/// network, no subframes, no plugins, and no form navigation. Page scripts
+/// and styles load only from the plugin asset protocol; audio previews may
+/// stream from loopback. The server, not the plugin document, owns this
+/// boundary, so frames can allow scripted form controls while actual form
+/// navigation remains impossible.
+pub const PLUGIN_CONTENT_SECURITY_POLICY: &str = concat!(
+    "default-src 'none'; ",
+    "base-uri 'none'; ",
+    "object-src 'none'; ",
+    "frame-ancestors tiktools://app http://tiktools.app http://tiktools.localhost http://127.0.0.1:* http://localhost:*; ",
+    "frame-src 'none'; ",
+    "form-action 'none'; ",
+    "script-src tiktools-plugin: http://tiktools-plugin.app; ",
+    "style-src tiktools-plugin: http://tiktools-plugin.app 'unsafe-inline'; ",
+    "img-src tiktools-plugin: http://tiktools-plugin.app data:; ",
+    "font-src tiktools-plugin: http://tiktools-plugin.app data:; ",
+    "media-src tiktools-plugin: http://tiktools-plugin.app blob: http://localhost:* http://127.0.0.1:*; ",
+    "connect-src 'none'"
+);
+
 const PLUGIN_UI_BROKER_BYTES: &[u8] = include_bytes!("../vendor/plugin-ui/broker.js");
 const PLUGIN_UI_GUIDES_BYTES: &[u8] = include_bytes!("../vendor/plugin-ui/guides.js");
 const PLUGIN_UI_ICONS_BYTES: &[u8] = include_bytes!("../vendor/plugin-ui/icons.js");

@@ -32,6 +32,22 @@ describe('highlight-template', () => {
     expect(tokens.map((token) => token.text).join('')).toBe(source);
   });
 
+  it('coalesces adjacent plain script characters instead of emitting one node per character', () => {
+    const source = '<script setup>const value = 1;\n  if (value) { console.log(value); }\n</script>';
+    const tokens = tokenizeTemplate(source);
+    expect(tokens.map((token) => token.text).join('')).toBe(source);
+    for (let index = 1; index < tokens.length; index += 1) {
+      expect(tokens[index - 1]?.kind !== null || tokens[index]?.kind !== null).toBe(true);
+    }
+    expect(tokens.length).toBeLessThan(source.length / 2);
+  });
+
+  it('terminates on the malformed intermediate tag produced while typing before a closing tag', () => {
+    const source = '<template><p</template>';
+    const tokens = tokenizeTemplate(source);
+    expect(tokens.map((token) => token.text).join('')).toBe(source);
+  });
+
   it('splits the error range out of its token', () => {
     const source = '<p>{{ badCall() }}</p>';
     const start = source.indexOf('badCall');

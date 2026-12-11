@@ -224,7 +224,7 @@ jobs:
             cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
       - name: Build release desktop binary
-        run: node scripts/cargo-with-linker.mjs build -p tiktools-desktop --release --locked
+        run: node scripts/cargo-with-linker.mjs build -p tiktools-desktop -p tiktools-toolchain --release --locked
 
       - name: Install pinned cargo-packager
         run: node scripts/ensure-cargo-packager.mjs

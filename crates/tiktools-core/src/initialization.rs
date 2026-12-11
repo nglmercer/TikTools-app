@@ -99,7 +99,9 @@ impl AppCore {
 
         let events = EventBus::new(256);
         #[cfg(feature = "plugin-install")]
-        let packages = plugin_packages::PluginPackages::new(&paths, events.clone()).map(Arc::new);
+        let packages =
+            plugin_packages::PluginPackages::new(&paths, events.clone(), Arc::clone(&plugins))
+                .map(Arc::new);
         #[cfg(feature = "cloud-auth")]
         let cloud = Arc::new(match auth {
             Some(auth) => cloud_account::CloudAccount::with_auth(auth, &events),
@@ -335,13 +337,181 @@ fn runtime_plugin_roots(
         paths.plugins.clone(),
         paths.development_plugins.clone(),
     );
+    if let Some(path) = stage_integrated_toolchain(paths) {
+        insert_integrated_root(&mut roots, path);
+    }
     if optional_default_builtin
         && std::fs::symlink_metadata(&paths.builtin_plugins)
             .is_err_and(|error| error.kind() == std::io::ErrorKind::NotFound)
     {
-        roots.retain(|root| root.source != tiktools_plugin_loader::PluginSource::Builtin);
+        roots.retain(|root| {
+            root.source != tiktools_plugin_loader::PluginSource::Builtin
+                || root.path.ends_with("integrated-plugins")
+        });
     }
     roots
+}
+
+fn insert_integrated_root(
+    roots: &mut Vec<tiktools_plugin_loader::PluginRoot>,
+    path: std::path::PathBuf,
+) {
+    // Later roots win an id conflict. The integrated provider must override
+    // user packages that accidentally or maliciously claim its id, while a
+    // development root still wins for local iteration on the toolchain.
+    let position = roots
+        .iter()
+        .position(|root| root.source == tiktools_plugin_loader::PluginSource::Development)
+        .unwrap_or(roots.len());
+    roots.insert(
+        position,
+        tiktools_plugin_loader::PluginRoot {
+            path,
+            source: tiktools_plugin_loader::PluginSource::Builtin,
+        },
+    );
+}
+
+/// Stages the compiler executable as a built-in process plugin package. The
+/// loader requires every entry to canonicalize inside its package root, so
+/// the executable is copied rather than symlinked. Missing development
+/// binaries are non-fatal: widget compilation then reports one structured
+/// diagnostic instead of preventing the rest of the host from starting.
+fn stage_integrated_toolchain(paths: &AppPaths) -> Option<std::path::PathBuf> {
+    use tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID;
+
+    let binary = integrated_toolchain_binary()?;
+    let root = paths.data.join("integrated-plugins");
+    let package = root.join(TOOLCHAIN_PLUGIN_ID);
+    if let Err(error) = std::fs::create_dir_all(&package) {
+        tracing::warn!(%error, path=%package.display(), "could not create integrated toolchain package");
+        return None;
+    }
+    let name = binary.file_name()?.to_owned();
+    let destination = package.join(&name);
+    let refresh = match (std::fs::metadata(&binary), std::fs::metadata(&destination)) {
+        (Ok(source), Ok(existing)) => {
+            source.len() != existing.len()
+                || source
+                    .modified()
+                    .ok()
+                    .zip(existing.modified().ok())
+                    .is_some_and(|(source, existing)| source > existing)
+        }
+        (Ok(_), Err(_)) => true,
+        (Err(error), _) => {
+            tracing::warn!(%error, path=%binary.display(), "integrated toolchain binary is unreadable");
+            return None;
+        }
+    };
+    if refresh {
+        let temporary = package.join(format!("{}.new", name.to_string_lossy()));
+        // Prefer a hard link in development: debug compiler binaries are
+        // hundreds of MiB and usually live on the same filesystem as
+        // TIKTOOLS_HOME. Copy remains the cross-filesystem/install layout
+        // fallback, with executable permissions restored explicitly.
+        let staged = std::fs::hard_link(&binary, &temporary).or_else(|_| {
+            std::fs::copy(&binary, &temporary)
+                .map(|_| ())
+                .and_then(|_| {
+                    #[cfg(unix)]
+                    {
+                        use std::os::unix::fs::PermissionsExt;
+                        std::fs::set_permissions(&temporary, std::fs::Permissions::from_mode(0o755))
+                    }
+                    #[cfg(not(unix))]
+                    {
+                        Ok(())
+                    }
+                })
+        });
+        if let Err(error) = staged {
+            tracing::warn!(%error, path=%destination.display(), "could not stage integrated toolchain binary");
+            let _ = std::fs::remove_file(&temporary);
+            return None;
+        }
+        if let Err(error) = std::fs::rename(&temporary, &destination) {
+            tracing::warn!(%error, path=%destination.display(), "could not activate integrated toolchain binary");
+            let _ = std::fs::remove_file(&temporary);
+            return None;
+        }
+    }
+    let manifest = integrated_toolchain_manifest(&name.to_string_lossy());
+    let manifest = serde_json::to_string_pretty(&manifest).ok()?;
+    let manifest_path = package.join("plugin.json");
+    if std::fs::read_to_string(&manifest_path).ok().as_deref() != Some(manifest.as_str()) {
+        if let Err(error) = std::fs::write(&manifest_path, manifest) {
+            tracing::warn!(%error, path=%manifest_path.display(), "could not write integrated toolchain manifest");
+            return None;
+        }
+    }
+    Some(root)
+}
+
+fn integrated_toolchain_manifest(entry_name: &str) -> serde_json::Value {
+    serde_json::json!({
+        "schemaVersion": 2,
+        "id": tiktools_toolchain_contract::TOOLCHAIN_PLUGIN_ID,
+        "name": "TikTools Toolchain",
+        "version": env!("CARGO_PKG_VERSION"),
+        "publisher": "tiktools",
+        "license": "MIT",
+        "description": "Integrated Vue and utility CSS compiler provider.",
+        "runtime": "process",
+        "trust": "trusted",
+        "entry": entry_name,
+        "protocolVersion": tiktools_plugin_api::TIKTOOLS_PLUGIN_PROTOCOL_VERSION,
+        "capabilities": [],
+        "tags": ["integrated"],
+        "actionTypes": [
+            {
+                "id": tiktools_toolchain_contract::COMPILE_WIDGET_ACTION,
+                "title": {"default": "Compile widget"},
+            },
+            {
+                "id": tiktools_toolchain_contract::COMPILE_PLUGIN_ARTIFACTS_ACTION,
+                "title": {"default": "Compile plugin artifacts"},
+            },
+        ],
+    })
+}
+
+fn integrated_toolchain_binary() -> Option<std::path::PathBuf> {
+    use tiktools_toolchain_contract::TOOLCHAIN_BINARY_NAME;
+
+    let executable = if cfg!(windows) {
+        format!("{TOOLCHAIN_BINARY_NAME}.exe")
+    } else {
+        TOOLCHAIN_BINARY_NAME.to_owned()
+    };
+    if let Some(configured) = std::env::var_os("TIKTOOLS_TOOLCHAIN_BIN") {
+        let path = std::path::PathBuf::from(configured);
+        if path.is_file() {
+            return Some(path);
+        }
+        tracing::warn!(path=%path.display(), "TIKTOOLS_TOOLCHAIN_BIN does not name a file");
+    }
+    let mut candidates = Vec::new();
+    if let Ok(current) = std::env::current_exe() {
+        if let Some(directory) = current.parent() {
+            candidates.push(crate::paths::resource_path(directory, &executable));
+            if directory.file_name().is_some_and(|name| name == "deps") {
+                if let Some(parent) = directory.parent() {
+                    candidates.push(parent.join(&executable));
+                }
+            }
+        }
+    }
+    candidates.push(
+        std::path::PathBuf::from("target")
+            .join(if cfg!(debug_assertions) {
+                "debug"
+            } else {
+                "release"
+            })
+            .join(&executable),
+    );
+    candidates.into_iter().find(|path| path.is_file())
 }
 
 #[cfg(test)]
@@ -374,5 +544,43 @@ mod inventory_root_tests {
         std::fs::create_dir_all(&paths.builtin_plugins).unwrap();
         assert_eq!(runtime_plugin_roots(&paths, true).len(), 3);
         std::fs::remove_dir_all(root).unwrap();
+    }
+    #[test]
+    fn integrated_toolchain_manifest_uses_a_string_entry_and_parses() {
+        let manifest = integrated_toolchain_manifest("tiktools-toolchain");
+        assert_eq!(
+            manifest.get("entry").and_then(serde_json::Value::as_str),
+            Some("tiktools-toolchain")
+        );
+        tiktools_plugin_api::PluginManifest::from_json_str(&manifest.to_string()).unwrap();
+    }
+    #[test]
+    fn integrated_root_overrides_user_but_not_development_roots() {
+        let mut roots = vec![
+            tiktools_plugin_loader::PluginRoot {
+                path: std::path::PathBuf::from("builtin"),
+                source: tiktools_plugin_loader::PluginSource::Builtin,
+            },
+            tiktools_plugin_loader::PluginRoot {
+                path: std::path::PathBuf::from("user"),
+                source: tiktools_plugin_loader::PluginSource::User,
+            },
+            tiktools_plugin_loader::PluginRoot {
+                path: std::path::PathBuf::from("development"),
+                source: tiktools_plugin_loader::PluginSource::Development,
+            },
+        ];
+        insert_integrated_root(&mut roots, std::path::PathBuf::from("integrated"));
+        let order: Vec<_> = roots
+            .iter()
+            .map(|root| {
+                root.path
+                    .file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .into_owned()
+            })
+            .collect();
+        assert_eq!(order, ["builtin", "user", "integrated", "development"]);
     }
 }

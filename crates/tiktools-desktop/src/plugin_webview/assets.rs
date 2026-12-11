@@ -17,7 +17,7 @@
 use std::{borrow::Cow, fs, sync::Arc};
 
 use tiktools_core::plugin_ui_resources::{
-    plugin_ui_module_bytes, BROKER_CLIENT_BYTES, VUE_RUNTIME_BYTES,
+    plugin_ui_module_bytes, BROKER_CLIENT_BYTES, PLUGIN_CONTENT_SECURITY_POLICY, VUE_RUNTIME_BYTES,
 };
 use tiktools_core::AppCore;
 use wry::http::{
@@ -40,43 +40,6 @@ pub const WINDOWS_PLUGIN_HOST: &str = "tiktools-plugin.app";
 /// components). Colliding plugin files are unreachable, which is
 /// intentional — the prefix is part of the host contract.
 pub const HOST_RESOURCE_PREFIX: &str = "__tiktools";
-
-/// Strict plugin-page policy: no network, no subframes, no plugins. Page
-/// scripts and styles load from the served assets only; audio previews may
-/// stream from loopback (the plugin's local server); everything else the
-/// page needs travels through the restricted broker IPC. Embedding is
-/// limited to the TikTools host itself (packaged origin plus loopback dev
-/// servers), so a foreign page cannot frame a plugin UI and impersonate
-/// its host to harvest typed secrets.
-pub const PLUGIN_CONTENT_SECURITY_POLICY: &str = concat!(
-    "default-src 'none'; ",
-    "base-uri 'none'; ",
-    "object-src 'none'; ",
-    "frame-ancestors tiktools://app http://tiktools.app http://tiktools.localhost http://127.0.0.1:* http://localhost:*; ",
-    "frame-src 'none'; ",
-    "form-action 'none'; ",
-    // NOTE: resource directives use explicit `tiktools-plugin:` scheme
-    // sources instead of `'self'` on purpose. Inline plugin frames are
-    // sandboxed without `allow-same-origin`, so their documents carry an
-    // opaque origin, and strict CSP engines (WebKitGTK in the desktop
-    // shell) never match `'self'` against an opaque origin. Scheme
-    // sources match regardless of origin handling, so they behave
-    // identically in every engine, framed or top-level.
-    //
-    // NOTE: every directive also lists the Windows WebView2 rewrite
-    // (`http://tiktools-plugin.app`, see `WINDOWS_PLUGIN_HOST`). A
-    // `tiktools-plugin:` scheme source never matches the rewritten
-    // `http:` URLs, so without the explicit host source all subresources
-    // would be blocked on Windows. Keep the two in sync.
-    "script-src tiktools-plugin: http://tiktools-plugin.app; ",
-    "style-src tiktools-plugin: http://tiktools-plugin.app 'unsafe-inline'; ",
-    "img-src tiktools-plugin: http://tiktools-plugin.app data:; ",
-    "font-src tiktools-plugin: http://tiktools-plugin.app data:; ",
-    // Note: no `http://[::1]:*` — Chromium rejects an IPv6 loopback with a
-    // wildcard port as an invalid CSP source and ignores it.
-    "media-src tiktools-plugin: http://tiktools-plugin.app blob: http://localhost:* http://127.0.0.1:*; ",
-    "connect-src 'none'"
-);
 
 /// Entry URL for a plugin page. Fragments never reach the asset server,
 /// so the page id travels in the hash for the plugin router.

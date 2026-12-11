@@ -1436,6 +1436,7 @@ export default {
     },
     page: {
       save: 'Save settings',
+      loading: 'Loading plugin view…',
       listEmpty: 'Nothing reported yet.',
       refresh: 'Refresh',
       working: 'Working…',

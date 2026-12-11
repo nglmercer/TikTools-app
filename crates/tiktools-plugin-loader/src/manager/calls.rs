@@ -4,7 +4,7 @@
 use super::{lock_poisoned, PluginManager, PROCESS_FIRST_CALL_GRACE};
 use crate::{
     quickjs::{native_addons_allowed, untrusted_native_addons},
-    worker::{QueuedCall, WorkerMsg},
+    worker::{CallResponder, QueuedCall, RunningInstance, WorkerMsg},
     PluginLoaderError,
 };
 use serde_json::Value;
@@ -14,6 +14,12 @@ use std::{
 };
 use tiktools_plugin_api::{sync::recover_rwlock_read, PluginRuntimeKind};
 use tokio::sync::oneshot;
+
+struct EnqueuedCall {
+    instance: Arc<RunningInstance>,
+    remaining: Duration,
+    started: Arc<std::sync::atomic::AtomicBool>,
+}
 
 impl PluginManager {
     pub async fn call(&self, id: &str, request: &Value) -> Result<Value, PluginLoaderError> {
@@ -153,13 +159,14 @@ impl PluginManager {
             .await
     }
 
-    async fn call_generation_deadline(
+    fn enqueue_call(
         &self,
         id: &str,
         request: &Value,
         deadline: Instant,
         generation: Option<u64>,
-    ) -> Result<Value, PluginLoaderError> {
+        respond: CallResponder,
+    ) -> Result<EnqueuedCall, PluginLoaderError> {
         let bytes = serde_json::to_vec(request)
             .map_err(|error| PluginLoaderError::Runtime(error.to_string()))?;
         if Instant::now() >= deadline {
@@ -169,7 +176,7 @@ impl PluginManager {
                 "plugin `{id}` call already expired"
             )));
         }
-        let (instance, remaining, answer, sent, started) = {
+        let (instance, remaining, sent, started) = {
             // Admission and enqueue are synchronous and ordered against package
             // reservation; never hold this mutex across the asynchronous reply.
             let fences = self
@@ -215,7 +222,6 @@ impl PluginManager {
                 deadline
             };
             let remaining = deadline - now;
-            let (respond, answer) = oneshot::channel();
             // Shared with the queued call: the worker sets this right
             // before executing, so a caller-side deadline expiry can be
             // classified as queue shedding vs execution timeout without
@@ -229,32 +235,95 @@ impl PluginManager {
                 started: Arc::clone(&started),
                 respond,
             }));
-            (instance, remaining, answer, sent, started)
+            (instance, remaining, sent, started)
         };
         sent.map_err(|_| {
             self.remove_failed_worker(id, instance.token);
             PluginLoaderError::Runtime(format!("plugin `{id}` worker is gone"))
         })?;
-        // Async wait: no thread is spent here, unlike the old blocking
-        // `recv_timeout` inside `spawn_blocking`. A timeout here only
-        // means this caller's budget expired — the call may still be
-        // queued behind earlier work, in which case the worker discards
-        // it as expired without ever touching the plugin. It must not
-        // retire the generation: under load most timeouts are queue
-        // waits, and retiring on them cold-restarts a healthy plugin
-        // into the same queue. Genuine failures (child death, protocol
-        // desync, a child that never answers even the reclaim bound)
-        // arrive as worker errors below and retire through that path.
-        // A dropped oneshot sender means the worker died without
-        // answering, exactly like a disconnected channel before.
-        let response = tokio::time::timeout(remaining, answer)
+        Ok(EnqueuedCall {
+            instance,
+            remaining,
+            started,
+        })
+    }
+
+    /// Synchronous host-service call path for operations that already run on
+    /// a blocking control thread. It uses the same worker queue, admission,
+    /// deadlines and generation recovery as async plugin calls, but waits on
+    /// a standard channel instead of creating a nested Tokio runtime.
+    pub fn call_blocking_with_timeout(
+        &self,
+        id: &str,
+        request: &Value,
+        timeout: Duration,
+    ) -> Result<Value, PluginLoaderError> {
+        self.call_blocking_generation_deadline(id, request, Instant::now() + timeout, None)
+    }
+
+    fn call_blocking_generation_deadline(
+        &self,
+        id: &str,
+        request: &Value,
+        deadline: Instant,
+        generation: Option<u64>,
+    ) -> Result<Value, PluginLoaderError> {
+        let (sender, answer) = std::sync::mpsc::channel();
+        let canceled = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let enqueued = self.enqueue_call(
+            id,
+            request,
+            deadline,
+            generation,
+            CallResponder::Blocking {
+                sender,
+                canceled: Arc::clone(&canceled),
+            },
+        )?;
+        let response = match answer.recv_timeout(enqueued.remaining) {
+            Ok(Ok(response)) => response,
+            Ok(Err(error)) => {
+                return self.decode_call_error(id, enqueued.instance.token, error);
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {
+                canceled.store(true, Ordering::Release);
+                return Err(if enqueued.started.load(Ordering::Acquire) {
+                    PluginLoaderError::Timeout(format!("plugin `{id}` call timed out"))
+                } else {
+                    PluginLoaderError::QueueTimeout(format!(
+                        "plugin `{id}` call expired while queued"
+                    ))
+                });
+            }
+            Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => {
+                self.remove_failed_worker(id, enqueued.instance.token);
+                return Err(PluginLoaderError::Runtime(format!(
+                    "plugin `{id}` worker died"
+                )));
+            }
+        };
+        self.decode_call_response(id, enqueued.instance.token, response, generation)
+    }
+
+    async fn call_generation_deadline(
+        &self,
+        id: &str,
+        request: &Value,
+        deadline: Instant,
+        generation: Option<u64>,
+    ) -> Result<Value, PluginLoaderError> {
+        let (respond, answer) = oneshot::channel();
+        let enqueued = self.enqueue_call(id, request, deadline, generation, respond.into())?;
+        // Async wait: no thread is spent here. A timeout only means this
+        // caller's budget expired — the call may still be queued behind
+        // earlier work, in which case the worker discards it as expired
+        // without ever touching the plugin. It must not retire the
+        // generation: under load most timeouts are queue waits, and retiring
+        // on them cold-restarts a healthy plugin into the same queue.
+        let response = tokio::time::timeout(enqueued.remaining, answer)
             .await
             .map_err(|_| {
-                // The shared flag is the classification boundary: unset
-                // means the worker never started this call (queue
-                // shedding), set means the plugin was executing when the
-                // budget ran out.
-                if started.load(Ordering::Acquire) {
+                if enqueued.started.load(Ordering::Acquire) {
                     PluginLoaderError::Timeout(format!("plugin `{id}` call timed out"))
                 } else {
                     PluginLoaderError::QueueTimeout(format!(
@@ -263,23 +332,45 @@ impl PluginManager {
                 }
             })?
             .map_err(|_| {
-                self.remove_failed_worker(id, instance.token);
+                self.remove_failed_worker(id, enqueued.instance.token);
                 PluginLoaderError::Runtime(format!("plugin `{id}` worker died"))
             })?;
-        let response = match response {
-            Ok(response) => response,
+        match response {
+            Ok(response) => {
+                self.decode_call_response(id, enqueued.instance.token, response, generation)
+            }
+            Err(error) => self.decode_call_error(id, enqueued.instance.token, error),
+        }
+    }
+
+    fn decode_call_error(
+        &self,
+        id: &str,
+        token: u64,
+        error: PluginLoaderError,
+    ) -> Result<Value, PluginLoaderError> {
+        match error {
             // The worker discarded this request as expired while queued,
             // an execution deadline expired, or a process call timed out
             // and will reclaim its late response on the next call; either
             // way the instance itself is healthy and stays.
-            Err(error @ (PluginLoaderError::Timeout(_) | PluginLoaderError::QueueTimeout(_))) => {
-                return Err(error)
+            error @ (PluginLoaderError::Timeout(_)
+            | PluginLoaderError::QueueTimeout(_)
+            | PluginLoaderError::CallRejected(_)) => Err(error),
+            error => {
+                self.remove_failed_worker(id, token);
+                Err(error)
             }
-            Err(error) => {
-                self.remove_failed_worker(id, instance.token);
-                return Err(error);
-            }
-        };
+        }
+    }
+
+    fn decode_call_response(
+        &self,
+        id: &str,
+        token: u64,
+        response: Vec<u8>,
+        generation: Option<u64>,
+    ) -> Result<Value, PluginLoaderError> {
         // A stopped/replaced worker may still complete an in-flight call.
         // Do not surface its result to a generation-bound caller. This is an
         // instantaneous check, not a lease covering later host side effects.
@@ -300,7 +391,7 @@ impl PluginManager {
         match serde_json::from_slice(&response) {
             Ok(response) => Ok(response),
             Err(error) => {
-                self.remove_failed_worker(id, instance.token);
+                self.remove_failed_worker(id, token);
                 Err(PluginLoaderError::Runtime(format!(
                     "plugin returned invalid JSON: {error}"
                 )))

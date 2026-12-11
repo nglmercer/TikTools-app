@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
 import {
   PluginWebviewHost,
   type BrokerBackend,
@@ -7,8 +8,10 @@ import {
   type BrokerResponse,
 } from '@/entities/plugin/api/plugin-webview-host.ts';
 import { useLocaleStore } from '@/shared/i18n/locale-store.ts';
+import BaseEmptyState from '@/shared/ui/empty-state/BaseEmptyState.vue';
 
 const localeStore = useLocaleStore();
+const { t } = useI18n();
 
 /**
  * Watches host-emitted topics for plugin frames. `host.locale` follows the
@@ -42,6 +45,7 @@ const props = defineProps<{
 }>();
 
 const frame = useTemplateRef('frame');
+const loading = ref(true);
 let host: PluginWebviewHost | null = null;
 
 function disposeHost(): void {
@@ -67,7 +71,14 @@ function onMessage(event: MessageEvent): void {
   void host.handleFrameMessage(event.data, event.source);
 }
 
-watch([() => props.src, () => props.pluginId, () => props.backend], mountHost);
+function onFrameLoad(): void {
+  loading.value = false;
+}
+
+watch([() => props.src, () => props.pluginId, () => props.backend], () => {
+  loading.value = true;
+  mountHost();
+});
 
 onMounted(() => {
   window.addEventListener('message', onMessage);
@@ -81,12 +92,18 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
+  <BaseEmptyState
+    v-if="loading"
+    :title="t('plugins.page.loading')"
+  />
   <iframe
+    v-show="!loading"
     ref="frame"
     class="plugin-frame"
     :title="pluginId"
     :src="src"
-    sandbox="allow-scripts allow-popups allow-top-navigation-to-custom-protocols"
+    sandbox="allow-scripts allow-forms allow-popups allow-top-navigation-to-custom-protocols"
     referrerpolicy="no-referrer"
+    @load="onFrameLoad"
   />
 </template>

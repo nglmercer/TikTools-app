@@ -14,7 +14,7 @@ use tiktools_plugin_api::{ui::PluginUiMode, PluginManifest};
 use tiktools_plugin_package::MANIFEST_FILE;
 use tiktools_utilitycss::{compile_plugin_styles, PluginStyleInput};
 
-use crate::layout::StoreLayout;
+use crate::StoreLayout;
 
 /// Artifact file name inside the plugin's style cache directory.
 pub const PLUGIN_STYLE_ARTIFACT: &str = "style.css";

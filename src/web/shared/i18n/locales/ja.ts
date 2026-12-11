@@ -1436,6 +1436,7 @@ export default {
     },
     page: {
       save: "設定を保存",
+      loading: "プラグインビューを読み込み中…",
       listEmpty: "報告はまだありません。",
       refresh: "更新",
       working: "実行中…",

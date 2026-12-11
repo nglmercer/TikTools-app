@@ -115,9 +115,10 @@ const count = ref(0)
         .join("ui/dist/App.vue.js");
     let js = fs::read_to_string(artifact).unwrap();
     // The bare specifier cannot resolve at runtime (no import map is
-    // possible under the plugin CSP), so the installer rewrites it to
-    // the absolute host-resource URL of the vendored runtime.
-    assert!(js.contains("/vue-resolve/__tiktools/vue.js"), "{js}");
+    // possible under the plugin CSP), so the installer rewrites it back
+    // to the vendored runtime through the same relative host-resource
+    // base the package entrypoint uses. One module URL means one Vue runtime.
+    assert!(js.contains("../../../vue.js"), "{js}");
     assert!(!js.contains("from \"vue\""), "{js}");
 
     fs::remove_dir_all(&root).ok();
@@ -165,10 +166,7 @@ return () => <section class="card"><b>Hello</b></section>
         .join("sfc")
         .join("ui/App.vue.js");
     let js = fs::read_to_string(artifact).unwrap();
-    assert!(
-        js.contains("/tsx-demo/__tiktools/plugin-ui/jsx-runtime.js"),
-        "{js}"
-    );
+    assert!(js.contains("../../plugin-ui/jsx-runtime.js"), "{js}");
     assert!(js.contains("children:"), "{js}");
     assert!(!js.contains("<section"), "{js}");
     let keyed = fs::read_to_string(
@@ -177,10 +175,7 @@ return () => <section class="card"><b>Hello</b></section>
             .join("ui/Keyed.vue.js"),
     )
     .unwrap();
-    assert!(
-        keyed.contains("/tsx-demo/__tiktools/plugin-ui/broker.js"),
-        "{keyed}"
-    );
+    assert!(keyed.contains("../../plugin-ui/broker.js"), "{keyed}");
     assert!(keyed.contains("createElement"), "{keyed}");
     assert!(keyed.contains("key: \"hero\""), "{keyed}");
 
@@ -388,7 +383,7 @@ fn module_rewrite_covers_first_party_plugin_ui_imports() {
         "jsx-runtime.js",
     ] {
         assert!(
-            code.contains(&format!("/vue-graph/__tiktools/plugin-ui/{module}")),
+            code.contains(&format!("../../plugin-ui/{module}")),
             "{module}: {code}"
         );
     }

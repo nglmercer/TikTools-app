@@ -56,7 +56,7 @@ app-update = ["dep:tiktools-app-update"]
 
 [dependencies]
 tiktools-plugin-store = { path = "../tiktools-plugin-store" }
-tiktools-widget-template = { path = "../tiktools-widget-template" }
+tiktools-toolchain-contract = { path = "../tiktools-toolchain-contract" }
 tiktools-live = { path = "../tiktools-live" }
 tiktools-app-update = { path = "../tiktools-app-update", optional = true }
 tiktools-aggregation = { path = "../tiktools-aggregation" }
@@ -105,6 +105,7 @@ libc = "0.2"
 arboard = { version = "3.7.0", default-features = false }
 
 [dev-dependencies]
+tiktools-widget-template = { path = "../tiktools-widget-template" }
 # Integration tests use the same fixtures as the unit tests.
 tiktools-core = { path = ".", features = ["test-support"] }
 # Tests build real clients; rustls gets its aws-lc-rs provider in test builds only.

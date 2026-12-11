@@ -109,13 +109,17 @@ fn plugin_mime(path: &Path) -> &'static str {
 /// origin, and strict engines CORS-check their subresource loads. The
 /// unguessable asset-token prefix plus the session check in `plugin_asset`
 /// are what keep other origins out, not this header.
-fn plugin_response(status: StatusCode, mime: &'static str, body: Vec<u8>) -> Response {
+pub(super) fn plugin_response(status: StatusCode, mime: &'static str, body: Vec<u8>) -> Response {
     let mut response = (status, Body::from(body)).into_response();
     let headers = response.headers_mut();
     headers.insert(header::CONTENT_TYPE, HeaderValue::from_static(mime));
     headers.insert(
         header::ACCESS_CONTROL_ALLOW_ORIGIN,
         HeaderValue::from_static("*"),
+    );
+    headers.insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(super::LOCAL_WEB_PLUGIN_CONTENT_SECURITY_POLICY),
     );
     response
 }

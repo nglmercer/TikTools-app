@@ -23,7 +23,7 @@ path = "src/bin/tiktools-plugin-stage-native.rs"
 tiktools-tls = { path = "../tiktools-tls", features = ["aws-lc-rs"] }
 tiktools-plugin-api = { path = "../tiktools-plugin-api", version = "4.7.0" }
 tiktools-plugin-package = { path = "../tiktools-plugin-package", version = "4.7.0" }
-tiktools-plugin-installer = { path = "../tiktools-plugin-installer", version = "4.7.0" }
+tiktools-plugin-artifact-compiler = { path = "../tiktools-plugin-artifact-compiler" }
 tiktools-plugin-registry = { path = "../tiktools-plugin-registry", version = "4.7.0" }
 tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk", version = "4.7.0", features = ["providers-no-provider"] }
 semver.workspace = true

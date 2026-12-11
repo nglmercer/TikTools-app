@@ -23,10 +23,10 @@ use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use zip::{write::SimpleFileOptions, CompressionMethod, ZipWriter};
 
 use crate::{
-    check_updates, ActivationHooks, ChangeKind, CommitOptions, Consent, InstallErrorCode,
-    InstalledPackageEvidence, Installer, InstallerConfig, JobKind, JobRegistry, JobReporter,
-    JobStage, JobStatus, NoopHooks, NoopReporter, PackageOrigin, PackageSources, PackageSpec,
-    PackageSpecInput, SignaturePolicy, SignatureStatus, UpdateKind,
+    check_updates, ActivationHooks, ArtifactCompiler, ChangeKind, CommitOptions, Consent,
+    InstallErrorCode, InstalledPackageEvidence, Installer, InstallerConfig, JobKind, JobRegistry,
+    JobReporter, JobStage, JobStatus, NoopHooks, NoopReporter, PackageOrigin, PackageSources,
+    PackageSpec, PackageSpecInput, SignaturePolicy, SignatureStatus, UpdateKind,
 };
 
 struct TempDir(PathBuf);
@@ -291,6 +291,47 @@ fn installs_checksum_checked_package_atomically_with_receipt() {
             .mode();
         assert_ne!(mode & 0o111, 0);
     }
+}
+
+struct RecordingArtifactCompiler {
+    calls: Mutex<Vec<(PathBuf, String, PathBuf)>>,
+}
+
+impl ArtifactCompiler for RecordingArtifactCompiler {
+    fn compile_artifacts(&self, cache_dir: &Path, plugin_id: &str, install_dir: &Path) {
+        self.calls.lock().unwrap().push((
+            cache_dir.to_path_buf(),
+            plugin_id.to_owned(),
+            install_dir.to_path_buf(),
+        ));
+    }
+}
+
+#[test]
+fn installation_invokes_the_injected_artifact_compiler_after_activation() {
+    let root = TempDir::new("artifact-compiler-injection");
+    let installer = installer(&root);
+    let compiler = Arc::new(RecordingArtifactCompiler {
+        calls: Mutex::new(Vec::new()),
+    });
+    installer.set_artifact_compiler(compiler.clone());
+
+    install_file(
+        &installer,
+        &demo_package(&root, "demo", "1.0.0", serde_json::json!({})),
+        false,
+    )
+    .unwrap();
+
+    let calls = compiler.calls.lock().unwrap();
+    assert_eq!(
+        calls.as_slice(),
+        &[(
+            root.join("store/cache/plugin-styles/demo"),
+            "demo".to_owned(),
+            root.join("plugins/demo"),
+        )]
+    );
 }
 
 #[test]

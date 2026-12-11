@@ -51,6 +51,11 @@ pub enum PluginLoaderError {
     StartupUncertain(String),
     #[error("plugin runtime failed: {0}")]
     Runtime(String),
+    /// The process/plugin returned a well-formed negative response. That is
+    /// application-level failure, not evidence that the runtime is corrupted
+    /// or that the worker generation must be restarted.
+    #[error("plugin rejected request: {0}")]
+    CallRejected(String),
     #[error("plugin `{0}` was not discovered")]
     NotFound(String),
     #[error("plugin call timed out: {0}")]

@@ -26,13 +26,47 @@ use crate::{PluginInstance, PluginLoaderError};
 /// with the flag still clear, the call expired in the queue (shedding);
 /// once set, it is an execution timeout. Classification never parses
 /// error strings.
+pub(crate) enum CallResponder {
+    Tokio(oneshot::Sender<Result<Vec<u8>, PluginLoaderError>>),
+    Blocking {
+        sender: std::sync::mpsc::Sender<Result<Vec<u8>, PluginLoaderError>>,
+        canceled: Arc<AtomicBool>,
+    },
+}
+
+impl CallResponder {
+    pub(crate) fn is_closed(&self) -> bool {
+        match self {
+            Self::Tokio(sender) => sender.is_closed(),
+            Self::Blocking { canceled, .. } => canceled.load(Ordering::Acquire),
+        }
+    }
+
+    pub(crate) fn send(self, result: Result<Vec<u8>, PluginLoaderError>) {
+        match self {
+            Self::Tokio(sender) => {
+                let _ = sender.send(result);
+            }
+            Self::Blocking { sender, .. } => {
+                let _ = sender.send(result);
+            }
+        }
+    }
+}
+
+impl From<oneshot::Sender<Result<Vec<u8>, PluginLoaderError>>> for CallResponder {
+    fn from(sender: oneshot::Sender<Result<Vec<u8>, PluginLoaderError>>) -> Self {
+        Self::Tokio(sender)
+    }
+}
+
 pub(crate) struct QueuedCall {
     pub(crate) admission: Option<OwnedSemaphorePermit>,
     pub(crate) request: Vec<u8>,
     pub(crate) timeout: Duration,
     pub(crate) deadline: Instant,
     pub(crate) started: Arc<AtomicBool>,
-    pub(crate) respond: oneshot::Sender<Result<Vec<u8>, PluginLoaderError>>,
+    pub(crate) respond: CallResponder,
 }
 
 impl QueuedCall {
@@ -111,8 +145,7 @@ pub(crate) fn run_instance_worker(
             continue;
         }
         if Instant::now() >= call.deadline {
-            let _ = call
-                .respond
+            call.respond
                 .send(Err(PluginLoaderError::QueueTimeout(format!(
                     "plugin `{id}` call expired while queued"
                 ))));
@@ -124,13 +157,13 @@ pub(crate) fn run_instance_worker(
         let remaining = call.deadline.saturating_duration_since(Instant::now());
         let result =
             instance.handle_message_with_timeout(&call.request, remaining.min(call.timeout));
-        let _ = call.respond.send(result);
+        call.respond.send(result);
     }
     // Fail waiters queued behind the shutdown instead of leaving them on
     // their deadlines.
     while let Ok(msg) = rx.try_recv() {
         if let WorkerMsg::Call(call) = msg {
-            let _ = call.respond.send(Err(PluginLoaderError::Runtime(format!(
+            call.respond.send(Err(PluginLoaderError::Runtime(format!(
                 "plugin `{id}` stopped"
             ))));
         }
@@ -174,7 +207,7 @@ mod tests {
                 timeout: Duration::from_secs(30),
                 deadline: Instant::now() + Duration::from_secs(30),
                 started: Arc::new(AtomicBool::new(false)),
-                respond,
+                respond: respond.into(),
             }))
             .unwrap();
             answers.push(answer);
@@ -213,7 +246,7 @@ mod tests {
                     Instant::now()
                 },
                 started,
-                respond,
+                respond: respond.into(),
             }))
             .unwrap();
             if cancelled {
@@ -261,7 +294,7 @@ mod tests {
             timeout: Duration::from_secs(5),
             deadline: Instant::now() + Duration::from_secs(5),
             started: Arc::clone(&started),
-            respond,
+            respond: respond.into(),
         }))
         .unwrap();
         tx.send(WorkerMsg::Shutdown).unwrap();

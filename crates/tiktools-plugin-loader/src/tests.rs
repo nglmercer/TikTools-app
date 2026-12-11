@@ -84,6 +84,24 @@ fn scanned_process_plugins() -> (PathBuf, Arc<PluginManager>) {
 }
 
 #[test]
+fn blocking_call_uses_the_same_worker_queue_and_deadline_path() {
+    let (root, manager) = scanned_process_plugins();
+    manager.start("first").unwrap();
+
+    let response = manager
+        .call_blocking_with_timeout(
+            "first",
+            &serde_json::json!({"type": "poll"}),
+            Duration::from_secs(1),
+        )
+        .unwrap();
+
+    assert_eq!(response, serde_json::Value::Null);
+    assert!(manager.stop_all_checked());
+    let _ = fs::remove_dir_all(root);
+}
+
+#[test]
 fn package_lease_fences_racing_starts_and_preserves_other_plugins() {
     let (root, manager) = scanned_process_plugins();
     manager.start("first").unwrap();
@@ -910,6 +928,38 @@ async fn queued_call_timeout_does_not_retire_a_process_instance() {
     }
     assert!(first.await.unwrap().is_ok());
     assert!(manager.is_running("busy"));
+    manager.stop_all();
+    let _ = fs::remove_dir_all(root);
+}
+
+#[tokio::test]
+async fn application_level_call_rejection_keeps_the_worker_running() {
+    let (manager, root) = scripted_manager(
+        &["rejects"],
+        Arc::new(|_| {
+            Err(PluginLoaderError::CallRejected(
+                "[invalid_params] missing host".to_owned(),
+            ))
+        }),
+    );
+    manager.start("rejects").unwrap();
+
+    let failed = manager
+        .call_with_deadline(
+            "rejects",
+            &serde_json::json!({"type": "poll"}),
+            Instant::now() + Duration::from_secs(5),
+        )
+        .await;
+
+    assert!(
+        matches!(failed, Err(PluginLoaderError::CallRejected(_))),
+        "got {failed:?}"
+    );
+    assert!(
+        manager.is_running("rejects"),
+        "a well-formed plugin error must not retire the runtime"
+    );
     manager.stop_all();
     let _ = fs::remove_dir_all(root);
 }
