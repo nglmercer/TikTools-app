@@ -1438,6 +1438,7 @@ export default {
     },
     page: {
       save: 'Salvar configurações',
+      loading: 'Carregando visualização do plugin…',
       listEmpty: 'Nada informado ainda.',
       refresh: 'Atualizar',
       working: 'Executando…',

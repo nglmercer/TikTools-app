@@ -1436,6 +1436,7 @@ export default {
     },
     page: {
       save: "保存设置",
+      loading: "正在加载插件视图…",
       listEmpty: "暂无报告。",
       refresh: "刷新",
       working: "正在执行…",

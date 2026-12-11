@@ -1438,6 +1438,7 @@ export default {
     },
     page: {
       save: 'Guardar ajustes',
+      loading: 'Cargando vista del plugin…',
       listEmpty: 'Todavía no hay nada que mostrar.',
       refresh: 'Actualizar',
       working: 'Ejecutando…',
