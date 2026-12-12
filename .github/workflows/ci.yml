@@ -252,8 +252,11 @@ jobs:
         run: node scripts/cargo-with-linker.mjs test -p tiktools-cli --features local-web --locked
 
       - name: Verify control surface end to end
+        # Keep the CLI's default features, but let Cargo reuse equivalent
+        # test-profile units from the checks above. This is still a normal
+        # binary build (not a test harness) and writes to target/debug.
         run: |
-          node scripts/cargo-with-linker.mjs build -p tiktools-cli --locked
+          node scripts/cargo-with-linker.mjs build -p tiktools-cli --profile test --locked
           ./target/debug/tiktools api verify --sandbox
 
   msrv:
