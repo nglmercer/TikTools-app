@@ -1,7 +1,7 @@
 
 ### BaseMenu.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenu.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenu.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Slots: —.
 
 ### BaseMenuBar.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenuBar.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenuBar.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Slots: —.
 
 ### BaseContextMenu.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseContextMenu.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseContextMenu.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |

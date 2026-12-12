@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3e866271067cf2c4d374aaccd9a6cdf6babf981df4deeff5313947cbf39b5cc7"
-translationRevision: "511aa954d0baa5c5931e7eb3824fecb2fb7a9f1dd11106dd335ba9d01d93102a"
+sourceRevision: "c87dc29765b5d7a8dfcd65fc881c503972859b7f4e19734e7420be10cba1eaef"
+translationRevision: "2ddfbd8ca240643499bd6f6e66f0c849bad84233f50b432dd4b747c98212ce2d"
 order: 50
 ---
 
@@ -47,7 +47,7 @@ Quitter une page et y revenir ne multiplie pas les rappels. Une présentation ma
 
 ## Récupération et limites {#recovery-and-limits}
 
-Un démarrage QuickJS dépassant le délai peut rester incertain ; le gestionnaire conserve l’identité de son worker et bloque son remplacement au lieu de prétendre que l’arrêt a réussi. Certains parcours de contrôle synchrones du cycle de vie des plugins peuvent encore bloquer leur appelant. Traitez-les comme des limites d’implémentation, surtout lors du transfert à l’outil de mise à jour. Arrêtez proprement l’hôte propriétaire plutôt que de supprimer son verrou actif. La [source de l’arrêt](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/shutdown.rs) et les tests d’exécution sont des preuves plus solides qu’un schéma historique de cycle de vie.
+Un démarrage QuickJS dépassant le délai peut rester incertain ; le gestionnaire conserve l’identité de son worker et bloque son remplacement au lieu de prétendre que l’arrêt a réussi. Certains parcours de contrôle synchrones du cycle de vie des plugins peuvent encore bloquer leur appelant. Traitez-les comme des limites d’implémentation, surtout lors du transfert à l’outil de mise à jour. Arrêtez proprement l’hôte propriétaire plutôt que de supprimer son verrou actif. La [source de l’arrêt](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/shutdown.rs) et les tests d’exécution sont des preuves plus solides qu’un schéma historique de cycle de vie.
 
 ## Détails de fonctionnement {#operational-details}
 

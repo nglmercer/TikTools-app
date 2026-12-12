@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
-translationRevision: "ce38914a2327063ba9642f723b7ac80b0fd7a02473463167cab457eca09ec257"
+sourceRevision: "0e08317ffaf259e20367ca65b4d64e82f95845d683fc208e11aac15970652c1a"
+translationRevision: "fbfdb7b3201fdc86dc8deb18cf3450b22ad28324c988b66a341a12115fcf7db4"
 order: 20
 ---
 
@@ -40,7 +40,7 @@ L’IPC local, SQLite et les plugins portables processus/QuickJS disposent de pa
 
 ## Vérifier et récupérer {#verify-and-recover}
 
-Exécutez `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` et `node scripts/termux/smoke.ts` depuis la racine du dépôt. Signalez honnêtement les vérifications d’interface ignorées. Pour des symboles C++ `protoc` défaillants, comparez `env -u LD_LIBRARY_PATH protoc --version` avant de modifier les bibliothèques. Un ensemble de certificats CA manquant doit être réparé, jamais contourné. La compilation croisée seule ne démontre pas la validation sur téléphone. Le [script de vérification Termux](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts) consigne les sondes ciblées et les restrictions restantes.
+Exécutez `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` et `node scripts/termux/smoke.ts` depuis la racine du dépôt. Signalez honnêtement les vérifications d’interface ignorées. Pour des symboles C++ `protoc` défaillants, comparez `env -u LD_LIBRARY_PATH protoc --version` avant de modifier les bibliothèques. Un ensemble de certificats CA manquant doit être réparé, jamais contourné. La compilation croisée seule ne démontre pas la validation sur téléphone. Le [script de vérification Termux](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/termux/smoke.ts) consigne les sondes ciblées et les restrictions restantes.
 
 ## Détails de fonctionnement {#operational-details}
 

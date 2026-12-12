@@ -1,7 +1,7 @@
 
 ### BaseAlert.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/alert/BaseAlert.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/alert/BaseAlert.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Slots: `default`.
 
 ### BaseEmptyState.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/empty-state/BaseEmptyState.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/empty-state/BaseEmptyState.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ Slots: `icon`, `default`.
 
 ### BaseStatus.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/status/BaseStatus.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/status/BaseStatus.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Slots: —.
 
 ### BaseNotification.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/notification/BaseNotification.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/notification/BaseNotification.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |

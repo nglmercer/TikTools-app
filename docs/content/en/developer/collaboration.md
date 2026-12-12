@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fb71673a581e923e3c02ae401a46937b007f9919690ca020d22c27b370b6c61d"
-translationRevision: "fb71673a581e923e3c02ae401a46937b007f9919690ca020d22c27b370b6c61d"
+sourceRevision: "a9fa8a5bf5697fe7ed488b48da0c7b7fd33f6e3721668d763beebda8192c68ce"
+translationRevision: "a9fa8a5bf5697fe7ed488b48da0c7b7fd33f6e3721668d763beebda8192c68ce"
 order: 190
 ---
 
@@ -42,7 +42,7 @@ Direct native collaboration has implemented scoped reads, selected durable mutat
 
 ## Recover and verify {#recover-and-verify}
 
-On revocation or identity change, stop subscriptions and discard private projections. Use `collaboration.subscribe`, `snapshot` and `resume` according to negotiated domains and cursor validity. Resolve the original command ID after an uncertain acknowledgement. Do not retry a delete with a new ID or restore authority from an old receipt. The [authorization source](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-collaboration/src) and registry policy define the boundary; passing TLS alone is not an authorization test.
+On revocation or identity change, stop subscriptions and discard private projections. Use `collaboration.subscribe`, `snapshot` and `resume` according to negotiated domains and cursor validity. Resolve the original command ID after an uncertain acknowledgement. Do not retry a delete with a new ID or restore authority from an old receipt. The [authorization source](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-collaboration/src) and registry policy define the boundary; passing TLS alone is not an authorization test.
 
 ## Operational details {#operational-details}
 

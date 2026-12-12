@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "800938a373bd1692622ed4f5f8a20a4e16717fb49a5a5fcc06b49412b1772d0d"
-translationRevision: "4e57958118e2b25139828d748812d10f37b19809958071dbcdaf40d8b3e7660f"
+sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
+translationRevision: "67cf6eb18978dd926dcbd0fbcfe549b60061e157b4275f1e098f0459addbce49"
 order: 220
 ---
 
@@ -50,7 +50,7 @@ Empaquetado portable y herramientas de instalación están implementados. Compro
 
 ## Verificación y recuperación {#verify-and-recover}
 
-Ejecuta `bun scripts/task.ts rust test -p tiktools-app-update --locked` para muestras locales de protocolo/firma. La aceptación de actualización, fallos, conservación de perfil y reinicio necesita instalaciones compatibles desechables. Conserva el artefacto previo verificado; publicar parcialmente feed/firma debe fallar de forma cerrada. No actives la entrega si el cierre de plugins permanece incierto. El [flujo de versiones](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) y el código poseen las puertas actuales; los planes históricos no son instrucciones de despliegue.
+Ejecuta `bun scripts/task.ts rust test -p tiktools-app-update --locked` para muestras locales de protocolo/firma. La aceptación de actualización, fallos, conservación de perfil y reinicio necesita instalaciones compatibles desechables. Conserva el artefacto previo verificado; publicar parcialmente feed/firma debe fallar de forma cerrada. No actives la entrega si el cierre de plugins permanece incierto. El [flujo de versiones](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml) y el código poseen las puertas actuales; los planes históricos no son instrucciones de despliegue.
 
 ## Detalles de operación {#operational-details}
 

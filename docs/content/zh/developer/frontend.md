@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "40ff5183f34bff831db48c76fef50f9ef8d5fe40b632ed77747c10ebad708fb3"
-translationRevision: "4acd1a58046c3f7795b5ac2361926376a517f63f67f55786e8534dcf7b6ee065"
+sourceRevision: "d05bd43162b15b9a2db6fd7e549e06f5a93ae5656bfbe689f9e88f5c10142442"
+translationRevision: "c6df29a601ddabb2bd78be52e56ebb000e181edf05d0c05e974761323d0ac1af"
 order: 40
 ---
 
@@ -50,7 +50,7 @@ bun scripts/task.ts frontend-build
 
 路由渲染当前宿主数据，冲突时保留未保存编辑。排名与竞赛已有源码和路由，但仍隐藏于常规导航；不能仅凭组件存在推断产品功能已开放。原生、本地浏览器和演示引导路径可以提供不同传输，同时复用相同功能代码。
 
-过期响应覆盖较新查询时，先检查其代次，再修改后端。路由失去插件页面时，按运行时现有行为返回已安装插件视图。[应用运行时](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts)是附加、重新同步和释放资源的参考。
+过期响应覆盖较新查询时，先检查其代次，再修改后端。路由失去插件页面时，按运行时现有行为返回已安装插件视图。[应用运行时](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts)是附加、重新同步和释放资源的参考。
 
 ## 运行细节 {#operational-details}
 

@@ -1,7 +1,7 @@
 
 ### BaseFormRow.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/form/BaseFormRow.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/form/BaseFormRow.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Slots: `default { control-attrs: { id: controlId, 'aria-describedby': describedB
 
 ### BaseFormGrid.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/form/BaseFormGrid.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/form/BaseFormGrid.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ Slots: `default`.
 
 ### BaseSchemaForm.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/schema-form/BaseSchemaForm.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/schema-form/BaseSchemaForm.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ Slots: —.
 
 ### SettingsRow.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/settings-row/SettingsRow.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/settings-row/SettingsRow.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |

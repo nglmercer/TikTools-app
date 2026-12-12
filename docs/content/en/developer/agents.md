@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "13e7a36b1ef2b8d3b84834135c04c5a51e7d2b4b403af07ae25f25454de70053"
-translationRevision: "13e7a36b1ef2b8d3b84834135c04c5a51e7d2b4b403af07ae25f25454de70053"
+sourceRevision: "907fc340a0bd92806dddafac3067fd72f2998350fe9021b237560f45aec07749"
+translationRevision: "907fc340a0bd92806dddafac3067fd72f2998350fe9021b237560f45aec07749"
 order: 80
 ---
 
@@ -50,7 +50,7 @@ For a durable operation, retain method, canonical parameters, original command I
 
 An agent receives the same validation, events and failures as other clients. Agent access is implemented; authority depends on the selected backend and current grants. Unknown acknowledgement requires original-outcome lookup, not automatic resubmission under a new ID. Closed remote summaries cannot reconstruct a full definition, so retain the submitted source privately.
 
-Run `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` after adding a method. The [SDK source](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) and canonical registry own signatures; historical agent examples can lag new owner recovery coordinators.
+Run `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` after adding a method. The [SDK source](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) and canonical registry own signatures; historical agent examples can lag new owner recovery coordinators.
 
 ## Operational details {#operational-details}
 

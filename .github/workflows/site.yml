@@ -18,7 +18,7 @@ permissions:
 env:
   BUN_VERSION: 1.4.4
   TIKTOOLS_SITE_BASE: /TikTools-app/
-  TIKTOOLS_SITE_ORIGIN: https://nglmercer.github.io
+  TIKTOOLS_SITE_ORIGIN: https://remakelive.github.io
 
 jobs:
   build:
@@ -103,10 +103,10 @@ jobs:
       # GitHub concurrency is scoped to the workflow repository, even when a
       # fork targets RELEASE_REPO. Cross-repository safety comes from CAS, not
       # from assuming this group serializes the canonical release workflow.
-      group: gh-pages-${{ vars.RELEASE_REPO || github.repository }}
+      group: gh-pages-${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
       cancel-in-progress: false
     env:
-      RELEASE_REPO: ${{ vars.RELEASE_REPO || github.repository }}
+      RELEASE_REPO: ${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
       GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
       HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN != '' }}
       OWNERSHIP_SEED: ${{ inputs.ownership_seed }}

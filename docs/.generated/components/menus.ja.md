@@ -1,7 +1,7 @@
 
 ### BaseMenu.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenu.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenu.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Slots: —.
 
 ### BaseMenuBar.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenuBar.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenuBar.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Slots: —.
 
 ### BaseContextMenu.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseContextMenu.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseContextMenu.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |

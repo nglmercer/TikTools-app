@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "18c028c72f0101fabb66e7e022e77bdc72de2bcae5518a66b602cb8b7a640406"
-translationRevision: "18c028c72f0101fabb66e7e022e77bdc72de2bcae5518a66b602cb8b7a640406"
+sourceRevision: "64be7eef3e3a1f50957ea159e2fdce9a4ec857bf5f720964eb7a83a869d0b195"
+translationRevision: "64be7eef3e3a1f50957ea159e2fdce9a4ec857bf5f720964eb7a83a869d0b195"
 order: 160
 ---
 
@@ -43,7 +43,7 @@ Reviewed library imports create coherent linked records and retain an owner jour
 
 ## Recover and verify {#recover-and-verify}
 
-On revision conflict, preserve the candidate, reload the library snapshot and review the actual difference. Resolve a pending native journal before creating another import intent. Do not turn a failed update into an implicit new create. Run `bun scripts/task.ts test web rule-templates` and `bun scripts/task.ts test web library-journal` for focused frontend coverage. The [native template service](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs) and generated RPC schemas supersede old `src/web/views/behavior` references.
+On revision conflict, preserve the candidate, reload the library snapshot and review the actual difference. Resolve a pending native journal before creating another import intent. Do not turn a failed update into an implicit new create. Run `bun scripts/task.ts test web rule-templates` and `bun scripts/task.ts test web library-journal` for focused frontend coverage. The [native template service](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs) and generated RPC schemas supersede old `src/web/views/behavior` references.
 
 ## Operational details {#operational-details}
 

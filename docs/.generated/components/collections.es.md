@@ -1,7 +1,7 @@
 
 ### BaseList.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/list/BaseList.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/list/BaseList.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Slots: `default { item: item, selected: index === selectedIndex }`, `empty`.
 
 ### BaseTable.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/table/BaseTable.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/table/BaseTable.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |

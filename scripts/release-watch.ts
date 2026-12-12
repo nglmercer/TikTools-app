@@ -101,7 +101,15 @@ async function watchRun(runId: string, repo: string, label: string, timeoutMinut
 
 const startGlobal = Date.now();
 const actionsRepo = await repoOf(process.env.TIKTOOLS_ACTIONS_REMOTE ?? 'fork');
-const releaseRepo = await repoOf(process.env.TIKTOOLS_RELEASE_REMOTE ?? 'nglmercer');
+const releaseRemoteName = process.env.TIKTOOLS_RELEASE_REMOTE ?? 'origin';
+const explicitReleaseRepo = process.env[`TIKTOOLS_${releaseRemoteName.toUpperCase()}_REPO`];
+const releaseRepo = await repoOf(releaseRemoteName);
+// The feed check below must attest the endpoint shipped clients read. A
+// clone whose release remote still points at a fork or a previous owner
+// would otherwise verify (and report) against the wrong Pages site.
+if (!explicitReleaseRepo && releaseRepo.toLowerCase() !== 'remakelive/tiktools-app') {
+  fail(`${releaseRemoteName} resolves to ${releaseRepo}, expected RemakeLive/TikTools-app; fix the remote or set TIKTOOLS_${releaseRemoteName.toUpperCase()}_REPO explicitly`);
+}
 
 const cliArgs = process.argv.slice(2);
 const refIndex = cliArgs.indexOf('--ref');

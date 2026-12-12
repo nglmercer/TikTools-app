@@ -305,7 +305,7 @@ jobs:
       # Releases and the update feed may live in another repository (repository
       # variable RELEASE_REPO); that requires a RELEASE_REPO_TOKEN secret with
       # Contents read/write on it. Default: this repository and its own token.
-      RELEASE_REPO: ${{ vars.RELEASE_REPO || github.repository }}
+      RELEASE_REPO: ${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
       GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
       HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN != '' }}
       # The update feed is signed and published only when a public key is set.

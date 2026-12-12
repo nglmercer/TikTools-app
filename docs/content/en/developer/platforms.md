@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
-translationRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
+sourceRevision: "0e08317ffaf259e20367ca65b4d64e82f95845d683fc208e11aac15970652c1a"
+translationRevision: "0e08317ffaf259e20367ca65b4d64e82f95845d683fc208e11aac15970652c1a"
 order: 20
 ---
 
@@ -40,7 +40,7 @@ Local IPC, SQLite and portable process/QuickJS plugins have implemented Android 
 
 ## Verify and recover {#verify-and-recover}
 
-Run `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` and `node scripts/termux/smoke.ts` from the checkout root. Report skipped frontend checks honestly. For broken `protoc` C++ symbols, compare `env -u LD_LIBRARY_PATH protoc --version` before changing libraries. A missing CA bundle must be repaired, never bypassed. Cross-compilation alone does not establish phone acceptance. The [Termux smoke script](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts) records the targeted probes and remaining restrictions.
+Run `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` and `node scripts/termux/smoke.ts` from the checkout root. Report skipped frontend checks honestly. For broken `protoc` C++ symbols, compare `env -u LD_LIBRARY_PATH protoc --version` before changing libraries. A missing CA bundle must be repaired, never bypassed. Cross-compilation alone does not establish phone acceptance. The [Termux smoke script](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/termux/smoke.ts) records the targeted probes and remaining restrictions.
 
 ## Operational details {#operational-details}
 

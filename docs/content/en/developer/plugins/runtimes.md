@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6a249fa36fa53f3bfe7da57fdd25a445e593517946f80ac7e891b54d95cdc17d"
-translationRevision: "6a249fa36fa53f3bfe7da57fdd25a445e593517946f80ac7e891b54d95cdc17d"
+sourceRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
+translationRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
 order: 260
 ---
 
@@ -47,7 +47,7 @@ Manifest parsing rejects unsupported protocol/ABI combinations before loading. A
 
 ## Recovery {#recovery}
 
-Restart a private host after replacing a native library. If startup times out and becomes uncertain, the manager can retain the worker identity and block replacement; do not bypass that state by declaring shutdown successful. Event buffers are bounded and delivery may report lag; startup emission is not a durable queue. The [loader implementation](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) owns the current engine and lifecycle behavior.
+Restart a private host after replacing a native library. If startup times out and becomes uncertain, the manager can retain the worker identity and block replacement; do not bypass that state by declaring shutdown successful. Event buffers are bounded and delivery may report lag; startup emission is not a durable queue. The [loader implementation](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) owns the current engine and lifecycle behavior.
 
 ## Operational details {#operational-details}
 

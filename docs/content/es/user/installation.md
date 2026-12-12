@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "41bb4792147aece133bf0ee93e61edcb79e9566172c34762598dace6654b1fb3"
-translationRevision: "382cdd21f618821da708b1ff3868f349e55fd02986d7a7c801ef4d40ca79c6f8"
+sourceRevision: "19d14a5e483ba63a791e63993623bd370d97160d0cd704e6547f6c765b204df9"
+translationRevision: "686831e5cb8ca1db6c6360e5b915bafac85f360e4033029500bf1a7932feb179"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Instala un paquete de escritorio publicado sin preparar un compilador. Descarga desde las [versiones de GitHub](https://github.com/nglmercer/TikTools-app/releases) del proyecto y sigue las instrucciones de tu sistema operativo.
+Instala un paquete de escritorio publicado sin preparar un compilador. Descarga desde las [versiones de GitHub](https://github.com/RemakeLive/TikTools-app/releases) del proyecto y sigue las instrucciones de tu sistema operativo.
 
 <DocRequirements title="Antes de empezar">
 

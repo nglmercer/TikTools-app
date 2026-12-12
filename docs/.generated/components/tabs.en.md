@@ -1,7 +1,7 @@
 
 ### BaseTabs.vue
 
-[Source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/tabs/BaseTabs.vue)
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/tabs/BaseTabs.vue)
 
 | Property | Type | Presence | Default |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Slots: `bar`, `default { value: model }`.
 
 ### BaseToolbar.vue
 
-[Source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/toolbar/BaseToolbar.vue)
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/toolbar/BaseToolbar.vue)
 
 | Property | Type | Presence | Default |
 | --- | --- | --- | --- |

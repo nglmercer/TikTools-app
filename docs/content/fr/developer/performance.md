@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "04bc0a89b86724872adae3ab8ddc8e29f5517dad14d51bc103d917582cf289ae"
-translationRevision: "c967a02ac02b2dddadbeb2911dccf631f1b2d5b5dab113b661361fd4fa031c11"
+sourceRevision: "e09bdeb7a2d824de8b416799879e59243dc98b2ed905649663bfbf35e83698d8"
+translationRevision: "38a3a02887540045359acadea5afa69c3b5fb19a9f09de2db3b011249678f4fe"
 order: 110
 ---
 
@@ -40,7 +40,7 @@ Examinez les exigences de fonctionnalités avant d’activer un benchmark natif 
 
 ## Résultat attendu et état {#expected-result-and-status}
 
-Les parcours de projection et d’admission bornés sont implémentés, avec compteurs et signalement de lacunes. Le [rédacteur ordonné actuel](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejette les écritures saturées avant de modifier la mémoire et interdit le repli vers une écriture synchrone. Les anciens rapports de performance décrivent des défauts d’ordre désormais dépassés. Évaluez les limites du cache et la récupération face aux erreurs avec l’implémentation/les tests actuels plutôt que de déduire une correction complète d’une mémoire d’interface bornée.
+Les parcours de projection et d’admission bornés sont implémentés, avec compteurs et signalement de lacunes. Le [rédacteur ordonné actuel](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejette les écritures saturées avant de modifier la mémoire et interdit le repli vers une écriture synchrone. Les anciens rapports de performance décrivent des défauts d’ordre désormais dépassés. Évaluez les limites du cache et la récupération face aux erreurs avec l’implémentation/les tests actuels plutôt que de déduire une correction complète d’une mémoire d’interface bornée.
 
 ## Récupérer {#recover}
 
