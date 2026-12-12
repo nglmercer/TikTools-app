@@ -49,6 +49,7 @@ pub(crate) fn sqlite_points_synchronous() -> &'static str {
 mod aggregations;
 mod automation_library;
 mod behavior;
+#[cfg(any(test, feature = "cloud-auth"))]
 pub(crate) use behavior::library::{AutomationLibrarySyncBatch, AutomationLibrarySyncChange};
 pub(crate) use behavior::{
     BehaviorApprovalActivation, BehaviorApprovalBinding, BehaviorApprovalEnableState,

@@ -128,6 +128,23 @@ release tags or manually, not on PRs. No dependency-review workflow is
 versioned here; externally administered checks depend on repository policy.
 Do not wait for a check this checkout does not configure.
 
+For changes to the Rust TLS feature graph, run the opt-in provider check:
+
+```sh
+node scripts/verify-tls-providers.mjs
+```
+
+This inspects normal (non-dev) dependency features for both CLI and desktop,
+using their production defaults and separately
+`--no-default-features --features tls-ring`. The HTTPS fixture then runs the
+shared startup/provider code in a fresh process for each provider, with a
+temporary loopback server and private trust roots, and rejects an untrusted CA
+and a wrong server name. It does not launch the desktop or alter system trust.
+Use `--graphs-only` for just the fast graph check, or `--check-apps` to also
+type-check both app binary targets in each configuration on the current host.
+The latter needs the normal desktop build dependencies and does not establish
+native GUI acceptance. No extra hosted workflows are required.
+
 ## Test text conventions
 
 Tests must not hardcode translated UI copy: a wording change in any locale

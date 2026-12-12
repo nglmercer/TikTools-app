@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Legacy Pages does not automatically build pushes made by GITHUB_TOKEN.
 # A dedicated release token already triggers a build on push.
+# Run `bash tests/shell/verify-live-feed.sh` from the repo root with Bash and jq.
+# CI runs that stubbed test in the selector job; it never publishes a feed.
 set -euo pipefail
 : "${RELEASE_REPO:?}" "${RELEASE_TAG:?}" "${HAS_RELEASE_TOKEN:?}"
 if [[ "$HAS_RELEASE_TOKEN" == false ]]; then

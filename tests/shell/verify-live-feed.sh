@@ -7,12 +7,11 @@ export HAS_RELEASE_TOKEN=false
 export expected=stable
 
 gh() {
-  if [[ $2 == --method ]]; then
-    [[ "$3 $4" == 'POST repos/example/test/pages/builds' ]] || return 2
+  if [[ $* == 'api --method POST repos/example/test/pages/builds --jq .status' ]]; then
     echo requested
     return 0
   fi
-  [[ $2 == repos/example/test/pages ]] || return 1
+  [[ $* == 'api repos/example/test/pages --jq .html_url' ]] || return 1
   echo https://example.test/root/
 }
 

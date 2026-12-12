@@ -15,6 +15,15 @@ ring = ["rustls/ring"]
 [dependencies]
 rustls.workspace = true
 
+[dev-dependencies]
+rcgen = { version = "=0.14.12", default-features = false, features = ["ring"] }
+reqwest.workspace = true
+tokio.workspace = true
+
 [[test]]
 name = "crypto-provider"
 path = "../../tests/rust/tiktools-tls/crypto-provider.rs"
+
+[[test]]
+name = "verified-https"
+path = "../../tests/rust/tiktools-tls/verified-https.rs"

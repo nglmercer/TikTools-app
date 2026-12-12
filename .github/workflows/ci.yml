@@ -63,6 +63,11 @@ jobs:
           CI_SUITE: ${{ inputs.suite || 'auto' }}
         run: node scripts/ci-scope.mjs
 
+      - name: Test the release update feed contract
+        if: steps.scope.outputs.checkLiveFeed != 'false'
+        timeout-minutes: 1
+        run: bash tests/shell/verify-live-feed.sh
+
       # Dependency-free and unconditional: documentation-only changes also
       # skip the frontend gate, so the audit cannot live inside that job.
       - name: Set up Bun for the upstream URL audit

@@ -187,6 +187,7 @@ pub(crate) fn bindings(
 /// Opaque scripts may turn any projected input into an apparent literal. Keep
 /// this complete conservative flow set on every descendant HTTP sink, even
 /// after nested emits, so template syntax cannot launder event-derived data.
+#[cfg(any(test, feature = "http"))]
 pub(crate) fn script_http_render_fields() -> Vec<String> {
     PUBLIC_FIELDS
         .iter()
