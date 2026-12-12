@@ -53,7 +53,7 @@ if (mode === '--sign') {
 }
 // Asset URLs must point at the repository that actually hosts the release:
 // canonical by default, overridable through RELEASE_REPO like the publisher.
-const CANONICAL_RELEASE_REPOSITORY = 'nglmercer/TikTools-app';
+const CANONICAL_RELEASE_REPOSITORY = 'RemakeLive/TikTools-app';
 const releaseRepository = publicationRepository(process.env,
   process.env.RELEASE_REPO ?? process.env.GITHUB_REPOSITORY ?? CANONICAL_RELEASE_REPOSITORY);
 const platforms: Record<string, { url: string; signature: string; format: string }> = {};

@@ -19,7 +19,7 @@ const BRANCH = 'remake';
 /** Remote whose actions run the release workflow (the fork). */
 const ACTIONS_REMOTE = process.env.TIKTOOLS_ACTIONS_REMOTE ?? 'fork';
 /** Canonical release repository remote the assets publish to. */
-const RELEASE_REMOTE = process.env.TIKTOOLS_RELEASE_REMOTE ?? 'nglmercer';
+const RELEASE_REMOTE = process.env.TIKTOOLS_RELEASE_REMOTE ?? 'origin';
 
 function fail(message: string): never {
   console.error(`release cut failed: ${message}`);
