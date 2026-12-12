@@ -42,6 +42,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.tag || 'v4.2.2' }}
 
       - name: Record immutable source
@@ -112,6 +113,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ inputs.tag || 'v4.2.2' }}
 
       - name: Set up Node for the Cargo wrapper
@@ -239,7 +241,14 @@ jobs:
             cargo-release-v2-${{ runner.os }}-${{ runner.arch }}-${{ matrix.platform == 'linux-x86_64' && 'jammy' || 'host' }}-
 
       - name: Build release desktop binary
-        run: node scripts/cargo-with-linker.mjs build -p tiktools-desktop -p tiktools-toolchain --release --locked
+        shell: bash
+        run: |
+          # The original release manifest determines which binaries must ship.
+          packages=(-p tiktools-desktop)
+          if [[ -f crates/tiktools-toolchain/Cargo.toml ]]; then
+            packages+=(-p tiktools-toolchain)
+          fi
+          node scripts/cargo-with-linker.mjs build "${packages[@]}" --release --locked
 
       - name: Install pinned cargo-packager
         run: node scripts/ensure-cargo-packager.mjs
@@ -378,6 +387,7 @@ jobs:
       # Releases and the update feed may live in another repository (repository
       # variable RELEASE_REPO); that requires a RELEASE_REPO_TOKEN secret with
       # Contents read/write on it. Default: this repository and its own token.
+      TIKTOOLS_RELEASE_MANIFESTS: recovery-source
       RELEASE_SOURCE_SHA: ${{ needs.version.outputs.source_sha }}
       RELEASE_REPO: ${{ vars.RELEASE_REPO || github.repository }}
       GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
@@ -393,10 +403,32 @@ jobs:
             exit 1
           fi
 
-      - name: Check out repository
+      - name: Check out the workflow revision for signing, verification and publication
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ inputs.tag || 'v4.2.2' }}
+          persist-credentials: false
+          ref: ${{ github.sha }}
+
+      - name: Read version manifests from the validated release source
+        if: env.UPDATE_FEED == '1'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ needs.version.outputs.source_sha }}
+          path: recovery-source
+          sparse-checkout: |
+            Cargo.toml
+            package.json
+            Packager.toml
+          sparse-checkout-cone-mode: false
+
+      - name: Verify recovery checkout identities before signing
+        if: env.UPDATE_FEED == '1'
+        env:
+          TOOLING_SHA: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$TOOLING_SHA"
+          test "$(git -C recovery-source rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
 
       - name: Download release archives
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -476,22 +508,11 @@ jobs:
         run: gh release edit "$RELEASE_TAG" -R "$RELEASE_REPO" --draft=false
 
       # The feed is updated last: it must never reference unpublished assets.
-      # The tagged source predates the CAS publisher, so the publish runs from
-      # the reviewed tooling that generated this workflow: the write re-reads
-      # the remote, re-verifies and retries on races, exactly like release.yml.
       - name: Publish update feed
         if: env.UPDATE_FEED == '1'
-        env:
-          RECOVERY_TOOLING_SHA: ${{ github.sha }}
         run: |
           gh auth setup-git --hostname github.com
-          tooling="$RUNNER_TEMP/tiktools-recovery-tooling"
-          git init --quiet "$tooling"
-          git -C "$tooling" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
-            fetch --quiet --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$RECOVERY_TOOLING_SHA"
-          git -C "$tooling" checkout --quiet --detach FETCH_HEAD
-          test "$(git -C "$tooling" rev-parse HEAD)" = "$RECOVERY_TOOLING_SHA"
-          bun "$tooling/scripts/publish-site.ts" --feed-candidate "$GITHUB_WORKSPACE/update-candidate" \
+          bun scripts/publish-site.ts --feed-candidate "$GITHUB_WORKSPACE/update-candidate" \
             --repository "$RELEASE_REPO" --publish
 
       - name: Wait for the live update feed

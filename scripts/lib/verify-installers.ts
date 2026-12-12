@@ -121,12 +121,17 @@ async function checkContents(staging: string, resources: string, binary: string,
   }
   const stagedBinary = join(staging, basename(binary));
   if (await digest(stagedBinary) !== await digest(binary) && !(appimage && await matchesPatchedElf(stagedBinary, binary))) throw new Error('installer binary differs from staged binary');
-  const toolchainName = basename(binary).endsWith('.exe') ? 'tiktools-toolchain.exe' : 'tiktools-toolchain';
-  const stagedToolchain = join(staging, toolchainName);
-  const packagedToolchain = join(binary, '..', toolchainName);
-  if (await digest(stagedToolchain) !== await digest(packagedToolchain) &&
-      !(appimage && await matchesPatchedElf(stagedToolchain, packagedToolchain))) {
-    throw new Error('installer toolchain binary differs from staged binary');
+  // Recovery overlays this verifier on tags predating the toolchain binary.
+  // Require it whenever the package declares it, even if both copies are missing.
+  const manifest = Bun.TOML.parse(await readFile(resolve(import.meta.dir, '../../Packager.toml'), 'utf8'));
+  if (declaresToolchain(manifest)) {
+    const toolchainName = basename(binary).endsWith('.exe') ? 'tiktools-toolchain.exe' : 'tiktools-toolchain';
+    const stagedToolchain = join(staging, toolchainName);
+    const packagedToolchain = join(binary, '..', toolchainName);
+    if (await digest(stagedToolchain) !== await digest(packagedToolchain) &&
+        !(appimage && await matchesPatchedElf(stagedToolchain, packagedToolchain))) {
+      throw new Error('installer toolchain binary differs from staged binary');
+    }
   }
   if ((await run([binary, '--version'], resources, 15_000)).trim() !== version) throw new Error('installer binary version does not match the release');
 }
@@ -274,4 +279,12 @@ export async function verifyInstaller(staging: string, installer: string, format
   } finally {
     await rm(temp, { recursive: true, force: true });
   }
+}
+
+export function declaresToolchain(manifest: object): boolean {
+  const binaries = 'binaries' in manifest ? manifest.binaries : undefined;
+  if (!Array.isArray(binaries) || !binaries.some(binary => binary?.path === 'tiktools-desktop')) {
+    throw new Error('missing desktop package declaration');
+  }
+  return binaries.some(binary => binary?.path === 'tiktools-toolchain');
 }

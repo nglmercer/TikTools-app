@@ -78,6 +78,25 @@ describe('signed release metadata', () => {
         CARGO_PACKAGER_SIGN_PRIVATE_KEY: await readFile(join(dir, 'fixture-key'), 'utf8'),
         TIKTOOLS_UPDATE_PUBLIC_KEY: await readFile(join(dir, 'fixture-key.pub'), 'utf8'),
       };
+      // Recovery keeps the current verifier through signing and channel restaging.
+      const historical = join(dir, 'historical');
+      const manifests = join(dir, 'manifests');
+      await mkdir(historical);
+      await mkdir(manifests);
+      await writeFile(join(manifests, 'Cargo.toml'), '[workspace.package]\nversion = "4.2.2"\n');
+      await writeFile(join(manifests, 'Packager.toml'), 'version = "4.2.2"\n');
+      await writeFile(join(manifests, 'package.json'), JSON.stringify({ version: '4.2.2' }));
+      const recovery = { ...signedEnv, RELEASE_TAG: 'v4.2.2', TIKTOOLS_RELEASE_MANIFESTS: manifests, RELEASE_REPO: 'RemakeLive/TikTools-app' };
+      await writeFile(join(historical, 'TikTools-4.2.2-windows-x86_64-installer.exe'), 'old windows');
+      await writeFile(join(historical, 'TikTools-4.2.2-x86_64-installer.AppImage'), 'old linux');
+      const generate = ['bun', 'scripts/generate-update-manifest.ts'];
+      expect(await run([...generate, '--sign', historical], recovery)).toBe(0);
+      expect(await readFile(join(historical, 'update.json'), 'utf8')).toContain('github.com/RemakeLive/TikTools-app/releases/download/v4.2.2/');
+      const restage = ['bun', 'scripts/stage-update-channels.ts', historical, manifests, join(dir, 'restaged'), '--bootstrap'];
+      expect(await run(restage, recovery)).toBe(0);
+      await writeFile(join(manifests, 'package.json'), JSON.stringify({ version: '4.2.3' }));
+      expect(await run([...generate, '--verify', historical], recovery)).not.toBe(0);
+
       const windows = join(dir, `TikTools-${version}-windows-x86_64-installer.exe`);
       const linux = join(dir, `TikTools-${version}-x86_64-installer.AppImage`);
       await writeFile(windows, 'windows fixture');

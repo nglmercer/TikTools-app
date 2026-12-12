@@ -21,14 +21,18 @@ export function validateVersions(cargo: string, packageVersion: unknown, tag?: s
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
-  if (args.length > 1 || (args.length === 1 && args[0] !== '--binary')) throw new Error('expected no arguments or --binary');
-  const cargo = readWorkspaceVersion(await readFile(resolve(repositoryRoot, 'Cargo.toml'), 'utf8'));
-  const packageJson = JSON.parse(await readFile(resolve(repositoryRoot, 'package.json'), 'utf8')) as { version?: unknown };
-  const packager = await readFile(resolve(repositoryRoot, 'Packager.toml'), 'utf8');
+  const source = args.length === 2 && args[0] === '--source' && args[1] ? resolve(args[1]) : undefined;
+  if (!source && args.length && (args.length !== 1 || args[0] !== '--binary')) {
+    throw new Error('expected no arguments, --binary or --source <directory>');
+  }
+  const manifests = source ?? repositoryRoot;
+  const cargo = readWorkspaceVersion(await readFile(resolve(manifests, 'Cargo.toml'), 'utf8'));
+  const packageJson = JSON.parse(await readFile(resolve(manifests, 'package.json'), 'utf8')) as { version?: unknown };
+  const packager = await readFile(resolve(manifests, 'Packager.toml'), 'utf8');
   const packagerVersion = packager.match(/^version\s*=\s*"([^"]+)"\s*$/m)?.[1];
   if (packagerVersion !== cargo) throw new Error(`Packager.toml version ${String(packagerVersion)} does not match Cargo ${cargo}`);
   let binary: string | undefined;
-  if (args.includes('--binary')) {
+  if (args[0] === '--binary') {
     const path = resolve(repositoryRoot, process.env.RELEASE_BINARY || `target/release/tiktools-desktop${process.platform === 'win32' ? '.exe' : ''}`);
     const child = Bun.spawn([path, '--version'], { stdout: 'pipe', stderr: 'pipe' });
     const timer = setTimeout(() => child.kill(), 15_000);
