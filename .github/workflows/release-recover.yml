@@ -292,6 +292,7 @@ jobs:
       # Build and staging above use only the tag. Packaging below overlays two
       # reviewed helpers from the separate workflow tooling SHA, after build.
       - name: Post-build packaging overlay (source tag v4.2.2 80c5, separate tooling SHA)
+        shell: bash
         if: runner.os == 'Linux'
         env:
           RECOVERY_TOOLING_SHA: ${{ github.sha }}
@@ -340,6 +341,7 @@ jobs:
         run: bun scripts/package-installers.ts
 
       - name: Verify packaging preserved the immutable binary and staging
+        shell: bash
         if: runner.os == 'Linux'
         env:
           RELEASE_SOURCE_SHA: ${{ needs.version.outputs.source_sha }}
