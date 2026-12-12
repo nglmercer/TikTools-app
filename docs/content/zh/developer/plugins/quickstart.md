@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c2456e22c31e6ec81b004f023a76febaa052c09b30aa8d75de3af867dfa59a44"
-translationRevision: "085e039043ea7b02b06b8a61368127914a6b470dc1a3651e6ac6e344e6dda934"
+sourceRevision: "78cf76e495604a7b70a994e90d15dcd6913ee66dc88edf8949f7dc431c5060a5"
+translationRevision: "970cce2ccd74f2a5fde084071a81d431d90fd8010e25a4a37444b1758441b94f"
 order: 250
 ---
 
@@ -71,8 +71,8 @@ export default definePlugin({
 Rust 作者可在独立目录创建 `process-rust` 或 `native-rust`。两者实现 SDK 的 `Plugin` trait 并返回 `ActionResult::summary`；进程模板使用 `tiktools_process_plugin!`，原生模板使用 `tiktools_export_native_plugin!` 及 `cdylib`。原生 ABI/信任是目标专属且在宿主进程内运行。按 devkit 目标语法构建，保留生成的准确入口路径，并使用私有宿主。集成适合崩溃隔离时优先进程模板。
 
 ```sh
-tiktools-plugin new acme.process --template process-rust --sdk-path /absolute/path/tiktools-plugin-sdk/crates/tiktools-plugin-sdk --dir acme-process
-tiktools-plugin new acme.native --template native-rust --sdk-path /absolute/path/tiktools-plugin-sdk/crates/tiktools-plugin-sdk --dir acme-native
+tiktools-plugin new acme.process --template process-rust --dir acme-process
+tiktools-plugin new acme.native --template native-rust --dir acme-native
 tiktools-plugin build acme-process --release
 tiktools-plugin validate acme-process --publish
 tiktools-plugin build acme-native --release

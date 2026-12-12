@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "c2456e22c31e6ec81b004f023a76febaa052c09b30aa8d75de3af867dfa59a44"
-translationRevision: "c2456e22c31e6ec81b004f023a76febaa052c09b30aa8d75de3af867dfa59a44"
+sourceRevision: "78cf76e495604a7b70a994e90d15dcd6913ee66dc88edf8949f7dc431c5060a5"
+translationRevision: "78cf76e495604a7b70a994e90d15dcd6913ee66dc88edf8949f7dc431c5060a5"
 order: 250
 ---
 
@@ -71,8 +71,8 @@ Read `hostCompatibility`, `publishReady` and `warnings` in `validate` output. Mi
 For Rust, scaffold `process-rust` or `native-rust` in a separate author directory as below. Both implement the SDK `Plugin` trait and return `ActionResult::summary`; the process template uses `tiktools_process_plugin!`, while native uses `tiktools_export_native_plugin!` and a `cdylib`. Native ABI/trust is target-specific and in-process. Build for a supported target using the devkit’s target syntax, retain the exact generated entry path and use a private host. Prefer a process template when crash isolation fits the integration.
 
 ```sh
-tiktools-plugin new acme.process --template process-rust --sdk-path /absolute/path/tiktools-plugin-sdk/crates/tiktools-plugin-sdk --dir acme-process
-tiktools-plugin new acme.native --template native-rust --sdk-path /absolute/path/tiktools-plugin-sdk/crates/tiktools-plugin-sdk --dir acme-native
+tiktools-plugin new acme.process --template process-rust --dir acme-process
+tiktools-plugin new acme.native --template native-rust --dir acme-native
 tiktools-plugin build acme-process --release
 tiktools-plugin validate acme-process --publish
 tiktools-plugin build acme-native --release
