@@ -59,16 +59,16 @@ habit. It audits every GitHub Actions workflow (`.github/workflows/`) and every
 toolkit they pin, measures before and after each change, and replaces a toolkit
 only with evidence of maintenance, deprecation state, and measured time.
 
-- The tracking issue is [memelser/TikTools-app#159](https://github.com/memelser/TikTools-app/issues/159).
+- The tracking issue is [RemakeLive/TikTools-app#159](https://github.com/RemakeLive/TikTools-app/issues/159).
   Keep it as the parent for Forge work; after the docs-only first step, change
   one workflow per PR.
 - Rust test-suite and CI optimization, including extracting stable toolkits
   into cached standalone repositories, is tracked in
-  [memelser/TikTools-app#161](https://github.com/memelser/TikTools-app/issues/161).
+  [RemakeLive/TikTools-app#161](https://github.com/RemakeLive/TikTools-app/issues/161).
 - When you find any problem, bug, divergence, or future improvement — in
   actions, toolkits, dependencies, or unrelated code you happened to inspect —
   do not silence it and do not just mention it in chat. Create a GitHub issue
-  in memelser/TikTools-app, label it `pending` (plus `forge` when it belongs to
+  in RemakeLive/TikTools-app, label it `pending` (plus `forge` when it belongs to
   Forge), and link it in your handoff. If it is already tracked, link the
   existing issue instead of duplicating it.
 - When the cause belongs to another project, also report it upstream (issue,
