@@ -46,6 +46,10 @@ test('mixed changes, deletions and renames cannot hide a native change', () => {
 test('manual full/native/frontend modes and unreliable comparisons are explicit', () => {
   assert.deepEqual(selectScope({ eventName: 'push' }), fullScope());
   assert.deepEqual(selectScope({ eventName: 'workflow_dispatch', suite: 'full', changedPaths: [] }), fullScope());
+  assert.deepEqual(
+    selectScope({ eventName: 'workflow_dispatch', suite: 'docs' }),
+    scopeForPaths(['docs/content/en/index.md']),
+  );
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'native' }).rust, true);
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'frontend' }).rust, false);
   assert.deepEqual(selectScope({ eventName: 'push', forceFull: true, changedPaths: ['docs/index.md'] }), fullScope());

@@ -36,6 +36,7 @@ export function eventComparison(eventName, event, testedSha) {
 export function selectScope({ eventName, forceFull = false, suite, changedPaths }) {
   if (forceFull || suite === 'full') return fullScope();
   if (eventName === 'workflow_dispatch') {
+    if (suite === 'docs') return { ...emptyScope(), docs: true };
     if (suite === 'frontend') return { ...emptyScope(), frontend: true };
     if (suite === 'native') return { ...fullScope(), docs: false, frontend: false };
     return fullScope();
