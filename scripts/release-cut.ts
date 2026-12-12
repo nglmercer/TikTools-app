@@ -50,13 +50,27 @@ const tag = `v${version}`;
 /** Repository shipped clients read their update feed and assets from. */
 const CANONICAL_RELEASE_REPOSITORY = 'RemakeLive/TikTools-app';
 
-async function resolvedRemoteRepo(remote: string): Promise<string> {
-  const explicit = process.env[`TIKTOOLS_${remote.toUpperCase()}_REPO`];
-  if (explicit) return explicit;
-  const url = await run(['git', 'remote', 'get-url', remote], { capture: true });
+function parseRemoteRepo(remote: string, url: string): string {
   const match = url.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/);
   if (!match) fail(`cannot parse owner/repo from ${remote} url: ${url}`);
   return match[1]!;
+}
+
+async function resolvedRemoteRepo(remote: string): Promise<string> {
+  const intended = process.env[`TIKTOOLS_${remote.toUpperCase()}_REPO`]
+    ?? parseRemoteRepo(remote, await run(['git', 'remote', 'get-url', remote], { capture: true }));
+  // A fork `pushurl` under a canonical fetch URL would send the release
+  // commit (and only later fail the SHA check, after the bump is committed).
+  // Every effective push destination must be the intended repository.
+  const pushUrls = (await run(['git', 'remote', 'get-url', '--push', '--all', remote], { capture: true }))
+    .split('\n').map((url) => url.trim()).filter(Boolean);
+  for (const pushUrl of pushUrls) {
+    const pushRepo = parseRemoteRepo(remote, pushUrl);
+    if (pushRepo.toLowerCase() !== intended.toLowerCase()) {
+      fail(`${remote} push URL resolves to ${pushRepo}, expected ${intended}; fix the remote pushurl or set TIKTOOLS_${remote.toUpperCase()}_REPO explicitly`);
+    }
+  }
+  return intended;
 }
 
 // A halfway release commit is worse than none: require a clean tree up front.
