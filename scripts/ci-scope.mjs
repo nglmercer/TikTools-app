@@ -25,8 +25,10 @@ export function scopeForPaths(paths) {
   return scope;
 }
 
-export function eventComparison(eventName, event) {
-  if (eventName === 'pull_request') return { base: event.pull_request?.base?.sha, head: event.pull_request?.head?.sha };
+export function eventComparison(eventName, event, testedSha) {
+  // GitHub tests the synthetic merge. Comparing with the contributor's
+  // branch tip also counts unrelated changes that landed on the base (#212).
+  if (eventName === 'pull_request') return { base: event.pull_request?.base?.sha, head: testedSha };
   if (eventName === 'push') return { base: event.before, head: event.after };
   return null;
 }
@@ -59,7 +61,7 @@ function comparePaths(comparison) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const eventName = process.env.GITHUB_EVENT_NAME;
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  const changedPaths = comparePaths(eventComparison(eventName, event));
+  const changedPaths = comparePaths(eventComparison(eventName, event, process.env.GITHUB_SHA));
   const scope = selectScope({ eventName, forceFull: process.env.CI_FORCE_FULL === 'true', suite: process.env.CI_SUITE, changedPaths });
   const output = Object.entries(scope).map(([key, value]) => `${key}=${value}`).join('\n') + '\n';
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);

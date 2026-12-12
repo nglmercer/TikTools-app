@@ -42,8 +42,13 @@ test('manual full/native/frontend modes and unreliable comparisons are explicit'
   assert.equal(selectScope({ eventName: 'workflow_dispatch', suite: 'frontend' }).rust, false);
   assert.deepEqual(selectScope({ eventName: 'push', forceFull: true, changedPaths: ['docs/index.md'] }), fullScope());
 });
-test('comparison uses both PR endpoints and the complete push range', () => {
-  assert.deepEqual(eventComparison('pull_request', { pull_request: { base: { sha: 'base' }, head: { sha: 'head' } } }), { base: 'base', head: 'head' });
+test('PR selection compares the tested merge to its base, excluding unrelated base changes', () => {
+  const event = { pull_request: { base: { sha: 'base' }, head: { sha: 'outdated-branch' } } };
+  assert.deepEqual(eventComparison('pull_request', event, 'merge'), { base: 'base', head: 'merge' });
+  assert.equal(eventComparison('pull_request', event).head, undefined);
+});
+
+test('push selection uses the complete push range and dispatch has no comparison', () => {
   assert.deepEqual(eventComparison('push', { before: 'before', after: 'after' }), { base: 'before', head: 'after' });
   assert.equal(eventComparison('workflow_dispatch', {}), null);
 });

@@ -133,7 +133,7 @@ jobs:
       # The app specs drive the real frontend against a fake native host
       # (tests/e2e). They were never run here, which let them rot unnoticed.
       - name: Install Chromium for the app browser specs
-        run: bun x --no-install playwright install --with-deps chromium
+        run: bash scripts/with-ubuntu-apt.sh bun x --no-install playwright install --with-deps --only-shell chromium
 
       - name: Run the app browser specs
         timeout-minutes: 10
