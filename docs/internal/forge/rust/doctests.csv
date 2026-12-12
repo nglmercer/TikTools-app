@@ -1,0 +1,11 @@
+run,baseline_path,test,line,result
+48906784550,crates/tiktools-contracts/src/chat_command.rs,chat_command::parse_chat_command,35,ok
+48906784550,crates/tiktools-plugin-installer/src/installer.rs,installer::LockedPackageStore,169,ok
+48906784550,crates/tiktools-plugin-sdk/src/native_stage.rs,native_stage,32,ok
+48906784550,crates/tiktools-plugin-sdk/src/plugin.rs,plugin::Plugin::enrich,32,ok
+48906784550,crates/tiktools-plugin-store/src/lib.rs,,11,ok
+48906774543,crates/tiktools-contracts/src/chat_command.rs,chat_command::parse_chat_command,35,ok
+48906774543,crates/tiktools-plugin-installer/src/installer.rs,installer::LockedPackageStore,169,ok
+48906774543,crates/tiktools-plugin-sdk/src/native_stage.rs,native_stage,32,ok
+48906774543,crates/tiktools-plugin-sdk/src/plugin.rs,plugin::Plugin::enrich,32,ok
+48906774543,crates/tiktools-plugin-store/src/lib.rs,,11,ok

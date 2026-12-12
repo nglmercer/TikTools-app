@@ -30,8 +30,9 @@ export function parseCliArgs(
       positionals.push(argument);
       continue;
     }
-    const [rawName, inline] = argument.split('=', 2);
-    const name = rawName as string;
+    const separator = argument.indexOf('=');
+    const name = separator < 0 ? argument : argument.slice(0, separator);
+    const inline = separator < 0 ? undefined : argument.slice(separator + 1);
     if (flagNames.has(name)) {
       if (inline !== undefined) throw new Error(`${name} does not take a value`);
       if (flags.has(name)) throw new Error(`duplicate ${name}`);

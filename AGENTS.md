@@ -25,6 +25,15 @@
   exceptions are quoted user- or upstream-reported text and localized user-facing
   content.
 
+## Language
+
+- Write every GitHub issue — title and body, whether newly created or edited — in
+  English, always. Do not file issues in Spanish or any other language, and
+  translate an existing non-English issue to English when editing it, preserving
+  its meaning, code blocks, identifiers, links, labels, and checklists. The only
+  exceptions are quoted user- or upstream-reported text and localized user-facing
+  content.
+
 ## Dev control CLI
 
 - `bun run tiktools <args>` is the control CLI passthrough (`scripts/task.ts cli`): it runs
@@ -68,6 +77,11 @@ only with evidence of maintenance, deprecation state, and measured time.
 - Rust test-suite and CI optimization, including extracting stable toolkits
   into cached standalone repositories, is tracked in
   [RemakeLive/TikTools-app#161](https://github.com/RemakeLive/TikTools-app/issues/161).
+- Report suspected vulnerabilities privately to the responsible maintainers
+  through their security policy or private vulnerability reporting channel.
+  If neither is available, ask the user for a private route. Keep sensitive
+  details out of public issues, PRs and upstream reports until disclosure is
+  coordinated. This takes precedence over the public reporting rules below.
 - When you find any problem, bug, divergence, or future improvement — in
   actions, toolkits, dependencies, or unrelated code you happened to inspect —
   do not silence it and do not just mention it in chat. Create a GitHub issue
