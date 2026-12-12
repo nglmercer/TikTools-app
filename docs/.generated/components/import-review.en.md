@@ -1,7 +1,7 @@
 
 ### BaseImportDialog.vue
 
-[Source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/import-dialog/BaseImportDialog.vue)
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/import-dialog/BaseImportDialog.vue)
 
 | Property | Type | Presence | Default |
 | --- | --- | --- | --- |

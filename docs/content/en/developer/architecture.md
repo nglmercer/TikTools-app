@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "00ea88ebd11714484d717b7d7533d29158afd498121db362a3d300bc21889501"
-translationRevision: "00ea88ebd11714484d717b7d7533d29158afd498121db362a3d300bc21889501"
+sourceRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
+translationRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
 order: 30
 ---
 
@@ -42,7 +42,7 @@ All clients observe the same authoritative operation and event path. `host --ipc
 
 ## Recovery {#recovery}
 
-If two clients disagree, compare host identity, home directory, build features and discovery before adding another store. A missing plugin is a runtime catalog issue, not a reason to compile its implementation into core. Historical architecture documents contain retired frontend paths; follow the [current core](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs) and [frontend map](frontend.md) when they differ.
+If two clients disagree, compare host identity, home directory, build features and discovery before adding another store. A missing plugin is a runtime catalog issue, not a reason to compile its implementation into core. Historical architecture documents contain retired frontend paths; follow the [current core](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs) and [frontend map](frontend.md) when they differ.
 
 ![TikTools AppCore, transport, ControlClient and real Vue workspace](/architecture.svg)
 

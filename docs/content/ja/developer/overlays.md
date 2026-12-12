@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "99d3351859ddb3a3304133f062f68b8e3130416947fc40433dc9c6bffaf85f6a"
-translationRevision: "3e5aaa62172d452bd9ad0af01ce9b4aaba25806f41e2806d1164036a17268179"
+sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
+translationRevision: "f115de806931181624f53ecc1b31f55a0ed6e02d4a2f08c1a077d2e771b74f1e"
 order: 170
 ---
 
@@ -43,7 +43,7 @@ bun scripts/task.ts test bun widgets
 
 ## 問題が起きたとき {#recovery}
 
-ローカルプレビューが空ならオリジン方針を弱める前に、コントローラーの寿命、スキーマ既定値、ステージサイズを確認します。ライブ出力はゲートウェイの健全性、ウィジェット認証情報、明示的欠落を調べます。ヘッドレス Chromium の成功は OBS ブラウザーソースの受け入れを証明しません。[Widget SDK](https://github.com/nglmercer/TikTools-app/tree/remake/src/widgets/sdk) と共有プロトコルテストが現行の根拠です。
+ローカルプレビューが空ならオリジン方針を弱める前に、コントローラーの寿命、スキーマ既定値、ステージサイズを確認します。ライブ出力はゲートウェイの健全性、ウィジェット認証情報、明示的欠落を調べます。ヘッドレス Chromium の成功は OBS ブラウザーソースの受け入れを証明しません。[Widget SDK](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) と共有プロトコルテストが現行の根拠です。
 
 ## 運用の詳細 {#operational-details}
 

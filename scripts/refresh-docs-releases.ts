@@ -20,7 +20,7 @@ const releases = await Promise.all(entries.filter((entry) => !entry.draft && ent
   const highlights = bullets.slice(0, 3).map((line) => line.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https?:\/\/\S+/g, '').replace(/\s+by @\S+\s*(?:in)?\s*$/, '').replace(/[*`]/g, '').trim());
   // Some releases publish only a comparison link. Use its actual commit titles,
   // rather than guessing release features from the application version.
-  const comparison = prose.match(/https:\/\/github\.com\/(?:RemakeLive|nglmercer)\/TikTools-app\/compare\/([\w.~-]+\.\.\.[\w.~-]+)/)?.[1];
+  const comparison = prose.match(/https:\/\/github\.com\/(?:RemakeLive|memelser|nglmercer)\/TikTools-app\/compare\/([\w.~-]+\.\.\.[\w.~-]+)/)?.[1];
   if (!highlights.length && comparison) {
     const changes = await fetch(`https://api.github.com/repos/${repository}/compare/${comparison}`);
     if (!changes.ok) throw new Error(`GitHub comparison: ${changes.status}`);

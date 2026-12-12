@@ -1,7 +1,7 @@
 
 ### BaseSwitch.vue
 
-[Código-fonte](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/switch/BaseSwitch.vue)
+[Código-fonte](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/switch/BaseSwitch.vue)
 
 | Propriedade | Tipo | Presença | Padrão |
 | --- | --- | --- | --- |

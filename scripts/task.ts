@@ -100,6 +100,10 @@ async function frontendLint(): Promise<void> {
   // keep the full config, so the test overrides still apply there.
   await tool('oxlint-vize', '-c', '.oxlintrc.src.json', '--deny-warnings', 'src');
   await tool('oxlint-vize', '-c', '.oxlintrc.json', '--deny-warnings', 'scripts', 'tests/unit', 'tests/e2e', 'tests/site', 'tests/shared', 'tests/bun', 'packages', 'vite.config.ts', 'vitest.config.ts', 'vitest.widgets.config.ts');
+  // The src config above must stay overrides-free (see the bridge note
+  // upstream), so the fixture rules for src/**/testing/** are enforced by
+  // scanning those directories with the full config, whose overrides apply.
+  await tool('oxlint-vize', '-c', '.oxlintrc.json', '--deny-warnings', 'src/automation/behavior/testing', 'src/web/entities/automation/testing', 'src/web/entities/live-event/model/testing', 'src/web/entities/rule-template/testing', 'src/web/features/sync-changes/testing', 'src/web/shared/lib/testing', 'src/web/shared/testing');
   await script('lint-custom.ts');
   // The gate typecheck is the native TypeScript 7.1 beta through Vize's
   // content mapper: measured zero divergences against vue-tsc on this

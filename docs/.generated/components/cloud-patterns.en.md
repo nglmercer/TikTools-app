@@ -1,7 +1,7 @@
 
 ### BaseJsonDiff.vue
 
-[Source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/json/BaseJsonDiff.vue)
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/json/BaseJsonDiff.vue)
 
 | Property | Type | Presence | Default |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Slots: —.
 
 ### SyncPanel.vue
 
-[Source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/features/sync-changes/ui/SyncPanel.vue)
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/features/sync-changes/ui/SyncPanel.vue)
 
 | Property | Type | Presence | Default |
 | --- | --- | --- | --- |

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fb71673a581e923e3c02ae401a46937b007f9919690ca020d22c27b370b6c61d"
-translationRevision: "1067c9a16b3b87c09699da32141cd1629328938986b2f18276388c2a2d69848f"
+sourceRevision: "a9fa8a5bf5697fe7ed488b48da0c7b7fd33f6e3721668d763beebda8192c68ce"
+translationRevision: "76a30aac74db8285351aaf1f1962c29c819951bdb21118bc07807500e3c90d68"
 order: 190
 ---
 
@@ -42,7 +42,7 @@ La colaboración directa nativa implementa lecturas acotadas, mutaciones durader
 
 ## Recuperación y verificación {#recover-and-verify}
 
-Ante revocación o cambio de identidad, detén suscripciones y elimina proyecciones privadas. Usa `collaboration.subscribe`, `snapshot` y `resume` según dominios negociados y cursores vigentes. Resuelve el identificador original ante una confirmación incierta. No repitas un borrado con otro identificador ni restaures autoridad desde un recibo antiguo. El [código de autorización](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-collaboration/src) y la política del registro definen el límite; superar TLS no prueba autorización.
+Ante revocación o cambio de identidad, detén suscripciones y elimina proyecciones privadas. Usa `collaboration.subscribe`, `snapshot` y `resume` según dominios negociados y cursores vigentes. Resuelve el identificador original ante una confirmación incierta. No repitas un borrado con otro identificador ni restaures autoridad desde un recibo antiguo. El [código de autorización](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-collaboration/src) y la política del registro definen el límite; superar TLS no prueba autorización.
 
 ## Detalles de operación {#operational-details}
 

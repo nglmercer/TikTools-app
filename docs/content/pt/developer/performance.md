@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "04bc0a89b86724872adae3ab8ddc8e29f5517dad14d51bc103d917582cf289ae"
-translationRevision: "05ab61ca49c64e95b15cb947f32042adae5820de15ca8999b2fb49b6f7aa0e93"
+sourceRevision: "e09bdeb7a2d824de8b416799879e59243dc98b2ed905649663bfbf35e83698d8"
+translationRevision: "ee6402a8c48c0cd8346316d2a608fcf6dc21bb7ffefb3e0182216a8a541e2218"
 order: 110
 ---
 
@@ -40,7 +40,7 @@ Inspecione requisitos de recursos antes de ativar um benchmark nativo; verifica�
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-Caminhos limitados de projeção e admissão estão implementados, com contadores e relato de lacunas. O [gravador ordenado atual](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejeita gravações saturadas antes de alterar a memória e proíbe a alternativa de gravação síncrona. Relatórios antigos de desempenho descrevem defeitos de ordenação já superados. Avalie limites de cache e recuperação de falhas pela implementação/testes atuais em vez de deduzir correção completa de uma memória de interface limitada.
+Caminhos limitados de projeção e admissão estão implementados, com contadores e relato de lacunas. O [gravador ordenado atual](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejeita gravações saturadas antes de alterar a memória e proíbe a alternativa de gravação síncrona. Relatórios antigos de desempenho descrevem defeitos de ordenação já superados. Avalie limites de cache e recuperação de falhas pela implementação/testes atuais em vez de deduzir correção completa de uma memória de interface limitada.
 
 ## Recupere {#recover}
 

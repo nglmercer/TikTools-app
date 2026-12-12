@@ -1,7 +1,7 @@
 
 ### BaseFormRow.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/form/BaseFormRow.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/form/BaseFormRow.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
@@ -25,7 +25,7 @@ Slots: `default { control-attrs: { id: controlId, 'aria-describedby': describedB
 
 ### BaseFormGrid.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/form/BaseFormGrid.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/form/BaseFormGrid.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
@@ -43,7 +43,7 @@ Slots: `default`.
 
 ### BaseSchemaForm.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/schema-form/BaseSchemaForm.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/schema-form/BaseSchemaForm.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
@@ -70,7 +70,7 @@ Slots: —.
 
 ### SettingsRow.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/settings-row/SettingsRow.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/settings-row/SettingsRow.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
