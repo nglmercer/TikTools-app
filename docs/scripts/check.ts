@@ -35,7 +35,13 @@ for (const article of articles) {
     try { parseDemoOptions(parameters.toString()); } catch { errors.push(`${article.relativePath}: invalid TourFrame parameters`); }
   }
   for (const link of article.links) {
-    if (/^(https?:|mailto:)/.test(link.target)) { externalLinks += 1; continue; }
+    if (/^(https?:|mailto:)/.test(link.target)) {
+      externalLinks += 1;
+      // The repository moved nglmercer -> memelser -> RemakeLive. Evergreen articles must link the current owner; versioned release notes stay historical.
+      const staleOwnerLink = /(?:github\.com\/(?:nglmercer|memelser)\/TikTools-app|(?:nglmercer|memelser)\.github\.io\/TikTools-app)/.test(link.target);
+      if (staleOwnerLink && !/(^|\/)releases\/4\./.test(article.relativePath)) errors.push(`${article.relativePath}: link points to a previous TikTools-app owner: ${link.target}`);
+      continue;
+    }
     if (link.target.startsWith('/demo/')) { try { parseDemoOptions(new URL(link.target, 'https://site.invalid').search); } catch { errors.push(`${article.relativePath}: invalid demo URL`); } continue; }
     let pathname: string;
     let anchor: string;
