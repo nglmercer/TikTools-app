@@ -35,6 +35,10 @@ test.skipIf(process.platform !== 'linux')('DEB verifies the current bundle witho
     await writeFile(binary, '#!/bin/sh\nprintf "4.2.0\\n"\n');
     await chmod(binary, 0o755);
     await copyFile(binary, join(data, 'usr/bin/tiktools-desktop'));
+    const toolchain = join(staging, 'tiktools-toolchain');
+    await writeFile(toolchain, '#!/bin/sh\nprintf "4.2.0\\n"\n');
+    await chmod(toolchain, 0o755);
+    await copyFile(toolchain, join(data, 'usr/bin/tiktools-toolchain'));
     await writeFile(
       join(data, 'usr/share/applications/tiktools-desktop.desktop'),
       '[Desktop Entry]\nType=Application\nExec=tiktools-desktop\nIcon=tiktools-desktop\n',
