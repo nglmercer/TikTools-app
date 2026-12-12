@@ -35,7 +35,7 @@ sha2.workspace = true
 # Both this crate and ttl-sign-embedded now use rquickjs 0.14, so a single
 # bindgen target dep is enough (feature unification enables it everywhere).
 [target.'cfg(target_os = "android")'.dependencies]
-rquickjs = { version = "0.15.0", default-features = false, features = ["bindgen"] }
+rquickjs = { version = "0.14.0", default-features = false, features = ["bindgen"] }
 
 [dev-dependencies]
 # Tests build real clients; rustls gets its aws-lc-rs provider in test builds only.
