@@ -187,12 +187,13 @@ jobs:
       # it here without making this job wait for frontend.
       - uses: ./.github/actions/web-assets
 
-      # Cargo already tracks source freshness inside target/. Keeping the
-      # primary key stable across source-only commits lets unchanged artifacts
-      # be reused without uploading another multi-hundred-MiB cache per commit.
+      # The full Rust archive exceeded 6 GB per PR in #223. Other PRs
+      # cannot restore that ref's archive. Keep the default branch as the
+      # shared writer, with the same paths and fallback keys for every reader.
       - name: Cache Cargo dependencies and build output
+        if: github.ref == 'refs/heads/remake'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
+        with: &rust-cache
           path: |
             ~/.cargo/registry
             ~/.cargo/git
@@ -200,6 +201,11 @@ jobs:
           key: cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
             cargo-v3-rust-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+
+      - name: Restore Cargo dependencies and build output
+        if: github.ref != 'refs/heads/remake'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with: *rust-cache
 
       - name: Checkout example plugins repository for fixture drift check
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
