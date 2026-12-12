@@ -49,6 +49,7 @@ jobs:
       msrv: ${{ steps.scope.outputs.msrv }}
       desktop: ${{ steps.scope.outputs.desktop }}
       pluginRuntime: ${{ steps.scope.outputs.pluginRuntime }}
+      checkPluginTimeoutFixture: ${{ steps.scope.outputs.checkPluginTimeoutFixture }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -365,6 +366,24 @@ jobs:
           key: cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-${{ hashFiles('Cargo.lock') }}
           restore-keys: |
             cargo-v3-plugin-${{ runner.os }}-${{ runner.arch }}-${{ env.RUSTUP_TOOLCHAIN }}-
+
+      - name: Stress the isolated timeout fixture on native Windows
+        if: runner.os == 'Windows' && needs.changes.outputs.checkPluginTimeoutFixture == 'true'
+        timeout-minutes: 5
+        shell: pwsh
+        run: |
+          $config = Join-Path $env:RUNNER_TEMP 'tiktools-timeout-fixture-nextest.toml'
+          @'
+          [profile.default]
+          global-timeout = "1m"
+          leak-timeout = { period = "200ms", result = "fail" }
+          '@ | Set-Content -LiteralPath $config -Encoding utf8
+          try {
+            node scripts/cargo-with-linker.mjs +${{ env.RUSTUP_TOOLCHAIN }} nextest run -p tiktools-plugin-loader --locked --lib --config-file "$config" --no-tests fail --retries 0 --stress-count 10 -E 'test(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim)'
+            if ($LASTEXITCODE -ne 0) { throw "Timeout fixture failed or leaked (nextest exit $LASTEXITCODE)" }
+          } finally {
+            Remove-Item -LiteralPath $config -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Test plugin loader and Node-API host
         # nextest gives every test its own process with a PID-scoped
