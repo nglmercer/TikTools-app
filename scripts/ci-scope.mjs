@@ -11,7 +11,7 @@ export function scopeForPaths(paths) {
   const scope = emptyScope();
   for (const path of paths) {
     if (typeof path !== 'string' || !path || path.includes('..') || path.includes('\\')) return fullScope();
-    if (/^(docs\/|src\/web\/(demo|features\/guided-help|shared\/i18n|entities\/rule-template)\/)/.test(path)) scope.docs = true;
+    if (/^(docs\/|src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\/)/.test(path)) scope.docs = true;
     if (path.startsWith('docs/examples/')) { scope.frontend = true; continue; }
     if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)) continue;
     if (path === '.github/workflows/site.yml') continue; // Explicit manual site gate.
