@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "13e7a36b1ef2b8d3b84834135c04c5a51e7d2b4b403af07ae25f25454de70053"
-translationRevision: "649fb801411c3aa5ca1eb8196d3dd91356baf57e9f13dac032e06f8b6ac9303d"
+sourceRevision: "907fc340a0bd92806dddafac3067fd72f2998350fe9021b237560f45aec07749"
+translationRevision: "2c42048f682b78de09bca2624749a13ebaf2369e7f5a0b1c57315d22c9577452"
 order: 80
 ---
 
@@ -50,7 +50,7 @@ async fn inspect() -> Result<(), tiktools_client::ClientError> {
 
 エージェントも他のクライアントと同じ検証、イベント、失敗を受け取ります。アクセスは実装済みで、権限は選択バックエンドと現在の付与に依存します。応答確認が不明なら元の結果を照会し、新しい ID で自動再送しません。限定されたリモート要約から完全な定義は復元できないので、送信ソースを非公開で保持します。
 
-メソッド追加後は `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` を実行します。シグネチャの正本は [SDK ソース](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) と正規レジストリです。過去のエージェント例は新しい所有者復旧コーディネーターに追従していない場合があります。
+メソッド追加後は `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` を実行します。シグネチャの正本は [SDK ソース](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) と正規レジストリです。過去のエージェント例は新しい所有者復旧コーディネーターに追従していない場合があります。
 
 ## 運用の詳細 {#operational-details}
 

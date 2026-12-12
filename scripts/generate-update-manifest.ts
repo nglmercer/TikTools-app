@@ -54,11 +54,14 @@ if (mode === '--sign') {
     await run(['cargo', 'packager', 'signer', 'sign', artifact.path], process.env);
   }
 }
-// Asset URLs must point at the repository that actually hosts the release:
-// canonical by default, overridable through RELEASE_REPO like the publisher.
+// Asset URLs must point at the repository that actually hosts the release
+// and that shipped clients read: canonical by default, overridable only
+// through an explicit RELEASE_REPO. GITHUB_REPOSITORY is deliberately not a
+// fallback — on a fork-triggered workflow it names the fork, whose URLs the
+// current client validator rejects.
 const CANONICAL_RELEASE_REPOSITORY = 'RemakeLive/TikTools-app';
 const releaseRepository = publicationRepository(process.env,
-  process.env.RELEASE_REPO ?? process.env.GITHUB_REPOSITORY ?? CANONICAL_RELEASE_REPOSITORY);
+  process.env.RELEASE_REPO ?? CANONICAL_RELEASE_REPOSITORY);
 const platforms: Record<string, { url: string; signature: string; format: string }> = {};
 for (const artifact of selected) {
   const signature = (await readFile(`${artifact.path}.sig`, 'utf8')).trim();

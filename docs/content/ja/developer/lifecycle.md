@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3e866271067cf2c4d374aaccd9a6cdf6babf981df4deeff5313947cbf39b5cc7"
-translationRevision: "fb98cb75916ac0080b8a309b82542be16f38c9cad99e80f9bcc9d8a70294dcc4"
+sourceRevision: "c87dc29765b5d7a8dfcd65fc881c503972859b7f4e19734e7420be10cba1eaef"
+translationRevision: "8b54f9bf951d0bd15983759d2eec827e66d3ba21de969cf746ee2abc7a784c4c"
 order: 50
 ---
 
@@ -47,7 +47,7 @@ onUnmounted(stop);
 
 ## 復旧と制限 {#recovery-and-limits}
 
-QuickJS 起動がタイムアウトしても結果が不明な場合があります。管理側はワーカー ID を保持して置換を禁止し、停止成功を装いません。一部の同期プラグイン制御は呼び出し側をブロックすることがあります。特に更新引き渡し時は実装上の制限として扱います。稼働中ロックを消さず所有ホストを正常停止します。[終了処理ソース](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/shutdown.rs) と実行時テストは、過去のライフサイクル図より強い根拠です。
+QuickJS 起動がタイムアウトしても結果が不明な場合があります。管理側はワーカー ID を保持して置換を禁止し、停止成功を装いません。一部の同期プラグイン制御は呼び出し側をブロックすることがあります。特に更新引き渡し時は実装上の制限として扱います。稼働中ロックを消さず所有ホストを正常停止します。[終了処理ソース](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/shutdown.rs) と実行時テストは、過去のライフサイクル図より強い根拠です。
 
 ## 運用の詳細 {#operational-details}
 

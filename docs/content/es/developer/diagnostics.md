@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "bd492eda2007394d29d152e20ec0dba70614f06e6d29b75a3b741ed6b23f11b4"
-translationRevision: "89b9e0afb74a5046c1e4762cd97ac52f36bd019b9d24b5efc9c3f9d90cd353db"
+sourceRevision: "2dfeb39be21f19baf2413acd33dea09410f9c85cd697edbbefc1588179494a16"
+translationRevision: "707a5db8b374b9c4f3a5f263464d028b85508f3feed2e0819a6bc7825a4eaf15"
 order: 130
 ---
 
@@ -43,4 +43,4 @@ El visor ofrece historial acotado de sesión y navegación contextual, no audito
 
 ## Verificación y recuperación {#verify-and-recover}
 
-Ejecuta `bun scripts/task.ts test web diagnostics` y consulta el [código del recolector](https://github.com/nglmercer/TikTools-app/tree/remake/src/web/shared/diagnostics). Reproduce ocultación, descarte y repeticiones con valores sintéticos. Ante conflictos, órdenes inciertas o credenciales vencidas, vuelve al flujo propietario de recuperación. Copiar un diagnóstico recoge evidencia; nunca repite acciones ni aprueba confianza nueva.
+Ejecuta `bun scripts/task.ts test web diagnostics` y consulta el [código del recolector](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/diagnostics). Reproduce ocultación, descarte y repeticiones con valores sintéticos. Ante conflictos, órdenes inciertas o credenciales vencidas, vuelve al flujo propietario de recuperación. Copiar un diagnóstico recoge evidencia; nunca repite acciones ni aprueba confianza nueva.

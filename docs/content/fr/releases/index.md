@@ -7,8 +7,8 @@ audience: all
 featureStatus: available
 contentStatus: reviewed
 sourceLocale: en
-sourceRevision: "a83f631ac194896a0f6dfbaf25a1623c4ec51452904b8fac6b32939cd93101e8"
-translationRevision: "34c34b423f773b673828f4f5fe21082efdefae7ace4cb13d5437cc8adfe0868c"
+sourceRevision: "497ae3fedccfed0009e5281bab3bfaa7b801fa8787fe2b5bd0394b75c313b445"
+translationRevision: "086648469c2090c56ccc99e25bcf2259fe15a26eaceb2e467acf10ee739c1103"
 ---
 
 # Versions et canaux {#releases-and-channels}
@@ -23,8 +23,8 @@ Une étiquette de code source ne prouve pas que ses installateurs ont déjà ét
 
 </DocCallout>
 
-- [Versions publiées](https://github.com/nglmercer/TikTools-app/releases)
+- [Versions publiées](https://github.com/RemakeLive/TikTools-app/releases)
 - [Mise à jour et installation](../user/updates.md)
-- [Code source de 4.2.2](https://github.com/nglmercer/TikTools-app/tree/v4.2.2)
+- [Code source de 4.2.2](https://github.com/RemakeLive/TikTools-app/tree/v4.2.2)
 
 Les versions candidates 4.2.1 conservent des preuves de récupération Cloud et d’empaquetage Linux. Leurs rapports originaux restent dans l’archive interne ; ils ne valident pas tous les services externes et ne remplacent pas la vérification du paquet que vous téléchargez.

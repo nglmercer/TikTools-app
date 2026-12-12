@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7ec9d94e484af17e8e82aaaa2122cc47ecd206cf9306047795d6aaa72eea2edb"
-translationRevision: "1eebde56f068e9c54db4e6201a19caec1b093f1d229bd33d4953e7a027266391"
+sourceRevision: "e6b39b02c2ed7bfed6278ebdd2aac1647584f956ea236b3b7f7df0ba4ce10134"
+translationRevision: "46c908af14f535604d15e9c13e65361540e8368bb0dd0d46f92e6052a05a6fd5"
 order: 60
 ---
 
@@ -46,7 +46,7 @@ target/debug/tiktools api discover
 
 ## 恢复方法 {#recovery}
 
-离线备份时，将 SQLite 文件与所有活动 WAL/SHM 文件一同保留。UI 超时不能证明已回滚。遇到 `revision_conflict`，保留草稿并比较新的读取结果。外部效果不确定时，检查保留的效果记录，不要重放事件流。各自边界见[路径权威实现](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs)及 [Cloud 恢复](cloud.md)。
+离线备份时，将 SQLite 文件与所有活动 WAL/SHM 文件一同保留。UI 超时不能证明已回滚。遇到 `revision_conflict`，保留草稿并比较新的读取结果。外部效果不确定时，检查保留的效果记录，不要重放事件流。各自边界见[路径权威实现](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs)及 [Cloud 恢复](cloud.md)。
 
 ## 运行细节 {#operational-details}
 
