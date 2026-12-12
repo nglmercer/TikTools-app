@@ -1,5 +1,6 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join, relative, resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, lstatSync, readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // The repository moved nglmercer -> memelser -> RemakeLive. Canonical links
@@ -22,7 +23,7 @@ const ALLOWLIST_EXACT = new Set([
   'crates/tiktools-app-update/src/manifest.rs',
   'scripts/audit-upstream-urls.ts',
 ]);
-const SKIP_DIRS = new Set(['.git', 'target', 'node_modules', 'dist']);
+
 
 export function classifyPath(relativePath: string): string {
   if (ALLOWLIST_EXACT.has(relativePath)) return 'allowlist-exact';
@@ -34,30 +35,29 @@ export function classifyPath(relativePath: string): string {
 export function auditRoot(root: string): { counts: Record<string, number>; violations: string[] } {
   const counts: Record<string, number> = {};
   const violations: string[] = [];
-  const walk = (dir: string): void => {
-    for (const entry of readdirSync(dir)) {
-      const path = join(dir, entry);
-      if (statSync(path).isDirectory()) {
-        if (!SKIP_DIRS.has(entry)) walk(path);
-        continue;
-      }
-      const bytes = readFileSync(path);
-      if (bytes.subarray(0, 8192).includes(0)) continue;
-      const text = bytes.toString('utf8');
-      const relativePath = relative(root, path).split('\\').join('/');
-      for (const pattern of PATTERNS) {
-        for (const match of text.matchAll(pattern)) {
-          const bucket = classifyPath(relativePath);
-          counts[bucket] = (counts[bucket] ?? 0) + 1;
-          if (bucket === 'violation') {
-            const line = text.slice(0, match.index).split('\n').length;
-            violations.push(`${relativePath}:${line}: ${match[0]}`);
-          }
+  // Audit the working tree, including new source files, without traversing
+  // ignored build outputs, submodules or symlinks outside the checkout.
+  const files = execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd: root, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024,
+  });
+  for (const relativePath of files.split('\0')) {
+    if (!relativePath) continue;
+    const path = join(root, relativePath);
+    if (!existsSync(path) || !lstatSync(path).isFile()) continue;
+    const bytes = readFileSync(path);
+    if (bytes.subarray(0, 8192).includes(0)) continue;
+    const text = bytes.toString('utf8');
+    for (const pattern of PATTERNS) {
+      for (const match of text.matchAll(pattern)) {
+        const bucket = classifyPath(relativePath);
+        counts[bucket] = (counts[bucket] ?? 0) + 1;
+        if (bucket === 'violation') {
+          const line = text.slice(0, match.index).split('\n').length;
+          violations.push(`${relativePath}:${line}: ${match[0]}`);
         }
       }
     }
-  };
-  walk(root);
+  }
   return { counts, violations };
 }
 
