@@ -37,11 +37,103 @@ function isLoopbackHostOrigin(origin) {
 function isFirstPartyHostOrigin(origin) {
     return PACKAGED_HOST_ORIGINS.has(origin) || isLoopbackHostOrigin(origin);
 }
-// The iframe host applies subscriptions per frame, not per client. Share
-// counts and request IDs across clients from this SDK module.
-const iframeTopics = new WeakMap();
+// The host tracks topics per iframe. A versioned slot is shared by the
+// legacy standalone broker and the package module loaded in the same frame.
+const FRAME_TOPICS = Symbol.for('tiktools.broker.frame-topics.v1');
+const FRAME_TOPIC_REPLY_TIMEOUT_MS = 31_000;
 const instancePrefix = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
 let requestSequence = 0;
+function nextRequestId() {
+    return `broker-${instancePrefix}-${++requestSequence}`;
+}
+function isHostMessage(frame, event) {
+    // Packaged plugin frames have an opaque origin, so also accept the
+    // first-party shell origins that may legitimately host the frame.
+    if (event.source !== frame.parent)
+        return false;
+    const frameUrl = frame.location?.href;
+    const frameOrigin = frameUrl ? new URL(frameUrl).origin : 'null';
+    return event.origin === frameOrigin || isFirstPartyHostOrigin(event.origin);
+}
+/** Host topic acknowledgments must outlive any individual broker client. */
+class FrameTopicRegistry {
+    frame;
+    topics = new Map();
+    replies = new Map();
+    onMessage = (event) => {
+        if (!isHostMessage(this.frame, event))
+            return;
+        const data = event.data;
+        if (!data || data.apiVersion !== BROKER_API_VERSION || typeof data.id !== 'string')
+            return;
+        this.replies.get(data.id)?.(data.ok === true);
+    };
+    constructor(frame) {
+        this.frame = frame;
+    }
+    acquire(topic) {
+        let state = this.topics.get(topic);
+        if (!state) {
+            state = { listeners: 0, subscribed: false, pending: null, retryOnFailure: false };
+            this.topics.set(topic, state);
+        }
+        state.listeners += 1;
+        if (state.pending === 'events.subscribe')
+            state.retryOnFailure = true;
+        this.reconcile(topic, state);
+        return () => {
+            state.listeners -= 1;
+            if (state.listeners === 0)
+                this.reconcile(topic, state);
+        };
+    }
+    reconcile(topic, state) {
+        if (state.pending)
+            return;
+        if (state.listeners > 0 && !state.subscribed)
+            this.send(topic, state, 'events.subscribe');
+        if (state.listeners === 0) {
+            if (state.subscribed)
+                this.send(topic, state, 'events.unsubscribe');
+            else
+                this.topics.delete(topic);
+        }
+    }
+    send(topic, state, method) {
+        const id = nextRequestId();
+        state.pending = method;
+        state.retryOnFailure = false;
+        const settle = (ok) => {
+            if (!this.replies.delete(id))
+                return;
+            clearTimeout(timer);
+            if (this.replies.size === 0)
+                this.frame.removeEventListener('message', this.onMessage);
+            state.pending = null;
+            state.subscribed = method === 'events.subscribe' && ok;
+            // A failed subscribe is retried only after a new listener arrives.
+            // One may have arrived during the failed request, so allow one retry.
+            if (ok || method === 'events.unsubscribe' || state.listeners === 0 || state.retryOnFailure) {
+                this.reconcile(topic, state);
+            }
+        };
+        const timer = setTimeout(() => settle(false), FRAME_TOPIC_REPLY_TIMEOUT_MS);
+        if (this.replies.size === 0)
+            this.frame.addEventListener('message', this.onMessage);
+        this.replies.set(id, settle);
+        try {
+            const request = { apiVersion: BROKER_API_VERSION, id, method, params: { topics: [topic] } };
+            this.frame.parent.postMessage(request, '*');
+        }
+        catch {
+            settle(false);
+        }
+    }
+}
+function frameTopicRegistry(frame) {
+    const owner = frame;
+    return owner[FRAME_TOPICS] ??= new FrameTopicRegistry(frame);
+}
 export class PluginBroker {
     native;
     embedded;
@@ -50,17 +142,7 @@ export class PluginBroker {
     pending = new Map();
     listeners = new Map();
     onMessage = (event) => {
-        // The broker accepts only the parent window. The sender must either share
-        // the frame URL's origin (legacy/same-origin embeddings) or be one of the
-        // first-party shell origins allowed to frame plugin pages: packaged shell
-        // origins and loopback desktop dev servers. Sandboxed plugin frames have
-        // an opaque origin themselves, so comparing only with the frame origin
-        // rejects every response from a loopback dev host.
-        if (event.source !== window.parent)
-            return;
-        const frameUrl = window.location?.href;
-        const frameOrigin = frameUrl ? new URL(frameUrl).origin : 'null';
-        if (event.origin !== frameOrigin && !isFirstPartyHostOrigin(event.origin))
+        if (!isHostMessage(window, event))
             return;
         this.handleMessage(event.data);
     };
@@ -123,15 +205,15 @@ export class PluginBroker {
         else
             entry.reject(new Error(typeof envelope.error === 'string' ? envelope.error : 'broker error'));
     }
-    post(method, params, allowDisposal = false) {
-        if (this.disposed && !allowDisposal)
+    post(method, params) {
+        if (this.disposed)
             return Promise.reject(new Error('broker disposed'));
         if (this.native)
             return this.callNative(method, params);
         if (!this.embedded) {
             return Promise.reject(new Error('native plugin broker is unavailable'));
         }
-        const id = `broker-${instancePrefix}-${++requestSequence}`;
+        const id = nextRequestId();
         const request = { apiVersion: BROKER_API_VERSION, id, method, params };
         return new Promise((resolve, reject) => {
             this.pending.set(id, { resolve, reject });
@@ -313,29 +395,13 @@ export class PluginBroker {
             this.listeners.set(event, watchers);
         }
         watchers.add(listener);
-        let topics = iframeTopics.get(window);
-        if (!topics) {
-            topics = new Map();
-            iframeTopics.set(window, topics);
-        }
-        const previous = topics.get(event) ?? 0;
-        topics.set(event, previous + 1);
-        if (previous === 0)
-            void this.post('events.subscribe', { topics: [event] }).catch(() => undefined);
-        const frameTopics = topics;
+        const release = frameTopicRegistry(window).acquire(event);
         const frameWatchers = watchers;
         return () => {
             frameWatchers.delete(listener);
             if (frameWatchers.size === 0)
                 this.listeners.delete(event);
-            const count = frameTopics.get(event) ?? 0;
-            if (count <= 1) {
-                frameTopics.delete(event);
-                void this.post('events.unsubscribe', { topics: [event] }, true).catch(() => undefined);
-            }
-            else {
-                frameTopics.set(event, count - 1);
-            }
+            release();
         };
     }
 }

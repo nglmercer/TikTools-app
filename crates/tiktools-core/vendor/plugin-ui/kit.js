@@ -38,11 +38,6 @@ function assertKey(key, required = false) {
     if (!validKey(key, required))
         throw new Error(`invalid plugin UI key \`${key ?? '(missing)'}\``);
 }
-function validateBinding(bind) {
-    if (!bind.startsWith('settings.') || bind.length <= 'settings.'.length || bind.includes('__proto__')) {
-        throw new Error(`invalid plugin UI binding \`${bind}\``);
-    }
-}
 function validateNodes(nodes, keys = new Set()) {
     for (const node of nodes) {
         assertKey(node.key);
@@ -52,7 +47,7 @@ function validateNodes(nodes, keys = new Set()) {
             keys.add(node.key);
         }
         if ('bind' in node)
-            validateBinding(node.bind);
+            pathSegments(node.bind);
         if ((node.type === 'input' || node.type === 'textarea' || node.type === 'select' || node.type === 'checkbox' || node.type === 'range' || node.type === 'button') && !node.key) {
             throw new Error(`${node.type} nodes need a stable key`);
         }
@@ -89,8 +84,13 @@ function readPath(source, binding) {
     return current;
 }
 function pathSegments(binding) {
-    const segments = binding.slice('settings.'.length).split('.');
-    if (segments.some((segment) => segment === '__proto__' || segment === 'constructor' || segment === 'prototype')) {
+    const prefix = 'settings.';
+    if (!binding.startsWith(prefix))
+        throw new Error(`invalid plugin UI binding \`${binding}\``);
+    const segments = binding.slice(prefix.length).split('.');
+    if (segments.some((segment) => !segment))
+        throw new Error(`invalid plugin UI binding \`${binding}\``);
+    if (segments.some((segment) => segment.includes('__proto__') || segment === 'constructor' || segment === 'prototype')) {
         throw new Error(`unsafe settings path \`${binding}\``);
     }
     return segments;
@@ -191,7 +191,7 @@ export function renderPluginUi(root, definition, context) {
         if (dialog?.open)
             dialog.close();
     }
-    async function runAction(node, button) {
+    async function runAction(node, button, feedback) {
         const action = node.action ?? { type: 'emit', event: node.key };
         button.disabled = true;
         try {
@@ -204,9 +204,21 @@ export function renderPluginUi(root, definition, context) {
             if (action.type === 'close-modal')
                 closeModal(action.target);
             if (action.type === 'start-tour')
-                context.startTour?.(action.id);
+                await context.startTour?.(action.id);
             if (action.type === 'emit')
-                context.emit?.(action.event, action.payload ?? {});
+                await context.emit?.(action.event, action.payload ?? {});
+            feedback.textContent = '';
+            feedback.remove();
+            button.removeAttribute('aria-describedby');
+        }
+        catch (error) {
+            if (root.contains(button)) {
+                // Attach the live region before updating it so the failure is announced.
+                if (!feedback.parentElement)
+                    button.insertAdjacentElement('afterend', feedback);
+                feedback.textContent = error instanceof Error && error.message ? error.message : 'Plugin action failed';
+                button.setAttribute('aria-describedby', feedback.id);
+            }
         }
         finally {
             button.disabled = false;
@@ -332,7 +344,10 @@ export function renderPluginUi(root, definition, context) {
                 const button = element('button', node.variant === 'primary' ? BUTTON_PRIMARY_CLASSES : node.variant === 'danger' ? BUTTON_DANGER_CLASSES : BUTTON_CLASSES, node.title ?? node.label ?? node.key);
                 button.type = 'button';
                 button.id = node.key;
-                button.addEventListener('click', () => void runAction(node, button));
+                const feedback = element('p', STATUS_ERROR_CLASSES);
+                feedback.id = generatedId('action-error', node.key);
+                feedback.setAttribute('role', 'alert');
+                button.addEventListener('click', () => void runAction(node, button, feedback));
                 return button;
             }
             case 'tabs': {
