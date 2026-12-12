@@ -68,6 +68,11 @@ only with evidence of maintenance, deprecation state, and measured time.
 - Rust test-suite and CI optimization, including extracting stable toolkits
   into cached standalone repositories, is tracked in
   [RemakeLive/TikTools-app#161](https://github.com/RemakeLive/TikTools-app/issues/161).
+- Report suspected vulnerabilities privately to the responsible maintainers
+  through their security policy or private vulnerability reporting channel.
+  If neither is available, ask the user for a private route. Keep sensitive
+  details out of public issues, PRs and upstream reports until disclosure is
+  coordinated. This takes precedence over the public reporting rules below.
 - When you find any problem, bug, divergence, or future improvement — in
   actions, toolkits, dependencies, or unrelated code you happened to inspect —
   do not silence it and do not just mention it in chat. Create a GitHub issue
