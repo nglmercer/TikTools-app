@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "41bb4792147aece133bf0ee93e61edcb79e9566172c34762598dace6654b1fb3"
-translationRevision: "41bb4792147aece133bf0ee93e61edcb79e9566172c34762598dace6654b1fb3"
+sourceRevision: "19d14a5e483ba63a791e63993623bd370d97160d0cd704e6547f6c765b204df9"
+translationRevision: "19d14a5e483ba63a791e63993623bd370d97160d0cd704e6547f6c765b204df9"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Install a published desktop package without setting up a compiler. Download from the project's [GitHub releases](https://github.com/nglmercer/TikTools-app/releases), then follow the instructions for your operating system.
+Install a published desktop package without setting up a compiler. Download from the project's [GitHub releases](https://github.com/RemakeLive/TikTools-app/releases), then follow the instructions for your operating system.
 
 <DocRequirements title="Before you start">
 

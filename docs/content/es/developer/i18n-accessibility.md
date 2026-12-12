@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2c74fcefd1d28353b1135c547b2e3e6ae852af8b683350011732d10c364f9323"
-translationRevision: "7e5396d6a3fe88516053b2d31e9f75b69b915a96a9e89bd6cbfc6b87ef8f8db8"
+sourceRevision: "993add2377a4d0998858bafc0fe34c126cd867191f638c8a69503cc5b6ac02ad"
+translationRevision: "b23aae7de1961acff8d63507c851995efc99a71b1299f4fd71a78fae3ca39c9f"
 order: 120
 ---
 
@@ -46,7 +46,7 @@ El tipado y las comprobaciones de catálogos detectan claves ausentes; los contr
 
 ## Recuperación {#recovery}
 
-Si aparece texto sin traducir, revisa carga diferida y nombre exacto de la clave antes de añadir inglés dentro del componente. Si desaparece el foco, inspecciona el control receptor de atributos y el destino de retorno. La [implementación i18n](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts) y las pruebas definen el comportamiento actual; [componentes](components/index.md) presenta las entradas compartidas.
+Si aparece texto sin traducir, revisa carga diferida y nombre exacto de la clave antes de añadir inglés dentro del componente. Si desaparece el foco, inspecciona el control receptor de atributos y el destino de retorno. La [implementación i18n](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts) y las pruebas definen el comportamiento actual; [componentes](components/index.md) presenta las entradas compartidas.
 
 ## Detalles de operación {#operational-details}
 

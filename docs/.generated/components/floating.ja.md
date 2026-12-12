@@ -1,7 +1,7 @@
 
 ### BaseFloatingPanel.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/floating-panel/BaseFloatingPanel.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/floating-panel/BaseFloatingPanel.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
-translationRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
+sourceRevision: "e19caacaaa4eaf5371773317da6833375a9bc4d28d6ef9e77fb8ae34e48bba97"
+translationRevision: "e19caacaaa4eaf5371773317da6833375a9bc4d28d6ef9e77fb8ae34e48bba97"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Choose the smallest plugin boundary that provides your integration. TikTools dis
 3. Declare [permissions and UI](permissions-ui.md) so the host can review effects and render configuration.
 4. Use [packaging and registry](packaging-registry.md) for integrity, publisher trust and update policy.
 
-The low-level Rust authority is `crates/tiktools-plugin-api`: manifest validation, protocol and UI contracts. `crates/tiktools-plugin-sdk` offers the Rust author surface; `packages/plugin-sdk` contains TypeScript helpers and the [editor schema](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). Runtime loading belongs to `crates/tiktools-plugin-loader`, not the frontend.
+The low-level Rust authority is `crates/tiktools-plugin-api`: manifest validation, protocol and UI contracts. `crates/tiktools-plugin-sdk` offers the Rust author surface; `packages/plugin-sdk` contains TypeScript helpers and the [editor schema](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). Runtime loading belongs to `crates/tiktools-plugin-loader`, not the frontend.
 
 ## Understand contributions {#understand-contributions}
 

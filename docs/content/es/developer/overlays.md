@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "99d3351859ddb3a3304133f062f68b8e3130416947fc40433dc9c6bffaf85f6a"
-translationRevision: "c85583e3ca5d09b8e5e036553fd83606450727d27347a785793f4c35012b1e52"
+sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
+translationRevision: "983f46ce517b3612efe163c5520ed7c4c8f27911901f42ad6a5ddd5a663c38d4"
 order: 170
 ---
 
@@ -43,7 +43,7 @@ Las vistas previas integradas y el SDK están implementados. Existen editor Clou
 
 ## Recuperación {#recovery}
 
-Ante una vista previa vacía, comprueba vida del controlador, valores del esquema y dimensiones antes de debilitar políticas de origen. En vivo, revisa salud, credencial de widget y huecos explícitos. Chromium sin interfaz no demuestra aceptación OBS. El [SDK](https://github.com/nglmercer/TikTools-app/tree/remake/src/widgets/sdk) y las pruebas de protocolo compartido son las referencias actuales.
+Ante una vista previa vacía, comprueba vida del controlador, valores del esquema y dimensiones antes de debilitar políticas de origen. En vivo, revisa salud, credencial de widget y huecos explícitos. Chromium sin interfaz no demuestra aceptación OBS. El [SDK](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) y las pruebas de protocolo compartido son las referencias actuales.
 
 ## Detalles de operación {#operational-details}
 

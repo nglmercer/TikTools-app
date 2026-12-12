@@ -1,7 +1,7 @@
 
 ### BaseSplitter.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/splitter/BaseSplitter.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/splitter/BaseSplitter.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Slots: `start`, `end`.
 
 ### MasterDetailLayout.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/layout/MasterDetailLayout.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/layout/MasterDetailLayout.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |

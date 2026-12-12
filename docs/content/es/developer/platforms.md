@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
-translationRevision: "fe27bcb20653d143c7c6f797fb3dadb61ccb933c776a8ea9854833e5b83e934e"
+sourceRevision: "0e08317ffaf259e20367ca65b4d64e82f95845d683fc208e11aac15970652c1a"
+translationRevision: "c8b5ae054d46509f263eb64eefd2b3fb0e12101421a3ce32fc455803bd92125d"
 order: 20
 ---
 
@@ -40,7 +40,7 @@ IPC local, SQLite y los plugins portables de proceso/QuickJS tienen rutas Androi
 
 ## Verificación y recuperación {#verify-and-recover}
 
-Ejecuta `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` y `node scripts/termux/smoke.ts` desde la raíz del checkout. Indica las comprobaciones de frontend omitidas. Ante símbolos C++ ausentes en `protoc`, compara `env -u LD_LIBRARY_PATH protoc --version` antes de cambiar bibliotecas. Repara un almacén CA ausente sin desactivar su validación. La compilación cruzada no demuestra aceptación en el teléfono. La [script de validación de Termux](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts) detalla las pruebas y restricciones.
+Ejecuta `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` y `node scripts/termux/smoke.ts` desde la raíz del checkout. Indica las comprobaciones de frontend omitidas. Ante símbolos C++ ausentes en `protoc`, compara `env -u LD_LIBRARY_PATH protoc --version` antes de cambiar bibliotecas. Repara un almacén CA ausente sin desactivar su validación. La compilación cruzada no demuestra aceptación en el teléfono. La [script de validación de Termux](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/termux/smoke.ts) detalla las pruebas y restricciones.
 
 ## Detalles de operación {#operational-details}
 

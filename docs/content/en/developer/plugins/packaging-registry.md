@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4621be5493f2518bff00b4330fcf781ac016761ed8549c118515d6c212fc56cf"
-translationRevision: "4621be5493f2518bff00b4330fcf781ac016761ed8549c118515d6c212fc56cf"
+sourceRevision: "e23119cc27b64172b5992a2b8a9ddc0adbf4b1e4365927bb3e7d8e2080a7de33"
+translationRevision: "e23119cc27b64172b5992a2b8a9ddc0adbf4b1e4365927bb3e7d8e2080a7de33"
 order: 280
 ---
 
@@ -47,7 +47,7 @@ Host installation first presents a review. Automatic updates require permitted p
 
 The installer can verify bytes before applying a reviewed package and retain rollback/recovery state. Development staging is outside installer management. On a trust failure, repair delegation or publisher metadata rather than use unsigned override flags as normal distribution policy. On uncertain runtime startup, stop replacement and reconcile its retained outcome.
 
-Use `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` and the registry tests for offline fixtures. The [package verifier](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) and [registry model](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) own the technical formats; publishing infrastructure needs separate operator acceptance.
+Use `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` and the registry tests for offline fixtures. The [package verifier](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) and [registry model](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) own the technical formats; publishing infrastructure needs separate operator acceptance.
 
 ## Operational details {#operational-details}
 

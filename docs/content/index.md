@@ -36,7 +36,7 @@ Connect TikTok LIVE, turn audience events into automations, and design overlays 
 <template #actions="{ demoHref }">
 
 <a :href="demoHref" target="_self">Try TikTools</a>
-[Download TikTools](https://github.com/nglmercer/TikTools-app/releases)
+[Download TikTools](https://github.com/RemakeLive/TikTools-app/releases)
 
 </template>
 
@@ -86,7 +86,7 @@ Find your way around the Rust host, Vue interface, shared contracts, and plugin 
 
 The browser demo runs the real TikTools interface with fictional data. No installation or account is needed to try it.
 
-[Source on GitHub](https://github.com/nglmercer/TikTools-app)
+[Source on GitHub](https://github.com/RemakeLive/TikTools-app)
 
 </template>
 

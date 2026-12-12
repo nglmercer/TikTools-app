@@ -77,7 +77,7 @@ pub async fn check_for_update(
         Channel::Stable => "stable",
         Channel::Beta => "beta",
     };
-    let url = format!("https://nglmercer.github.io/TikTools-app/updates/{name}.json");
+    let url = format!("https://remakelive.github.io/TikTools-app/updates/{name}.json");
     let client = reqwest::Client::builder()
         .https_only(true)
         .redirect(reqwest::redirect::Policy::none())
