@@ -101,7 +101,7 @@ async function watchRun(runId: string, repo: string, label: string, timeoutMinut
 
 const startGlobal = Date.now();
 const actionsRepo = await repoOf(process.env.TIKTOOLS_ACTIONS_REMOTE ?? 'fork');
-const releaseRepo = await repoOf(process.env.TIKTOOLS_RELEASE_REMOTE ?? 'nglmercer');
+const releaseRepo = await repoOf(process.env.TIKTOOLS_RELEASE_REMOTE ?? 'origin');
 
 const cliArgs = process.argv.slice(2);
 const refIndex = cliArgs.indexOf('--ref');
