@@ -301,6 +301,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      pages: write
       # actions:write lets the final step dispatch the documentation deploy;
       # it uses this repository's own token, not the release PAT, so the fork
       # setup needs no extra cross-account scope.
@@ -419,26 +420,11 @@ jobs:
 
       - name: Wait for the live update feed
         if: env.UPDATE_FEED == '1'
-        run: |
-          base="$(gh api "repos/$RELEASE_REPO/pages" -q .html_url)"
-          version="${RELEASE_TAG#v}"
-          channel=stable
-          case "$version" in *-*) channel=beta ;; esac
-          for _ in $(seq 1 60); do
-            if curl -fsS "${base%/}/updates/$channel.json" 2>/dev/null | grep -q "\"version\": \"$version\""; then
-              echo "Live $channel feed serves $version"
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::${base%/}/updates/$channel.json did not serve $version within 10 minutes"
-          exit 1
+        run: bash scripts/verify-live-feed.sh
 
-      # The docs site renders release cards and download links; deploying it is
-      # part of publishing, not a separate human chore. The snapshot refresh
-      # happens inside the site workflow itself. Pin the tag ref so the deploy
-      # documents exactly what was released.
+      # site.yml only publishes from remake and refreshes the release cards
+      # from GitHub during assembly. A tag dispatch skips its publish job.
       - name: Dispatch documentation deploy
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run site.yml --ref "$RELEASE_TAG" -f publish=true
+        run: gh workflow run site.yml --ref remake -f publish=true
