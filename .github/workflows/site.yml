@@ -71,7 +71,7 @@ jobs:
         run: bun scripts/task.ts site build
 
       - name: Install focused browser-test runtime
-        run: bun x --no-install playwright install --with-deps chromium
+        run: bun x --no-install playwright install --with-deps --only-shell chromium
 
       # Run metadata/link regressions, demo/help units and the focused
       # Playwright suite through the shared task boundary.
