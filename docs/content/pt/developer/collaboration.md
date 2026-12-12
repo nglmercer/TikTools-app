@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "fb71673a581e923e3c02ae401a46937b007f9919690ca020d22c27b370b6c61d"
-translationRevision: "4c37786f426bea10eb9d81bba4fa2d71b04f3936f65a0c0fea62129bad37088a"
+sourceRevision: "a9fa8a5bf5697fe7ed488b48da0c7b7fd33f6e3721668d763beebda8192c68ce"
+translationRevision: "22f806bcbc84dcc3959c1ce686d2e9b58ff62c63ff6047f6916e2cc0d25a1665"
 order: 190
 ---
 
@@ -42,7 +42,7 @@ A colaboração nativa direta implementa leituras com escopo, mutações duráve
 
 ## Recupere e verifique {#recover-and-verify}
 
-Em revogação ou mudança de identidade, pare assinaturas e descarte projeções privadas. Use `collaboration.subscribe`, `snapshot` e `resume` conforme os domínios negociados e a validade do cursor. Resolva o ID original do comando após uma confirmação incerta. Não repita uma exclusão com um ID novo nem restaure autoridade de um recibo antigo. O [código de autorização](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-collaboration/src) e a política do registro definem o limite; passar pelo TLS sozinho não é um teste de autorização.
+Em revogação ou mudança de identidade, pare assinaturas e descarte projeções privadas. Use `collaboration.subscribe`, `snapshot` e `resume` conforme os domínios negociados e a validade do cursor. Resolva o ID original do comando após uma confirmação incerta. Não repita uma exclusão com um ID novo nem restaure autoridade de um recibo antigo. O [código de autorização](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-collaboration/src) e a política do registro definem o limite; passar pelo TLS sozinho não é um teste de autorização.
 
 ## Detalhes de operação {#operational-details}
 

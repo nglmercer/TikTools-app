@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6a249fa36fa53f3bfe7da57fdd25a445e593517946f80ac7e891b54d95cdc17d"
-translationRevision: "a9fbb1dbd420181e36cbc26996750d240299592c7fc8b211e106b46003712f80"
+sourceRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
+translationRevision: "a200d3b5c290260e5b29d76e01b010b5c71083f2971f585aed9bfcc993e9860a"
 order: 260
 ---
 
@@ -47,7 +47,7 @@ bun scripts/task.ts test bun packages
 
 ## 恢复方法 {#recovery}
 
-替换原生库后，重启私有宿主。如果启动超时并变为不确定状态，管理器可保留工作线程身份并阻止替换；不要宣称已成功关闭来绕过该状态。事件缓冲有界，投递可能报告滞后；启动时发出的事件不是持久队列。[加载器实现](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src)负责当前引擎及生命周期行为。
+替换原生库后，重启私有宿主。如果启动超时并变为不确定状态，管理器可保留工作线程身份并阻止替换；不要宣称已成功关闭来绕过该状态。事件缓冲有界，投递可能报告滞后；启动时发出的事件不是持久队列。[加载器实现](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src)负责当前引擎及生命周期行为。
 
 ## 运行细节 {#operational-details}
 

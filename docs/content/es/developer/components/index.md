@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7049a03b9a3b437dc969ee83208bbaac8521bd55bf0e557e96a185ffdfaff9f6"
-translationRevision: "fbeddfaa0a9f244ace38ddaab9e1c4d7b73b495d444eb92037cffca17a83c468"
+sourceRevision: "c08f8dc53a9416d3836de14fcaedfaa9e45ed3bf818f3b412a530e5535d7e274"
+translationRevision: "a680d17613073c555086182fc07fa47d1de1e314c52526182637ed9b52bce2da"
 order: 290
 ---
 
@@ -49,7 +49,7 @@ Los componentes compartidos implementan comportamiento consistente de teclado, f
 
 ## Verificación y recuperación {#verify-and-recover}
 
-Ejecuta `bun scripts/task.ts test web BaseButton`, la prueba dirigida del componente modificado y `bun scripts/task.ts frontend-lint`. Comprueba anchura estrecha, teclado y etiquetas traducidas. Si un atributo termina en el contenedor en vez del input, revisa `shared/lib/use-split-attrs.ts` y sus pruebas antes de omitir el componente. Consulta [accesibilidad](../i18n-accessibility.md) y el [código de interfaz](https://github.com/nglmercer/TikTools-app/tree/remake/src/web/shared/ui) al adaptar ejemplos de familias.
+Ejecuta `bun scripts/task.ts test web BaseButton`, la prueba dirigida del componente modificado y `bun scripts/task.ts frontend-lint`. Comprueba anchura estrecha, teclado y etiquetas traducidas. Si un atributo termina en el contenedor en vez del input, revisa `shared/lib/use-split-attrs.ts` y sus pruebas antes de omitir el componente. Consulta [accesibilidad](../i18n-accessibility.md) y el [código de interfaz](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui) al adaptar ejemplos de familias.
 
 ## Referencias interactivas por familia {#families}
 

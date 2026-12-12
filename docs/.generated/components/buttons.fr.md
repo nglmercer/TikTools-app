@@ -1,7 +1,7 @@
 
 ### BaseButton.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/button/BaseButton.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/button/BaseButton.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |
@@ -24,7 +24,7 @@ Slots: `icon`, `default`.
 
 ### BaseIconButton.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/button/BaseIconButton.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/button/BaseIconButton.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |

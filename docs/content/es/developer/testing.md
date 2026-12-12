@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1872b905a3eda616e94cae8902af1ca659158e89dc8157ab9029a70fda00ce95"
-translationRevision: "933dc3068eb269235d2c8f955565883ffcdf124327310d4fe5b49025e07a96da"
+sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
+translationRevision: "9e0b5cd3efbc0e4b63caec7cfe7bdcfe058eb2794ba9faa2bf9d548e2f8f5060"
 order: 210
 ---
 
@@ -53,7 +53,7 @@ El informe identifica suite aprobada y alcance. Los cambios de implementación r
 
 ## Recuperación {#recovery}
 
-Si un filtro no encuentra nada, corrígelo sin declarar éxito. Si una muestra carece de un RPC nuevo, amplía su contrato explícito en lugar de aceptar cualquier llamada. Mantén visibles las verificaciones manuales inciertas u omitidas. El [ejecutor de pruebas](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/lib/test-runner.ts) define la sintaxis vigente; [rendimiento](performance.md) explica evidencia reproducible bajo carga.
+Si un filtro no encuentra nada, corrígelo sin declarar éxito. Si una muestra carece de un RPC nuevo, amplía su contrato explícito en lugar de aceptar cualquier llamada. Mantén visibles las verificaciones manuales inciertas u omitidas. El [ejecutor de pruebas](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/lib/test-runner.ts) define la sintaxis vigente; [rendimiento](performance.md) explica evidencia reproducible bajo carga.
 
 ## Detalles de operación {#operational-details}
 

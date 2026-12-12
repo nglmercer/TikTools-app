@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4621be5493f2518bff00b4330fcf781ac016761ed8549c118515d6c212fc56cf"
-translationRevision: "aaa434f8c174fc80dbe3cf587601e05d4ab5f03c308537bd54a6c7e50a8962ae"
+sourceRevision: "e23119cc27b64172b5992a2b8a9ddc0adbf4b1e4365927bb3e7d8e2080a7de33"
+translationRevision: "d5a3e8e522db5988a3f53f67d4cbb37307437f8ec2efd24424117bdb56c54152"
 order: 280
 ---
 
@@ -47,7 +47,7 @@ L’installation par l’hôte présente d’abord un examen. Les mises à jour 
 
 L’installateur peut vérifier les octets avant d’appliquer un paquet examiné et conserver un état de retour arrière/récupération. La préparation de développement échappe à la gestion de l’installateur. En cas d’échec de confiance, réparez la délégation ou les métadonnées de l’éditeur plutôt que d’utiliser normalement des options de contournement non signé. En cas de démarrage incertain, arrêtez le remplacement et résolvez le résultat conservé.
 
-Utilisez `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` et les tests du registre pour les fixtures hors ligne. Le [vérificateur de paquets](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) et le [modèle du registre](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) définissent les formats techniques ; l’infrastructure de publication nécessite une validation distincte de l’opérateur.
+Utilisez `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` et les tests du registre pour les fixtures hors ligne. Le [vérificateur de paquets](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) et le [modèle du registre](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) définissent les formats techniques ; l’infrastructure de publication nécessite une validation distincte de l’opérateur.
 
 ## Détails de fonctionnement {#operational-details}
 

@@ -7,8 +7,8 @@ audience: all
 featureStatus: available
 contentStatus: reviewed
 sourceLocale: "en"
-sourceRevision: "17fab985404a52cd320675dd086c482ed54db4b0ab71457428b3c07b3c068d70"
-translationRevision: "22356bb2fa9015c27d03d8de8d5b469d87de1211faa2d2cad3ce9b92e91b8812"
+sourceRevision: "e68608134d753e87bdf767be6642ed7fe2ded8e3c5b26d70f2be86e2f8ecba7b"
+translationRevision: "cbe596e46e20a9e1273c58c2bc01b893954c079de9c95a9a9acefd42a0edd041"
 layout: page
 order: 0
 ---
@@ -32,7 +32,7 @@ TikTok LIVE に接続し、視聴者への対応を自動化し、OBS オーバ�
 <template #actions="{ demoHref }">
 
 <a :href="demoHref" target="_self">TikTools を試す</a>
-[TikTools をダウンロード](https://github.com/nglmercer/TikTools-app/releases)
+[TikTools をダウンロード](https://github.com/RemakeLive/TikTools-app/releases)
 
 </template>
 
@@ -94,7 +94,7 @@ Rust ホスト、Vue フロントエンド、型付き Control API を扱いま�
 
 ブラウザーデモは、実際の TikTools の UI を架空のデータで動かします。試すためのインストールやアカウントは不要です。実際の配信に必要な準備は、各ガイドで確認できます。
 
-[GitHub のソース](https://github.com/nglmercer/TikTools-app)
+[GitHub のソース](https://github.com/RemakeLive/TikTools-app)
 
 </template>
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "800938a373bd1692622ed4f5f8a20a4e16717fb49a5a5fcc06b49412b1772d0d"
-translationRevision: "b9fa808f309db16f85065938bab674cfe15e9b6a5bc1ab88b612e746e509b9e4"
+sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
+translationRevision: "f481c46d85a44949e5bdccaf44e0586eddc4834bb1ec4bf15b85d561adefa6c0"
 order: 220
 ---
 
@@ -51,7 +51,7 @@ L’empaquetage portable et les outils d’installateurs de plateforme sont impl
 
 ## Vérifier et récupérer {#verify-and-recover}
 
-Exécutez `bun scripts/task.ts rust test -p tiktools-app-update --locked` pour les fixtures locales de protocole/signature. La validation réelle de mise à niveau, d’échec, de préservation des profils et de redémarrage nécessite des installations jetables prises en charge. Gardez disponible la ressource vérifiée précédente ; une publication interrompue de flux/fichier annexe doit refuser toute opération. Ne réactivez pas le transfert tant que l’arrêt des plugins reste incertain. Le [processus de publication](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) et la source du système de mise à jour définissent les conditions actuelles ; les plans historiques de publication ne sont pas une liste de déploiement.
+Exécutez `bun scripts/task.ts rust test -p tiktools-app-update --locked` pour les fixtures locales de protocole/signature. La validation réelle de mise à niveau, d’échec, de préservation des profils et de redémarrage nécessite des installations jetables prises en charge. Gardez disponible la ressource vérifiée précédente ; une publication interrompue de flux/fichier annexe doit refuser toute opération. Ne réactivez pas le transfert tant que l’arrêt des plugins reste incertain. Le [processus de publication](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml) et la source du système de mise à jour définissent les conditions actuelles ; les plans historiques de publication ne sont pas une liste de déploiement.
 
 ## Détails de fonctionnement {#operational-details}
 

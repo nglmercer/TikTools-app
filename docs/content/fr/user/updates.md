@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6b92351b3ee8eb1b0745db65bbddb3eab21f4ae0a9945795c94147c9ca347e73"
-translationRevision: "32717b10c0edf621049e1626bbe7a802dc9b31f0d81f58e884806f94c8bed5ca"
+sourceRevision: "f9197157e3e6bf1e4472a9619f73eae90d6cf0436eff3a4e3b0200db36604849"
+translationRevision: "da07e66d1e59fd0aa0201bd8ad7d2db49c4f5ed7bf0eb8b419d5bf6c7a40cd04"
 order: 40
 ---
 
@@ -20,7 +20,7 @@ Choisir le bon canal de publication et effectuer une mise à jour sans confondre
 
 ## Choisir un canal {#select-a-channel}
 
-La [liste des versions](https://github.com/nglmercer/TikTools-app/releases) distingue les versions stables des préversions. Une version candidate telle que `-rc` est destinée aux vérifications. Le système de mise à jour distingue les flux stable et bêta ; il authentifie les métadonnées signées avant de proposer une version. Un fichier JSON non signé ou un installateur modifié ne constitue pas une mise à jour acceptée.
+La [liste des versions](https://github.com/RemakeLive/TikTools-app/releases) distingue les versions stables des préversions. Une version candidate telle que `-rc` est destinée aux vérifications. Le système de mise à jour distingue les flux stable et bêta ; il authentifie les métadonnées signées avant de proposer une version. Un fichier JSON non signé ou un installateur modifié ne constitue pas une mise à jour acceptée.
 
 ## Rechercher et installer {#check-and-install}
 

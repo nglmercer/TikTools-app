@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "99d3351859ddb3a3304133f062f68b8e3130416947fc40433dc9c6bffaf85f6a"
-translationRevision: "287cfe6fe1ad033005e7fbf56a68ddf55f7269eaa052c22fe2677732d5d3d6da"
+sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
+translationRevision: "a0df7ebab50b1514154ae02f5f78aaa5ceec2e21c7af5e112228f4548120663c"
 order: 170
 ---
 
@@ -43,7 +43,7 @@ bun scripts/task.ts test bun widgets
 
 ## 恢复方法 {#recovery}
 
-本地预览空白时，先检查控制器生命周期、schema 默认值及舞台尺寸，再考虑放宽来源策略。实时输出问题需检查网关健康、小组件凭据及明确缺口。无界面 Chromium 测试不能证明 OBS 浏览器源已通过验收。[小组件 SDK](https://github.com/nglmercer/TikTools-app/tree/remake/src/widgets/sdk)及共享协议测试是当前实现参考。
+本地预览空白时，先检查控制器生命周期、schema 默认值及舞台尺寸，再考虑放宽来源策略。实时输出问题需检查网关健康、小组件凭据及明确缺口。无界面 Chromium 测试不能证明 OBS 浏览器源已通过验收。[小组件 SDK](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk)及共享协议测试是当前实现参考。
 
 ## 运行细节 {#operational-details}
 

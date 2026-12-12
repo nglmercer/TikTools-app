@@ -27,8 +27,8 @@ const assets = (release: typeof snapshot.releases[number]) => release.assets.fil
         <a v-for="asset in assets(release)" :key="asset.name" :href="asset.url"><span aria-hidden="true">↓</span><span>{{ asset.name }}<small>{{ (asset.size / 1048576).toFixed(1) }} MB</small></span></a>
         <p v-if="!assets(release).length">{{ t.noDownloads }}</p>
       </div>
-      <footer><a :href="release.url">{{ t.notes }} ↗︎</a><a :href="`https://github.com/nglmercer/TikTools-app/tree/${encodeURIComponent(release.tag)}`">{{ t.source }}</a><a v-for="asset in release.assets.filter(asset => /SHA256SUMS/i.test(asset.name))" :key="asset.name" :href="asset.url">{{ t.checksums }}</a></footer>
+      <footer><a :href="release.url">{{ t.notes }} ↗︎</a><a :href="`https://github.com/RemakeLive/TikTools-app/tree/${encodeURIComponent(release.tag)}`">{{ t.source }}</a><a v-for="asset in release.assets.filter(asset => /SHA256SUMS/i.test(asset.name))" :key="asset.name" :href="asset.url">{{ t.checksums }}</a></footer>
     </article>
-    <p class="release-list__snapshot">{{ t.snapshot }}: <time :datetime="snapshot.checkedAt">{{ date(snapshot.checkedAt) }}</time>. <a href="https://github.com/nglmercer/TikTools-app/releases">{{ t.refresh }} ↗︎</a></p>
+    <p class="release-list__snapshot">{{ t.snapshot }}: <time :datetime="snapshot.checkedAt">{{ date(snapshot.checkedAt) }}</time>. <a href="https://github.com/RemakeLive/TikTools-app/releases">{{ t.refresh }} ↗︎</a></p>
   </section>
 </template>
