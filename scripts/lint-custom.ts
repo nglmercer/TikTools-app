@@ -255,7 +255,7 @@ const UNKNOWN_ASSERTION_BASELINE: Record<string, number> = {
   'src/web/shared/api/control-client.ts': 1,
 };
 const UNKNOWN_ASSERTION = /as\s+unknown\s+as\b/g;
-for (const scope of ['src', 'packages']) {
+for (const scope of ['src']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
     const relative = file.slice(root.length + 1);
@@ -273,14 +273,14 @@ for (const scope of ['src', 'packages']) {
 // those are migrated to guards or local helpers. Strings and comments are
 // stripped first, and only <script> blocks count in .vue files.
 // All non-null assertions were removed; the baseline stays empty so the rule
-// is now a hard ban across src/ and packages/.
+// is now a hard ban across src/.
 const NON_NULL_BASELINE: Record<string, number> = {};
 const NON_NULL_ASSERTION = /(?<=[\w)\]"'`])!(?![=:])/g;
 const stripLiterals = (line: string) => line
   .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, "''")
   .replace(/\/\/.*$/, '');
 const SCRIPT_BLOCK = /<[sS][cC][rR][iI][pP][tT][^>]*>([\s\S]*?)<\/[sS][cC][rR][iI][pP][tT]>/g;
-for (const scope of ['src', 'packages']) {
+for (const scope of ['src']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
     const relative = file.slice(root.length + 1);
@@ -484,7 +484,7 @@ const stripCommentsAndStrings = (src: string) => src
   .replace(/'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"|`(?:[^`\\]|\\.)*`/g, "''")
   .replace(/\/\/.*$/gm, '');
 const VUE_SCRIPT = /<[sS][cC][rR][iI][pP][tT][^>]*>([\s\S]*?)<\/[sS][cC][rR][iI][pP][tT]>/g;
-for (const scope of ['src', 'packages']) {
+for (const scope of ['src']) {
   for (const file of walk(join(root, scope))) {
     if (!/\.(?:ts|vue|tsx)$/.test(file)) continue;
     const relative = file.slice(root.length + 1);

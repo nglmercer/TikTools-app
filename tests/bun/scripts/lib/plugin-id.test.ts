@@ -15,7 +15,8 @@ type Corpus = {
 
 // The same SDK corpus is read by the Rust manifest test (`validation.rs`).
 const corpus: Corpus = JSON.parse(readFileSync(Bun.resolveSync('@tiktools/plugin-sdk/plugin-id-corpus.json', import.meta.dir), 'utf8'));
-const schema: { properties: { id: { pattern: string } } } = JSON.parse(readFileSync(Bun.resolveSync('@tiktools/plugin-sdk/plugin.schema.json', import.meta.dir), 'utf8'));
+const schemaPath = Bun.resolveSync('@tiktools/plugin-sdk/plugin.schema.json', import.meta.dir);
+const schema: { properties: { id: { pattern: string } } } = JSON.parse(readFileSync(schemaPath, 'utf8'));
 const schemaPattern = new RegExp(schema.properties.id.pattern);
 
 describe('plugin id contract', () => {
