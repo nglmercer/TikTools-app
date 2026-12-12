@@ -85,6 +85,19 @@ fn accepts_published_feed_urls_from_before_the_owner_transfer() {
 }
 
 #[test]
+fn accepts_published_feed_urls_from_the_intermediate_owner_transfer() {
+    let current = Version::parse("4.0.0").unwrap();
+    let url = "https://github.com/memelser/TikTools-app/releases/download/v4.1.0/TikTools-4.1.0-windows-x86_64-installer.exe";
+    assert!(validate_manifest(
+        manifest("nsis", url).as_bytes(),
+        "windows-x86_64",
+        Channel::Stable,
+        &current
+    )
+    .is_ok());
+}
+
+#[test]
 fn accepts_legacy_appimage_asset_name_for_published_feed_heads() {
     let json = br#"{"version":"4.2.3","platforms":{"linux-x86_64":{"url":"https://github.com/RemakeLive/TikTools-app/releases/download/v4.2.3/TikTools-4.2.3-linux-x86_64-installer.AppImage","signature":"signed","format":"appimage"}}}"#;
     assert!(validate_manifest(

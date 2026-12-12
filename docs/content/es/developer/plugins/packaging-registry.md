@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "4621be5493f2518bff00b4330fcf781ac016761ed8549c118515d6c212fc56cf"
-translationRevision: "a0829be3bb47d23fee3871ad2fc21fef835f94b4baab911dbc796a3a8bf486ca"
+sourceRevision: "e23119cc27b64172b5992a2b8a9ddc0adbf4b1e4365927bb3e7d8e2080a7de33"
+translationRevision: "06a564fe91c2ec705d58767da532e9f74dc83da5289ca98dc753dc0aaa2df3f5"
 order: 280
 ---
 
@@ -47,7 +47,7 @@ La instalación muestra primero una revisión. Actualizar automáticamente exige
 
 El instalador verifica bytes antes de aplicar el paquete revisado y conserva estado de reversión/recuperación. La preparación de desarrollo queda fuera de su gestión. Ante fallos de confianza, corrige delegación o metadatos sin adoptar anulaciones de firma como política habitual. Si el inicio queda incierto, detén sustituciones y reconcilia el resultado.
 
-Usa `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` y pruebas de registro con muestras locales. El [verificador](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) y [modelo de registro](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) poseen los formatos; la infraestructura de publicación necesita aceptación separada.
+Usa `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` y pruebas de registro con muestras locales. El [verificador](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) y [modelo de registro](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) poseen los formatos; la infraestructura de publicación necesita aceptación separada.
 
 ## Detalles de operación {#operational-details}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "800938a373bd1692622ed4f5f8a20a4e16717fb49a5a5fcc06b49412b1772d0d"
-translationRevision: "1192751ac0d2e98a3509ff936f5306b52962fae7a1a4a96be946ec0ce8e1c64c"
+sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
+translationRevision: "abc1101fcc66617747cd35dc7d755eebcf3e595a83fb002f0307ada560a2e992"
 order: 220
 ---
 
@@ -51,7 +51,7 @@ bun scripts/refresh-docs-releases.ts
 
 ## 検証と対処 {#verify-and-recover}
 
-ローカルのプロトコル・署名検証には `bun scripts/task.ts rust test -p tiktools-app-update --locked` を使います。実際の更新、失敗、プロファイル保全、再起動には対応する使い捨て環境が必要です。前の検証済み成果物を保持し、フィード・補助ファイルの公開中断は安全に拒否します。プラグイン終了が不確実な間は引き渡しを再有効化しません。[リリース処理](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) と更新ソースが条件の正本で、過去の計画は配置チェックリストではありません。
+ローカルのプロトコル・署名検証には `bun scripts/task.ts rust test -p tiktools-app-update --locked` を使います。実際の更新、失敗、プロファイル保全、再起動には対応する使い捨て環境が必要です。前の検証済み成果物を保持し、フィード・補助ファイルの公開中断は安全に拒否します。プラグイン終了が不確実な間は引き渡しを再有効化しません。[リリース処理](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml) と更新ソースが条件の正本で、過去の計画は配置チェックリストではありません。
 
 ## 運用の詳細 {#operational-details}
 

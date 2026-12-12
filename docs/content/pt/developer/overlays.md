@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "99d3351859ddb3a3304133f062f68b8e3130416947fc40433dc9c6bffaf85f6a"
-translationRevision: "172243dd57089b19a14a3aaae7bf9ab8f24a9e40d9c77e5ad26930a9519bbcd5"
+sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
+translationRevision: "3dcb6f033091948a93988b342772da01f756794aa4cab10420fc6aed5f828b89"
 order: 170
 ---
 
@@ -43,7 +43,7 @@ Prévias locais integradas e o SDK de widgets estão implementados. Edição de 
 
 ## Recuperação {#recovery}
 
-Para uma prévia local em branco, inspecione tempo de vida do controlador, padrões do esquema e dimensionamento do palco antes de enfraquecer a política de origem. Para saída ao vivo, inspecione integridade do gateway, credencial do widget e lacunas explícitas. Um teste Chromium sem interface gráfica não comprova aceitação da fonte de navegador do OBS. O [SDK de widgets](https://github.com/nglmercer/TikTools-app/tree/remake/src/widgets/sdk) e os testes de protocolo compartilhado são as referências atuais da implementação.
+Para uma prévia local em branco, inspecione tempo de vida do controlador, padrões do esquema e dimensionamento do palco antes de enfraquecer a política de origem. Para saída ao vivo, inspecione integridade do gateway, credencial do widget e lacunas explícitas. Um teste Chromium sem interface gráfica não comprova aceitação da fonte de navegador do OBS. O [SDK de widgets](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) e os testes de protocolo compartilhado são as referências atuais da implementação.
 
 ## Detalhes de operação {#operational-details}
 

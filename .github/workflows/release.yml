@@ -26,19 +26,19 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
 
-      - name: Install frontend dependencies from the lockfile
-        run: bun ci
-
+      # Version validation reads the three manifests using only built-in modules.
       - name: Validate release tag and manifest versions
         env:
           RELEASE_TAG: ${{ github.ref_name }}
-        run: bun scripts/task.ts version check
+        run: bun scripts/check-version.ts
 
       - name: Classify release channel
         id: tag
@@ -98,6 +98,8 @@ jobs:
 
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Set up Node for the Cargo wrapper
         if: runner.os == 'Linux'
@@ -141,7 +143,7 @@ jobs:
           # jammy's libwebkit2gtk-4.1-dev comes from jammy-security as 2.50.4,
           # which satisfies wry 0.57 while keeping the glibc ceiling at 2.35.
           time $SUDO apt-get "${apt_opts[@]}" install --no-install-recommends -y \
-            libasound2-dev \
+            libssl-dev libasound2-dev \
             libayatana-appindicator3-1 \
             libgtk-3-dev \
             libwebkit2gtk-4.1-dev libjavascriptcoregtk-4.1-dev libsoup-3.0-dev \
@@ -305,7 +307,7 @@ jobs:
       # Releases and the update feed may live in another repository (repository
       # variable RELEASE_REPO); that requires a RELEASE_REPO_TOKEN secret with
       # Contents read/write on it. Default: this repository and its own token.
-      RELEASE_REPO: ${{ vars.RELEASE_REPO || github.repository }}
+      RELEASE_REPO: ${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
       GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
       HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN != '' }}
       # The update feed is signed and published only when a public key is set.
@@ -321,6 +323,8 @@ jobs:
 
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Download release archives
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2

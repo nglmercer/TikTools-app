@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "40ff5183f34bff831db48c76fef50f9ef8d5fe40b632ed77747c10ebad708fb3"
-translationRevision: "40ff5183f34bff831db48c76fef50f9ef8d5fe40b632ed77747c10ebad708fb3"
+sourceRevision: "d05bd43162b15b9a2db6fd7e549e06f5a93ae5656bfbe689f9e88f5c10142442"
+translationRevision: "d05bd43162b15b9a2db6fd7e549e06f5a93ae5656bfbe689f9e88f5c10142442"
 order: 40
 ---
 
@@ -50,7 +50,7 @@ bun scripts/task.ts frontend-build
 
 The route renders current host data and retains unsaved edits on conflicts. Rankings has source and a route but remains hidden from normal navigation; do not infer product availability from a component's presence. Native, local-browser and demo bootstrap paths can provide different transports while using the same feature code.
 
-If a stale reply replaces a newer query, check its generation before changing the backend. If a route loses its plugin page, return to the installed plugins view as the runtime already does. The [application runtime](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts) is the reference for attachment, resynchronization and teardown.
+If a stale reply replaces a newer query, check its generation before changing the backend. If a route loses its plugin page, return to the installed plugins view as the runtime already does. The [application runtime](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts) is the reference for attachment, resynchronization and teardown.
 
 ## Operational details {#operational-details}
 

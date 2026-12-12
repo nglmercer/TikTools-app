@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1872b905a3eda616e94cae8902af1ca659158e89dc8157ab9029a70fda00ce95"
-translationRevision: "bf07c8167d8e24eae4f817a43be393d27b15df404b1979184d5f60b447202f9c"
+sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
+translationRevision: "fd514cd76938b3b404632e5929d988546a5cbf171e1c3f9635a5b711fea3e682"
 order: 210
 ---
 
@@ -53,7 +53,7 @@ Rust キャッシュは役割、OS、ツールチェーン、ロックファイ�
 
 ## 問題が起きたとき {#recovery}
 
-一致ゼロなら成功報告せずフィルターを修正します。必須 RPC が足りなければ未知呼び出しを成功扱いせず、偽ホストの明示契約を拡張します。不確実・省略した手動受け入れは明示します。現行構文は[テストランナー](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/lib/test-runner.ts)、再現可能な負荷証拠は[性能](performance.md) を参照します。
+一致ゼロなら成功報告せずフィルターを修正します。必須 RPC が足りなければ未知呼び出しを成功扱いせず、偽ホストの明示契約を拡張します。不確実・省略した手動受け入れは明示します。現行構文は[テストランナー](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/lib/test-runner.ts)、再現可能な負荷証拠は[性能](performance.md) を参照します。
 
 ## 運用の詳細 {#operational-details}
 

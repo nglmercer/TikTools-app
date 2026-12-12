@@ -1,7 +1,7 @@
 
 ### BaseAlert.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/alert/BaseAlert.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/alert/BaseAlert.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Slots: `default`.
 
 ### BaseEmptyState.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/empty-state/BaseEmptyState.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/empty-state/BaseEmptyState.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ Slots: `icon`, `default`.
 
 ### BaseStatus.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/status/BaseStatus.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/status/BaseStatus.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Slots: —.
 
 ### BaseNotification.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/notification/BaseNotification.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/notification/BaseNotification.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |

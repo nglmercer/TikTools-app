@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e92e3a6aaa7ab8aaf82a2bcc35ecd6ac7707dc504cd69db6f5ba814650247576"
-translationRevision: "0d54fd4d3ee5d24277495b4976d36ab8140366abfe06e247b1c968dbdbeccab8"
+sourceRevision: "bf7ec29cb7f2d62e4f376ffa5ed22c815258937b6ccd34a4804a491803078f41"
+translationRevision: "4f6e52eb677c80fe4451e73961c2b261dcdea6d3e711e62aaf41097133dc360e"
 order: 90
 ---
 
@@ -22,7 +22,7 @@ order: 90
 
 ## 启动插件网关 {#start-the-plugin-gateway}
 
-参考实现是 [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote)。它是示例而非已打包的插件：正式包由外部插件仓库构建。其清单提供四个操作，插件安装并启动后可用 CLI 运行：
+参考实现是 [`examples/plugin-remote`](https://github.com/RemakeLive/TikTools-app/tree/remake/examples/plugin-remote)。它是示例而非已打包的插件：正式包由外部插件仓库构建。其清单提供四个操作，插件安装并启动后可用 CLI 运行：
 
 ```sh
 tiktools plugin start tiktools.remote-control

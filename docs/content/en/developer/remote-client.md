@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e92e3a6aaa7ab8aaf82a2bcc35ecd6ac7707dc504cd69db6f5ba814650247576"
-translationRevision: "e92e3a6aaa7ab8aaf82a2bcc35ecd6ac7707dc504cd69db6f5ba814650247576"
+sourceRevision: "bf7ec29cb7f2d62e4f376ffa5ed22c815258937b6ccd34a4804a491803078f41"
+translationRevision: "bf7ec29cb7f2d62e4f376ffa5ed22c815258937b6ccd34a4804a491803078f41"
 order: 90
 ---
 
@@ -22,7 +22,7 @@ The earlier `tiktools remote inspect|pair` commands, the `--remote-profile` and 
 
 ## Start the plugin gateway {#start-the-plugin-gateway}
 
-The reference implementation is [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote). It is an example, not a packaged plugin: the production package is built from the external plugins repository. Its manifest contributes four actions, and the CLI can run them once the plugin is installed and started:
+The reference implementation is [`examples/plugin-remote`](https://github.com/RemakeLive/TikTools-app/tree/remake/examples/plugin-remote). It is an example, not a packaged plugin: the production package is built from the external plugins repository. Its manifest contributes four actions, and the CLI can run them once the plugin is installed and started:
 
 ```sh
 tiktools plugin start tiktools.remote-control

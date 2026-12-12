@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6a249fa36fa53f3bfe7da57fdd25a445e593517946f80ac7e891b54d95cdc17d"
-translationRevision: "28276632fbebdb6027f53c89983021b670fad346925fac66f50accb37c55dac8"
+sourceRevision: "b9cc5065a01abf46cb243504e7da982e8657ff1ce87a5e665be43c8843c183c6"
+translationRevision: "c55918f3df9a8437f152732d6915043688af284d54d1f53c00bfea213e378539"
 order: 260
 ---
 
@@ -47,7 +47,7 @@ bun scripts/task.ts test bun packages
 
 ## 問題が起きたとき {#recovery}
 
-ネイティブライブラリ置換後は非公開ホストを再起動します。起動がタイムアウトして不明になったら、管理側がワーカー ID を保持して置換を禁止する場合があります。終了成功を宣言して迂回しません。イベントバッファーは有限で遅れが報告され、起動時の送出は永続待機列ではありません。[ローダー実装](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) が現行エンジンとライフサイクルの正本です。
+ネイティブライブラリ置換後は非公開ホストを再起動します。起動がタイムアウトして不明になったら、管理側がワーカー ID を保持して置換を禁止する場合があります。終了成功を宣言して迂回しません。イベントバッファーは有限で遅れが報告され、起動時の送出は永続待機列ではありません。[ローダー実装](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) が現行エンジンとライフサイクルの正本です。
 
 ## 運用の詳細 {#operational-details}
 

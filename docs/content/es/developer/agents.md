@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "13e7a36b1ef2b8d3b84834135c04c5a51e7d2b4b403af07ae25f25454de70053"
-translationRevision: "e08b082010e8dd40b9d8da0f99ba95e1d929247f2987c16a9985a5de624054d9"
+sourceRevision: "907fc340a0bd92806dddafac3067fd72f2998350fe9021b237560f45aec07749"
+translationRevision: "d5d7665c3d746a280f51a17fca67b1e74fddb86162d5baa44a5fe24b43831841"
 order: 80
 ---
 
@@ -50,7 +50,7 @@ Para una operación duradera, conserva método, parámetros canónicos, identifi
 
 Un agente recibe las mismas validaciones, eventos y errores que otros clientes. El acceso de agentes está implementado; la autoridad depende del backend seleccionado y de los permisos actuales. Una confirmación incierta exige consultar el resultado original, no repetir automáticamente con otro identificador. Los resúmenes remotos cerrados no reconstruyen definiciones completas: conserva privadamente el código enviado.
 
-Ejecuta `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` al añadir métodos. El [código del SDK](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) y el registro canónico definen las firmas; los ejemplos antiguos pueden preceder a los nuevos coordinadores de recuperación del propietario.
+Ejecuta `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` al añadir métodos. El [código del SDK](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) y el registro canónico definen las firmas; los ejemplos antiguos pueden preceder a los nuevos coordinadores de recuperación del propietario.
 
 ## Detalles de operación {#operational-details}
 

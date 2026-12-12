@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
-translationRevision: "aef5875f9b29dd0b60e29f43fb32635e397fd7b16becf18568b958abd72d30b9"
+sourceRevision: "e19caacaaa4eaf5371773317da6833375a9bc4d28d6ef9e77fb8ae34e48bba97"
+translationRevision: "9cb9ce7a7b443332556749e45cd68c399cdf676ac17b4e9126439029991c98ce"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Escolha o menor limite de plugin que atenda à sua integração. O TikTools desc
 3. Declare [permissões e interface](permissions-ui.md) para que o host possa revisar efeitos e renderizar a configuração.
 4. Use [empacotamento e registro](packaging-registry.md) para integridade, confiança no publicador e política de atualização.
 
-A autoridade Rust de baixo nível é `crates/tiktools-plugin-api`: validação de manifestos, protocolo e contratos de interface. `crates/tiktools-plugin-sdk` oferece a superfície Rust de autoria; `packages/plugin-sdk` contém auxiliares TypeScript e o [esquema do editor](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). O carregamento do ambiente de execução pertence a `crates/tiktools-plugin-loader`, não ao frontend.
+A autoridade Rust de baixo nível é `crates/tiktools-plugin-api`: validação de manifestos, protocolo e contratos de interface. `crates/tiktools-plugin-sdk` oferece a superfície Rust de autoria; `packages/plugin-sdk` contém auxiliares TypeScript e o [esquema do editor](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). O carregamento do ambiente de execução pertence a `crates/tiktools-plugin-loader`, não ao frontend.
 
 ## Entenda as contribuições {#understand-contributions}
 

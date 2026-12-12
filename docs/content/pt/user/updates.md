@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "6b92351b3ee8eb1b0745db65bbddb3eab21f4ae0a9945795c94147c9ca347e73"
-translationRevision: "e9a16659dc888de9dc4a736ce6c66d6a0d55643d950c336d4c479849f3196d54"
+sourceRevision: "f9197157e3e6bf1e4472a9619f73eae90d6cf0436eff3a4e3b0200db36604849"
+translationRevision: "c71d9b9717d79fd1e10d6e0fbcd9f85b3c1337784854cc6a1f24ea6e4b4e9674"
 order: 40
 ---
 
@@ -20,7 +20,7 @@ Escolha o canal de versão correto e atualize sem confundir uma verificação de
 
 ## Selecione um canal {#select-a-channel}
 
-A [lista de versões](https://github.com/nglmercer/TikTools-app/releases) identifica versões estáveis e preliminares. Uma candidata como `-rc` se destina à verificação. O atualizador do aplicativo distingue feeds estável e beta; ele autentica metadados assinados antes de oferecer uma versão. Um arquivo JSON sem assinatura ou um instalador alterado não é uma atualização aceita.
+A [lista de versões](https://github.com/RemakeLive/TikTools-app/releases) identifica versões estáveis e preliminares. Uma candidata como `-rc` se destina à verificação. O atualizador do aplicativo distingue feeds estável e beta; ele autentica metadados assinados antes de oferecer uma versão. Um arquivo JSON sem assinatura ou um instalador alterado não é uma atualização aceita.
 
 ## Verifique e instale {#check-and-install}
 

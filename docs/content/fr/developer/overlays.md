@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "99d3351859ddb3a3304133f062f68b8e3130416947fc40433dc9c6bffaf85f6a"
-translationRevision: "2211002bf9220b3092af524f9f29298a14f76cb68647bab383e335489e8692b8"
+sourceRevision: "00d7e2870c595c780c174f64366035f10ba092374a6bb8057ee590ebe80ab585"
+translationRevision: "245a2a1f6b4afc749e6495aea5dcd56fc5a7684ec2333aadb6422c056023b8da"
 order: 170
 ---
 
@@ -43,7 +43,7 @@ Les aperçus locaux intégrés et le SDK des widgets sont implémentés. L’éd
 
 ## Récupération {#recovery}
 
-Pour un aperçu local vide, examinez la durée de vie du contrôleur, les valeurs par défaut du schéma et le dimensionnement de la scène avant d’affaiblir la politique d’origine. Pour la sortie en direct, examinez la santé de la passerelle, l’identifiant de widget et les lacunes explicites. Un test Chromium sans interface ne prouve pas la validation d’une source navigateur OBS. Le [SDK des widgets](https://github.com/nglmercer/TikTools-app/tree/remake/src/widgets/sdk) et les tests du protocole partagé sont les références actuelles d’implémentation.
+Pour un aperçu local vide, examinez la durée de vie du contrôleur, les valeurs par défaut du schéma et le dimensionnement de la scène avant d’affaiblir la politique d’origine. Pour la sortie en direct, examinez la santé de la passerelle, l’identifiant de widget et les lacunes explicites. Un test Chromium sans interface ne prouve pas la validation d’une source navigateur OBS. Le [SDK des widgets](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) et les tests du protocole partagé sont les références actuelles d’implémentation.
 
 ## Détails de fonctionnement {#operational-details}
 

@@ -7,8 +7,8 @@ audience: "user"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "41bb4792147aece133bf0ee93e61edcb79e9566172c34762598dace6654b1fb3"
-translationRevision: "b08043ecb0b6edaa131e5cb04e966ef657958638f9e64386b625144cf779843c"
+sourceRevision: "19d14a5e483ba63a791e63993623bd370d97160d0cd704e6547f6c765b204df9"
+translationRevision: "01643ff95db664cc2820fa310435501fb3e03858c56aac49e91295106dbc6e33"
 order: 20
 ---
 
@@ -16,7 +16,7 @@ order: 20
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-无需配置编译器即可安装已发布的桌面包。从项目的 [GitHub 发布页](https://github.com/nglmercer/TikTools-app/releases)下载，再按照你的操作系统完成安装。
+无需配置编译器即可安装已发布的桌面包。从项目的 [GitHub 发布页](https://github.com/RemakeLive/TikTools-app/releases)下载，再按照你的操作系统完成安装。
 
 <DocRequirements title="开始前的准备">
 

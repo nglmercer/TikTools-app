@@ -1,7 +1,7 @@
 
 ### BaseMenu.vue
 
-[Source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenu.vue)
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenu.vue)
 
 | Property | Type | Presence | Default |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Slots: —.
 
 ### BaseMenuBar.vue
 
-[Source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenuBar.vue)
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseMenuBar.vue)
 
 | Property | Type | Presence | Default |
 | --- | --- | --- | --- |
@@ -41,7 +41,7 @@ Slots: —.
 
 ### BaseContextMenu.vue
 
-[Source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseContextMenu.vue)
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/menu/BaseContextMenu.vue)
 
 | Property | Type | Presence | Default |
 | --- | --- | --- | --- |

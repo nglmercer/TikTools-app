@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "85fe0adf8ccb0c20cab16d937c1f6f4f65926783f961885b9cc0182094f48897"
-translationRevision: "007651a086de34601cbe66d91ed14a1e5d9e35fb1184f3cacacd40bf69ac5efe"
+sourceRevision: "0e08317ffaf259e20367ca65b4d64e82f95845d683fc208e11aac15970652c1a"
+translationRevision: "de1d989a09138ab34f78cd1b4dfe06261296c1edde9ca79f783fdda6dc27606c"
 order: 20
 ---
 
@@ -40,7 +40,7 @@ cargo build -p tiktools-cli --locked
 
 ## 验证与恢复 {#verify-and-recover}
 
-在检出目录根运行 `node scripts/termux/doctor.ts`、`node scripts/termux/test.ts` 和 `node scripts/termux/smoke.ts`。如跳过前端检查，应如实报告。`protoc` C++ 符号损坏时，先比较 `env -u LD_LIBRARY_PATH protoc --version`，再修改库。缺少 CA 证书包必须修复，不能绕过。仅交叉编译不能证明手机端通过验收。[Termux 冒烟脚本](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts)记录了针对性探测与剩余限制。
+在检出目录根运行 `node scripts/termux/doctor.ts`、`node scripts/termux/test.ts` 和 `node scripts/termux/smoke.ts`。如跳过前端检查，应如实报告。`protoc` C++ 符号损坏时，先比较 `env -u LD_LIBRARY_PATH protoc --version`，再修改库。缺少 CA 证书包必须修复，不能绕过。仅交叉编译不能证明手机端通过验收。[Termux 冒烟脚本](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/termux/smoke.ts)记录了针对性探测与剩余限制。
 
 ## 运行细节 {#operational-details}
 
