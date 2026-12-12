@@ -9,8 +9,8 @@ publish = false
 
 [dependencies]
 serde_json.workspace = true
-tiktools-plugin-api = { path = "../tiktools-plugin-api" }
+tiktools-plugin-api.workspace = true
 tiktools-plugin-artifact-compiler = { path = "../tiktools-plugin-artifact-compiler" }
-tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk" }
+tiktools-plugin-sdk.workspace = true
 tiktools-toolchain-contract = { path = "../tiktools-toolchain-contract" }
 tiktools-widget-template = { path = "../tiktools-widget-template" }

@@ -194,7 +194,7 @@ async function main(): Promise<void> {
     await writeChecked(pluginTypescript, pluginSource(pluginCss));
     const guidedHelpCss = await compile(
       join(temporary, 'guided-help.css'),
-      ['src/web/features/guided-help', 'packages/plugin-ui/src/tour.ts'],
+      GUIDED_HELP_SCAN_ROOTS,
       await assembleModules(GUIDED_HELP_RECIPE_MODULES, join(temporary, 'guided-help-bundle.css')),
     );
     const appCss = await compile(

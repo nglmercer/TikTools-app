@@ -124,6 +124,9 @@ jobs:
           TIKTOOLS_UTILITYCSS_CACHE_BINARY: '1'
         run: bun scripts/task.ts utility-css:check
 
+      - name: Check the embedded tour engine matches the pinned package
+        run: bun scripts/build-plugin-ui-host-resources.ts --check-tour
+
       - name: Test frontend
         run: bun scripts/task.ts frontend-test
       # The app specs drive the real frontend against a fake native host
@@ -154,7 +157,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dist/web
-          key: dist-web-${{ hashFiles('src/**', 'vite*.config.ts', 'package.json', 'bun.lock') }}
+          key: dist-web-${{ hashFiles('src/**', 'packages/*/src/**', 'packages/*/*.json', 'vite*.config.ts', 'tsconfig*.json', 'package.json', 'bun.lock') }}
 
       - name: Build frontend
         if: steps.web-assets.outputs.cache-hit != 'true'
@@ -212,7 +215,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: dist/web
-          key: dist-web-${{ hashFiles('src/**', 'vite*.config.ts', 'package.json', 'bun.lock') }}
+          key: dist-web-${{ hashFiles('src/**', 'packages/*/src/**', 'packages/*/*.json', 'vite*.config.ts', 'tsconfig*.json', 'package.json', 'bun.lock') }}
 
       - name: Build frontend for browser-app assets
         if: steps.web-assets.outputs.cache-hit != 'true'
