@@ -13,9 +13,18 @@ import { join } from 'node:path';
 const root = process.cwd();
 const out = join(root, '.devcache', 'plugin-ui-host-resources');
 const vendor = join(root, 'crates/tiktools-core/vendor/plugin-ui');
+// The hosted subpath stays stable for plugins compiled without a package bundler.
+const tourBundle = Bun.resolveSync('@remakelive/tour-engine', join(root, 'packages/plugin-ui'));
+const hostedTour = join(vendor, 'tour.js');
+if (process.argv.includes('--check-tour')) {
+  if (!readFileSync(tourBundle).equals(readFileSync(hostedTour))) {
+    throw new Error('Hosted tour engine is stale. Run bun run build:plugin-ui-host-resources.');
+  }
+  process.exit(0);
+}
+
 const modules = [
   'broker.ts',
-  'tour.ts',
   'icons.ts',
   'guides.ts',
   'kit.ts',
@@ -63,6 +72,7 @@ if (rewrittenJsxRuntime === jsxRuntime) {
 writeFileSync(jsxRuntimeOutput, rewrittenJsxRuntime);
 
 mkdirSync(vendor, { recursive: true });
+copyFileSync(tourBundle, hostedTour);
 copyFileSync(join(out, 'broker.js'), join(root, 'crates/tiktools-core/vendor/broker.js'));
 copyFileSync(
   join(root, 'packages/plugin-ui/src/kit.css'),
@@ -70,7 +80,6 @@ copyFileSync(
 );
 for (const output of [
   'broker.js',
-  'tour.js',
   'icons.js',
   'guides.js',
   'kit.js',

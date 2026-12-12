@@ -8,7 +8,7 @@ description = "Automation event contracts and their JSON Schema generator"
 
 [dependencies]
 tiktools-competitions = { path = "../tiktools-competitions" }
-tiktools-plugin-api = { path = "../tiktools-plugin-api" }
+tiktools-plugin-api.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true

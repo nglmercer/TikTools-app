@@ -54,14 +54,3 @@
 .ui-plugin-modal-body { @apply mt-3 flex min-w-0 flex-col gap-3; }
 .ui-plugin-tab-panel { @apply flex min-w-0 flex-col gap-3 rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-surface)] p-3; }
 .ui-plugin-modal { @apply max-w-[min(92vw,420px)] rounded-lg border border-solid border-[var(--tk-border)] bg-[var(--tk-bg)] p-4 text-[var(--tk-text)] backdrop:bg-black/55; }
-
-/* Semantic tour recipes. */
-.ui-tour-overlay { @apply fixed inset-0 z-[2147483000]; }
-.ui-tour-hole { @apply absolute rounded-lg shadow-[0_0_0_9999px_rgb(0_0_0/0.55)] transition-all duration-200; }
-.ui-tour-popover { @apply absolute box-border flex max-w-[19rem] flex-col gap-2 rounded-lg border border-solid border-white/15 bg-[#17171f] p-4 text-white shadow-xl; }
-.ui-tour-progress { @apply text-[length:11px] text-[#8b8b96]; }
-.ui-tour-title { @apply m-0 text-base font-semibold leading-5; }
-.ui-tour-body { @apply m-0 text-sm leading-5 text-[#c8c8d2]; }
-.ui-tour-row { @apply mt-2 flex items-center justify-end gap-2; }
-.ui-tour-button { @apply cursor-pointer rounded-md border border-white/15 bg-[#262631] px-3 py-1 text-sm font-medium text-white hover:bg-[#343442] disabled:cursor-not-allowed disabled:opacity-50; }
-.ui-tour-button-primary { @apply cursor-pointer rounded-md border border-transparent bg-[#2563eb] px-3 py-1 text-sm font-medium text-white hover:bg-[#3b82f6] disabled:cursor-not-allowed disabled:opacity-50; }

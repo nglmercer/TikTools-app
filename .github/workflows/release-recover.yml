@@ -130,6 +130,14 @@ jobs:
       - name: Install frontend dependencies from the lockfile
         run: bun ci
 
+      - name: Check the embedded tour engine when used by the recovery source
+        shell: bash
+        run: |
+          # Recovery checks out the requested tag, including tags that predate this integration.
+          if [[ -f packages/plugin-ui/package.json ]] && grep -Fq '"@remakelive/tour-engine"' packages/plugin-ui/package.json; then
+            bun scripts/build-plugin-ui-host-resources.ts --check-tour
+          fi
+
       - name: Build frontend assets
         run: bun scripts/task.ts frontend-build
 

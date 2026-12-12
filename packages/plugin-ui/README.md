@@ -116,14 +116,12 @@ re-announces on host locale changes, starts the local sandboxed tour when the
 host catalog requests its id, and owns cleanup. Guide execution still uses
 `@tiktools/plugin-ui/tour` inside the plugin document.
 
-## Sandboxed tours and utility CSS
+## Sandboxed tours
 
-`@tiktools/plugin-ui/tour` is the dependency-free guide engine
-for webview plugins. It runs inside the plugin document because the host's
-host application cannot cross the sandboxed iframe boundary. `startTour`
-shares the same generated utility stylesheet as the kit and injects it once per
-document when needed; no network or host access is required, so the strict
-plugin CSP remains unchanged.
+`@tiktools/plugin-ui/tour` exposes the shared [Tour Engine](https://github.com/RemakeLive/tour-engine)
+API inside the plugin document. `startTour` injects a tour-specific stylesheet
+once per document. TikTools serves the bundled module from the existing host
+resource path so packaged webviews can load it under the plugin CSP.
 
 The engine supports the guide patterns a plugin settings UI normally needs:
 
