@@ -1,7 +1,7 @@
 
 ### BaseComboBox.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/combo-box/BaseComboBox.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/combo-box/BaseComboBox.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Slots: `prefix`.
 
 ### BaseSearchSelect.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/search-select/BaseSearchSelect.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/search-select/BaseSearchSelect.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |

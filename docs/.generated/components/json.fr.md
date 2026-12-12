@@ -1,7 +1,7 @@
 
 ### BaseJsonView.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/json/BaseJsonView.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/json/BaseJsonView.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |
@@ -30,7 +30,7 @@ Slots: —.
 
 ### BaseJsonDiff.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/json/BaseJsonDiff.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/json/BaseJsonDiff.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |

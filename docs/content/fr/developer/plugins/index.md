@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
-translationRevision: "f9027ea5a3a6f6d409fc6977c7c6880604d0a8382f6033ba27c3eb5e2798e76a"
+sourceRevision: "e19caacaaa4eaf5371773317da6833375a9bc4d28d6ef9e77fb8ae34e48bba97"
+translationRevision: "83992d1e2eb1887f81e13427648586fe14500a5d338fa05968ce879c699c438c"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Choisir la plus petite frontière de plugin répondant à votre intégration. Ti
 3. Déclarez les [permissions et l’interface](permissions-ui.md) pour que l’hôte puisse examiner les effets et afficher la configuration.
 4. Consultez l’[empaquetage et le registre](packaging-registry.md) pour l’intégrité, la confiance de l’éditeur et la politique de mise à jour.
 
-L’autorité Rust de bas niveau est `crates/tiktools-plugin-api` : validation du manifeste, protocole et contrats d’interface. `crates/tiktools-plugin-sdk` fournit l’interface de création Rust ; `packages/plugin-sdk` contient les utilitaires TypeScript et le [schéma pour l’éditeur](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). Le chargement à l’exécution appartient à `crates/tiktools-plugin-loader`, pas à l’interface.
+L’autorité Rust de bas niveau est `crates/tiktools-plugin-api` : validation du manifeste, protocole et contrats d’interface. `crates/tiktools-plugin-sdk` fournit l’interface de création Rust ; `packages/plugin-sdk` contient les utilitaires TypeScript et le [schéma pour l’éditeur](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). Le chargement à l’exécution appartient à `crates/tiktools-plugin-loader`, pas à l’interface.
 
 ## Comprendre les contributions {#understand-contributions}
 

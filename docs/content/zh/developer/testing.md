@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1872b905a3eda616e94cae8902af1ca659158e89dc8157ab9029a70fda00ce95"
-translationRevision: "e1fe1f41fa9baf639efda86782687c1cb75e79fa04d7a881c72075d1d6047e6b"
+sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
+translationRevision: "1354f2c1db585ddfb64a89a698917edd927038657911a7f21eaade38ca9a60fe"
 order: 210
 ---
 
@@ -53,7 +53,7 @@ Rust 缓存按角色、操作系统、工具链、锁文件及源码修订分隔
 
 ## 恢复方法 {#recovery}
 
-筛选无匹配时，修正筛选，不要报告成功。夹具缺少新增必需 RPC 时，扩展其明确契约，不要让未知调用直接成功。清晰记录不确定或跳过的手动验收。[测试运行器](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/lib/test-runner.ts)定义当前命令语法；[性能](performance.md)说明可复现的负载证据。
+筛选无匹配时，修正筛选，不要报告成功。夹具缺少新增必需 RPC 时，扩展其明确契约，不要让未知调用直接成功。清晰记录不确定或跳过的手动验收。[测试运行器](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/lib/test-runner.ts)定义当前命令语法；[性能](performance.md)说明可复现的负载证据。
 
 ## 运行细节 {#operational-details}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "1872b905a3eda616e94cae8902af1ca659158e89dc8157ab9029a70fda00ce95"
-translationRevision: "3cddc357560172df56fd79e165c811e4673c7f75c724676cf35d14214743719c"
+sourceRevision: "4241261d0a330341a9c0daf43d6674a3b35efb6336f8297253636f19abfbea89"
+translationRevision: "67a9d0628b0ff0ee2ac67d6bf9931cc28618d01cf0286c50792d2d31eca14679"
 order: 210
 ---
 
@@ -53,7 +53,7 @@ Un rapport de modification nomme la suite réussie et son périmètre. Exécutez
 
 ## Récupération {#recovery}
 
-Si un filtre ne correspond à rien, corrigez-le plutôt que d’annoncer une réussite. Si une fixture omet une RPC nouvellement requise, étendez son contrat explicite plutôt que de faire réussir les appels inconnus. Rendez visibles les validations manuelles incertaines ou ignorées. Le [lanceur de tests](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/lib/test-runner.ts) définit la syntaxe actuelle ; la [performance](performance.md) explique les preuves de charge reproductibles.
+Si un filtre ne correspond à rien, corrigez-le plutôt que d’annoncer une réussite. Si une fixture omet une RPC nouvellement requise, étendez son contrat explicite plutôt que de faire réussir les appels inconnus. Rendez visibles les validations manuelles incertaines ou ignorées. Le [lanceur de tests](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/lib/test-runner.ts) définit la syntaxe actuelle ; la [performance](performance.md) explique les preuves de charge reproductibles.
 
 ## Détails de fonctionnement {#operational-details}
 

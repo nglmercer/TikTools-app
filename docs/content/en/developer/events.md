@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
-translationRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
+sourceRevision: "4524b25dd780aca74ad0b37ed5066bdd468e4ae2f1e55ced070f13e4a17662a4"
+translationRevision: "4524b25dd780aca74ad0b37ed5066bdd468e4ae2f1e55ced070f13e4a17662a4"
 order: 100
 ---
 
@@ -39,7 +39,7 @@ bun scripts/task.ts test web live-feed-state
 bun scripts/task.ts test bun automation
 ```
 
-The [Rust contract source](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-contracts/src) generates the event registry, schemas and samples; do not reproduce complete event-field tables by hand.
+The [Rust contract source](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-contracts/src) generates the event registry, schemas and samples; do not reproduce complete event-field tables by hand.
 
 ## Expected result and status {#expected-result-and-status}
 

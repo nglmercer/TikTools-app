@@ -7,8 +7,8 @@ audience: all
 featureStatus: available
 contentStatus: reviewed
 sourceLocale: "en"
-sourceRevision: "17fab985404a52cd320675dd086c482ed54db4b0ab71457428b3c07b3c068d70"
-translationRevision: "6026e7c1e2901223cdf145cf04b686155bb8641df7672252bc444e89b4b33b96"
+sourceRevision: "e68608134d753e87bdf767be6642ed7fe2ded8e3c5b26d70f2be86e2f8ecba7b"
+translationRevision: "5912bb12e6e84189eede6a8de917f60746570c0cb8efc5e3753683ef5b055737"
 layout: page
 order: 0
 ---
@@ -33,7 +33,7 @@ Conecte sua LIVE do TikTok, automatize respostas e crie sobreposições para o O
 <template #actions="{ demoHref }">
 
 <a :href="demoHref" target="_self">Experimente o TikTools</a>
-[Baixar TikTools](https://github.com/nglmercer/TikTools-app/releases)
+[Baixar TikTools](https://github.com/RemakeLive/TikTools-app/releases)
 
 </template>
 
@@ -95,7 +95,7 @@ Trabalhe com o host Rust, o frontend Vue e a API de controle tipada. Comece aqui
 
 A demonstração usa dados fictícios. Cada guia identifica os recursos experimentais e seus pré-requisitos.
 
-[Código-fonte no GitHub](https://github.com/nglmercer/TikTools-app)
+[Código-fonte no GitHub](https://github.com/RemakeLive/TikTools-app)
 
 </template>
 

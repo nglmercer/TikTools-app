@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "40ff5183f34bff831db48c76fef50f9ef8d5fe40b632ed77747c10ebad708fb3"
-translationRevision: "c9847688650dfd62feadca162e874390aa6627b60c6e830b606d5c8fcce0690e"
+sourceRevision: "d05bd43162b15b9a2db6fd7e549e06f5a93ae5656bfbe689f9e88f5c10142442"
+translationRevision: "8ef9ccbd9195e55d828281cee4fee4dfe2946be5b2562a1f0b6bcc73f81073c9"
 order: 40
 ---
 
@@ -50,7 +50,7 @@ bun scripts/task.ts frontend-build
 
 ルートは現在のホストデータを描画し、競合時も未保存編集を保持します。ランキングとコンテストはソースとルートがあっても通常のナビゲーションから隠されています。部品の存在だけで製品上の利用可否を推測しません。ネイティブ、ローカルブラウザー、デモの起動は同じ機能コードに異なる通信を提供できます。
 
-古い応答が新しい照会を置き換える場合は、バックエンド変更前に世代を確認します。プラグインページが失われたら、実装どおりインストール済み一覧に戻ります。接続、再同期、終了処理の根拠は[アプリケーションランタイム](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts) です。
+古い応答が新しい照会を置き換える場合は、バックエンド変更前に世代を確認します。プラグインページが失われたら、実装どおりインストール済み一覧に戻ります。接続、再同期、終了処理の根拠は[アプリケーションランタイム](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts) です。
 
 ## 運用の詳細 {#operational-details}
 

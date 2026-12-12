@@ -1,7 +1,7 @@
 
 ### BasePanel.vue
 
-[Source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/panel/BasePanel.vue)
+[Source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/panel/BasePanel.vue)
 
 | Property | Type | Presence | Default |
 | --- | --- | --- | --- |

@@ -27,7 +27,7 @@ function theme(locale: DocLocale) {
   return {
     nav: [{ text: t.audience, items: [{ text: t.user, link: `/${locale}/user/` }, { text: t.developer, link: `/${locale}/developer/` }] }, { text: t.releases, link: `/${locale}/releases/` }, { text: t.demo, link: `/demo/?locale=${locale}`, target: '_self' }],
     sidebar: { [`/${locale}/user/`]: audienceSidebar(content, locale, 'user'), [`/${locale}/developer/`]: audienceSidebar(content, locale, 'developer') },
-    editLink: { pattern: 'https://github.com/nglmercer/TikTools-app/edit/remake/docs/content/:path', text: t.edit },
+    editLink: { pattern: 'https://github.com/RemakeLive/TikTools-app/edit/remake/docs/content/:path', text: t.edit },
     docFooter: { prev: t.previous, next: t.next }, outline: { label: t.outline, level: [2, 3] as [number, number] },
     sidebarMenuLabel: t.navigation, mobileMenuLabel: t.mobileMenu, returnToTopLabel: t.top, langMenuLabel: t.language,
     darkModeSwitchLabel: t.theme, darkModeSwitchTitle: t.darkTitle, lightModeSwitchTitle: t.lightTitle, skipToContentLabel: t.skip,
@@ -51,7 +51,7 @@ export default defineConfig({
   locales: Object.fromEntries(docLocales.map((locale) => [locale, { label: docCopy[locale].label, lang: locale, link: `/${locale}/`, description: docCopy[locale].description, themeConfig: theme(locale) }])),
   themeConfig: {
     siteTitle: 'TikTools', ...theme('en'),
-    socialLinks: [{ icon: 'github', link: 'https://github.com/nglmercer/TikTools-app' }],
+    socialLinks: [{ icon: 'github', link: 'https://github.com/RemakeLive/TikTools-app' }],
     search: { provider: 'local', options: { _render: renderDocSearch, miniSearch: { options: { tokenize: tokenizeDocSearch } }, locales: searchLocales } },
   },
   sitemap: { hostname: site.url },

@@ -1,7 +1,7 @@
 
 ### BaseSplitter.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/splitter/BaseSplitter.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/splitter/BaseSplitter.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Slots: `start`, `end`.
 
 ### MasterDetailLayout.vue
 
-[源代码](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/layout/MasterDetailLayout.vue)
+[源代码](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/layout/MasterDetailLayout.vue)
 
 | 属性 | 类型 | 是否必需 | 默认值 |
 | --- | --- | --- | --- |

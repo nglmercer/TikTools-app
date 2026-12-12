@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "e92e3a6aaa7ab8aaf82a2bcc35ecd6ac7707dc504cd69db6f5ba814650247576"
-translationRevision: "a2bfc16581568a89a6b5112adc31ce617b249ac0a5257cb417888ac549ffcace"
+sourceRevision: "bf7ec29cb7f2d62e4f376ffa5ed22c815258937b6ccd34a4804a491803078f41"
+translationRevision: "afe04220f618a2422aa6166b09f4f26068c7c7b33acf7479d7924ba6ca760ce4"
 order: 90
 ---
 
@@ -22,7 +22,7 @@ order: 90
 
 ## プラグインのゲートウェイを開始する {#start-the-plugin-gateway}
 
-参照実装は [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote) です。パッケージ化されたプラグインではなく例であり、製品版パッケージは外部プラグインリポジトリでビルドされます。マニフェストは 4 つのアクションを提供し、プラグインをインストールして起動すれば CLI から実行できます。
+参照実装は [`examples/plugin-remote`](https://github.com/RemakeLive/TikTools-app/tree/remake/examples/plugin-remote) です。パッケージ化されたプラグインではなく例であり、製品版パッケージは外部プラグインリポジトリでビルドされます。マニフェストは 4 つのアクションを提供し、プラグインをインストールして起動すれば CLI から実行できます。
 
 ```sh
 tiktools plugin start tiktools.remote-control

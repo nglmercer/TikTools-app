@@ -1,7 +1,7 @@
 
 ### BasePanel.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/panel/BasePanel.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/panel/BasePanel.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ Slots: `leading`, `status`, `subtitle`, `actions`, `default`, `footer`.
 
 ### BaseDialog.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/dialog/BaseDialog.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/dialog/BaseDialog.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |

@@ -7,8 +7,8 @@ audience: all
 featureStatus: available
 contentStatus: reviewed
 sourceLocale: en
-sourceRevision: "a83f631ac194896a0f6dfbaf25a1623c4ec51452904b8fac6b32939cd93101e8"
-translationRevision: "3ef6663f397d4d1d235df3f74f7ab43d57e52aaec16ef823e98cefb08df6bb86"
+sourceRevision: "497ae3fedccfed0009e5281bab3bfaa7b801fa8787fe2b5bd0394b75c313b445"
+translationRevision: "4f57bbcc96a259c78a14b5ae26abc50e2a610640860b5f427acb58f6d12cc1fd"
 ---
 
 # 发行版与通道 {#releases-and-channels}
@@ -23,8 +23,8 @@ translationRevision: "3ef6663f397d4d1d235df3f74f7ab43d57e52aaec16ef823e98cefb08d
 
 </DocCallout>
 
-- [已发布发行版](https://github.com/nglmercer/TikTools-app/releases)
+- [已发布发行版](https://github.com/RemakeLive/TikTools-app/releases)
 - [更新与安装](../user/updates.md)
-- [4.2.2 源码](https://github.com/nglmercer/TikTools-app/tree/v4.2.2)
+- [4.2.2 源码](https://github.com/RemakeLive/TikTools-app/tree/v4.2.2)
 
 4.2.1 候选版保留了 Cloud 恢复和 Linux 打包的证据。原始记录仍保存在内部归档中；它们不能证明每项外部服务都正常，也不能替代对实际下载包的验证。

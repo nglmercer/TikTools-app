@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "800938a373bd1692622ed4f5f8a20a4e16717fb49a5a5fcc06b49412b1772d0d"
-translationRevision: "d0daa7b5db7676230f9baeb09aad500858348dc175fa5fe05baefa1e29128d8e"
+sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
+translationRevision: "464d074b1ac69754feb7ed9cbe6371085be9547cfe46efcf5c41ce21f3bbca49"
 order: 220
 ---
 
@@ -50,7 +50,7 @@ Empacotamento portátil e ferramentas de instaladores de plataforma estão imple
 
 ## Verifique e recupere {#verify-and-recover}
 
-Execute `bun scripts/task.ts rust test -p tiktools-app-update --locked` para os dados locais de teste de protocolo/assinatura. A aceitação real de atualização, falha, preservação de perfil e reinício precisa de instalações compatíveis descartáveis. Mantenha o artefato verificado anterior disponível; uma publicação interrompida de feed/arquivo auxiliar deve falhar de forma segura. Não reative o encaminhamento enquanto o encerramento de plugins permanecer incerto. O [fluxo de lançamento](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) e o código do atualizador definem os controles atuais; planos históricos de lançamento não são uma lista de implantação.
+Execute `bun scripts/task.ts rust test -p tiktools-app-update --locked` para os dados locais de teste de protocolo/assinatura. A aceitação real de atualização, falha, preservação de perfil e reinício precisa de instalações compatíveis descartáveis. Mantenha o artefato verificado anterior disponível; uma publicação interrompida de feed/arquivo auxiliar deve falhar de forma segura. Não reative o encaminhamento enquanto o encerramento de plugins permanecer incerto. O [fluxo de lançamento](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml) e o código do atualizador definem os controles atuais; planos históricos de lançamento não são uma lista de implantação.
 
 ## Detalhes de operação {#operational-details}
 

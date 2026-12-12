@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "2c74fcefd1d28353b1135c547b2e3e6ae852af8b683350011732d10c364f9323"
-translationRevision: "e646dfb8972a1a6eb5bba44b50ba654f197906784f0a78b1003c9227c608851e"
+sourceRevision: "993add2377a4d0998858bafc0fe34c126cd867191f638c8a69503cc5b6ac02ad"
+translationRevision: "85d2c4c22035d4adc5906ab8afd75b6d76a878d7c65ffe7adc1c349de2b4b686"
 order: 120
 ---
 
@@ -46,7 +46,7 @@ bun scripts/task.ts frontend-lint
 
 ## 問題が起きたとき {#recovery}
 
-未翻訳が出たら、部品に英語の代替を追加する前に遅延読み込みとキーの綴りを確認します。フォーカスが消えたら転送属性の受信部品とダイアログの復帰先を確認します。現行動作は [i18n 実装](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts) と部品テストが定義し、[コンポーネント](components/index.md) が共有入口を説明します。
+未翻訳が出たら、部品に英語の代替を追加する前に遅延読み込みとキーの綴りを確認します。フォーカスが消えたら転送属性の受信部品とダイアログの復帰先を確認します。現行動作は [i18n 実装](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts) と部品テストが定義し、[コンポーネント](components/index.md) が共有入口を説明します。
 
 ## 運用の詳細 {#operational-details}
 

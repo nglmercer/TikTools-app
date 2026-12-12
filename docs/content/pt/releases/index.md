@@ -7,8 +7,8 @@ audience: all
 featureStatus: available
 contentStatus: reviewed
 sourceLocale: "en"
-sourceRevision: "a83f631ac194896a0f6dfbaf25a1623c4ec51452904b8fac6b32939cd93101e8"
-translationRevision: "bf711f4b35d67670f2ee81b635df301acb316abb9d754d784cd2051231702035"
+sourceRevision: "497ae3fedccfed0009e5281bab3bfaa7b801fa8787fe2b5bd0394b75c313b445"
+translationRevision: "b94548207ccc637e857169f9e9be5111f3b145c062a3b588305cbe252a1f66bb"
 ---
 
 # Versões e canais {#releases-and-channels}
@@ -23,8 +23,8 @@ Confira o canal, as notas e os arquivos publicados para a versão desejada. Use 
 
 </DocCallout>
 
-- [Versões publicadas](https://github.com/nglmercer/TikTools-app/releases)
+- [Versões publicadas](https://github.com/RemakeLive/TikTools-app/releases)
 - [Atualização e instalação](../user/updates.md)
-- [Código-fonte 4.2.2](https://github.com/nglmercer/TikTools-app/tree/v4.2.2)
+- [Código-fonte 4.2.2](https://github.com/RemakeLive/TikTools-app/tree/v4.2.2)
 
 As candidatas 4.2.1 mantêm evidências de recuperação do Cloud e empacotamento Linux. Seus registros originais permanecem no arquivo interno; eles não comprovam todos os serviços externos nem substituem a verificação do pacote baixado.

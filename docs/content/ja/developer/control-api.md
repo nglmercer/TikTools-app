@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "24f97a3a21a51760d441a4706863b92883be0bfb450e8410f21c1959cc3c2602"
-translationRevision: "fdf4d26171515662edd771968d113c65320e1fae3c4a9d3bfc8a0aa63c0c2fd4"
+sourceRevision: "16f34fe8e35dc63115339e434b0952fff57fee75fd0295b3eb0e06495e9bf3b3"
+translationRevision: "930302f915f6cda4902d5787d7e22efb9955a1033adc8be2697f44f74400a236"
 order: 70
 ---
 
@@ -16,7 +16,7 @@ order: 70
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-メソッド名や応答スキーマを作り上げず、ホストの公開契約を呼びます。非公開の起動済みホストと対応 CLI を使います。正規の [Rust レジストリ](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) がメソッドを記述し、登録モジュールがスキーマ、機能、デスクトップ要件、並行性フラグを提供します。操作を選ぶ前に実際のビルドを検出します。
+メソッド名や応答スキーマを作り上げず、ホストの公開契約を呼びます。非公開の起動済みホストと対応 CLI を使います。正規の [Rust レジストリ](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) がメソッドを記述し、登録モジュールがスキーマ、機能、デスクトップ要件、並行性フラグを提供します。操作を選ぶ前に実際のビルドを検出します。
 
 ## 調査してから呼ぶ {#inspect-then-call}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9d52e0463deaa30b6d30579cce758225be82f4f79382af2d27e01130c342c2ec"
-translationRevision: "44beb270f4778d82523e964ba9077ded34f480d0a044d3e73d517d0d33990aa0"
+sourceRevision: "4524b25dd780aca74ad0b37ed5066bdd468e4ae2f1e55ced070f13e4a17662a4"
+translationRevision: "60879267e7ce23b4a3f2990a114a913c25eed78393349a470e918c4ea23989a0"
 order: 100
 ---
 
@@ -39,7 +39,7 @@ bun scripts/task.ts test web live-feed-state
 bun scripts/task.ts test bun automation
 ```
 
-Los [contratos Rust](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-contracts/src) generan registro, esquemas y muestras; evita copiar manualmente tablas completas de campos.
+Los [contratos Rust](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-contracts/src) generan registro, esquemas y muestras; evita copiar manualmente tablas completas de campos.
 
 ## Resultado esperado y estado {#expected-result-and-status}
 

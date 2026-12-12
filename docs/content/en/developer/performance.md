@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "04bc0a89b86724872adae3ab8ddc8e29f5517dad14d51bc103d917582cf289ae"
-translationRevision: "04bc0a89b86724872adae3ab8ddc8e29f5517dad14d51bc103d917582cf289ae"
+sourceRevision: "e09bdeb7a2d824de8b416799879e59243dc98b2ed905649663bfbf35e83698d8"
+translationRevision: "e09bdeb7a2d824de8b416799879e59243dc98b2ed905649663bfbf35e83698d8"
 order: 110
 ---
 
@@ -40,7 +40,7 @@ Inspect feature requirements before enabling a native benchmark; ordinary focuse
 
 ## Expected result and status {#expected-result-and-status}
 
-Bounded projection and admission paths are implemented, with counters and gap reporting. The [current ordered writer](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejects saturated writes before changing memory and forbids synchronous write fallback. Older performance reports describe superseded ordering defects. Assess cache bounds and failure recovery against current implementation/tests rather than infer complete correctness from bounded UI memory.
+Bounded projection and admission paths are implemented, with counters and gap reporting. The [current ordered writer](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejects saturated writes before changing memory and forbids synchronous write fallback. Older performance reports describe superseded ordering defects. Assess cache bounds and failure recovery against current implementation/tests rather than infer complete correctness from bounded UI memory.
 
 ## Recover {#recover}
 
