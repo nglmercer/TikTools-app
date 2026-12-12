@@ -11,11 +11,11 @@ Keep aggregation in the TikTools workspace for now. A dependency-free score core
 
 The library accepts UTF-8 keys of 1–512 bytes and checked weighted `u64` changes. The index sorts by descending score, then ascending key. `top` borrows the ordered prefix. A caller can materialize a snapshot with `top`, `total`, `participants` and `revision` under the same read lock. `reassign` and `remove` return whether the source key left the ranking. Checkpoint and assignment rebuilds validate data in TikTools and use `with_revision` to set the revision on a staged replacement. Assignment rebuilds count as one logical change regardless of how many rows they import.
 
-The independent consumer is a warehouse scan fixture. It translates boxes and units per box into weighted SKU counts, then tests deterministic ties, a full ranking, invalid identities, multiplication and total overflow, zero updates, reassignment at capacity, and score removal. Both the app and fixture resolve the exact same local Git commit through Cargo. A production consumer would need an owner to test its integration and coordinate upgrades. Maintaining a release would require an API and compatibility policy, separate CI across supported toolchains, pinned app upgrades and a rollback pin, and maintenance of both repos' release and security processes.
+The independent consumer is a warehouse scan fixture. It translates boxes and units per box into weighted SKU counts, then tests deterministic ties, a full ranking, invalid identities, multiplication and total overflow, zero updates, reassignment at capacity, and full and partial score changes. Both the app and fixture resolve the exact same local Git commit through Cargo. A production consumer would need an owner to test its integration and coordinate upgrades. Maintaining a release would require an API and compatibility policy, separate CI across supported toolchains, pinned app upgrades and a rollback pin, and maintenance of both repos' release and security processes.
 
 ## Correctness and build cost
 
-Measured on an AMD BC-250 with Linux x86-64, Rust 1.100.1, two Cargo jobs, cached dependency sources and compiler wrappers disabled. Both copies start at `e36ee1be307c54d00782d3a5dfb136358f94bb1a`. Each of three paired test trials used an empty target directory and then reran the same command against its populated target. Both copies passed all 16 existing aggregation tests, including capacity, atomic overflow and reassignment, rolling expiry, metadata and checkpoints. The warehouse fixture passed both tests in its separate workspace.
+Measured on an AMD BC-250 with Linux x86-64, Rust 1.100.1, two Cargo jobs, cached dependency sources and compiler wrappers disabled. Both copies start at `e36ee1be307c54d00782d3a5dfb136358f94bb1a`. Each of three paired test trials used an empty target directory and then reran the same command against its populated target. Both copies passed all 16 existing aggregation tests, including capacity, atomic overflow and reassignment, rolling expiry, metadata and checkpoints. The warehouse fixture passed in its separate workspace.
 
 | Focused cost | Workspace crate | Extracted core and TikTools wrapper |
 | --- | ---: | ---: |
@@ -41,4 +41,12 @@ The million-event batch favored the split in this run and its ranges overlapped.
 
 ## Reproduce
 
-Run `python3 docs/internal/forge/aggregation-pilot/reproduce.py` from this checkout. The harness lives alongside the [warehouse fixture](aggregation-pilot/consumer.rs). Use Linux, Python 3, GNU tar, Git, Rust with `rustfmt`, and the pinned app checkout's Cargo dependencies in the local registry and Git caches. `cargo fetch --locked` at the pinned app source can populate missing dependencies. The harness disables compiler wrappers, runs Cargo with two build jobs and separate targets, and prints the directory containing the temporary source, test logs and Cargo timing reports. It uses a private local Git repository for the library and resolves its revision before any measured build.
+Use Linux, Python 3, GNU tar, Git, Rust with `rustfmt`, and the pinned app checkout's Cargo dependencies in the local registry and Git caches. Verify that your checkout contains the pinned baseline commit.
+
+```sh
+git cat-file -e 'e36ee1be307c54d00782d3a5dfb136358f94bb1a^{commit}'
+```
+
+If Git cannot find the baseline, fetch that commit or deepen the checkout before running the pilot. `cargo fetch --locked` at the pinned app source can populate missing Cargo dependencies.
+
+Run `python3 docs/internal/forge/aggregation-pilot/reproduce.py` from this checkout. The harness lives alongside the [warehouse fixture](aggregation-pilot/consumer.rs). It disables compiler wrappers, runs Cargo with two build jobs and isolates both target output and intermediate artifacts for each trial. It prints the directory containing temporary source, test logs and Cargo timing reports. It uses a private local Git repository for the library and resolves its revision before any measured build.

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Build the #173 extraction in temporary checkouts and compare it to the pinned app."""
 
+import json
 import os
 from pathlib import Path
 import shutil
@@ -232,18 +233,35 @@ def add_benchmark_check(app):
 }""")])
 
 
-def build(label, cwd, target, args):
-    env = {
+def cargo_environment(target):
+    return {
         **os.environ,
         "CARGO_TARGET_DIR": str(target),
+        "CARGO_BUILD_BUILD_DIR": str(target / "build-artifacts"),
         "RUSTC_WRAPPER": "",
         "RUSTC_WORKSPACE_WRAPPER": "",
         "RUSTDOC": "rustdoc",
     }
+
+
+def build(label, cwd, target, args, *, example=None):
+    command = CARGO + args
+    if example is not None:
+        command.append("--message-format=json-render-diagnostics")
     start = time.monotonic()
     with (target.parent / f"{label}.log").open("w") as log:
-        run(CARGO + args, cwd, env=env, stdout=log, stderr=subprocess.STDOUT)
+        stdout = subprocess.PIPE if example is not None else log
+        result = run(command, cwd, env=cargo_environment(target), stdout=stdout, stderr=log, text=True)
     print(f"{label} seconds={time.monotonic() - start:.3f}", flush=True)
+    if example is None:
+        return None
+    for line in result.stdout.splitlines():
+        message = json.loads(line)
+        if message["reason"] == "compiler-artifact" and message["executable"]:
+            artifact = message["target"]
+            if artifact["kind"] == ["example"] and artifact["name"] == example:
+                return Path(message["executable"])
+    raise RuntimeError(f"Cargo did not report an executable for example {example!r}")
 
 
 def benchmark(binaries):
@@ -321,11 +339,12 @@ path = "scans.rs"
     shutil.copyfile(PILOT / "consumer.rs", consumer / "scans.rs")
     # Cargo must fetch the pinned file:// repository once. This manifest has
     # zero registry dependencies, so the fetch stays entirely local.
-    run(CARGO + ["generate-lockfile"], consumer)
+    setup_env = cargo_environment(work / "setup-target")
+    run(CARGO + ["generate-lockfile"], consumer, env=setup_env)
     rewrite(extracted / AGGREGATION / "Cargo.toml", [
         ("[dependencies]\n", f"[dependencies]\n{dependency}\n"),
     ])
-    run(CARGO + ["update", "--workspace", "--offline"], extracted)
+    run(CARGO + ["update", "--workspace", "--offline"], extracted, env=setup_env)
 
     test_args = ["test", "-p", "tiktools-aggregation", "--locked", "--offline", "--timings"]
     for trial in range(1, 4):
@@ -339,10 +358,9 @@ path = "scans.rs"
     for app in [baseline, extracted]:
         add_benchmark_check(app)
         target = work / f"{app.name}-release-target"
-        build(f"{app.name}-release-example", app, target, [
+        binaries[app.name] = build(f"{app.name}-release-example", app, target, [
             "build", "-p", "tiktools-aggregation", "--example", "throughput", "--release", "--locked", "--offline",
-        ])
-        binaries[app.name] = target / "release/examples/throughput"
+        ], example="throughput")
     build("warehouse-test", consumer, work / "warehouse-target", ["test", "--locked", "--offline"])
     benchmark(binaries)
 

@@ -68,3 +68,16 @@ fn correcting_a_scan_can_replace_a_sku_at_capacity_and_expire_a_pick() {
         (7, 1, 4)
     );
 }
+
+#[test]
+fn partial_scan_corrections_keep_skus_with_remaining_units() {
+    let mut counts = scans();
+
+    assert_eq!(counts.reassign("sku-a", "sku-b", 3, 0), Ok(false));
+    assert_eq!(counts.score("sku-a"), Some(3));
+    assert_eq!(counts.score("sku-b"), Some(9));
+
+    assert_eq!(counts.remove("sku-b", 2), Ok(false));
+    assert_eq!(counts.score("sku-b"), Some(7));
+    assert_eq!(counts.participants(), 2);
+}
