@@ -43,6 +43,22 @@
     "vize/vue/require-v-for-key": "error",
     "vize/vue/no-v-html": "error"
   },
+  "overrides": [
+    {
+      "files": [
+        "src/**/testing/**/*.ts"
+      ],
+      "rules": {
+        "typescript/consistent-type-assertions": [
+          "error",
+          {
+            "assertionStyle": "never"
+          }
+        ],
+        "typescript/no-non-null-assertion": "error"
+      }
+    }
+  ],
   "ignorePatterns": [
     "dist/**",
     "node_modules/**",

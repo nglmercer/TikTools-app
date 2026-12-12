@@ -1,16 +1,16 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 // The repository moved nglmercer -> memelser -> RemakeLive. Canonical links
 // must use RemakeLive; the previous owners stay trusted only where the data
 // is historical by construction (pinned migration snapshots, archive docs,
 // versioned release notes) or is checked in as a historical feed fixture.
 const PATTERNS = [
-  /github\.com\/(?:nglmercer|memelser)\/TikTools-app/g,
-  /(?:nglmercer|memelser)\.github\.io\/TikTools-app/g,
-  /api\.github\.com\/repos\/(?:nglmercer|memelser)\/TikTools-app/g,
-  /raw\.githubusercontent\.com\/(?:nglmercer|memelser)\/TikTools-app/g,
+  /github\.com\/(?:nglmercer|memelser)\/TikTools-app/gi,
+  /(?:nglmercer|memelser)\.github\.io\/TikTools-app/gi,
+  /api\.github\.com\/repos\/(?:nglmercer|memelser)\/TikTools-app/gi,
+  /raw\.githubusercontent\.com\/(?:nglmercer|memelser)\/TikTools-app/gi,
 ];
 const ALLOWLIST_EXACT = new Set([
   'docs/migration-map.json',
@@ -63,7 +63,7 @@ export function auditRoot(root: string): { counts: Record<string, number>; viola
 
 const isMain = process.argv[1] !== undefined && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 if (isMain) {
-  const root = resolve(process.argv[2] ?? new URL('..', import.meta.url).pathname);
+  const root = resolve(process.argv[2] ?? fileURLToPath(new URL('..', import.meta.url)));
   const { counts, violations } = auditRoot(root);
   console.log(`upstream-url audit for ${root}`);
   console.log(`matches by bucket: ${JSON.stringify(counts)}`);
