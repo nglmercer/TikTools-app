@@ -11,6 +11,7 @@
  * safe: the pipeline lives in CI, this only detaches the terminal.
  */
 import { resolve } from 'node:path';
+import { parseGitHubRepository } from './lib/git-tools.ts';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
 
@@ -39,9 +40,7 @@ async function repoOf(remote: string): Promise<string> {
   const process = Bun.spawn(['git', 'remote', 'get-url', remote], { cwd: repositoryRoot, stdout: 'pipe', stderr: 'pipe' });
   if (await process.exited !== 0) fail(`git remote ${remote} not found`);
   const url = (await new Response(process.stdout).text()).trim();
-  const match = url.match(/github\.com[:/]([^/]+\/[^/.]+)/);
-  if (!match) fail(`cannot parse owner/repo from ${remote} url: ${url}`);
-  return match[1]!;
+  return parseGitHubRepository(url) ?? fail(`cannot parse owner/repo from ${remote} url`);
 }
 
 interface Job { name: string; status: string; conclusion: string | null; started_at: string | null; steps: Array<{ name: string; conclusion: string | null; status: string }> }
