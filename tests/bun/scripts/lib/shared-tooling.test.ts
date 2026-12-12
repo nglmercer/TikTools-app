@@ -15,6 +15,16 @@ describe('shared script tooling', () => {
     expect(parsed.flags.has('--publish')).toBe(true);
   });
 
+  test('keeps equals signs in inline and separate values, including an empty inline value', () => {
+    const parse = (args: string[]) => parseCliArgs(args, { values: ['--out'], flags: ['--check'] });
+    const path = '/tmp/profile=a=b';
+    expect(parse([`--out=${path}`]).values.get('--out')).toBe(path);
+    expect(parse(['--out', path]).values.get('--out')).toBe(path);
+    expect(parse(['--out=']).values.get('--out')).toBe('');
+    expect(() => parse(['--check='])).toThrow('does not take a value');
+    expect(() => parse(['--check=a=b'])).toThrow('does not take a value');
+  });
+
   test('rejects unknown, duplicate, and missing options', () => {
     const parse = (args: string[]) => parseCliArgs(args, { values: ['--out'], flags: ['--check'] });
     expect(() => parse(['--wat'])).toThrow('unknown option');

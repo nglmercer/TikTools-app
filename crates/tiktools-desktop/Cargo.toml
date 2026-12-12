@@ -28,7 +28,7 @@ e2e-cloud-origin = ["tiktools-core/e2e-cloud-origin"]
 [dependencies]
 tiktools-core = { path = "../tiktools-core", features = ["native-tiktok"] }
 tiktools-control-api = { path = "../tiktools-control-api", features = ["app-update"] }
-tiktools-plugin-api = { path = "../tiktools-plugin-api" }
+tiktools-plugin-api.workspace = true
 tiktools-tls = { path = "../tiktools-tls", default-features = false }
 serde_json.workspace = true
 serde.workspace = true
