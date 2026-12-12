@@ -69,3 +69,51 @@ Static action occurrences in the audited definitions include conditional platfor
 - `actions/setup-node` v7.2.0 (December 2, current release) sets Node 22 only for the Ubuntu 22.04 Linux packaging container in Release and Recovery. Both jobs explicitly run `node scripts/cargo-with-linker.mjs …` and `node scripts/ensure-cargo-packager.mjs`. The local task wrapper already runs the linker script through Bun, which gives a concrete comparison to try. Linux packaging parity and saved setup time have no run evidence yet. [Release setup](https://github.com/RemakeLive/TikTools-app/blob/58fa6aa07/.github/workflows/release.yml#L85-L106), [recovery setup](https://github.com/RemakeLive/TikTools-app/blob/58fa6aa07/.github/workflows/release-recover.yml#L100-L121), [task wrapper](https://github.com/RemakeLive/TikTools-app/blob/58fa6aa07/scripts/task.ts#L46), [setup-node release](https://github.com/actions/setup-node/releases/tag/v7.2.0)
 - CodeQL pins v4.39.5 (November 24), with v4.39.6 available since December 9. Its Rust step calls the explicit Autobuild action. At the pinned SHA, that action only builds languages for which its CLI reports tracing. GitHub documents Rust with build mode `none`, where rust-analyzer can still compile build scripts and macros. The step name alone therefore cannot establish that it repeats CI's full Cargo build. Capture an actual run and analysis coverage before comparing the current configuration with explicit `none`. [Pinned action logic](https://github.com/github/codeql-action/blob/915412ff23e8b7659517e607487dbeae018f2934/src/autobuild.ts#L13-L40), [Rust build modes](https://docs.github.com/en/code-security/reference/code-scanning/codeql/build-options-for-compiled-languages#building-rust), [action release](https://github.com/github/codeql-action/releases/tag/v4.39.6)
 - Frontend pins were `vize` and `oxlint-plugin-vize` 0.843.0, `oxlint` 1.96.0, and `typescript-vize` aliasing TypeScript 7.1.0-dev.20261130.1. npm metadata showed no deprecation flag on the pinned versions. Registry latests at collection were Vize and bridge 0.884.0, oxlint 1.97.0, and TypeScript's beta tag pointed to 7.1.0-beta. These observations establish that packages have advanced. Compatibility and parity require the project's paired lint and typechecker runs before any version bump. [Manifest](https://github.com/RemakeLive/TikTools-app/blob/58fa6aa07/package.json), [Vize registry](https://www.npmjs.com/package/vize), [bridge registry](https://www.npmjs.com/package/oxlint-plugin-vize), [oxlint release](https://github.com/oxc-project/oxc/releases/tag/oxlint_v1.97.0), [TypeScript registry](https://www.npmjs.com/package/typescript)
+
+## Cargo cache follow-up after restore-only Rust PRs
+
+[Forge #223](https://github.com/RemakeLive/TikTools-app/issues/223) compares
+the main Rust lane, which no longer saves the full `target` archive from
+PRs after [#229](https://github.com/RemakeLive/TikTools-app/pull/229), with
+the separate minimum-supported-Rust (MSRV) lane. Times are whole runner
+seconds from existing job steps (no extra workflow runs). The samples share
+the same Cargo lockfile cache key within each lane, but not the same source
+revision, base or warm state of unrelated caches.
+
+| Lane and source | Cargo restore | Main workspace step | Focused client/CLI step | Total job |
+| --- | ---: | ---: | ---: | ---: |
+| [Rust PR, first cold target](https://github.com/RemakeLive/TikTools-app/actions/runs/48930584892/job/150491690176) | miss (1 s) | 415 s | n/a | 996 s |
+| [Rust PR, repeat cold target](https://github.com/RemakeLive/TikTools-app/actions/runs/48932285231/job/150497277318) | miss (<1 s) | 379 s | n/a | 890 s |
+| [Rust remake, warm target](https://github.com/RemakeLive/TikTools-app/actions/runs/48933750511/job/150502086055) | hit (199 s) | 287 s | n/a | 758 s |
+| [Rust PR #239, warm target](https://github.com/RemakeLive/TikTools-app/actions/runs/48966332321/job/150607033117) | hit (197 s) | 264 s | n/a | 702 s |
+| [Rust PR #242, warm target](https://github.com/RemakeLive/TikTools-app/actions/runs/48969522698/job/150616962350) | hit (167 s) | 208 s | n/a | 656 s |
+| [MSRV remake, warm target](https://github.com/RemakeLive/TikTools-app/actions/runs/48933750511/job/150502086066) | hit (62 s) | 25 s | 68 s | 197 s |
+| [MSRV PR #242, cold target](https://github.com/RemakeLive/TikTools-app/actions/runs/48969522698/job/150616962336) | miss (<1 s) | 167 s | 148 s | 390 s |
+
+- The completed warm Rust jobs downloaded about 6.47 GB each. They spent
+  167–199 seconds restoring it but were still shorter overall than the two
+  cold Rust samples. Earlier uploads from PRs spent 124–146 seconds saving
+  6.48–6.74 GB each. Those PR saves are gone from the main Rust lane; this
+  is not a controlled estimate of how much faster the overall CI became.
+- MSRV's warm job downloaded 2.23 GB. The cold #242 job uploaded its
+  own MSRV archive (18 seconds), so restore-only for Rust does not mean
+  every Cargo lane stopped saving on PRs. Keep the two policies distinct.
+- On 2026-12-12 at 15:30 UTC the cache API showed 13 entries (17.98 GB
+  decimal) split across `remake` and two open PR refs. This snapshot cannot
+  explain evictions or provide a historical hit rate.
+- Keep the main Rust policy for now. Compare future normal runs by matching
+  runner, check set, toolchain, lockfile and cold/warm state before changing
+  cache scope again. Track compile-unit overlap separately in
+  [#232](https://github.com/RemakeLive/TikTools-app/issues/232) and
+  [#234](https://github.com/RemakeLive/TikTools-app/issues/234).
+
+For [Forge #234](https://github.com/RemakeLive/TikTools-app/issues/234), two
+cold MSRV job logs ([remake](https://github.com/RemakeLive/TikTools-app/actions/runs/48935715778/job/150508568838)
+and [#242](https://github.com/RemakeLive/TikTools-app/actions/runs/48969522698/job/150616962336))
+list 211 and 212 matching package name/version pairs across the workspace
+check and focused test steps. In each run 35 pairs are reported as
+`Compiling` in both steps. The counts come from Cargo output segmented
+by the job API step timestamps, not from Cargo unit IDs or fingerprints.
+They do not establish that the features, profile or outputs match; the
+workspace check and executable test steps serve different purposes.
+Keep both checks until a matched unit-level measurement supports a change.
