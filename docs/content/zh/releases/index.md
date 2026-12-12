@@ -7,8 +7,8 @@ audience: all
 featureStatus: available
 contentStatus: reviewed
 sourceLocale: en
-sourceRevision: "a83f631ac194896a0f6dfbaf25a1623c4ec51452904b8fac6b32939cd93101e8"
-translationRevision: "3ef6663f397d4d1d235df3f74f7ab43d57e52aaec16ef823e98cefb08df6bb86"
+sourceRevision: "497ae3fedccfed0009e5281bab3bfaa7b801fa8787fe2b5bd0394b75c313b445"
+translationRevision: "4f57bbcc96a259c78a14b5ae26abc50e2a610640860b5f427acb58f6d12cc1fd"
 ---
 
 # 发行版与通道 {#releases-and-channels}

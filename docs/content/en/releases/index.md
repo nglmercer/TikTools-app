@@ -7,8 +7,8 @@ audience: all
 featureStatus: available
 contentStatus: reviewed
 sourceLocale: en
-sourceRevision: "a83f631ac194896a0f6dfbaf25a1623c4ec51452904b8fac6b32939cd93101e8"
-translationRevision: "a83f631ac194896a0f6dfbaf25a1623c4ec51452904b8fac6b32939cd93101e8"
+sourceRevision: "497ae3fedccfed0009e5281bab3bfaa7b801fa8787fe2b5bd0394b75c313b445"
+translationRevision: "497ae3fedccfed0009e5281bab3bfaa7b801fa8787fe2b5bd0394b75c313b445"
 ---
 
 # Releases and channels {#releases-and-channels}

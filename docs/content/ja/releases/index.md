@@ -7,8 +7,8 @@ audience: all
 featureStatus: available
 contentStatus: reviewed
 sourceLocale: "en"
-sourceRevision: "a83f631ac194896a0f6dfbaf25a1623c4ec51452904b8fac6b32939cd93101e8"
-translationRevision: "c9f3efe21a27a9e1bbe23a8c17d123ee665f348e34d161ffb8b55520d6a618de"
+sourceRevision: "497ae3fedccfed0009e5281bab3bfaa7b801fa8787fe2b5bd0394b75c313b445"
+translationRevision: "e55548c95b54e3e11377580bc47855ab14d488ed61cf6cbec6f56a3e2db4d703"
 ---
 
 # リリースとチャンネル {#releases-and-channels}
