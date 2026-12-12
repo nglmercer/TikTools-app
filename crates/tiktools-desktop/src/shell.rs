@@ -12,6 +12,9 @@
 use gtk::prelude::*;
 #[cfg(target_os = "linux")]
 use tiktools_core::HostEmitter as _;
+// The tray and menu bar dispatch through the same process-global MenuEvent handler.
+#[cfg(target_os = "windows")]
+use tray_icon::menu as muda;
 #[cfg(target_os = "windows")]
 use winit::raw_window_handle::{HasWindowHandle as _, RawWindowHandle};
 
