@@ -4,26 +4,20 @@
 
 - Never add `Co-Authored-By` (or any co-author trailer) to commits in this repository.
 - Commits carry no agent attribution, but agent-authored issues and pull
-  requests must. End every issue or PR body an agent creates or edits with an
+  requests must. End every issue or PR body an agent creates with an
   attribution footer naming the agent and whether the content was automated:
   `Created automatically by an AI coding agent: <agent name>.` when a human
   did not write or send it, or `Created by a human, with help from an AI
   coding agent (not automated): <agent name>.` when a human authored and
-  sent it with agent assistance. Never leave attribution only in chat.
+  sent it with agent assistance. On later edits preserve the original
+  attribution and append `Edited automatically by an AI coding agent: <agent name>.`
+  for automated edits, or identify the human-assisted edit accordingly.
 
 ## Language
 
-- Write commits, issues, pull requests, code comments, and agent-facing docs
-  in English by default.
-- Another language is allowed only when justified or necessary: localized
-  user-facing content (the six docs locales), quoted user- or
-  upstream-reported text, or an explicit user request. When an issue or PR
-  uses a non-English language, the justification should be obvious from the
-  content itself (for example, the requesting user speaks that language in
-  the conversation that produced it).
-
-## Language
-
+- Write commits, pull requests, code comments and agent-facing docs in
+  English by default. Use other languages for localized content, quotes
+  or when explicitly requested.
 - Write every GitHub issue — title and body, whether newly created or edited — in
   English, always. Do not file issues in Spanish or any other language, and
   translate an existing non-English issue to English when editing it, preserving
@@ -79,7 +73,7 @@ only with evidence of maintenance, deprecation state, and measured time.
   do not silence it and do not just mention it in chat. Create a GitHub issue
   in RemakeLive/TikTools-app, label it `pending` (plus `forge` when it belongs to
   Forge), and link it in your handoff. If it is already tracked, link the
-  existing issue instead of duplicating it.
+  existing issue and add any missing labels instead of duplicating it.
 - When the cause belongs to another project, also report it upstream (issue,
   and a PR when the fix is small) and link the upstream report from the local
   pending issue. The local issue stays `pending` until there is an upstream
