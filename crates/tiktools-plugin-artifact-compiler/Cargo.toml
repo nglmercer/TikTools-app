@@ -9,7 +9,7 @@ publish = false
 
 [dependencies]
 regex.workspace = true
-tiktools-plugin-api = { path = "../tiktools-plugin-api", version = "4.7.0" }
+tiktools-plugin-api.workspace = true
 tiktools-plugin-package = { path = "../tiktools-plugin-package", version = "4.7.0" }
 tiktools-utilitycss = { path = "../tiktools-utilitycss" }
 tracing.workspace = true

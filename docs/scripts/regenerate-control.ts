@@ -6,7 +6,7 @@ import { contractSources, digest } from './control-contract.ts';
 const root = resolve(import.meta.dirname, '../..');
 const profile = await mkdtemp(join(tmpdir(), 'tiktools-docs-schema-'));
 try {
-  execFileSync('cargo', ['build', '--locked', '-p', 'tiktools-cli', '--bin', 'tiktools', '--features', 'local-web'], { cwd: root, stdio: 'inherit' });
+  execFileSync('cargo', ['build', '--locked', '-p', 'tiktools-cli', '--bin', 'tiktools', '--features', 'local-web,serde_json/preserve_order'], { cwd: root, stdio: 'inherit' });
   const executable = resolve(root, 'target/debug', process.platform === 'win32' ? 'tiktools.exe' : 'tiktools');
   const schema = execFileSync(executable, ['--standalone', '--json', 'api', 'discover'], { cwd: root, env: { ...process.env, XDG_DATA_HOME: join(profile, 'data'), XDG_CONFIG_HOME: join(profile, 'config'), APPDATA: join(profile, 'roaming'), LOCALAPPDATA: join(profile, 'local') }, maxBuffer: 16 * 1024 * 1024 });
   const value = JSON.parse(schema.toString()) as { methods?: unknown[] };

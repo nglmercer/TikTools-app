@@ -9,18 +9,13 @@ members = [
     "crates/tiktools-cli",
     "crates/tiktools-desktop",
     "crates/tiktools-core",
-    "crates/tiktools-plugin-api",
     "crates/tiktools-plugin-artifact-compiler",
-    "crates/tiktools-plugin-sdk",
-    "crates/tiktools-plugin-store",
-    "crates/tiktools-plugin-macros",
     "crates/tiktools-plugin-loader",
     "crates/tiktools-plugin-package",
     "crates/tiktools-plugin-registry",
     "crates/tiktools-plugin-installer",
     "crates/tiktools-plugin-devkit",
     "crates/tiktools-live",
-    "crates/tiktools-route-stub",
     "crates/tiktools-tls",
     "crates/tiktools-toolchain-contract",
     "crates/tiktools-toolchain",
@@ -73,13 +68,17 @@ license = "MIT"
 rust-version = "1.100"
 
 [workspace.dependencies]
+tiktools-plugin-api = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
+tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
+tiktools-plugin-store = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
+tiktools-route-stub = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
+
 serde = { version = "1.0.229", features = ["derive"] }
 serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
-ryu-js = "=1.0.3"
+ryu-js = "=1.0.4"
 semver = { version = "1.0.28", features = ["serde"] }
 schemars = "1.2.3"
 thiserror = "2.0.21"
-unicode-segmentation = "1.13.3"
 tracing = "0.1.44"
 fastrand = "2.5.0"
 tokio-util = "0.7.20"
