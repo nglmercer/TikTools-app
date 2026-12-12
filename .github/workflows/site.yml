@@ -48,8 +48,10 @@ jobs:
       - name: Refresh release snapshot from published releases
         run: bun scripts/refresh-docs-releases.ts || echo "::warning::release snapshot refresh failed; using the checked-in snapshot"
 
-      - name: Check public content and translations
-        run: bun scripts/task.ts docs check
+      # site build runs check.ts and generate-references.ts --check before
+      # VitePress. Keep the separate docs typecheck from the docs check task.
+      - name: Check documentation types
+        run: bun x --no-install vue-tsc --noEmit -p docs/tsconfig.json
 
       - name: Check Vue and demo types
         run: bun x --no-install vue-tsc --noEmit
@@ -69,7 +71,7 @@ jobs:
         run: bun scripts/task.ts site build
 
       - name: Install focused browser-test runtime
-        run: bun x --no-install playwright install --with-deps chromium
+        run: bun x --no-install playwright install --with-deps --only-shell chromium
 
       # Run metadata/link regressions, demo/help units and the focused
       # Playwright suite through the shared task boundary.
