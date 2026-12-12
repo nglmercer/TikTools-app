@@ -194,7 +194,7 @@ test('updater preferences work locally while native checking and installation re
   await expect(updater.getByRole('button', { name: t('appUpdater.check'), exact: true })).toBeDisabled();
   await expect(updater.getByRole('button', { name: /^(Download update|Install and restart)$/ })).toHaveCount(0);
   await expect(updater).toContainText(t('appUpdater.manual'));
-  await expect(updater.getByRole('link')).toHaveAttribute('href', 'https://github.com/memelser/TikTools-app/releases');
+  await expect(updater.getByRole('link')).toHaveAttribute('href', 'https://github.com/RemakeLive/TikTools-app/releases');
 
   await updater.getByRole('combobox', { name: t('appUpdater.channel'), exact: true }).click();
   await page.getByRole('option', { name: 'Beta', exact: true }).click();

@@ -54,7 +54,7 @@ describe('AppUpdater', () => {
     await store.initialize();
     const wrapper = mountWithPlugins(AppUpdater, { global: { plugins: harness.plugins } });
     expect(wrapper.text()).toContain('4.0.0');
-    expect(wrapper.get('a.app-updater__url').attributes('href')).toBe('https://github.com/memelser/TikTools-app/releases');
+    expect(wrapper.get('a.app-updater__url').attributes('href')).toBe('https://github.com/RemakeLive/TikTools-app/releases');
     expect(wrapper.text()).not.toContain(t('appUpdater.download'));
     wrapper.findComponent(BaseComboBox).vm.$emit('update:modelValue', 'beta');
     await flushPromises();

@@ -8,7 +8,7 @@ export function normalizeSiteBase(value: string): string {
 
 export function siteConfig(env: Record<string, string | undefined> = process.env) {
   const base = normalizeSiteBase(env.TIKTOOLS_SITE_BASE ?? '/TikTools-app/');
-  const origin = new URL(env.TIKTOOLS_SITE_ORIGIN ?? 'https://memelser.github.io');
+  const origin = new URL(env.TIKTOOLS_SITE_ORIGIN ?? 'https://remakelive.github.io');
   if (origin.protocol !== 'https:' && origin.hostname !== '127.0.0.1' && origin.hostname !== 'localhost') throw new Error('Published site origin must use HTTPS.');
   if (origin.pathname !== '/' || origin.search || origin.hash || origin.username || origin.password) throw new Error('Site origin must not include a path or credentials.');
   return { base, origin: origin.origin, url: new URL(base, origin).href };

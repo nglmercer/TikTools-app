@@ -6,11 +6,11 @@ chat and engagement events, keeps viewer points, and runs automation rules
 locally on your computer. An optional native CLI adds a headless workflow,
 including Termux on Android.
 
-[Download a release](https://github.com/memelser/TikTools-app/releases) ·
-[Latest stable](https://github.com/memelser/TikTools-app/releases/latest) ·
-[Interactive demo](https://memelser.github.io/TikTools-app/demo/)
+[Download a release](https://github.com/RemakeLive/TikTools-app/releases) ·
+[Latest stable](https://github.com/RemakeLive/TikTools-app/releases/latest) ·
+[Interactive demo](https://remakelive.github.io/TikTools-app/demo/)
 
-[![TikTools: connect to a LIVE, watch events, automate reactions, preview OBS overlays and reward viewers](assets/intro.webp)](https://memelser.github.io/TikTools-app/demo/)
+[![TikTools: connect to a LIVE, watch events, automate reactions, preview OBS overlays and reward viewers](assets/intro.webp)](https://remakelive.github.io/TikTools-app/demo/)
 
 Documentation in your language:
 [English](docs/content/en/user/index.md) ·

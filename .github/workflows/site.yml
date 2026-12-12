@@ -18,7 +18,7 @@ permissions:
 env:
   BUN_VERSION: 1.4.4
   TIKTOOLS_SITE_BASE: /TikTools-app/
-  TIKTOOLS_SITE_ORIGIN: https://memelser.github.io
+  TIKTOOLS_SITE_ORIGIN: https://remakelive.github.io
 
 jobs:
   build:

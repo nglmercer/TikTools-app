@@ -74,9 +74,9 @@ pub fn run(log_path: std::path::PathBuf) -> Result<(), Box<dyn std::error::Error
         if let Err(error) = outcome {
             tracing::error!(%error, "application update failed after shutdown");
             let (title, message) = if spanish {
-                ("Error al actualizar TikTools", "No se pudo instalar o reiniciar la aplicación. Descarga e instala TikTools desde https://github.com/memelser/TikTools-app/releases. Los datos de la aplicación se guardan por separado.")
+                ("Error al actualizar TikTools", "No se pudo instalar o reiniciar la aplicación. Descarga e instala TikTools desde https://github.com/RemakeLive/TikTools-app/releases. Los datos de la aplicación se guardan por separado.")
             } else {
-                ("TikTools update failed", "The application could not be installed or restarted. Download and reinstall TikTools from https://github.com/memelser/TikTools-app/releases. Your application data is stored separately.")
+                ("TikTools update failed", "The application could not be installed or restarted. Download and reinstall TikTools from https://github.com/RemakeLive/TikTools-app/releases. Your application data is stored separately.")
             };
             let _ = rfd::MessageDialog::new()
                 .set_title(title)

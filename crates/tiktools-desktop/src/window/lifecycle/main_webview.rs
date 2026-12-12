@@ -14,7 +14,7 @@ use wry::dpi::{PhysicalPosition as WryPhysicalPosition, PhysicalSize as WryPhysi
 use wry::Rect;
 use wry::{PageLoadEvent, WebViewBuilder};
 
-const UPDATE_RELEASES_URL: &str = "https://github.com/memelser/TikTools-app/releases";
+const UPDATE_RELEASES_URL: &str = "https://github.com/RemakeLive/TikTools-app/releases";
 
 fn is_update_releases_url(url: &str) -> bool {
     url == UPDATE_RELEASES_URL
@@ -223,10 +223,10 @@ mod update_release_link_tests {
     fn only_the_fixed_release_page_opens_externally() {
         assert!(is_update_releases_url(UPDATE_RELEASES_URL));
         for url in [
-            "http://github.com/memelser/TikTools-app/releases",
-            "https://github.com/memelser/TikTools-app/releases?next=evil",
-            "https://github.com.evil.example/memelser/TikTools-app/releases",
-            "https://github.com/memelser/TikTools-app/releases/other",
+            "http://github.com/RemakeLive/TikTools-app/releases",
+            "https://github.com/RemakeLive/TikTools-app/releases?next=evil",
+            "https://github.com.evil.example/RemakeLive/TikTools-app/releases",
+            "https://github.com/RemakeLive/TikTools-app/releases/other",
         ] {
             assert!(!is_update_releases_url(url));
         }

@@ -81,12 +81,12 @@ pub fn validate_manifest(
         "TikTools-{}-{asset_target}-installer.{extension}",
         release.version
     );
-    // Current feeds publish under the memelser organization. Feeds published
+    // Current feeds publish under the RemakeLive organization. Feeds published
     // before the repository transfer still carry nglmercer URLs, and the
     // transferred Pages feed keeps serving that snapshot until the next
     // release regenerates it, so those exact historical URLs stay trusted.
     let mut expected_paths = Vec::new();
-    for owner in ["memelser", "nglmercer"] {
+    for owner in ["RemakeLive", "nglmercer"] {
         let mut prefix_url = Url::parse(&format!(
             "https://github.com/{owner}/TikTools-app/releases/download/"
         ))

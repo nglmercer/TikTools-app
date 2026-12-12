@@ -160,9 +160,9 @@ describe('manifest ownership and artifact provenance', () => {
   }));
 
   test('resolves the actual release repository instead of silently choosing the workflow fork', () => {
-    expect(publicationRepository({ RELEASE_REPO: 'memelser/TikTools-app', GITHUB_REPOSITORY: 'hernan-lc/TikTools-app' })).toBe('memelser/TikTools-app');
-    expect(publicationRepository({ GITHUB_REPOSITORY: 'memelser/TikTools-app' })).toBe('memelser/TikTools-app');
-    expect(publicationRepository({ RELEASE_REPO: 'wrong/repo' }, 'memelser/TikTools-app')).toBe('memelser/TikTools-app');
+    expect(publicationRepository({ RELEASE_REPO: 'RemakeLive/TikTools-app', GITHUB_REPOSITORY: 'hernan-lc/TikTools-app' })).toBe('RemakeLive/TikTools-app');
+    expect(publicationRepository({ GITHUB_REPOSITORY: 'RemakeLive/TikTools-app' })).toBe('RemakeLive/TikTools-app');
+    expect(publicationRepository({ RELEASE_REPO: 'wrong/repo' }, 'RemakeLive/TikTools-app')).toBe('RemakeLive/TikTools-app');
     for (const target of ['https://github.com/a/b', '../bad', 'a/b/c', 'a/..']) expect(() => publicationRepository({}, target)).toThrow();
   });
 });
