@@ -237,6 +237,12 @@ def main():
     parser.add_argument("--sample", nargs=2, action="append", metavar=("RUN_LOG_ZIP", "EXACT_SOURCE_WORKTREE"),
                         required=True, help="repeat for each CI run")
     args = parser.parse_args()
+    runs = set()
+    for log, _ in args.sample:
+        run = Path(log).stem
+        if run in runs:
+            parser.error(f"duplicate sample identifier {run!r}, use unique archive names")
+        runs.add(run)
     current = Source(args.source)
     args.out.mkdir(parents=True, exist_ok=True)
     samples = []
