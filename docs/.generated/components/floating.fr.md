@@ -1,7 +1,7 @@
 
 ### BaseFloatingPanel.vue
 
-[Code source](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/floating-panel/BaseFloatingPanel.vue)
+[Code source](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/floating-panel/BaseFloatingPanel.vue)
 
 | Propriété | Type | Présence | Valeur par défaut |
 | --- | --- | --- | --- |

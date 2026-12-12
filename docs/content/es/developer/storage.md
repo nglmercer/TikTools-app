@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7ec9d94e484af17e8e82aaaa2122cc47ecd206cf9306047795d6aaa72eea2edb"
-translationRevision: "896bd5209b72c3b0f4f847f32efb8af9808c3dfc098053237a901a0a6645121b"
+sourceRevision: "e6b39b02c2ed7bfed6278ebdd2aac1647584f956ea236b3b7f7df0ba4ce10134"
+translationRevision: "0c55304782bf3fe3127bf9fb396e135ea8962eadad72fa0b408a7ce2563bbdbe"
 order: 60
 ---
 
@@ -46,7 +46,7 @@ Los flujos duraderos de workflows, puntos y diarios del propietario conservan re
 
 ## Recuperación {#recovery}
 
-Conserva juntos SQLite y sus archivos WAL/SHM al crear una copia fuera de línea. Un tiempo de espera de la interfaz no demuestra reversión. Ante `revision_conflict`, guarda el borrador y compara una lectura reciente. Para efectos inciertos, inspecciona su registro en lugar de repetir el feed. Consulta la [autoridad de rutas](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) y la [recuperación Cloud](cloud.md).
+Conserva juntos SQLite y sus archivos WAL/SHM al crear una copia fuera de línea. Un tiempo de espera de la interfaz no demuestra reversión. Ante `revision_conflict`, guarda el borrador y compara una lectura reciente. Para efectos inciertos, inspecciona su registro en lugar de repetir el feed. Consulta la [autoridad de rutas](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) y la [recuperación Cloud](cloud.md).
 
 ## Detalles de operación {#operational-details}
 

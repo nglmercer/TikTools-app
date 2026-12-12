@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "experimental"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "800938a373bd1692622ed4f5f8a20a4e16717fb49a5a5fcc06b49412b1772d0d"
-translationRevision: "8024be8c674ec65d279e9f1240138821dfbf0e7cdbb9cf2ee5de0a8e5020c86d"
+sourceRevision: "4ec10e10e6da33db78109261f3d54569ef1f6fb0a2c00680b5ab7f9deb7d27d0"
+translationRevision: "87441fa2247ab25280991739bacc6d118c85060827715e2bd42a38ebf69cd006"
 order: 220
 ---
 
@@ -50,7 +50,7 @@ bun scripts/refresh-docs-releases.ts
 
 ## 验证与恢复 {#verify-and-recover}
 
-运行 `bun scripts/task.ts rust test -p tiktools-app-update --locked` 验证本地协议/签名夹具。真实升级、失败、配置保留及重启验收，需要可丢弃的受支持安装。保留前一个已验证产物；更新源/附属文件发布中断时必须保持封闭失败。插件关闭仍不确定时，不要重新启用交接。[发布工作流程](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml)和更新器源码负责当前门控；历史发布计划不是部署检查表。
+运行 `bun scripts/task.ts rust test -p tiktools-app-update --locked` 验证本地协议/签名夹具。真实升级、失败、配置保留及重启验收，需要可丢弃的受支持安装。保留前一个已验证产物；更新源/附属文件发布中断时必须保持封闭失败。插件关闭仍不确定时，不要重新启用交接。[发布工作流程](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml)和更新器源码负责当前门控；历史发布计划不是部署检查表。
 
 ## 运行细节 {#operational-details}
 

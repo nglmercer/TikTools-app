@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "7ec9d94e484af17e8e82aaaa2122cc47ecd206cf9306047795d6aaa72eea2edb"
-translationRevision: "ec562530a5513fb8a55704391bfc9741d0e19ab49ed4e16fedac4423eca1a95b"
+sourceRevision: "e6b39b02c2ed7bfed6278ebdd2aac1647584f956ea236b3b7f7df0ba4ce10134"
+translationRevision: "23670e221d82157c39932deb03ef15c8d84d372c0c9546410f57ab8465a4d419"
 order: 60
 ---
 
@@ -46,7 +46,7 @@ Diários duráveis de fluxos, pontos e proprietário compatíveis mantêm os res
 
 ## Recuperação {#recovery}
 
-Mantenha arquivos SQLite e quaisquer WAL/SHM ativos juntos ao fazer um backup offline. Um tempo limite da interface não comprova reversão. Em `revision_conflict`, preserve o rascunho e compare uma leitura nova. Para efeitos externos incertos, inspecione o registro de efeito mantido em vez de reproduzir um feed. Consulte a [autoridade de caminhos](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) e a [recuperação do Cloud](cloud.md) para seus limites distintos.
+Mantenha arquivos SQLite e quaisquer WAL/SHM ativos juntos ao fazer um backup offline. Um tempo limite da interface não comprova reversão. Em `revision_conflict`, preserve o rascunho e compare uma leitura nova. Para efeitos externos incertos, inspecione o registro de efeito mantido em vez de reproduzir um feed. Consulte a [autoridade de caminhos](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) e a [recuperação do Cloud](cloud.md) para seus limites distintos.
 
 ## Detalhes de operação {#operational-details}
 

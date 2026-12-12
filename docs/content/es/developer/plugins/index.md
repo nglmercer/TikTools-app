@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "b62d8ba1a165e7cc1a947577add3d6e53c824c7a5a241052cef90338fa5ba534"
-translationRevision: "0e6458ba58ac697f9bbf2c13fffb4e4cacde86ce33b0345f8f4f8b20f61481d5"
+sourceRevision: "b076354149b518004d3ab24b78267af1317e6c73f8f2f954a4465974f990a918"
+translationRevision: "0701bcbdb6738788ee13ee34ec0d27938b32216e28580de679f4d83370e581c1"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Elige el límite más pequeño que proporcione tu integración. TikTools descubr
 3. Declara [permisos e interfaz](permissions-ui.md) para que el host revise efectos y renderice configuración.
 4. Usa [empaquetado y registro](packaging-registry.md) para integridad, confianza del editor y actualizaciones.
 
-La autoridad Rust es [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): validación de manifiestos, protocolo y contratos de interfaz. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) proporciona la API Rust; `packages/plugin-sdk` contiene utilidades TypeScript y el [esquema del editor](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). La carga corresponde a `crates/tiktools-plugin-loader`, no al frontend.
+La autoridad Rust es [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): validación de manifiestos, protocolo y contratos de interfaz. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) proporciona la API Rust; `packages/plugin-sdk` contiene utilidades TypeScript y el [esquema del editor](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). La carga corresponde a `crates/tiktools-plugin-loader`, no al frontend.
 
 ## Entender las contribuciones {#understand-contributions}
 

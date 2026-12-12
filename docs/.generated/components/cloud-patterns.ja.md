@@ -1,7 +1,7 @@
 
 ### BaseJsonDiff.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/json/BaseJsonDiff.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/json/BaseJsonDiff.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Slots: —.
 
 ### SyncPanel.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/features/sync-changes/ui/SyncPanel.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/features/sync-changes/ui/SyncPanel.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "24f97a3a21a51760d441a4706863b92883be0bfb450e8410f21c1959cc3c2602"
-translationRevision: "24f97a3a21a51760d441a4706863b92883be0bfb450e8410f21c1959cc3c2602"
+sourceRevision: "16f34fe8e35dc63115339e434b0952fff57fee75fd0295b3eb0e06495e9bf3b3"
+translationRevision: "16f34fe8e35dc63115339e434b0952fff57fee75fd0295b3eb0e06495e9bf3b3"
 order: 70
 ---
 
@@ -16,7 +16,7 @@ order: 70
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Call the host's published contract without inventing method names or response schemas. Use a running private host and the matching CLI. The canonical [Rust registry](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) describes methods; registration modules provide their schemas, capabilities, desktop requirements and concurrency flags. Discover the actual build before choosing an operation.
+Call the host's published contract without inventing method names or response schemas. Use a running private host and the matching CLI. The canonical [Rust registry](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) describes methods; registration modules provide their schemas, capabilities, desktop requirements and concurrency flags. Discover the actual build before choosing an operation.
 
 ## Inspect, then call {#inspect-then-call}
 

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "00ea88ebd11714484d717b7d7533d29158afd498121db362a3d300bc21889501"
-translationRevision: "b93fd0c6b6557305c77b346b2245d41c078d2b4d8e692936f6bb1eea06fed1db"
+sourceRevision: "b7283deb6153e80d781ae55f6c1f7f12dbd18e09ca4a284af43b737938fdae98"
+translationRevision: "2085d806bc5b2df6f5a3858dabf9b9d369a2d86227c672e46fcd2ddfb11c96d4"
 order: 30
 ---
 
@@ -42,7 +42,7 @@ bun scripts/task.ts rust test -p tiktools-client --test parity --locked
 
 ## 恢复方法 {#recovery}
 
-两个客户端结果不一致时，先比较宿主身份、主目录、构建功能及发现结果，再考虑添加其他 store。缺少插件是运行时目录问题，不应因此将其实现编译进核心。历史架构文档含有已退役的前端路径；有分歧时，以[当前核心](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs)及[前端结构](frontend.md)为准。
+两个客户端结果不一致时，先比较宿主身份、主目录、构建功能及发现结果，再考虑添加其他 store。缺少插件是运行时目录问题，不应因此将其实现编译进核心。历史架构文档含有已退役的前端路径；有分歧时，以[当前核心](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs)及[前端结构](frontend.md)为准。
 
 ![TikTools AppCore、传输、ControlClient 与真实 Vue 工作区](/architecture.svg)
 

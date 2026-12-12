@@ -26653,7 +26653,7 @@ Validated plugin UI assets for local transports
       }
     },
     "styleCache": {
-      "description": "Install-time compiled-artifact cache (`__tiktools/sfc/**`, scoped\nstylesheets). Local transports serve host resources from here; the\ndesktop asset server resolves the same directory through core.",
+      "description": "Compiled-artifact cache (`__tiktools/sfc/**`, scoped\nstylesheets). Local transports serve host resources from here; the\ndesktop asset server resolves the same directory through core.",
       "type": "string",
       "default": ""
     }
