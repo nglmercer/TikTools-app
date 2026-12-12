@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const fullScope = () => ({ frontend: true, rust: true, msrv: true, desktop: true, pluginRuntime: true });
+export const fullScope = () => ({ docs: true, frontend: true, rust: true, msrv: true, desktop: true, pluginRuntime: true });
 const emptyScope = () => Object.fromEntries(Object.keys(fullScope()).map((key) => [key, false]));
 
 /** Unknown paths and failed comparisons run every existing gate. Native suites
@@ -11,6 +11,7 @@ export function scopeForPaths(paths) {
   const scope = emptyScope();
   for (const path of paths) {
     if (typeof path !== 'string' || !path || path.includes('..') || path.includes('\\')) return fullScope();
+    if (/^(docs\/|src\/web\/(demo|features\/guided-help|shared\/i18n)\/)/.test(path)) scope.docs = true;
     if (path.startsWith('docs/examples/')) { scope.frontend = true; continue; }
     if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)) continue;
     if (path === '.github/workflows/site.yml') continue; // Explicit manual site gate.
@@ -34,7 +35,7 @@ export function selectScope({ eventName, forceFull = false, suite, changedPaths 
   if (forceFull || suite === 'full') return fullScope();
   if (eventName === 'workflow_dispatch') {
     if (suite === 'frontend') return { ...emptyScope(), frontend: true };
-    if (suite === 'native') return { ...fullScope(), frontend: false };
+    if (suite === 'native') return { ...fullScope(), docs: false, frontend: false };
     return fullScope();
   }
   return Array.isArray(changedPaths) ? scopeForPaths(changedPaths) : fullScope();

@@ -2,9 +2,27 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { eventComparison, fullScope, scopeForPaths, selectScope } from '../../../scripts/ci-scope.mjs';
 
-test('documentation changes do not compile native applications', () => {
-  assert.ok(Object.values(scopeForPaths(['docs/content/es/user/live/feed.md', 'docs/package.json', 'README.md'])).every((value) => value === false));
+test('content, translations and checker changes run only documentation checks', () => {
+  for (const path of ['docs/content/es/user/live/feed.md', 'docs/scripts/check.ts', 'docs/locales.ts', 'docs/package.json']) {
+    const { docs, ...other } = scopeForPaths([path]);
+    assert.equal(docs, true);
+    assert.ok(Object.values(other).every(value => !value));
+  }
 });
+
+test('demo and guided help changes check documentation alongside the frontend', () => {
+  for (const path of ['src/web/demo/tours.ts', 'src/web/features/guided-help/tours/index.ts', 'docs/examples/ButtonsExample.vue']) {
+    const scope = scopeForPaths([path]);
+    assert.equal(scope.docs, true);
+    assert.equal(scope.frontend, true);
+    assert.equal(scope.rust, false);
+  }
+});
+
+test('readme and unrelated frontend changes skip documentation checks', () => {
+  assert.equal(scopeForPaths(['README.md', 'src/web/app/main.ts']).docs, false);
+});
+
 test('real Vue, demo and browser tests keep the frontend gate', () => {
   for (const path of ['src/web/app/main.ts', 'src/web/demo/main.ts', 'docs/examples/ButtonsExample.vue', 'tests/site/demo.spec.ts', 'vitest.config.ts', 'vite.demo.config.ts']) {
     const scope = scopeForPaths([path]); assert.equal(scope.frontend, true); assert.equal(scope.rust, false);
