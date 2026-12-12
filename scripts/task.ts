@@ -100,7 +100,7 @@ async function frontendLint(): Promise<void> {
   // keep the full config, so the test overrides still apply there.
   await tool('oxlint-vize', '-c', '.oxlintrc.src.json', '--deny-warnings', 'src');
   // Include source fixtures in the full pass so the assertion rules still apply.
-  const fixtures = new Bun.Glob('src/**/testing/**/*.ts').scanSync({ onlyFiles: true });
+  const fixtures = new Bun.Glob('src/**/testing/**/*.ts').scanSync({ cwd: root, onlyFiles: true });
   await tool('oxlint-vize', '-c', '.oxlintrc.json', '--deny-warnings', ...fixtures, 'scripts', 'tests/unit', 'tests/e2e', 'tests/site', 'tests/shared', 'tests/bun', 'packages', 'vite.config.ts', 'vitest.config.ts', 'vitest.widgets.config.ts');
   await script('lint-custom.ts');
   // The gate typecheck is the native TypeScript 7.1 beta through Vize's

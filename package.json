@@ -21,8 +21,8 @@
     "build:plugin-ui-host-resources": "bun scripts/build-plugin-ui-host-resources.ts"
   },
   "devDependencies": {
-    "@fontsource/noto-sans": "5.3.0",
-    "@fontsource/noto-sans-mono": "5.3.0",
+    "@fontsource/noto-sans": "5.3.1",
+    "@fontsource/noto-sans-mono": "5.3.1",
     "@playwright/test": "^1.65.2",
     "@tiktools/plugin-sdk": "workspace:*",
     "@tiktools/plugin-ui": "workspace:*",
@@ -33,13 +33,13 @@
     "@vue/test-utils": "^2.6.0",
     "chokidar": "6.0.0",
     "happy-dom": "^21.0.4",
-    "oxlint": "1.96.0",
-    "oxlint-plugin-vize": "0.843.0",
+    "oxlint": "1.97.0",
+    "oxlint-plugin-vize": "0.866.0",
     "typescript": "^6.0.3",
     "typescript-vize": "npm:typescript@7.1.0-dev.20261130.1",
     "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "vize": "0.843.0",
+    "vize": "0.866.0",
     "vue-tsc": "3.4.1"
   },
   "dependencies": {
