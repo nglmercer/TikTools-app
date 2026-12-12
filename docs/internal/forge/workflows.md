@@ -117,3 +117,27 @@ by the job API step timestamps, not from Cargo unit IDs or fingerprints.
 They do not establish that the features, profile or outputs match; the
 workspace check and executable test steps serve different purposes.
 Keep both checks until a matched unit-level measurement supports a change.
+
+## Compare existing Rust and MSRV jobs locally
+
+Use existing runs; this does not start or retry an Actions job. Download each
+known run and the selected lane's logs to one scratch directory:
+
+```bash
+gh api repos/RemakeLive/TikTools-app/actions/runs/<run-id> > <dir>/run-<run-id>.json
+gh api 'repos/RemakeLive/TikTools-app/actions/runs/<run-id>/jobs?per_page=100' > <dir>/jobs-<run-id>.json
+gh api --allow-escape-sequences repos/RemakeLive/TikTools-app/actions/jobs/<job-id>/logs > <dir>/job-<job-id>.log
+node docs/internal/forge/observe-ci.mjs <dir> rust <baseline-run-id> <candidate-run-id>
+```
+
+Use `msrv` to compare the minimum-supported-Rust lane instead. The helper reads
+up to twelve runs per invocation and rejects snapshot files larger than 16 MiB.
+Missing timing or cache data stays unknown. Fetch the run and jobs together
+(the jobs API defaults to the latest attempt). If the metadata shows a job
+carried over from an earlier attempt, the helper marks that sample unmatched.
+Review the
+listed differences before comparing times. No listed difference means only
+that the observed runner image, phase set and Cargo cache conditions agree;
+the script cannot prove identical machine load, other caches, the PR merge
+base, or compilation units. Use several matched samples and compare
+compilation, required-check and total job duration separately.
