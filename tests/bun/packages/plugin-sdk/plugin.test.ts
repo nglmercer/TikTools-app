@@ -12,7 +12,7 @@ import {
   MAX_POLL_EVENTS,
   pollResult,
   type PluginCall,
-} from '../../../../packages/plugin-sdk/src/plugin.ts';
+} from '@tiktools/plugin-sdk';
 
 test('action helpers build the host wire format', () => {
   expect(actionResult('done', { logs: ['ok'] })).toEqual({ summary: 'done', logs: ['ok'] });
@@ -93,14 +93,14 @@ type ManifestSchema = {
 };
 
 test('the manifest schema covers every key the host parser reads', () => {
-  const schemaPath = join(import.meta.dir, '..', '..', '..', '..', 'packages', 'plugin-sdk', 'plugin.schema.json');
+  const schemaPath = Bun.resolveSync('@tiktools/plugin-sdk/plugin.schema.json', import.meta.dir);
   const schema: ManifestSchema = JSON.parse(readFileSync(schemaPath, 'utf8'));
   for (const key of PARSER_KEYS) expect(Object.keys(schema.properties)).toContain(key);
   expect(schema.required).toEqual(['schemaVersion', 'id', 'name', 'version', 'runtime']);
 });
 
 test('repository manifests only use keys the schema knows', () => {
-  const schemaPath = join(import.meta.dir, '..', '..', '..', '..', 'packages', 'plugin-sdk', 'plugin.schema.json');
+  const schemaPath = Bun.resolveSync('@tiktools/plugin-sdk/plugin.schema.json', import.meta.dir);
   const schema: Pick<ManifestSchema, 'properties'> = JSON.parse(readFileSync(schemaPath, 'utf8'));
   const fixtures = join(import.meta.dir, '..', '..', '..', '..', 'tests', 'fixtures', 'plugins');
   const manifests = readdirSync(fixtures).filter((name) => name.endsWith('.plugin.json'));

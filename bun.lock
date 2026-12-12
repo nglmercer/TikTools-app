@@ -18,8 +18,8 @@
         "@fontsource/noto-sans": "5.3.1",
         "@fontsource/noto-sans-mono": "5.3.1",
         "@playwright/test": "^1.65.2",
-        "@tiktools/plugin-sdk": "workspace:*",
-        "@tiktools/plugin-ui": "workspace:*",
+        "@tiktools/plugin-sdk": "https://raw.githubusercontent.com/RemakeLive/tiktools-plugin-sdk/f1ef687d26c1a41433be45c270fcdcf1f3952471/distribution/tiktools-plugin-sdk-4.0.1.tgz",
+        "@tiktools/plugin-ui": "https://raw.githubusercontent.com/RemakeLive/tiktools-plugin-sdk/f1ef687d26c1a41433be45c270fcdcf1f3952471/distribution/tiktools-plugin-ui-4.4.1.tgz",
         "@types/bun": "1.4.5",
         "@types/node": "^26.6.11",
         "@types/qrcode": "1.5.6",
@@ -43,20 +43,6 @@
         "github-slugger": "^2.0.0",
         "vitepress": "2.0.0-alpha.21",
         "vue": "^3.5.47",
-      },
-    },
-    "packages/plugin-sdk": {
-      "name": "@tiktools/plugin-sdk",
-      "version": "4.0.0",
-    },
-    "packages/plugin-ui": {
-      "name": "@tiktools/plugin-ui",
-      "version": "4.4.0",
-      "dependencies": {
-        "@remakelive/tour-engine": "https://github.com/RemakeLive/tour-engine/releases/download/v0.1.0/remakelive-tour-engine-0.1.0.tgz",
-      },
-      "peerDependencies": {
-        "vue": ">=3.4.0",
       },
     },
   },
@@ -248,9 +234,9 @@
 
     "@tiktools/docs": ["@tiktools/docs@workspace:docs"],
 
-    "@tiktools/plugin-sdk": ["@tiktools/plugin-sdk@workspace:packages/plugin-sdk"],
+    "@tiktools/plugin-sdk": ["@tiktools/plugin-sdk@https://raw.githubusercontent.com/RemakeLive/tiktools-plugin-sdk/f1ef687d26c1a41433be45c270fcdcf1f3952471/distribution/tiktools-plugin-sdk-4.0.1.tgz", {}, "sha512-QAUJVsMOxWfE7YlX8lAJuBTVeUf7Fz9rGOSxO2Gn20Ql0wHhSuCoTMPYmeqSgJfi51hZhyUVmfabAP3wagP+Qw=="],
 
-    "@tiktools/plugin-ui": ["@tiktools/plugin-ui@workspace:packages/plugin-ui"],
+    "@tiktools/plugin-ui": ["@tiktools/plugin-ui@https://raw.githubusercontent.com/RemakeLive/tiktools-plugin-sdk/f1ef687d26c1a41433be45c270fcdcf1f3952471/distribution/tiktools-plugin-ui-4.4.1.tgz", { "dependencies": { "@remakelive/tour-engine": "https://github.com/RemakeLive/tour-engine/releases/download/v0.1.0/remakelive-tour-engine-0.1.0.tgz" }, "peerDependencies": { "vue": ">=3.4.0" } }, "sha512-LMRCVtbD1axED0aE5MxtJjubWlbCsbbqgbJ/fnDyTFWv5qnQqjN1yckrfOX2qvLSKkv1sJNCtFtsD4l0ZwgxVg=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 

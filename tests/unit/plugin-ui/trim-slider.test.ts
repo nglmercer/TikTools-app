@@ -2,7 +2,7 @@ import { afterEach, expect, test, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { defineComponent, ref } from 'vue';
 
-import TrimSlider from '../../../packages/plugin-ui/src/vue/TrimSlider.vue';
+import TrimSlider from '@tiktools/plugin-ui/vue/TrimSlider.vue';
 import { defined } from '../../shared/index.ts';
 
 function harness(initialStart: number, initialDuration: number) {

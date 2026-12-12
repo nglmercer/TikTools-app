@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import { PLUGIN_ID_PATTERN, assertPluginId, isValidPluginId } from '../../../../scripts/lib/plugin-id.ts';
 
 type Corpus = {
@@ -14,10 +13,9 @@ type Corpus = {
   }>;
 };
 
-const sdkRoot = resolve(import.meta.dir, '..', '..', '..', '..', 'packages', 'plugin-sdk');
-// The same file is read by the Rust host test (`validation.rs`).
-const corpus: Corpus = JSON.parse(readFileSync(resolve(sdkRoot, 'plugin-id-corpus.json'), 'utf8'));
-const schema: { properties: { id: { pattern: string } } } = JSON.parse(readFileSync(resolve(sdkRoot, 'plugin.schema.json'), 'utf8'));
+// The same SDK corpus is read by the Rust manifest test (`validation.rs`).
+const corpus: Corpus = JSON.parse(readFileSync(Bun.resolveSync('@tiktools/plugin-sdk/plugin-id-corpus.json', import.meta.dir), 'utf8'));
+const schema: { properties: { id: { pattern: string } } } = JSON.parse(readFileSync(Bun.resolveSync('@tiktools/plugin-sdk/plugin.schema.json', import.meta.dir), 'utf8'));
 const schemaPattern = new RegExp(schema.properties.id.pattern);
 
 describe('plugin id contract', () => {

@@ -1,6 +1,6 @@
 /**
  * Plugin id contract of the host (`crates/tiktools-plugin-api`,
- * `is_valid_plugin_id`) and of `packages/plugin-sdk/plugin.schema.json`:
+ * `is_valid_plugin_id`) and of `@tiktools/plugin-sdk/plugin.schema.json`:
  * 2 to 128 ASCII characters, lowercase letter first, then lowercase letters,
  * digits, `.`, `_` or `-`.
  *

@@ -1,3 +1,4 @@
+export { createElement } from "./jsx-runtime.js";
 export const BROKER_API_VERSION = 1;
 /** Host-emitted event topics: subscribe to be notified when the host
  * frontend locale or theme changes. The event data is the new value. */

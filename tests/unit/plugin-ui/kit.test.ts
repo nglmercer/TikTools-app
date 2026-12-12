@@ -1,7 +1,7 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import { registerPluginGuide } from '../../../packages/plugin-ui/src/guides.ts';
-import { renderPluginUi, type PluginUiDefinition } from '../../../packages/plugin-ui/src/kit.ts';
+import { registerPluginGuide } from '@tiktools/plugin-ui/guides';
+import { renderPluginUi, type PluginUiDefinition } from '@tiktools/plugin-ui/kit';
 import { expectElement } from '../support/dom.ts';
 
 function root(): HTMLElement {

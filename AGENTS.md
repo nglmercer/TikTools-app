@@ -247,7 +247,7 @@ only with evidence of maintenance, deprecation state, and measured time.
 
 ## Guided tours (shared engine)
 
-- Tours live in `src/web/features/guided-help/tours/` (one module each) and run through `model/coordinator.ts` on the shared dependency-free engine in `packages/plugin-ui/src/tour.ts`. A step's
+- Tours live in `src/web/features/guided-help/tours/` (one module each) and run through `model/coordinator.ts` on the shared dependency-free engine exposed by `@tiktools/plugin-ui/tour`. A step's
   zone (`toolbar`, `tabs`, `list`, `editor`, ...) comes from `model/guide-targets.ts`.
 - When a step lands in another zone, or its prepare action changed what is on screen, the popover opens with a
   `.tiktools-guide__note` ("Now in: Editor", "Back to: List"). The copy is in `controlCopy` (`model/define-tour.ts`), six locales.

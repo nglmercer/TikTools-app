@@ -7,7 +7,7 @@
 //! resources rather than plugin-package dependencies so isolated pages can
 //! use the supported broker, tour, icon, guide, DOM-kit and JSX-runtime
 //! APIs without a bundler or network access. Rebuild the modules from
-//! `packages/plugin-ui/src` with `bun scripts/build-plugin-ui-host-resources.ts`
+//! the pinned `@tiktools/plugin-ui` package with `bun scripts/build-plugin-ui-host-resources.ts`
 //! whenever the broker protocol or kit changes; the Vue runtime is vendored
 //! from the `vue` workspace dependency and bumped deliberately with it.
 

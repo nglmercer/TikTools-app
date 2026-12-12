@@ -134,7 +134,7 @@ jobs:
         shell: bash
         run: |
           # Recovery checks out the requested tag, including tags that predate this integration.
-          if [[ -f packages/plugin-ui/package.json ]] && grep -Fq '"@remakelive/tour-engine"' packages/plugin-ui/package.json; then
+          if { [[ -f packages/plugin-ui/package.json ]] && grep -Fq '"@remakelive/tour-engine"' packages/plugin-ui/package.json; } || grep -Fq '"@tiktools/plugin-ui": "https://' package.json; then
             bun scripts/build-plugin-ui-host-resources.ts --check-tour
           fi
 

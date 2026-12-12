@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { globSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-test('both CI builds invalidate browser assets on a workspace-only change', (t) => {
+test('both CI builds invalidate browser assets when the pinned SDK changes', (t) => {
   const ci = readFileSync('.github/workflows/ci.yml', 'utf8');
   for (const job of ['frontend', 'rust']) {
     const steps = ci.split(`\n  ${job}:\n`)[1]?.split(/\n  [\w-]+:\n/)[0];
@@ -17,8 +17,7 @@ test('both CI builds invalidate browser assets on a workspace-only change', (t) 
   const patterns = Array.from(inputs.matchAll(/'([^']+)'/g), match => match[1]);
   const root = mkdtempSync(join(tmpdir(), 'web-assets-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const tour = join(root, 'packages/plugin-ui/src/tour');
-  mkdirSync(tour, { recursive: true });
+  const lock = join(root, 'bun.lock');
   const fingerprint = () => {
     const hash = createHash('sha256');
     for (const path of globSync(patterns, { cwd: root, withFileTypes: true })) {
@@ -26,10 +25,10 @@ test('both CI builds invalidate browser assets on a workspace-only change', (t) 
     }
     return hash.digest('hex');
   };
-  writeFileSync(join(tour, 'start.ts'), 'original');
+  writeFileSync(lock, 'original');
   const initial = fingerprint();
-  writeFileSync(join(tour, 'start.ts'), 'changed');
+  writeFileSync(lock, 'changed');
   assert.notEqual(fingerprint(), initial);
-  writeFileSync(join(tour, 'start.ts'), 'original');
+  writeFileSync(lock, 'original');
   assert.equal(fingerprint(), initial);
 });

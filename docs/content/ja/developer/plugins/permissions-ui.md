@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "943ebee023ba93554c21137a269ea3f7d0f66c3e952107afa1ab4634733803e3"
-translationRevision: "999ab64f1b3b95b3afa0b395072d015cceb27376ec4964ad3180d701a2177d0f"
+sourceRevision: "962812dbcb57904ef2c9a652cd4f203ef0ae3cb48a467e20a5cb2ab1050edeb5"
+translationRevision: "abe58fc2abac738f067b7866ec7e985f062492871f47e2286502c043c251e500"
 order: 270
 ---
 
@@ -20,7 +20,7 @@ order: 270
 
 ## 提供範囲を絞って宣言する {#declare-a-narrow-contribution}
 
-アクションのフィールドと設定は JSON スキーマと UI ヒントで記述します。単純な宣言ページは信頼済みのホスト部品を描画します。イベント要求には `events.publish`、ホスト音声には追加で `audio.play` 機能と `audio.output` 権限が必要です。網羅的な権限一覧を文書に複製せず、正規の[マニフェストスキーマ](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) と Rust パーサーを確認します。
+アクションのフィールドと設定は JSON スキーマと UI ヒントで記述します。単純な宣言ページは信頼済みのホスト部品を描画します。イベント要求には `events.publish`、ホスト音声には追加で `audio.play` 機能と `audio.output` 権限が必要です。網羅的な権限一覧を文書に複製せず、正規の[マニフェストスキーマ](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/f1ef687d26c1a41433be45c270fcdcf1f3952471/packages/plugin-sdk/plugin.schema.json) と Rust パーサーを確認します。
 
 宣言ページは `recipes.css` を同梱できます。インストーラーは同じユーティリティパイプラインでその規則をコンパイルし、すべてのセレクターをページ部分木にスコープします。ノードはデータなので `class` 属性はありません。ノードに安定した `key` を付け、レンダリング後の `[data-plugin-node="key"]` ハンドルを対象にして、`@apply` でユーティリティを組み立てます。このスタイルシートは特権を持つホスト文書へ入るため、外部リソースの読み込みと、`@keyframes`、`@font-face`、`@property`、`@layer` のような文書グローバルな CSS は実行されず拒否されます。
 
@@ -49,7 +49,7 @@ window.addEventListener('pagehide', stop, { once: true });
 
 ## 復旧と検証 {#recover-and-verify}
 
-空白フレームでは方針を緩める前にアセットパス、CSP、不透明オリジンの CORS を確認します。`broker unavailable` ならホストされている文脈を確認します。`bun scripts/task.ts test bun plugin-ui` と `bun scripts/task.ts test web plugin-webview-host` を実行します。[ブローカーパッケージ](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-ui/src/broker.ts) が包み・バージョンと終了時処理の正本です。
+空白フレームでは方針を緩める前にアセットパス、CSP、不透明オリジンの CORS を確認します。`broker unavailable` ならホストされている文脈を確認します。`bun scripts/task.ts test bun plugin-ui` と `bun scripts/task.ts test web plugin-webview-host` を実行します。[ブローカーパッケージ](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/f1ef687d26c1a41433be45c270fcdcf1f3952471/packages/plugin-ui/src/broker.ts) が包み・バージョンと終了時処理の正本です。
 
 ## 運用の詳細 {#operational-details}
 

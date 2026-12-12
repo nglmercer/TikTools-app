@@ -301,7 +301,6 @@ for (const scope of ['src', 'packages']) {
 // guards, precise generics or source-type fixes; never raise it. `as const`
 // does not count. Strings, comments and Vue template text are stripped first.
 const TYPE_ASSERTION_BASELINE: Record<string, number> = {
-  'packages/plugin-ui/src/broker.ts': 18,
   'src/automation/behavior/action-config.ts': 4,
   'src/automation/behavior/fields.ts': 1,
   'src/automation/behavior/filter-simulation.ts': 5,
