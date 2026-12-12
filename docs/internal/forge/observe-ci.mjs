@@ -13,6 +13,21 @@ const LANES = {
 const MAX_SAMPLES = 12;
 const MAX_SNAPSHOT_BYTES = 16 * 1024 * 1024;
 const CACHE_ACTION = /^(Cache|Restore) Cargo dependencies and build output$/;
+const CARGO_RUN = /^node scripts\/cargo-with-linker\.mjs (?:\+\S+ )?/;
+const NATIVE_TEST = /^test -p tiktools-core .*--features native-tiktok(?: |$)/;
+
+function runPhase(command) {
+  if (command === 'bun scripts/task.ts rust-test-sharded') return 'Test Rust workspace';
+  const cargo = command.replace(CARGO_RUN, '');
+  if (cargo === command) return null;
+  if (NATIVE_TEST.test(cargo)) return 'Test native TikTok batched likes end to end';
+  if (/^clippy --workspace(?: |$)/.test(cargo)) return 'Run Rust Clippy';
+  if (/^test -p tiktools-cli --features local-web(?: |$)/.test(cargo)) return 'Test optional local browser adapter';
+  if (/^build -p tiktools-cli(?: |$)/.test(cargo)) return 'Verify control surface end to end';
+  if (/^check --workspace(?: |$)/.test(cargo)) return 'Check workspace on MSRV';
+  if (/^test -p tiktools-client -p tiktools-cli(?: |$)/.test(cargo)) return 'Test client and CLI on MSRV';
+  return null;
+}
 
 function details(text) {
   return text.replaceAll(/\u001b\[[0-?]*[ -/]*[@-~]/g, '').replace(/^\uFEFF/, '').split(/\r?\n/)
@@ -26,6 +41,46 @@ function seconds(start, end) {
   if (!start || !end) return null;
   const elapsed = (Date.parse(end) - Date.parse(start)) / 1000;
   return Number.isFinite(elapsed) && elapsed >= 0 ? elapsed : null;
+}
+
+function cargoTimings(rows, job) {
+  const steps = job.steps.filter((step) => !['skipped', 'cancelled'].includes(step.conclusion)
+    && Number.isFinite(Date.parse(step.started_at)) && Number.isFinite(Date.parse(step.completed_at)));
+  const samples = new Map();
+  let phase = null;
+  let nativeHeader = false;
+  let uncertain = 0;
+  for (const { time, text } of rows) {
+    const marker = /^##\[group\]Run (.+)$/.exec(text);
+    if (marker) {
+      const name = runPhase(marker[1]);
+      phase = name && LANES[job.name].includes(name) ? name : null;
+      nativeHeader = job.name === 'rust' && marker[1] === 'set -euo pipefail';
+      continue;
+    }
+    if (text === '##[endgroup]' || text.startsWith('shell: ')) nativeHeader = false;
+    if (nativeHeader && CARGO_RUN.test(text) && NATIVE_TEST.test(text.replace(CARGO_RUN, ''))) {
+      phase = 'Test native TikTok batched likes end to end';
+    }
+    if (text === 'Post job cleanup.' || /^##\[start-action display=/.test(text)) phase = null;
+    const finish = /^Finished `([^`]+)` profile .* target\(s\) in (.+)$/.exec(text);
+    if (!finish) continue;
+
+    // The timestamp is coarse in jobs metadata; a completion in the shared
+    // second can belong to either step. Runner's preceding run marker (log
+    // order, not rounded time) decides when it also fits the API window.
+    const possible = steps.filter((step) => time >= Date.parse(step.started_at)
+      && time < Date.parse(step.completed_at) + 1000);
+    const picked = phase && possible.some((step) => step.name === phase) ? phase
+      : possible.length === 1 && LANES[job.name].includes(possible[0].name) ? possible[0].name : null;
+    if (picked) {
+      if (!samples.has(picked)) samples.set(picked, []);
+      samples.get(picked).push({ profile: finish[1], elapsed: finish[2] });
+    } else if (possible.some((step) => LANES[job.name].includes(step.name))) {
+      uncertain++;
+    }
+  }
+  return { samples, uncertain };
 }
 
 function cacheObservation(rows, lane) {
@@ -46,8 +101,9 @@ export function observeJob(run, job, log) {
   if (!Object.hasOwn(LANES, job.name)) throw new Error(`Unsupported lane: ${job.name}`);
   const rows = details(log);
   // API intervals are whole seconds; keep the final fractional second so
-  // cache and Cargo completion messages at that boundary are not lost.
+  // the verified cache restore message at that boundary is not lost.
   const stepRows = (step) => rows.filter(({ time }) => time >= Date.parse(step.started_at) && time < Date.parse(step.completed_at) + 1000);
+  const cargo = cargoTimings(rows, job);
   const cacheStep = job.steps.find((step) => CACHE_ACTION.test(step.name) && step.conclusion === 'success');
   const cache = cacheObservation(cacheStep ? stepRows(cacheStep) : [], job.name);
   const saveStep = job.steps.find((step) => /^Post Cache Cargo dependencies and build output$/.test(step.name));
@@ -57,9 +113,10 @@ export function observeJob(run, job, log) {
   const phases = Object.fromEntries(LANES[job.name].map((name) => {
     const step = job.steps.find((step) => step.name === name);
     if (!step) return [name, null];
-    const cargo = stepRows(step).map(({ text }) => /^Finished `([^\x60]+)` profile .* target\(s\) in (.+)$/.exec(text))
-      .filter(Boolean).map(([, profile, elapsed]) => ({ profile, elapsed }));
-    return [name, { conclusion: step.conclusion, seconds: seconds(step.started_at, step.completed_at), cargo }];
+    return [name, {
+      conclusion: step.conclusion, seconds: seconds(step.started_at, step.completed_at),
+      cargo: cargo.samples.get(name) ?? [],
+    }];
   }));
   return {
     id: job.id, run: run.id, sha: run.head_sha, event: run.event, lane: job.name, conclusion: job.conclusion,
@@ -70,7 +127,7 @@ export function observeJob(run, job, log) {
       seconds: seconds(cacheStep?.started_at, cacheStep?.completed_at),
       saved, saveSeconds: saved ? seconds(saveStep?.started_at, saveStep?.completed_at) : null,
     },
-    phases,
+    phases, unassignedCargoTimings: cargo.uncertain,
   };
 }
 
@@ -82,7 +139,7 @@ export function comparisonMismatches(a, b) {
   if (a.seconds === null || b.seconds === null) result.push('missing runner duration');
   for (const field of ['lane', 'event']) if (a[field] !== b[field]) result.push(field);
   if (!a.image?.[1] || !b.image?.[1] || a.image.join('/') !== b.image.join('/')) result.push('runner image/version');
-  for (const field of ['state', 'key', 'restoredKey', 'bytes', 'action']) {
+  for (const field of ['state', 'key', 'restoredKey', 'bytes', 'action', 'saved']) {
     if (a.cache[field] !== b.cache[field]) result.push(`Cargo cache ${field}`);
   }
   if (!a.cache.key || !b.cache.key || a.cache.seconds === null || b.cache.seconds === null

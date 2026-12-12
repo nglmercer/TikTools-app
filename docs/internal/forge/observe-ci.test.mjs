@@ -67,3 +67,61 @@ test('requires completed durations and rejects mismatched run and job attempts',
   const noDuration = { ...job, steps: job.steps.map((row, i) => i === 2 ? { ...row, completed_at: null } : row) };
   assert.ok(comparisonMismatches(complete, observeJob(run, noDuration, logs())).includes('missing phase duration: Test client and CLI on MSRV'));
 });
+
+test('attributes Cargo completions once around a fractional runner marker', () => {
+  const input = [
+    at('10.9501', '##[group]Run node scripts/cargo-with-linker.mjs +1.100.0 check --workspace --locked'),
+    at('10.9502', '##[endgroup]'),
+    at('15.0501', '    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.10s'),
+    at('15.0502', '##[group]Run node scripts/cargo-with-linker.mjs +1.100.0 test -p tiktools-client -p tiktools-cli --locked'),
+    at('15.0503', '##[endgroup]'),
+    at('15.0510', '    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.00s'),
+  ].join('\n');
+  const row = observeJob(run, job, input);
+  assert.deepEqual(row.phases['Check workspace on MSRV'].cargo, [{ profile: 'dev', elapsed: '4.10s' }]);
+  assert.deepEqual(row.phases['Test client and CLI on MSRV'].cargo, [{ profile: 'test', elapsed: '0.00s' }]);
+  assert.equal(row.unassignedCargoTimings, 0);
+});
+
+test('does not guess which phase owns a shared-second completion without a run marker', () => {
+  const input = at('15.052', '    Finished `dev` profile [unoptimized + debuginfo] target(s) in 4.10s');
+  const row = observeJob(run, job, input);
+  assert.deepEqual(row.phases['Check workspace on MSRV'].cargo, []);
+  assert.deepEqual(row.phases['Test client and CLI on MSRV'].cargo, []);
+  assert.equal(row.unassignedCargoTimings, 1);
+});
+
+test('flags a different cache-save outcome, not different timings', () => {
+  const saved = observeJob(run, job, logs(null));
+  const notSaved = observeJob(run, job, logs(null).replace(at('26.0000', `Cache saved with key: ${key}`), ''));
+  assert.deepEqual(comparisonMismatches(saved, notSaved), ['Cargo cache saved']);
+  assert.deepEqual(comparisonMismatches(saved, {
+    ...saved,
+    seconds: 45,
+    cache: { ...saved.cache, seconds: 3, saveSeconds: 8 },
+  }), []);
+});
+
+test('recognizes a multiline native test without assigning its completion to local-web', () => {
+  const rustJob = { ...job, name: 'rust', steps: [
+    step('Test Rust workspace', '05', '10'),
+    step('Test native TikTok batched likes end to end', '10', '15'),
+    step('Test optional local browser adapter', '15', '25'),
+  ] };
+  const row = observeJob(run, rustJob, [
+    at('05.002', '##[group]Run bun scripts/task.ts rust-test-sharded'),
+    at('05.003', '##[endgroup]'),
+    at('10.033', '    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.30s'),
+    at('10.100', '##[group]Run set -euo pipefail'),
+    at('10.101', 'node scripts/cargo-with-linker.mjs test -p tiktools-core --locked --features native-tiktok --lib -- --list |'),
+    at('10.102', '##[endgroup]'),
+    at('15.011', '    Finished `test` profile [unoptimized + debuginfo] target(s) in 4.20s'),
+    at('15.020', '##[group]Run node scripts/cargo-with-linker.mjs test -p tiktools-cli --features local-web --locked'),
+    at('15.023', '##[endgroup]'),
+    at('15.041', '    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.05s'),
+  ].join('\n'));
+  assert.deepEqual(row.phases['Test Rust workspace'].cargo.map(({ elapsed }) => elapsed), ['4.30s']);
+  assert.deepEqual(row.phases['Test native TikTok batched likes end to end'].cargo.map(({ elapsed }) => elapsed), ['4.20s']);
+  assert.deepEqual(row.phases['Test optional local browser adapter'].cargo.map(({ elapsed }) => elapsed), ['0.05s']);
+  assert.equal(row.unassignedCargoTimings, 0);
+});

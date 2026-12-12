@@ -135,8 +135,12 @@ up to twelve runs per invocation and rejects snapshot files larger than 16 MiB.
 Missing timing or cache data stays unknown. Fetch the run and jobs together
 (the jobs API defaults to the latest attempt). If the metadata shows a job
 carried over from an earlier attempt, the helper marks that sample unmatched.
-Review the
-listed differences before comparing times. No listed difference means only
+The helper records cache-save outcomes separately from their durations.
+It assigns Cargo summaries using the runner's command markers, or an
+unambiguous API time window if a marker is absent. When two phases share
+the same API second and the log cannot distinguish them, the summary is
+left out of both phases and counted in `unassignedCargoTimings`.
+Review the listed differences before comparing times. No listed difference means only
 that the observed runner image, phase set and Cargo cache conditions agree;
 the script cannot prove identical machine load, other caches, the PR merge
 base, or compilation units. Use several matched samples and compare
