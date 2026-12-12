@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "sourceCommit": "8af264e46d046ad8669b72ee1b07f4655daa5ad3",
+  "sourceCommit": "f2dad31fd1495bbebb1370cbaae2ef169a4ada72",
   "generator": "tiktools --standalone --json api discover",
   "schemaSha256": "af887720e322e7e26e01ff4aa94ce823162618bbaa05330bfd6b225d61a82bbc",
   "cliHelpSha256": "6b16a03efbe0ccd5ceccdb7225446c1574a5d8ff024a0b8d936757d44b3a0bfa",
@@ -1034,7 +1034,7 @@
     "crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/build.rs": "fcbd1ff3f627a7553fa1704dc6f558998daff8bc256015c37aace62cc49ce584",
     "crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/src/lib.rs": "6857fb107ea6cbd1973d447c48947a8b9148f91bd46fa910ec0e26c517b38dfe",
     "crates/tiktools-plugin-loader/tests/napi_vm.rs": "a87184541ac685dd7495e0c89eeac548738102a88c8b8692e1c821813bc1b698",
-    "crates/tiktools-plugin-loader/tests/napi_vm_native.rs": "3c7411ba04efb1d69a515dd66dfaf733a236870edc197047c3377d1df8960477",
+    "crates/tiktools-plugin-loader/tests/napi_vm_native.rs": "7e6569eef2d984bae7130002f5775543d2f1f5081d1dfabc7d3bd34e8dd4eb37",
     "crates/tiktools-plugin-package/Cargo.toml": "d6f5de53c01ea0db2ad72e68b2204191177a44a5261fe09d53e5c08e9ab3e3da",
     "crates/tiktools-plugin-package/src/archive.rs": "88bd780195b981b64e297a018edecc8305a23e76c2cbde2f7005ccec171acab7",
     "crates/tiktools-plugin-package/src/checksums.rs": "52a5240167460005f9ee7be06c4151b89db51cb5ee7597adf6c263ec6f24ade4",
