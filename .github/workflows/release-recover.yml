@@ -297,7 +297,7 @@ jobs:
         run: bun scripts/task.ts package
 
       # v4.2.2 source is 80c5cb1fbfa45eaeb1c086c71320a15e565d8541.
-      # Build and staging above use only the tag. Packaging below overlays two
+      # Build and staging above use only the tag. Packaging below overlays three
       # reviewed helpers from the separate workflow tooling SHA, after build.
       - name: Post-build packaging overlay (source tag v4.2.2 80c5, separate tooling SHA)
         shell: bash
@@ -321,14 +321,16 @@ jobs:
           test "$(git -C "$tooling" rev-parse HEAD)" = "$RECOVERY_TOOLING_SHA"
           sha256sum target/release/tiktools-desktop > "$RUNNER_TEMP/tiktools-recovery-binary.sha256"
           find release/staging/TikTools -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/tiktools-recovery-staging.sha256"
-          helpers=(scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh scripts/lib/verify-installers.ts)
+          # Jammy ships separate videoconvert and videoscale plugins. The current
+          # helper needs its matching alternatives manifest to recognize both.
+          helpers=(scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh scripts/appimage/gstreamer-plugins.txt scripts/lib/verify-installers.ts)
           for helper in "${helpers[@]}"; do
             cp "$tooling/$helper" "$helper"
             cmp "$tooling/$helper" "$helper"
           done
           while IFS= read -r changed; do
             case "$changed" in
-              scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh|scripts/lib/verify-installers.ts) ;;
+              scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh|scripts/appimage/gstreamer-plugins.txt|scripts/lib/verify-installers.ts) ;;
               *) echo "::error::Unexpected recovery overlay: $changed"; exit 1 ;;
             esac
           done < <(git diff --name-only HEAD)
@@ -365,7 +367,7 @@ jobs:
           test "$(git rev-parse HEAD)" = "$(git rev-parse "$RELEASE_TAG^{commit}")"
           while IFS= read -r changed; do
             case "$changed" in
-              scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh|scripts/lib/verify-installers.ts) ;;
+              scripts/appimage/linuxdeploy-plugin-tiktoolswebkit.sh|scripts/appimage/gstreamer-plugins.txt|scripts/lib/verify-installers.ts) ;;
               *) echo "::error::Unexpected recovery change after packaging: $changed"; exit 1 ;;
             esac
           done < <(git diff --name-only HEAD)
