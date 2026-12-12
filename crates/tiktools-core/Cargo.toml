@@ -55,7 +55,7 @@ live-benchmark = ["native-tiktok"]
 app-update = ["dep:tiktools-app-update"]
 
 [dependencies]
-tiktools-plugin-store = { path = "../tiktools-plugin-store" }
+tiktools-plugin-store.workspace = true
 tiktools-toolchain-contract = { path = "../tiktools-toolchain-contract" }
 tiktools-live = { path = "../tiktools-live" }
 tiktools-app-update = { path = "../tiktools-app-update", optional = true }
@@ -63,8 +63,8 @@ tiktools-aggregation = { path = "../tiktools-aggregation" }
 tiktools-competitions = { path = "../tiktools-competitions" }
 tiktools-collaboration = { path = "../tiktools-collaboration" }
 tiktools-contracts = { path = "../tiktools-contracts" }
-tiktools-plugin-api = { path = "../tiktools-plugin-api" }
-tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk" }
+tiktools-plugin-api.workspace = true
+tiktools-plugin-sdk.workspace = true
 tiktools-plugin-loader = { path = "../tiktools-plugin-loader", default-features = false }
 tiktools-tiktok = { path = "../tiktools-tiktok", optional = true }
 tiktools-plugin-installer = { path = "../tiktools-plugin-installer", optional = true }

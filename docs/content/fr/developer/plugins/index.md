@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
-translationRevision: "f9027ea5a3a6f6d409fc6977c7c6880604d0a8382f6033ba27c3eb5e2798e76a"
+sourceRevision: "b62d8ba1a165e7cc1a947577add3d6e53c824c7a5a241052cef90338fa5ba534"
+translationRevision: "32e8de90f5f3e0de7d43e896faef865adb19caeb541d631ecc6bd3cf7717ec92"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Choisir la plus petite frontière de plugin répondant à votre intégration. Ti
 3. Déclarez les [permissions et l’interface](permissions-ui.md) pour que l’hôte puisse examiner les effets et afficher la configuration.
 4. Consultez l’[empaquetage et le registre](packaging-registry.md) pour l’intégrité, la confiance de l’éditeur et la politique de mise à jour.
 
-L’autorité Rust de bas niveau est `crates/tiktools-plugin-api` : validation du manifeste, protocole et contrats d’interface. `crates/tiktools-plugin-sdk` fournit l’interface de création Rust ; `packages/plugin-sdk` contient les utilitaires TypeScript et le [schéma pour l’éditeur](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). Le chargement à l’exécution appartient à `crates/tiktools-plugin-loader`, pas à l’interface.
+L’autorité Rust de bas niveau est [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api) : validation du manifeste, protocole et contrats d’interface. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) fournit l’interface de création Rust ; `packages/plugin-sdk` contient les utilitaires TypeScript et le [schéma pour l’éditeur](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). Le chargement à l’exécution appartient à `crates/tiktools-plugin-loader`, pas à l’interface.
 
 ## Comprendre les contributions {#understand-contributions}
 

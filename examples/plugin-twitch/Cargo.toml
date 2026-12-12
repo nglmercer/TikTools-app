@@ -11,7 +11,7 @@ path = "src/main.rs"
 
 [dependencies]
 tiktools-live = { path = "../../crates/tiktools-live" }
-tiktools-plugin-sdk = { path = "../../crates/tiktools-plugin-sdk" }
+tiktools-plugin-sdk = { git = "https://github.com/RemakeLive/tiktools-plugin-sdk.git", rev = "88363b3eaad85ac45036e93b1074e9748df134b7" }
 tiktools-tls = { path = "../../crates/tiktools-tls", features = ["ring"] }
 serde_json = "1"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util"] }

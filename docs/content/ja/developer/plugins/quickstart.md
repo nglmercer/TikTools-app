@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "34310c1e9c4efa4e7ac4d973d81f047de999ef7ffe5902be5ca89c7c1037d3db"
-translationRevision: "0732573e287106e530a255fc1c91a4d0f0d352d7d22c0d8392e0882f4b3fb7a6"
+sourceRevision: "c2456e22c31e6ec81b004f023a76febaa052c09b30aa8d75de3af867dfa59a44"
+translationRevision: "769d77390748679475e29a0d0115a1aac2b22ff401456f9ed93895c670459c4f"
 order: 250
 ---
 
@@ -71,8 +71,8 @@ export default definePlugin({
 Rust では独立ディレクトリに `process-rust` または `native-rust` を生成します。両方 SDK の `Plugin` trait を実装して `ActionResult::summary` を返し、プロセス版は `tiktools_process_plugin!`、ネイティブ版は `tiktools_export_native_plugin!` と `cdylib` を使います。ネイティブ ABI・信頼は対象固有でホスト内実行です。devkit の target 構文でビルドし、生成入口パスを保持して私用ホストで試します。クラッシュ分離が適するならプロセス版を選びます。
 
 ```sh
-tiktools-plugin new acme.process --template process-rust --sdk-path /absolute/path/TikTools/crates/tiktools-plugin-sdk --dir acme-process
-tiktools-plugin new acme.native --template native-rust --sdk-path /absolute/path/TikTools/crates/tiktools-plugin-sdk --dir acme-native
+tiktools-plugin new acme.process --template process-rust --sdk-path /absolute/path/tiktools-plugin-sdk/crates/tiktools-plugin-sdk --dir acme-process
+tiktools-plugin new acme.native --template native-rust --sdk-path /absolute/path/tiktools-plugin-sdk/crates/tiktools-plugin-sdk --dir acme-native
 tiktools-plugin build acme-process --release
 tiktools-plugin validate acme-process --publish
 tiktools-plugin build acme-native --release

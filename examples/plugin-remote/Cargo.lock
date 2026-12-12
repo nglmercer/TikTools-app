@@ -599,6 +599,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-api"
 version = "4.7.0"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3eaad85ac45036e93b1074e9748df134b7#88363b3eaad85ac45036e93b1074e9748df134b7"
 dependencies = [
  "schemars",
  "semver",
@@ -612,10 +613,12 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-macros"
 version = "4.7.0"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3eaad85ac45036e93b1074e9748df134b7#88363b3eaad85ac45036e93b1074e9748df134b7"
 
 [[package]]
 name = "tiktools-plugin-sdk"
 version = "4.7.0"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3eaad85ac45036e93b1074e9748df134b7#88363b3eaad85ac45036e93b1074e9748df134b7"
 dependencies = [
  "serde",
  "serde_json",
@@ -628,6 +631,7 @@ dependencies = [
 [[package]]
 name = "tiktools-plugin-store"
 version = "4.7.0"
+source = "git+https://github.com/RemakeLive/tiktools-plugin-sdk.git?rev=88363b3eaad85ac45036e93b1074e9748df134b7#88363b3eaad85ac45036e93b1074e9748df134b7"
 dependencies = [
  "serde",
  "serde_json",

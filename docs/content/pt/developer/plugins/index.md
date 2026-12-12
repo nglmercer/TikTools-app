@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "d30984a44b20da2b68b6ba2f34370d87c2cb7f039095ebb015f1aa34f44759b3"
-translationRevision: "aef5875f9b29dd0b60e29f43fb32635e397fd7b16becf18568b958abd72d30b9"
+sourceRevision: "b62d8ba1a165e7cc1a947577add3d6e53c824c7a5a241052cef90338fa5ba534"
+translationRevision: "bcd3b8f90f6d5e3642f3c70a0d35cef77b91c325da637716ba053dd73ea81187"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ Escolha o menor limite de plugin que atenda à sua integração. O TikTools desc
 3. Declare [permissões e interface](permissions-ui.md) para que o host possa revisar efeitos e renderizar a configuração.
 4. Use [empacotamento e registro](packaging-registry.md) para integridade, confiança no publicador e política de atualização.
 
-A autoridade Rust de baixo nível é `crates/tiktools-plugin-api`: validação de manifestos, protocolo e contratos de interface. `crates/tiktools-plugin-sdk` oferece a superfície Rust de autoria; `packages/plugin-sdk` contém auxiliares TypeScript e o [esquema do editor](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). O carregamento do ambiente de execução pertence a `crates/tiktools-plugin-loader`, não ao frontend.
+A autoridade Rust de baixo nível é [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api): validação de manifestos, protocolo e contratos de interface. [`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) oferece a superfície Rust de autoria; `packages/plugin-sdk` contém auxiliares TypeScript e o [esquema do editor](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). O carregamento do ambiente de execução pertence a `crates/tiktools-plugin-loader`, não ao frontend.
 
 ## Entenda as contribuições {#understand-contributions}
 

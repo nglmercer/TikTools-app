@@ -37,7 +37,6 @@ try {
     }
   }
   report(cargoTest(['-p', 'tiktools-core', '--features', 'persistence,native-tiktok,http']).status === 0, 'core with CLI capabilities');
-  report(cargoTest(['-p', 'tiktools-plugin-sdk', '--features', 'http-client']).status === 0, 'plugin SDK and native TLS initialization');
 
   if (hostTriple().includes('android')) {
     report(
