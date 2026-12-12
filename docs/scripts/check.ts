@@ -3,7 +3,8 @@ import { dirname, resolve } from 'node:path';
 import { contentRoot, metadataErrors, readArticles } from './content.ts';
 import { migrationErrors } from './migration.ts';
 import { parseDemoOptions } from '../../src/web/demo/scenarios.ts';
-import { demoTourScenarios, demoTutorialIds, type DemoTourId } from '../../src/web/demo/tours.ts';
+import { demoTourScenarios, type DemoTourId } from '../../src/web/demo/tours.ts';
+import { tourCoverageErrors } from './tour-coverage.ts';
 import { checkControlContract } from './control-contract.ts';
 
 const args = process.argv.slice(2);
@@ -64,9 +65,7 @@ for (const article of articles) {
   }
 }
 // Every tour the in-app catalog offers in the demo must also be explained in the docs, in every language.
-for (const [locale, ids] of embeddedTours) {
-  for (const id of demoTutorialIds) if (!ids.has(id)) errors.push(`${locale}: guided tour ${id} is not embedded in any article (add a <TourFrame id="${id}">)`);
-}
+errors.push(...tourCoverageErrors(embeddedTours));
 if (!args.includes('--content-only')) {
   errors.push(...await migrationErrors(resolve(import.meta.dirname, '../..')));
 }

@@ -2,7 +2,7 @@ import { appendFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
-export const fullScope = () => ({ frontend: true, rust: true, msrv: true, desktop: true, pluginRuntime: true });
+export const fullScope = () => ({ docs: true, frontend: true, rust: true, msrv: true, desktop: true, pluginRuntime: true });
 const emptyScope = () => Object.fromEntries(Object.keys(fullScope()).map((key) => [key, false]));
 
 /** Unknown paths and failed comparisons run every existing gate. Native suites
@@ -11,6 +11,7 @@ export function scopeForPaths(paths) {
   const scope = emptyScope();
   for (const path of paths) {
     if (typeof path !== 'string' || !path || path.includes('..') || path.includes('\\')) return fullScope();
+    if (/^(docs\/|src\/web\/(demo|features\/guided-help|shared\/(i18n|api)|entities\/rule-template)\/)/.test(path)) scope.docs = true;
     if (path.startsWith('docs/examples/')) { scope.frontend = true; continue; }
     if (path.startsWith('docs/') || /^(README|CONTRIBUTING|CHANGELOG|LICENSE)(\.[^/]*)?$/.test(path)) continue;
     if (path === '.github/workflows/site.yml') continue; // Explicit manual site gate.
@@ -24,8 +25,10 @@ export function scopeForPaths(paths) {
   return scope;
 }
 
-export function eventComparison(eventName, event) {
-  if (eventName === 'pull_request') return { base: event.pull_request?.base?.sha, head: event.pull_request?.head?.sha };
+export function eventComparison(eventName, event, testedSha) {
+  // GitHub tests the synthetic merge. Comparing with the contributor's
+  // branch tip also counts unrelated changes that landed on the base (#212).
+  if (eventName === 'pull_request') return { base: event.pull_request?.base?.sha, head: testedSha };
   if (eventName === 'push') return { base: event.before, head: event.after };
   return null;
 }
@@ -34,7 +37,7 @@ export function selectScope({ eventName, forceFull = false, suite, changedPaths 
   if (forceFull || suite === 'full') return fullScope();
   if (eventName === 'workflow_dispatch') {
     if (suite === 'frontend') return { ...emptyScope(), frontend: true };
-    if (suite === 'native') return { ...fullScope(), frontend: false };
+    if (suite === 'native') return { ...fullScope(), docs: false, frontend: false };
     return fullScope();
   }
   return Array.isArray(changedPaths) ? scopeForPaths(changedPaths) : fullScope();
@@ -58,7 +61,7 @@ function comparePaths(comparison) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const eventName = process.env.GITHUB_EVENT_NAME;
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
-  const changedPaths = comparePaths(eventComparison(eventName, event));
+  const changedPaths = comparePaths(eventComparison(eventName, event, process.env.GITHUB_SHA));
   const scope = selectScope({ eventName, forceFull: process.env.CI_FORCE_FULL === 'true', suite: process.env.CI_SUITE, changedPaths });
   const output = Object.entries(scope).map(([key, value]) => `${key}=${value}`).join('\n') + '\n';
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);

@@ -70,13 +70,17 @@ fn fixture_crate_dir() -> PathBuf {
 /// Scratch space under the workspace target directory: `/tmp` may be a
 /// small or full tmpfs on CI workers, while the target directory is known
 /// to have room for build outputs.
-fn scratch_root(label: &str) -> PathBuf {
-    let target_dir = std::env::var_os("CARGO_TARGET_DIR")
+fn scratch_dir() -> PathBuf {
+    std::env::var_os("CARGO_TARGET_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target"));
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target"))
+        .join("test-scratch")
+}
+
+fn scratch_root(label: &str) -> PathBuf {
     let id = STAGE_COUNTER.fetch_add(1, Ordering::AcqRel);
-    target_dir.join(format!(
-        "test-scratch/napi-vm-native-{label}-{}-{id}",
+    scratch_dir().join(format!(
+        "napi-vm-native-{label}-{}-{id}",
         std::process::id()
     ))
 }
@@ -99,7 +103,9 @@ fn copy_dir(source: &Path, target: &Path) {
 /// download on cold caches exactly like any other cargo build.
 fn native_library() -> &'static Path {
     BUILD_ONCE.get_or_init(|| {
-        let target_dir = scratch_root("fixture-target");
+        // nextest launches a process per case. Let Cargo lock and freshness-check
+        // one target directory. Each guest still gets its own copy of the bytes.
+        let target_dir = scratch_dir().join("napi-vm-native-fixture-target");
         let output = std::process::Command::new("cargo")
             .args(["build", "--locked", "--release", "--manifest-path"])
             .arg(fixture_crate_dir().join("Cargo.toml"))

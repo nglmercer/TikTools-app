@@ -16,8 +16,15 @@ const vendor = join(root, 'crates/tiktools-core/vendor/plugin-ui');
 // The hosted subpath stays stable for plugins compiled without a package bundler.
 const tourBundle = Bun.resolveSync('@remakelive/tour-engine', join(root, 'packages/plugin-ui'));
 const hostedTour = join(vendor, 'tour.js');
+// The host serves exactly one module at the public tour URL. Byte parity
+// alone would also accept a facade referencing unserved sibling modules.
+const tourBytes = readFileSync(tourBundle);
+const tourModule = new Bun.Transpiler({ loader: 'js' }).scan(tourBytes.toString());
+if (tourModule.imports.length || !tourModule.exports.includes('startTour')) {
+  throw new Error('The hosted tour must export startTour and bundle all runtime imports.');
+}
 if (process.argv.includes('--check-tour')) {
-  if (!readFileSync(tourBundle).equals(readFileSync(hostedTour))) {
+  if (!tourBytes.equals(readFileSync(hostedTour))) {
     throw new Error('Hosted tour engine is stale. Run bun run build:plugin-ui-host-resources.');
   }
   process.exit(0);
