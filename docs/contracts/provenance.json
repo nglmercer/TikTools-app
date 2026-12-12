@@ -979,7 +979,7 @@
     "crates/tiktools-plugin-loader/src/manager/shutdown.rs": "a6e70b803fd702160554809c9d4d0381eab737b5b4b248f7b8d7b1d267fe2e0a",
     "crates/tiktools-plugin-loader/src/manager/startup.rs": "1c3e8498a51f0d094946ce276e7b12ccc6d44d2b61677635c566df7cb736112a",
     "crates/tiktools-plugin-loader/src/native.rs": "7ebe138c689ba8c9e31d42777c67ae072a1934838e7bc92fa5371869c06e7124",
-    "crates/tiktools-plugin-loader/src/process.rs": "9bc458e30405b78a56346f4b3dc632d043c73c7d6f1d0d8d7ae99f3bc6d9514f",
+    "crates/tiktools-plugin-loader/src/process.rs": "3765199a337e21c8cae13d1fb96937b85747d4b414037fcef2b29f85a5965e6c",
     "crates/tiktools-plugin-loader/src/quickjs/events.rs": "5284f944fd8553152d9f9929454f8c9f48d63554f808a5df62c014a91ce52745",
     "crates/tiktools-plugin-loader/src/quickjs/host.rs": "4aafb8637b486db83248f5fc4afab46910bae68bfc0b1542ba7889537d01c4ef",
     "crates/tiktools-plugin-loader/src/quickjs/mod.rs": "275443bca0ebc99eda1102d3a518ca7f1682245a8a19d4647473e87589b055fb",

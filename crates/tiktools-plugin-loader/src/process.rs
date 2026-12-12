@@ -1004,16 +1004,34 @@ mod tests {
         assert!(message.ends_with('…'));
     }
 
+    // Keep both pipe ends open without replying, and leave no descendant
+    // with inherited handles when the loader terminates the fixture.
+    fn silent_child_command() -> Command {
+        if cfg!(windows) {
+            let mut command = Command::new("powershell.exe");
+            // Start-Sleep is built in. In particular, don't spawn cmd.exe
+            // around another process such as ping.exe; killing cmd.exe
+            // wouldn't close handles still held by its child.
+            command.args([
+                "-NoLogo",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "Start-Sleep -Seconds 30",
+            ]);
+            command
+        } else {
+            let mut command = Command::new("sh");
+            // Some shells can otherwise run the last command in a separate
+            // process, and a redirected reader can close stdout too early.
+            command.args(["-c", "exec sleep 30"]);
+            command
+        }
+    }
+
     #[test]
     fn terminated_child_can_be_reaped_after_failure() {
-        let child = if cfg!(windows) {
-            Command::new("cmd")
-                .args(["/C", "ping -n 30 127.0.0.1 > NUL"])
-                .spawn()
-                .unwrap()
-        } else {
-            Command::new("sh").args(["-c", "sleep 30"]).spawn().unwrap()
-        };
+        let child = silent_child_command().spawn().unwrap();
         let mut instance = ProcessPluginInstance {
             id: "test".to_owned(),
             child,
@@ -1070,27 +1088,12 @@ mod tests {
 
     #[test]
     fn timed_out_call_fails_open_and_leaves_the_child_for_reclaim() {
-        let mut child = if cfg!(windows) {
-            Command::new("cmd")
-                .args(["/C", "ping -n 30 127.0.0.1 > NUL"])
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::null())
-                .spawn()
-                .unwrap()
-        } else {
-            // Keep stdout open without answering. Termux's shell can exec
-            // a final redirected command directly, so `cat > /dev/null`
-            // closes the response pipe early instead of exercising timeout.
-            // Explicit exec also prevents leaving a sleeping descendant.
-            Command::new("sh")
-                .args(["-c", "exec sleep 30"])
-                .stdin(Stdio::piped())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::null())
-                .spawn()
-                .unwrap()
-        };
+        let mut child = silent_child_command()
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
         let stdin = child.stdin.take().expect("piped plugin stdin");
         let stdout = child.stdout.take().expect("piped plugin stdout");
         let mut instance = ProcessPluginInstance {
