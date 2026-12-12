@@ -754,6 +754,7 @@ impl DatabaseManager {
         Ok(values)
     }
     /// Monotonic write counter of the automation library (see the schema triggers).
+    #[cfg(any(test, feature = "cloud-auth"))]
     pub(crate) fn automation_library_version(&self) -> Result<i64, DatabaseError> {
         let db = self.open(&self.automation_path())?;
         Ok(db.query_row(
@@ -767,6 +768,7 @@ impl DatabaseManager {
     /// app-state value once when no automation-database value exists. The raw
     /// JSON is deliberately not interpreted here: the control layer owns its
     /// schema, while this boundary owns placement and bounded storage.
+    #[cfg(any(test, feature = "cloud-auth"))]
     pub(crate) fn automation_library_sync_state_load_or_migrate(
         &self,
         legacy_key: &str,
@@ -823,6 +825,7 @@ impl DatabaseManager {
     /// therefore never becomes part of the agreed base by accident. Returning
     /// `false` is a fence miss, not corruption; the next sync pass recomputes
     /// from the older base.
+    #[cfg(any(test, feature = "cloud-auth"))]
     pub(crate) fn automation_library_sync_state_advance(
         &self,
         expected_library_version: i64,
@@ -874,6 +877,7 @@ impl DatabaseManager {
     /// Sync merge input and its monotonic fence from one read transaction.
     /// Keeping these together avoids treating a write that was already part of
     /// the merge input as a concurrent write during commit.
+    #[cfg(feature = "cloud-auth")]
     pub(crate) fn automation_library_sync_snapshot(
         &self,
     ) -> Result<(OwnerLibraryCatalog, String, Versioned<Value>, i64), DatabaseError> {
@@ -1113,6 +1117,7 @@ impl DatabaseManager {
     }
 
     /// Checks a catalog against the same rules a write applies, without writing it.
+    #[cfg(feature = "cloud-auth")]
     pub(crate) fn check_automation_catalog(
         &self,
         catalog: &OwnerLibraryCatalog,

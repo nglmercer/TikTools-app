@@ -24,6 +24,7 @@ use std::collections::{BTreeMap, BTreeSet};
 /// One record-level change selected by a Cloud library merge. `None` removes
 /// the record; `Some` creates or updates it. Ordering is enforced by the batch
 /// applier: event removals, action removals, action writes, then event writes.
+#[cfg(any(test, feature = "cloud-auth"))]
 pub(crate) struct AutomationLibrarySyncChange {
     pub(crate) kind: AutomationKind,
     pub(crate) id: String,
@@ -33,6 +34,7 @@ pub(crate) struct AutomationLibrarySyncChange {
 /// Fenced local half of one Cloud library merge. The fence is the monotonic
 /// library write counter captured with the merge input; the catalog revision is
 /// retained as a second, clearer fence for catalog replacement failures.
+#[cfg(any(test, feature = "cloud-auth"))]
 pub(crate) struct AutomationLibrarySyncBatch {
     pub(crate) fence_version: i64,
     pub(crate) expected_catalog_revision: i64,
@@ -40,6 +42,7 @@ pub(crate) struct AutomationLibrarySyncBatch {
     pub(crate) changes: Vec<AutomationLibrarySyncChange>,
 }
 
+#[cfg(any(test, feature = "cloud-auth"))]
 pub(crate) struct AutomationLibrarySyncBatchResult {
     /// Write counter after the transaction. Sync stores this exact value in
     /// its next base only if no later local write has moved it.
@@ -750,6 +753,7 @@ impl DatabaseManager {
     /// counter has not moved. Keeping the base slightly behind is safe; writing
     /// it too far ahead can make remote state look like a new authoritative
     /// change on the next pass.
+    #[cfg(any(test, feature = "cloud-auth"))]
     pub(crate) fn apply_automation_library_sync_batch(
         &self,
         input: AutomationLibrarySyncBatch,
