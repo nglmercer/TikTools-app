@@ -276,9 +276,10 @@ jobs:
           test "$(git -C recovery-tools rev-parse HEAD)" = "$TOOLING_SHA"
           mv recovery-tools "$RUNNER_TEMP/tiktools-recovery-tooling"
 
+      # Use the platform shell. Git Bash prepends its own link.exe to PATH
+      # on Windows, shadowing the MSVC linker required by cargo install.
       - name: Install pinned cargo-packager
-        shell: bash
-        run: node "$RUNNER_TEMP/tiktools-recovery-tooling/scripts/ensure-cargo-packager.mjs"
+        run: node "${{ runner.temp }}/tiktools-recovery-tooling/scripts/ensure-cargo-packager.mjs"
 
       - name: Validate compiled desktop version before packaging
         env:
