@@ -31,9 +31,28 @@ describe('shared script tooling', () => {
     });
   });
 
-  test('hashes bytes and parses GitHub remotes', () => {
+  test('hashes bytes', () => {
     expect(sha256Bytes('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
-    expect(parseGitHubRepository('https://github.com/owner/repo.git')).toBe('owner/repo');
-    expect(parseGitHubRepository('git@github.com:owner/repo.git')).toBe('owner/repo');
+  });
+
+  test('recognizes GitHub fetch and push URLs without truncating dotted names', () => {
+    for (const prefix of ['https://github.com/', 'git@github.com:', 'ssh://git@github.com/']) {
+      for (const suffix of ['', '/', '.git', '.git/']) {
+        for (const slug of ['owner/repo', 'owner/repo.with.dots', 'owner/.github']) {
+          expect(parseGitHubRepository(prefix + slug + suffix)).toBe(slug);
+        }
+      }
+    }
+  });
+
+  test('rejects foreign hosts and nested paths even if they contain github.com', () => {
+    for (const url of [
+      'https://example.com/o/r',
+      'git@notgithub.com:o/r',
+      'https://other.org/github.com/o/r',
+      'https://github.com/o/r/issues',
+    ]) {
+      expect(parseGitHubRepository(url)).toBeNull();
+    }
   });
 });

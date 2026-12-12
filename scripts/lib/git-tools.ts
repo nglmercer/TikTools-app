@@ -15,6 +15,6 @@ export function workingTreeDirty(root: string, excludePaths: readonly string[] =
 
 /** Parse owner/repo from the common HTTPS and SSH GitHub remote forms. */
 export function parseGitHubRepository(url: string): string | null {
-  const match = url.match(/github\.com[:/]([^/]+\/[^/.]+?)(?:\.git)?\/?$/);
+  const match = url.match(/^(?:https?:\/\/github\.com\/|ssh:\/\/(?:git@)?github\.com\/|git@github\.com:)([\w-]+\/[\w.-]+?)(?:\.git)?\/?$/i);
   return match?.[1] ?? null;
 }

@@ -12,6 +12,7 @@
  * Usage: bun scripts/task.ts release cut v4.5.3
  */
 import { resolve } from 'node:path';
+import { parseGitHubRepository } from './lib/git-tools.ts';
 
 const repositoryRoot = resolve(import.meta.dir, '..');
 
@@ -51,9 +52,7 @@ const tag = `v${version}`;
 const CANONICAL_RELEASE_REPOSITORY = 'RemakeLive/TikTools-app';
 
 function parseRemoteRepo(remote: string, url: string): string {
-  const match = url.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/);
-  if (!match) fail(`cannot parse owner/repo from ${remote} url: ${url}`);
-  return match[1]!;
+  return parseGitHubRepository(url) ?? fail(`cannot parse owner/repo from ${remote} url: ${url}`);
 }
 
 async function resolvedRemoteRepo(remote: string): Promise<string> {
