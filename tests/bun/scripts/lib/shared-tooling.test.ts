@@ -36,7 +36,7 @@ describe('shared script tooling', () => {
   });
 
   test('recognizes GitHub fetch and push URLs without truncating dotted names', () => {
-    for (const prefix of ['https://github.com/', 'git@github.com:', 'ssh://git@github.com/']) {
+    for (const prefix of ['https://github.com/', 'https://maintainer@github.com/', 'git@github.com:', 'ssh://git@github.com/']) {
       for (const suffix of ['', '/', '.git', '.git/']) {
         for (const slug of ['owner/repo', 'owner/repo.with.dots', 'owner/.github']) {
           expect(parseGitHubRepository(prefix + slug + suffix)).toBe(slug);
@@ -48,6 +48,8 @@ describe('shared script tooling', () => {
   test('rejects foreign hosts and nested paths even if they contain github.com', () => {
     for (const url of [
       'https://example.com/o/r',
+      'https://github.com@other.org/o/r',
+      'https://other.org?name=@github.com/o/r',
       'git@notgithub.com:o/r',
       'https://other.org/github.com/o/r',
       'https://github.com/o/r/issues',

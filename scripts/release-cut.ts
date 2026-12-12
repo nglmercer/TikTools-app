@@ -52,7 +52,7 @@ const tag = `v${version}`;
 const CANONICAL_RELEASE_REPOSITORY = 'RemakeLive/TikTools-app';
 
 function parseRemoteRepo(remote: string, url: string): string {
-  return parseGitHubRepository(url) ?? fail(`cannot parse owner/repo from ${remote} url: ${url}`);
+  return parseGitHubRepository(url) ?? fail(`cannot parse owner/repo from ${remote} url`);
 }
 
 async function resolvedRemoteRepo(remote: string): Promise<string> {
