@@ -30,16 +30,23 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       RELEASE_TAG: ${{ inputs.tag }}
+      TIKTOOLS_RELEASE_MANIFESTS: recovery-source
       RELEASE_REPO: ${{ vars.RELEASE_REPO || github.repository }}
       GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
       HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN != '' }}
       TIKTOOLS_UPDATE_PUBLIC_KEY: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY }}
     steps:
       - name: Check publication configuration
+        env:
+          HAS_SIGNING_KEY: ${{ secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY != '' && secrets.CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD != '' }}
         run: |
           set -euo pipefail
           if [[ ! "$RELEASE_TAG" =~ ^v[^/]+$ ]]; then
             echo "::error::tag must be a v-prefixed release tag"
+            exit 1
+          fi
+          if [ "$HAS_SIGNING_KEY" != "true" ]; then
+            echo "::error::The signing key and password must be configured before feed recovery"
             exit 1
           fi
           if [ -z "$TIKTOOLS_UPDATE_PUBLIC_KEY" ]; then
@@ -51,16 +58,32 @@ jobs:
             exit 1
           fi
 
-      - name: Check out repository
+      - name: Check out current signing and publication tools
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Read version manifests from the published release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          repository: ${{ env.RELEASE_REPO }}
+          token: ${{ env.GH_TOKEN }}
+          ref: refs/tags/${{ inputs.tag }}
+          path: recovery-source
+          sparse-checkout: |
+            /Cargo.toml
+            /package.json
+            /Packager.toml
+          sparse-checkout-cone-mode: false
 
       - name: Set up Bun
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: ${{ env.BUN_VERSION }}
 
-      - name: Install frontend dependencies from the lockfile
-        run: bun ci
+      - name: Verify tag and version manifests before downloading the release
+        run: bun scripts/check-version.ts --source "$TIKTOOLS_RELEASE_MANIFESTS"
 
       - name: Install current Rust
         run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
