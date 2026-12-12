@@ -17,7 +17,7 @@ on:
       suite:
         description: 'Run only the required validation domain; full preserves every gate'
         type: choice
-        options: [frontend, native, full]
+        options: [docs, frontend, native, full]
         default: full
 
 permissions:

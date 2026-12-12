@@ -22,7 +22,7 @@ test('accepts full, docs-only and explicitly selected CI plans', () => {
   const docs = scopeForPaths(['docs/content/es/user/live/feed.md']);
   assert.doesNotThrow(() => requireSelectedChecks(dependencyResults(docs)));
   assert.doesNotThrow(() => requireSelectedChecks(dependencyResults()));
-  for (const suite of ['frontend', 'native', 'full']) {
+  for (const suite of ['docs', 'frontend', 'native', 'full']) {
     const scope = selectScope({ eventName: 'workflow_dispatch', suite });
     assert.doesNotThrow(() => requireSelectedChecks(dependencyResults(scope)));
   }
