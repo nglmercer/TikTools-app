@@ -24,6 +24,14 @@ export function shouldCheckLiveFeed({ eventName, forceFull = false, suite, chang
   return !Array.isArray(changedPaths) || changedPaths.some((path) => !isComparisonPath(path) || liveFeedCheckPaths.has(path));
 }
 
+// Keep the ten-run Windows regression beside the affected fixture. For an
+// explicit unrelated suite, do not add a native probe.
+export function shouldCheckPluginTimeoutFixture({ suite, changedPaths }) {
+  if (suite === 'docs' || suite === 'frontend') return false;
+  return Array.isArray(changedPaths)
+    && changedPaths.includes('crates/tiktools-plugin-loader/src/process.rs');
+}
+
 /** Unknown paths and failed comparisons run every existing gate. Native suites
  * remain complete and serial; only changes proven to be frontend/docs can omit them. */
 export function scopeForPaths(paths) {
@@ -84,7 +92,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
   const changedPaths = comparePaths(eventComparison(eventName, event, process.env.GITHUB_SHA));
   const selection = { eventName, forceFull: process.env.CI_FORCE_FULL === 'true', suite: process.env.CI_SUITE, changedPaths };
-  const outputs = { ...selectScope(selection), checkLiveFeed: shouldCheckLiveFeed(selection) };
+  const outputs = {
+    ...selectScope(selection),
+    checkLiveFeed: shouldCheckLiveFeed(selection),
+    checkPluginTimeoutFixture: shouldCheckPluginTimeoutFixture(selection),
+  };
   const output = Object.entries(outputs).map(([key, value]) => `${key}=${value}`).join('\n') + '\n';
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, output);
   console.log(output.trim());

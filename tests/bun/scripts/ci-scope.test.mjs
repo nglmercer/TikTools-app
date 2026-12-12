@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckLiveFeed } from '../../../scripts/ci-scope.mjs';
+import { eventComparison, fullScope, scopeForPaths, selectScope, shouldCheckLiveFeed, shouldCheckPluginTimeoutFixture } from '../../../scripts/ci-scope.mjs';
 
 test('content, translations and checker changes run only documentation checks', () => {
   for (const path of ['docs/content/es/user/live/feed.md', 'docs/scripts/check.ts', 'docs/locales.ts', 'docs/package.json']) {
@@ -108,4 +108,24 @@ test('the workflow runs the bounded feed regression inside the selector job', ()
   const changes = workflow.split('\n  changes:\n')[1].split('\n  docs:\n')[0];
   assert.match(changes, /if: steps\.scope\.outputs\.checkLiveFeed != 'false'/);
   assert.match(changes, /timeout-minutes: 1\s+run: bash tests\/shell\/verify-live-feed\.sh/);
+});
+
+test('Windows fixture stress only applies when the process implementation changed', () => {
+  const fixture = 'crates/tiktools-plugin-loader/src/process.rs';
+  assert.equal(shouldCheckPluginTimeoutFixture({ changedPaths: [fixture, 'docs/internal/forge/workflows.md'] }), true);
+  assert.equal(shouldCheckPluginTimeoutFixture({ changedPaths: ['crates/tiktools-plugin-loader/src/lib.rs'] }), false);
+  assert.equal(shouldCheckPluginTimeoutFixture({}), false);
+  for (const suite of ['docs', 'frontend']) {
+    assert.equal(shouldCheckPluginTimeoutFixture({ suite, changedPaths: [fixture] }), false);
+  }
+});
+
+test('the bounded Windows fixture stress precedes existing full runtime tests', () => {
+  const workflow = readFileSync('.github/workflows/ci.yml', 'utf8');
+  const pluginRuntime = workflow.split('\n  plugin-runtime:\n')[1].split('\n  desktop:\n')[0];
+  const [stress, normal] = pluginRuntime.split('      - name: Test plugin loader and Node-API host');
+  assert.match(stress, /if: runner\.os == 'Windows' && needs\.changes\.outputs\.checkPluginTimeoutFixture == 'true'\s+timeout-minutes: 5/);
+  assert.match(stress, /leak-timeout = \{ period = "200ms", result = "fail" \}/);
+  assert.match(stress, /--no-tests fail --retries 0 --stress-count 10 -E 'test\(=process::tests::timed_out_call_fails_open_and_leaves_the_child_for_reclaim\)'/);
+  assert.match(normal, /nextest run -p tiktools-plugin-loader --locked\s+node .* test -p tiktools-plugin-loader --locked --doc/);
 });
