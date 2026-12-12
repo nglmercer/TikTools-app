@@ -92,7 +92,13 @@ async function frontendLint(): Promise<void> {
   // `src` runs in its own invocation: the vize bridge mishandles HTML-bearing
   // trees combined with other targets (upstream-reported). Standalone HTML was
   // never linted by the retired eslint pipeline either.
-  await tool('oxlint-vize', '-c', '.oxlintrc.json', '--deny-warnings', 'src');
+  // `src` also uses the overrides-free config: with any `overrides` block the
+  // bridge exits 1 with "ConfigOverrides: configuration overrides are
+  // unqualified" after reporting zero diagnostics (upstream
+  // https://github.com/ubugeeei-prod/vize/issues/14747, tracked locally in
+  // https://github.com/RemakeLive/TikTools-app/issues/159). The other targets
+  // keep the full config, so the test overrides still apply there.
+  await tool('oxlint-vize', '-c', '.oxlintrc.src.json', '--deny-warnings', 'src');
   await tool('oxlint-vize', '-c', '.oxlintrc.json', '--deny-warnings', 'scripts', 'tests/unit', 'tests/e2e', 'tests/site', 'tests/shared', 'tests/bun', 'packages', 'vite.config.ts', 'vitest.config.ts', 'vitest.widgets.config.ts');
   await script('lint-custom.ts');
   // The gate typecheck is the native TypeScript 7.1 beta through Vize's
