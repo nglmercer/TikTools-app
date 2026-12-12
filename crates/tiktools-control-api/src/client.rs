@@ -378,16 +378,16 @@ async fn reader_task(
     pending: PendingMap,
     events: tokio::sync::broadcast::Sender<ControlEvent>,
 ) {
-    let mut line = Vec::with_capacity(4096);
+    let mut line = transport::CappedLine::owner_response();
     loop {
-        match transport::read_capped_owner_response_line(&mut reader, &mut line).await {
+        match line.read(&mut reader).await {
             Ok(None) => {
                 tracing::debug!("control IPC stream closed by host");
                 break;
             }
             Ok(Some(transport::LineOutcome::Ok)) => {}
             Ok(Some(transport::LineOutcome::TooLarge)) => {
-                let prefix = String::from_utf8_lossy(&line);
+                let prefix = String::from_utf8_lossy(line.as_bytes());
                 if let RpcId::Number(id) = RpcId::extract_from_prefix(&prefix) {
                     if let Some(sender) =
                         recover_mutex(&pending, "control client pending").remove(&id)
@@ -409,7 +409,7 @@ async fn reader_task(
                 break;
             }
         }
-        let Ok(line) = std::str::from_utf8(&line) else {
+        let Ok(line) = std::str::from_utf8(line.as_bytes()) else {
             tracing::warn!("control IPC stream contains invalid UTF-8");
             break;
         };

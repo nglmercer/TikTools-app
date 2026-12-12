@@ -56,85 +56,78 @@ pub(crate) enum LineOutcome {
 /// hanging it until timeout. Must cover the `{"jsonrpc","id",...}` prefix.
 const ID_PREFIX_RECOVERY_BYTES: usize = 256;
 
-/// Reads one local-Owner line under the finite library request ceiling. After
-/// parsing, `execute_line` enforces the ordinary limit for every other method.
-/// Overlong
-/// lines are discarded through the terminator so framing stays aligned,
-/// keeping only an id-recovery prefix in `line`.
-pub(crate) async fn read_capped_line<R>(
-    reader: &mut R,
-    line: &mut Vec<u8>,
-) -> std::io::Result<Option<LineOutcome>>
-where
-    R: AsyncBufRead + Unpin,
-{
-    read_capped_line_with_limit(reader, line, MAX_OWNER_LIBRARY_REQUEST_BYTES).await
-}
-
-pub(crate) async fn read_capped_owner_response_line<R>(
-    reader: &mut R,
-    line: &mut Vec<u8>,
-) -> std::io::Result<Option<LineOutcome>>
-where
-    R: AsyncBufRead + Unpin,
-{
-    read_capped_line_with_limit(reader, line, MAX_OWNER_RESPONSE_BYTES).await
-}
-
-async fn read_capped_line_with_limit<R>(
-    reader: &mut R,
-    line: &mut Vec<u8>,
+/// Per-connection NDJSON buffer. Progress belongs to the connection, not
+/// the read future: the server also polls host events while awaiting input.
+pub(crate) struct CappedLine {
+    bytes: Vec<u8>,
     limit: usize,
-) -> std::io::Result<Option<LineOutcome>>
-where
-    R: AsyncBufRead + Unpin,
-{
-    line.clear();
-    let mut total = 0usize;
-    let mut too_large = false;
-    loop {
-        let chunk = reader.fill_buf().await?;
-        if chunk.is_empty() {
-            return Ok((!too_large && total > 0).then_some(LineOutcome::Ok));
+    too_large: bool,
+    finished: bool,
+}
+
+impl CappedLine {
+    /// The dispatcher applies the ordinary limit to non-document methods.
+    pub(crate) fn request() -> Self {
+        Self::new(MAX_OWNER_LIBRARY_REQUEST_BYTES)
+    }
+
+    pub(crate) fn owner_response() -> Self {
+        Self::new(MAX_OWNER_RESPONSE_BYTES)
+    }
+
+    fn new(limit: usize) -> Self {
+        Self {
+            bytes: Vec::with_capacity(4096),
+            limit,
+            too_large: false,
+            finished: false,
         }
-        let end = chunk.iter().position(|byte| *byte == b'\n');
-        match end {
-            Some(index) => {
-                let take = index + 1;
-                if !too_large {
-                    total += take;
-                    if total > limit {
-                        too_large = true;
-                        // Keep the line prefix for id recovery even when a
-                        // single chunk blows the cap with `line` still empty.
-                        let room = ID_PREFIX_RECOVERY_BYTES.saturating_sub(line.len());
-                        line.extend_from_slice(&chunk[..take.min(room)]);
-                        line.truncate(ID_PREFIX_RECOVERY_BYTES);
-                    } else {
-                        line.extend_from_slice(&chunk[..take]);
-                    }
+    }
+
+    pub(crate) fn as_bytes(&self) -> &[u8] {
+        &self.bytes
+    }
+
+    /// Reads through the line terminator. Overlong lines keep only a short
+    /// request ID prefix and the remaining bytes are discarded.
+    pub(crate) async fn read<R>(&mut self, reader: &mut R) -> std::io::Result<Option<LineOutcome>>
+    where
+        R: AsyncBufRead + Unpin,
+    {
+        if self.finished {
+            self.bytes.clear();
+            self.too_large = false;
+            self.finished = false;
+        }
+
+        loop {
+            let chunk = reader.fill_buf().await?;
+            if chunk.is_empty() {
+                self.finished = true;
+                return Ok((!self.too_large && !self.bytes.is_empty()).then_some(LineOutcome::Ok));
+            }
+
+            let end = chunk.iter().position(|byte| *byte == b'\n');
+            let take = end.map_or(chunk.len(), |index| index + 1);
+            if !self.too_large {
+                if take > self.limit - self.bytes.len() {
+                    self.too_large = true;
+                    let room = ID_PREFIX_RECOVERY_BYTES.saturating_sub(self.bytes.len());
+                    self.bytes.extend_from_slice(&chunk[..take.min(room)]);
+                    self.bytes.truncate(ID_PREFIX_RECOVERY_BYTES);
+                } else {
+                    self.bytes.extend_from_slice(&chunk[..take]);
                 }
-                reader.consume(take);
-                return Ok(Some(if too_large {
+            }
+            reader.consume(take);
+
+            if end.is_some() {
+                self.finished = true;
+                return Ok(Some(if self.too_large {
                     LineOutcome::TooLarge
                 } else {
                     LineOutcome::Ok
                 }));
-            }
-            None => {
-                if !too_large {
-                    total += chunk.len();
-                    if total > limit {
-                        too_large = true;
-                        let room = ID_PREFIX_RECOVERY_BYTES.saturating_sub(line.len());
-                        line.extend_from_slice(&chunk[..chunk.len().min(room)]);
-                        line.truncate(ID_PREFIX_RECOVERY_BYTES);
-                    } else {
-                        line.extend_from_slice(chunk);
-                    }
-                }
-                let len = chunk.len();
-                reader.consume(len);
             }
         }
     }

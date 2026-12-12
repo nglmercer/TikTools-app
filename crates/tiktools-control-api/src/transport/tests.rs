@@ -1,8 +1,8 @@
 //! Transport unit tests.
 
-use super::framing::{read_capped_line, LineOutcome, MAX_REQUEST_BYTES};
 use super::framing::{
-    read_capped_owner_response_line, write_notification, write_response, MAX_OWNER_RESPONSE_BYTES,
+    write_notification, write_response, CappedLine, LineOutcome, MAX_OWNER_RESPONSE_BYTES,
+    MAX_REQUEST_BYTES,
 };
 use super::server::{drain_events, serve_stream};
 use crate::ControlApi;
@@ -71,12 +71,67 @@ async fn owner_request_reader_accepts_library_sized_lines_under_a_finite_ceiling
         "s".repeat(MAX_REQUEST_BYTES + 1024)
     );
     let mut reader = tokio::io::BufReader::new(input.as_bytes());
-    let mut line = Vec::new();
+    let mut line = CappedLine::request();
     assert!(matches!(
-        read_capped_line(&mut reader, &mut line).await.unwrap(),
+        line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::Ok)
     ));
-    assert!(line.len() > MAX_REQUEST_BYTES && line.len() < crate::MAX_OWNER_LIBRARY_REQUEST_BYTES);
+    assert!(
+        line.as_bytes().len() > MAX_REQUEST_BYTES
+            && line.as_bytes().len() < crate::MAX_OWNER_LIBRARY_REQUEST_BYTES
+    );
+}
+
+#[tokio::test]
+async fn capped_frame_reader_retains_progress_across_pending_reads() {
+    use std::{
+        future::Future,
+        task::{Context, Waker},
+    };
+
+    let (read, mut write) = tokio::io::duplex(64);
+    let mut reader = tokio::io::BufReader::with_capacity(4, read);
+    let mut frame = CappedLine::request();
+
+    write.write_all(b"frag").await.unwrap();
+    {
+        let read = frame.read(&mut reader);
+        let mut read = std::pin::pin!(read);
+        let mut context = Context::from_waker(Waker::noop());
+        assert!(read.as_mut().poll(&mut context).is_pending());
+    }
+
+    write.write_all(b"ment\nnext\n").await.unwrap();
+    assert!(matches!(
+        frame.read(&mut reader).await.unwrap(),
+        Some(LineOutcome::Ok)
+    ));
+    assert_eq!(frame.as_bytes(), b"fragment\n");
+    assert!(matches!(
+        frame.read(&mut reader).await.unwrap(),
+        Some(LineOutcome::Ok)
+    ));
+    assert_eq!(frame.as_bytes(), b"next\n");
+}
+
+#[tokio::test]
+async fn capped_response_reader_handles_saturation_and_keeps_the_next_frame() {
+    let mut input = vec![b'x'; MAX_OWNER_RESPONSE_BYTES];
+    input.extend_from_slice(b"\nready\n");
+    let mut reader = tokio::io::BufReader::new(input.as_slice());
+    let mut frame = CappedLine::owner_response();
+
+    assert!(matches!(
+        frame.read(&mut reader).await.unwrap(),
+        Some(LineOutcome::TooLarge)
+    ));
+    assert_eq!(frame.as_bytes().len(), 256);
+    assert!(matches!(
+        frame.read(&mut reader).await.unwrap(),
+        Some(LineOutcome::Ok)
+    ));
+    assert_eq!(frame.as_bytes(), b"ready\n");
+    assert!(frame.read(&mut reader).await.unwrap().is_none());
 }
 
 /// Drives one request plus one domain event through the NDJSON framing
@@ -390,21 +445,21 @@ async fn overlong_lines_error_without_breaking_framing() {
         "x".repeat(crate::MAX_OWNER_LIBRARY_REQUEST_BYTES)
     );
     let mut reader = tokio::io::BufReader::new(input.as_bytes());
-    let mut line = Vec::new();
+    let mut line = CappedLine::request();
     assert!(matches!(
-        read_capped_line(&mut reader, &mut line).await.unwrap(),
+        line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::TooLarge)
     ));
     // The recovery prefix survives so the `too_large` error carries id 1.
     assert_eq!(
-        crate::RpcId::extract_from_prefix(&String::from_utf8_lossy(&line)),
+        crate::RpcId::extract_from_prefix(&String::from_utf8_lossy(line.as_bytes())),
         crate::RpcId::Number(1)
     );
     assert!(matches!(
-        read_capped_line(&mut reader, &mut line).await.unwrap(),
+        line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::Ok)
     ));
-    assert!(String::from_utf8_lossy(&line).contains("\"id\":2"));
+    assert!(String::from_utf8_lossy(line.as_bytes()).contains("\"id\":2"));
 }
 
 #[tokio::test]
@@ -414,18 +469,17 @@ async fn owner_response_reader_has_a_distinct_finite_cap_and_keeps_line_alignmen
         "x".repeat(MAX_REQUEST_BYTES + 4096)
     );
     let mut reader = tokio::io::BufReader::new(input.as_bytes());
-    let mut line = Vec::new();
+    let mut line = CappedLine::owner_response();
     assert!(matches!(
-        read_capped_owner_response_line(&mut reader, &mut line)
-            .await
-            .unwrap(),
+        line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::Ok)
     ));
-    assert!(line.len() > MAX_REQUEST_BYTES && line.len() < MAX_OWNER_RESPONSE_BYTES);
+    assert!(
+        line.as_bytes().len() > MAX_REQUEST_BYTES
+            && line.as_bytes().len() < MAX_OWNER_RESPONSE_BYTES
+    );
     assert!(matches!(
-        read_capped_owner_response_line(&mut reader, &mut line)
-            .await
-            .unwrap(),
+        line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::Ok)
     ));
     let oversized = format!(
@@ -434,23 +488,19 @@ async fn owner_response_reader_has_a_distinct_finite_cap_and_keeps_line_alignmen
     );
     let mut reader = tokio::io::BufReader::new(oversized.as_bytes());
     assert!(matches!(
-        read_capped_owner_response_line(&mut reader, &mut line)
-            .await
-            .unwrap(),
+        line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::TooLarge)
     ));
-    assert!(line.len() <= 256);
+    assert!(line.as_bytes().len() <= 256);
     assert_eq!(
-        crate::RpcId::extract_from_prefix(&String::from_utf8_lossy(&line)),
+        crate::RpcId::extract_from_prefix(&String::from_utf8_lossy(line.as_bytes())),
         crate::RpcId::Number(3)
     );
     assert!(matches!(
-        read_capped_owner_response_line(&mut reader, &mut line)
-            .await
-            .unwrap(),
+        line.read(&mut reader).await.unwrap(),
         Some(LineOutcome::Ok)
     ));
-    assert!(String::from_utf8_lossy(&line).contains("\"id\":4"));
+    assert!(String::from_utf8_lossy(line.as_bytes()).contains("\"id\":4"));
 }
 
 #[tokio::test]
