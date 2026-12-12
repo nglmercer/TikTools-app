@@ -1096,7 +1096,7 @@
     "crates/tiktools-tiktok/src/retry.rs": "da68f868249e9e0471f2b12160660338a019e0ba08078d4b3857b053bcd5a8f8",
     "crates/tiktools-tiktok/src/verified_room_tests.rs": "f002a4a16d5327eb893417580d5c640932e258a8be328300a70126443f1a0181",
     "crates/tiktools-tiktok/tests/portable_events.rs": "0f6ab569badba5ce4a105977447a262ebd9701cb0ace141949fbc83d207a1513",
-    "crates/tiktools-tls/Cargo.toml": "addeb37f2bb14c652538a9bbc616f61e357442633cb355d9cf791061d650868c",
+    "crates/tiktools-tls/Cargo.toml": "5347ce8fc66426a6b172dec1187ff8a58fa48df602c9c93e19c75aef31189a44",
     "crates/tiktools-tls/src/lib.rs": "e42ce5df18cd3711b73fd553439bf9b5e9fe07d7756952461d6c3812d99bc4f4",
     "crates/tiktools-toolchain-contract/Cargo.toml": "fb40c1bfa4182d7edfd24940fe451e899791d4b19eb004a8efe4816d0a9ff620",
     "crates/tiktools-toolchain-contract/src/lib.rs": "0b6a90cad5b97fa238ac155516cb18e591734562762b27ee1d251ef7adc0c655",
