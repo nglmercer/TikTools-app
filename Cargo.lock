@@ -5869,7 +5869,10 @@ dependencies = [
 name = "tiktools-tls"
 version = "4.7.0"
 dependencies = [
+ "rcgen",
+ "reqwest",
  "rustls",
+ "tokio",
 ]
 
 [[package]]
