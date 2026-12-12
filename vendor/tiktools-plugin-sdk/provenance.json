@@ -1,14 +1,14 @@
 {
   "repository": "https://github.com/RemakeLive/tiktools-plugin-sdk",
-  "revision": "82a3c04aa61cc253754048f8033738118366a6e9",
+  "revision": "2d2a686b656a032986db73c4756f62ae2a757e40",
   "packages": {
     "@tiktools/plugin-sdk": {
       "file": "tiktools-plugin-sdk-4.0.2.tgz",
-      "sha256": "8c7fbea9df1a48a7012eaf4c620b777dc582c932746a99e8455e88645dd00ce8"
+      "sha256": "20fd5e9b11cbd2acd094061b3de21ce5ecf46f8851d0e8885110a3234e57af9d"
     },
     "@tiktools/plugin-ui": {
       "file": "tiktools-plugin-ui-4.4.2.tgz",
-      "sha256": "dc0643f9615530f60eec7948a8035e8ce37f2f537bce2ea77969d556e7ccc8c2"
+      "sha256": "da5ec33f6756d5e6ec9f690fd783763436c6b5c7c3773f47c5ff1965ae557e8f"
     }
   }
 }

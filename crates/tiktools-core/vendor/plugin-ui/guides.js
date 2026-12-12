@@ -12,11 +12,33 @@ function info(guide) {
  * not duplicate guide lifecycle glue. */
 export function registerPluginGuide(broker, guide) {
     let tour = null;
+    let disposed = false;
+    let generation = 0;
     const stopHostListeners = [];
+    function stop() {
+        generation += 1;
+        const previousTour = tour;
+        tour = null;
+        previousTour?.stop();
+    }
     function start() {
-        tour?.stop();
+        if (disposed)
+            return;
+        const nextGeneration = generation + 1;
+        stop();
+        if (generation !== nextGeneration)
+            return;
         guide.beforeStart?.();
-        const nextTour = startTour(guide.steps(), guide.labels, guide.options ?? {});
+        if (generation !== nextGeneration)
+            return;
+        const steps = guide.steps();
+        if (generation !== nextGeneration)
+            return;
+        const nextTour = startTour(steps, guide.labels, guide.options ?? {});
+        if (generation !== nextGeneration) {
+            nextTour.stop();
+            return;
+        }
         tour = nextTour;
         void nextTour.finished.then(() => {
             if (tour === nextTour)
@@ -24,7 +46,8 @@ export function registerPluginGuide(broker, guide) {
         });
     }
     function announce() {
-        broker.announceGuides([info(guide)]);
+        if (!disposed)
+            broker.announceGuides([info(guide)]);
     }
     stopHostListeners.push(broker.onTourStart((tourId) => {
         if (tourId === guide.id)
@@ -34,17 +57,16 @@ export function registerPluginGuide(broker, guide) {
     announce();
     return {
         start,
-        stop() {
-            tour?.stop();
-            tour = null;
-        },
+        stop,
         active: () => tour?.active() ?? false,
         announce,
         dispose() {
-            for (const stop of stopHostListeners.splice(0))
-                stop();
-            tour?.stop();
-            tour = null;
+            if (disposed)
+                return;
+            disposed = true;
+            for (const cleanup of stopHostListeners.splice(0))
+                cleanup();
+            stop();
         },
     };
 }

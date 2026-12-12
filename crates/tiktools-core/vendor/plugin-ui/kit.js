@@ -74,12 +74,28 @@ function validateNodes(nodes, keys = new Set()) {
 function objectRecord(value) {
     return Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 }
+function arrayIndex(container, segment) {
+    if (!/^(0|[1-9][0-9]*)$/.test(segment))
+        return undefined;
+    const index = Number(segment);
+    return index < container.length && Object.hasOwn(container, index) ? index : undefined;
+}
+function isSettingsContainer(value) {
+    return Array.isArray(value) || objectRecord(value);
+}
+function readSetting(container, segment) {
+    if (Array.isArray(container)) {
+        const index = arrayIndex(container, segment);
+        return index === undefined ? undefined : container[index];
+    }
+    return Object.hasOwn(container, segment) ? container[segment] : undefined;
+}
 function readPath(source, binding) {
     let current = source;
     for (const segment of pathSegments(binding)) {
-        if (!objectRecord(current))
+        if (!isSettingsContainer(current))
             return undefined;
-        current = current[segment];
+        current = readSetting(current, segment);
     }
     return current;
 }
@@ -98,19 +114,29 @@ function pathSegments(binding) {
 function writePath(target, binding, value) {
     const segments = pathSegments(binding);
     let current = target;
-    for (const segment of segments.slice(0, -1)) {
-        const next = current[segment];
-        if (!objectRecord(next)) {
-            current[segment] = {};
+    for (const [depth, segment] of segments.entries()) {
+        const leaf = depth === segments.length - 1;
+        const index = Array.isArray(current) ? arrayIndex(current, segment) : undefined;
+        if (Array.isArray(current) && index === undefined)
+            return false;
+        const existing = readSetting(current, segment);
+        if (!leaf && isSettingsContainer(existing)) {
+            current = existing;
+            continue;
         }
-        const nested = current[segment];
-        if (!objectRecord(nested))
-            throw new Error(`invalid settings path \`${binding}\``);
-        current = nested;
+        // Build an absent branch off to the side. Never replace an existing
+        // primitive or array shape merely because a binding cannot traverse it.
+        if (!leaf && existing !== undefined)
+            return false;
+        const replacement = leaf ? value : segments.slice(depth + 1)
+            .reduceRight((nested, key) => ({ [key]: nested }), value);
+        if (Array.isArray(current) && index !== undefined)
+            current[index] = replacement;
+        else if (objectRecord(current))
+            current[segment] = replacement;
+        return true;
     }
-    const last = segments.at(-1);
-    if (last)
-        current[last] = value;
+    return false;
 }
 function element(tag, className, text) {
     const node = document.createElement(tag);
@@ -140,14 +166,31 @@ export function renderPluginUi(root, definition, context) {
     const tabs = new Map();
     const modals = new Map();
     const boundControls = new Map();
+    const resetSelects = new WeakSet();
     function syncControl(control, bind) {
         const value = readPath(state, bind);
         if (control instanceof HTMLInputElement && control.type === 'checkbox')
             control.checked = value === true;
         else if (control instanceof HTMLInputElement && control.type === 'range')
             control.value = String(typeof value === 'number' ? value : control.min);
-        else if (control instanceof HTMLSelectElement && value === undefined) {
-            control.selectedIndex = Array.from(control.options).findIndex((option) => !option.disabled);
+        else if (control instanceof HTMLSelectElement) {
+            const selectValue = typeof value === 'string' || typeof value === 'number' ? String(value) : undefined;
+            // Keep a missing value visibly unset so selecting the first real option
+            // always dispatches a change, without silently adding a setting.
+            const options = Array.from(control.options);
+            const index = options.findIndex((option, index) => index > 0 && option.value === selectValue);
+            if (index >= 0) {
+                resetSelects.delete(control);
+                control.selectedIndex = index;
+            }
+            else if (value === undefined && !resetSelects.has(control)) {
+                // Preserve the original initial display for unconfigured controls.
+                const fallback = options.findIndex((option) => !option.disabled);
+                control.selectedIndex = Math.max(0, fallback);
+            }
+            else {
+                control.selectedIndex = 0;
+            }
         }
         else
             control.value = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
@@ -159,7 +202,10 @@ export function renderPluginUi(root, definition, context) {
         }
     }
     function writeControl(control, bind, value) {
-        writePath(state, bind, value);
+        if (!writePath(state, bind, value)) {
+            syncControl(control, bind);
+            return;
+        }
         for (const peer of boundControls.get(bind) ?? []) {
             if (peer !== control)
                 syncControl(peer, bind);
@@ -197,8 +243,15 @@ export function renderPluginUi(root, definition, context) {
         try {
             if (action.type === 'save-settings')
                 await context.saveSettings?.(structuredClone(state));
-            if (action.type === 'execute-action')
-                await context.executeAction?.(action.actionType, action.config ?? {});
+            if (action.type === 'execute-action') {
+                const outcome = await context.executeAction?.(action.actionType, action.config ?? {});
+                if (objectRecord(outcome) && outcome.ok === false) {
+                    const message = typeof outcome.error === 'string' && outcome.error.trim() ? outcome.error
+                        : typeof outcome.summary === 'string' && outcome.summary.trim() ? outcome.summary
+                            : 'Plugin action failed';
+                    throw new Error(message);
+                }
+            }
             if (action.type === 'open-modal')
                 openModal(action.target);
             if (action.type === 'close-modal')
@@ -316,13 +369,23 @@ export function renderPluginUi(root, definition, context) {
             }
             case 'select': {
                 const select = element('select', SELECT_CLASSES);
+                // A disabled blank placeholder has no save value and no localized
+                // text requirement. The wrapping label still names the control.
+                const unset = element('option', '', '');
+                unset.disabled = true;
+                unset.hidden = true;
+                unset.value = '';
+                select.append(unset);
                 for (const option of node.options) {
                     const item = element('option', '', option.label);
                     item.value = option.value;
                     item.disabled = option.disabled === true;
                     select.append(item);
                 }
-                select.addEventListener('change', () => writeControl(select, node.bind, select.value));
+                select.addEventListener('change', () => {
+                    if (select.selectedIndex > 0)
+                        writeControl(select, node.bind, select.value);
+                });
                 return labeledControl(node, select);
             }
             case 'checkbox': {
@@ -419,6 +482,16 @@ export function renderPluginUi(root, definition, context) {
         state,
         updateSettings(settings) {
             const replacement = structuredClone(settings);
+            for (const [bind, controls] of boundControls) {
+                if (readPath(replacement, bind) !== undefined)
+                    continue;
+                if (readPath(state, bind) === undefined)
+                    continue;
+                for (const control of controls) {
+                    if (control instanceof HTMLSelectElement)
+                        resetSelects.add(control);
+                }
+            }
             for (const key of Object.keys(state))
                 delete state[key];
             Object.assign(state, replacement);

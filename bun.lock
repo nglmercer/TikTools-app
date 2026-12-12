@@ -234,9 +234,9 @@
 
     "@tiktools/docs": ["@tiktools/docs@workspace:docs"],
 
-    "@tiktools/plugin-sdk": ["@tiktools/plugin-sdk@vendor/tiktools-plugin-sdk/tiktools-plugin-sdk-4.0.2.tgz", {}, "sha512-c7JN3wmLxpYaosufPoH3uiYo9AkKWm+fcDe/TfgAB02J2NwoA1tCecy4vygrmdq7eAF9r6Sq8+KUHnGfxzWvYw=="],
+    "@tiktools/plugin-sdk": ["@tiktools/plugin-sdk@vendor/tiktools-plugin-sdk/tiktools-plugin-sdk-4.0.2.tgz", {}, "sha512-l6T+zCAZ/gQwGq3pv9CRg36OGwwvc3awJrkZ/m1a21x+udS2nj4aYKnc03oRl5Vj8FN/9kvXOuOAnYMapjIvbA=="],
 
-    "@tiktools/plugin-ui": ["@tiktools/plugin-ui@vendor/tiktools-plugin-sdk/tiktools-plugin-ui-4.4.2.tgz", { "dependencies": { "@remakelive/tour-engine": "https://github.com/RemakeLive/tour-engine/releases/download/v0.1.0/remakelive-tour-engine-0.1.0.tgz" }, "peerDependencies": { "vue": ">=3.4.0" } }, "sha512-drhNtxBFe75Ujo6n2kbzNCz1sd/2/klh0se6N1bF0boC3Nb8/dqWswanz618JEeplWnvIuHTAw7Rp6oHN1ztzw=="],
+    "@tiktools/plugin-ui": ["@tiktools/plugin-ui@vendor/tiktools-plugin-sdk/tiktools-plugin-ui-4.4.2.tgz", { "dependencies": { "@remakelive/tour-engine": "https://github.com/RemakeLive/tour-engine/releases/download/v0.1.0/remakelive-tour-engine-0.1.0.tgz" }, "peerDependencies": { "vue": ">=3.4.0" } }, "sha512-ZUlBdehaQvASqs/N5Hce8DRuQOemlpoL3gfb9S1+9zpAJditTZPjSpoQ143Y4N57jRLIk90XDAD+p+y/XDuxBg=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 
