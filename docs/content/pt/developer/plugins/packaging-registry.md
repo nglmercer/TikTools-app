@@ -47,7 +47,7 @@ A instalação no host apresenta primeiro uma revisão. Atualizações automáti
 
 O instalador pode verificar bytes antes de aplicar um pacote revisado e manter estado de reversão/recuperação. A preparação de desenvolvimento fica fora do gerenciamento do instalador. Em falha de confiança, corrija delegação ou metadados do publicador em vez de usar flags para ignorar assinaturas como política normal de distribuição. Em inicialização incerta do runtime, pare a substituição e reconcilie o resultado mantido.
 
-Use `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` e os testes de registro para dados de teste offline. O [verificador de pacotes](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) e o [modelo de registro](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) definem os formatos técnicos; a infraestrutura de publicação precisa de aceitação separada pelo operador.
+Use `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` e os testes de registro para dados de teste offline. O [verificador de pacotes](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) e o [modelo de registro](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) definem os formatos técnicos; a infraestrutura de publicação precisa de aceitação separada pelo operador.
 
 ## Detalhes de operação {#operational-details}
 

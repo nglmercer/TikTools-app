@@ -16,7 +16,7 @@ order: 20
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-无需配置编译器即可安装已发布的桌面包。从项目的 [GitHub 发布页](https://github.com/nglmercer/TikTools-app/releases)下载，再按照你的操作系统完成安装。
+无需配置编译器即可安装已发布的桌面包。从项目的 [GitHub 发布页](https://github.com/RemakeLive/TikTools-app/releases)下载，再按照你的操作系统完成安装。
 
 <DocRequirements title="开始前的准备">
 

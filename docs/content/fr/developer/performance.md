@@ -40,7 +40,7 @@ Examinez les exigences de fonctionnalités avant d’activer un benchmark natif 
 
 ## Résultat attendu et état {#expected-result-and-status}
 
-Les parcours de projection et d’admission bornés sont implémentés, avec compteurs et signalement de lacunes. Le [rédacteur ordonné actuel](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejette les écritures saturées avant de modifier la mémoire et interdit le repli vers une écriture synchrone. Les anciens rapports de performance décrivent des défauts d’ordre désormais dépassés. Évaluez les limites du cache et la récupération face aux erreurs avec l’implémentation/les tests actuels plutôt que de déduire une correction complète d’une mémoire d’interface bornée.
+Les parcours de projection et d’admission bornés sont implémentés, avec compteurs et signalement de lacunes. Le [rédacteur ordonné actuel](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejette les écritures saturées avant de modifier la mémoire et interdit le repli vers une écriture synchrone. Les anciens rapports de performance décrivent des défauts d’ordre désormais dépassés. Évaluez les limites du cache et la récupération face aux erreurs avec l’implémentation/les tests actuels plutôt que de déduire une correction complète d’une mémoire d’interface bornée.
 
 ## Récupérer {#recover}
 

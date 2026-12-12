@@ -16,7 +16,7 @@ order: 70
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Appeler le contrat publié par l’hôte sans inventer de noms de méthodes ou schémas de réponse. Utilisez un hôte privé actif et la CLI correspondante. Le [registre Rust](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) canonique décrit les méthodes ; les modules d’enregistrement fournissent leurs schémas, capacités, exigences de bureau et indicateurs de concurrence. Découvrez la compilation réelle avant de choisir une opération.
+Appeler le contrat publié par l’hôte sans inventer de noms de méthodes ou schémas de réponse. Utilisez un hôte privé actif et la CLI correspondante. Le [registre Rust](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) canonique décrit les méthodes ; les modules d’enregistrement fournissent leurs schémas, capacités, exigences de bureau et indicateurs de concurrence. Découvrez la compilation réelle avant de choisir une opération.
 
 ## Examiner, puis appeler {#inspect-then-call}
 

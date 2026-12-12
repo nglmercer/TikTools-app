@@ -25,7 +25,7 @@ order: 240
 3. ホストが処理を確認し設定を描画できるよう[権限と UI](permissions-ui.md) を宣言します。
 4. 完全性、発行者の信頼、更新方針には[パッケージとレジストリ](packaging-registry.md) を使います。
 
-低水準の Rust の正本は `crates/tiktools-plugin-api` で、マニフェスト検証、プロトコル、UI 契約を持ちます。`crates/tiktools-plugin-sdk` は Rust 作成 API、`packages/plugin-sdk` は TypeScript ヘルパーと[エディタースキーマ](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) を提供します。読み込みはフロントエンドではなく `crates/tiktools-plugin-loader` が担当します。
+低水準の Rust の正本は `crates/tiktools-plugin-api` で、マニフェスト検証、プロトコル、UI 契約を持ちます。`crates/tiktools-plugin-sdk` は Rust 作成 API、`packages/plugin-sdk` は TypeScript ヘルパーと[エディタースキーマ](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) を提供します。読み込みはフロントエンドではなく `crates/tiktools-plugin-loader` が担当します。
 
 ## 提供できる機能 {#understand-contributions}
 

@@ -50,7 +50,7 @@ bun scripts/task.ts frontend-build
 
 La ruta muestra datos actuales y conserva los cambios sin guardar ante conflictos. Rankings tiene código y ruta, pero sigue oculto en la navegación normal; la presencia de un componente no demuestra disponibilidad del producto. Los arranques nativo, de navegador local y de demostración pueden proporcionar transportes distintos al mismo código funcional.
 
-Si una respuesta antigua reemplaza una consulta reciente, revisa su generación antes de cambiar el backend. Cuando desaparece una página de plugin, vuelve a los plugins instalados, como hace el runtime. El [runtime de la aplicación](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts) es la referencia para conexión, resincronización y liberación.
+Si una respuesta antigua reemplaza una consulta reciente, revisa su generación antes de cambiar el backend. Cuando desaparece una página de plugin, vuelve a los plugins instalados, como hace el runtime. El [runtime de la aplicación](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts) es la referencia para conexión, resincronización y liberación.
 
 ## Detalles de operación {#operational-details}
 

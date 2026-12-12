@@ -51,7 +51,7 @@ L’empaquetage portable et les outils d’installateurs de plateforme sont impl
 
 ## Vérifier et récupérer {#verify-and-recover}
 
-Exécutez `bun scripts/task.ts rust test -p tiktools-app-update --locked` pour les fixtures locales de protocole/signature. La validation réelle de mise à niveau, d’échec, de préservation des profils et de redémarrage nécessite des installations jetables prises en charge. Gardez disponible la ressource vérifiée précédente ; une publication interrompue de flux/fichier annexe doit refuser toute opération. Ne réactivez pas le transfert tant que l’arrêt des plugins reste incertain. Le [processus de publication](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) et la source du système de mise à jour définissent les conditions actuelles ; les plans historiques de publication ne sont pas une liste de déploiement.
+Exécutez `bun scripts/task.ts rust test -p tiktools-app-update --locked` pour les fixtures locales de protocole/signature. La validation réelle de mise à niveau, d’échec, de préservation des profils et de redémarrage nécessite des installations jetables prises en charge. Gardez disponible la ressource vérifiée précédente ; une publication interrompue de flux/fichier annexe doit refuser toute opération. Ne réactivez pas le transfert tant que l’arrêt des plugins reste incertain. Le [processus de publication](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml) et la source du système de mise à jour définissent les conditions actuelles ; les plans historiques de publication ne sont pas une liste de déploiement.
 
 ## Détails de fonctionnement {#operational-details}
 

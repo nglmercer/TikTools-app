@@ -43,7 +43,7 @@ Reviewed library imports create coherent linked records and retain an owner jour
 
 ## Recover and verify {#recover-and-verify}
 
-On revision conflict, preserve the candidate, reload the library snapshot and review the actual difference. Resolve a pending native journal before creating another import intent. Do not turn a failed update into an implicit new create. Run `bun scripts/task.ts test web rule-templates` and `bun scripts/task.ts test web library-journal` for focused frontend coverage. The [native template service](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs) and generated RPC schemas supersede old `src/web/views/behavior` references.
+On revision conflict, preserve the candidate, reload the library snapshot and review the actual difference. Resolve a pending native journal before creating another import intent. Do not turn a failed update into an implicit new create. Run `bun scripts/task.ts test web rule-templates` and `bun scripts/task.ts test web library-journal` for focused frontend coverage. The [native template service](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs) and generated RPC schemas supersede old `src/web/views/behavior` references.
 
 ## Operational details {#operational-details}
 

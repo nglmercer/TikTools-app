@@ -22,7 +22,7 @@ Os comandos `tiktools remote inspect|pair`, as opções `--remote-profile` e `--
 
 ## Inicie o gateway do plugin {#start-the-plugin-gateway}
 
-A implementação de referência é [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote). É um exemplo, não um plugin empacotado: o pacote de produção é construído a partir do repositório externo de plugins. Seu manifesto oferece quatro ações, e a CLI pode executá-las quando o plugin está instalado e iniciado:
+A implementação de referência é [`examples/plugin-remote`](https://github.com/RemakeLive/TikTools-app/tree/remake/examples/plugin-remote). É um exemplo, não um plugin empacotado: o pacote de produção é construído a partir do repositório externo de plugins. Seu manifesto oferece quatro ações, e a CLI pode executá-las quando o plugin está instalado e iniciado:
 
 ```sh
 tiktools plugin start tiktools.remote-control

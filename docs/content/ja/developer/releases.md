@@ -51,7 +51,7 @@ bun scripts/refresh-docs-releases.ts
 
 ## 検証と対処 {#verify-and-recover}
 
-ローカルのプロトコル・署名検証には `bun scripts/task.ts rust test -p tiktools-app-update --locked` を使います。実際の更新、失敗、プロファイル保全、再起動には対応する使い捨て環境が必要です。前の検証済み成果物を保持し、フィード・補助ファイルの公開中断は安全に拒否します。プラグイン終了が不確実な間は引き渡しを再有効化しません。[リリース処理](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) と更新ソースが条件の正本で、過去の計画は配置チェックリストではありません。
+ローカルのプロトコル・署名検証には `bun scripts/task.ts rust test -p tiktools-app-update --locked` を使います。実際の更新、失敗、プロファイル保全、再起動には対応する使い捨て環境が必要です。前の検証済み成果物を保持し、フィード・補助ファイルの公開中断は安全に拒否します。プラグイン終了が不確実な間は引き渡しを再有効化しません。[リリース処理](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml) と更新ソースが条件の正本で、過去の計画は配置チェックリストではありません。
 
 ## 運用の詳細 {#operational-details}
 

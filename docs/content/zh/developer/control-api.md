@@ -16,7 +16,7 @@ order: 70
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-调用宿主发布的契约，不要编造方法名或响应 schema。使用运行中的私有宿主及匹配 CLI。规范的 [Rust 注册表](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs)描述方法；注册模块提供 schema、能力、桌面要求及并发标志。选择操作前，先发现实际构建支持的内容。
+调用宿主发布的契约，不要编造方法名或响应 schema。使用运行中的私有宿主及匹配 CLI。规范的 [Rust 注册表](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs)描述方法；注册模块提供 schema、能力、桌面要求及并发标志。选择操作前，先发现实际构建支持的内容。
 
 ## 先检查，再调用 {#inspect-then-call}
 

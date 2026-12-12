@@ -50,7 +50,7 @@ Empaquetado portable y herramientas de instalación están implementados. Compro
 
 ## Verificación y recuperación {#verify-and-recover}
 
-Ejecuta `bun scripts/task.ts rust test -p tiktools-app-update --locked` para muestras locales de protocolo/firma. La aceptación de actualización, fallos, conservación de perfil y reinicio necesita instalaciones compatibles desechables. Conserva el artefacto previo verificado; publicar parcialmente feed/firma debe fallar de forma cerrada. No actives la entrega si el cierre de plugins permanece incierto. El [flujo de versiones](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) y el código poseen las puertas actuales; los planes históricos no son instrucciones de despliegue.
+Ejecuta `bun scripts/task.ts rust test -p tiktools-app-update --locked` para muestras locales de protocolo/firma. La aceptación de actualización, fallos, conservación de perfil y reinicio necesita instalaciones compatibles desechables. Conserva el artefacto previo verificado; publicar parcialmente feed/firma debe fallar de forma cerrada. No actives la entrega si el cierre de plugins permanece incierto. El [flujo de versiones](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml) y el código poseen las puertas actuales; los planes históricos no son instrucciones de despliegue.
 
 ## Detalles de operación {#operational-details}
 

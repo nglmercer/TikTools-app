@@ -1,7 +1,7 @@
 
 ### CollectionToolbar.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/collection-toolbar/CollectionToolbar.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/collection-toolbar/CollectionToolbar.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |
@@ -20,7 +20,7 @@ Slots: `search`, `default`, `actions`.
 
 ### BaseCheckbox.vue
 
-[ソースコード](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/checkbox/BaseCheckbox.vue)
+[ソースコード](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/checkbox/BaseCheckbox.vue)
 
 | プロパティ | 型 | 必須・任意 | 既定値 |
 | --- | --- | --- | --- |

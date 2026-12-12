@@ -47,7 +47,7 @@ Quitter une page et y revenir ne multiplie pas les rappels. Une présentation ma
 
 ## Récupération et limites {#recovery-and-limits}
 
-Un démarrage QuickJS dépassant le délai peut rester incertain ; le gestionnaire conserve l’identité de son worker et bloque son remplacement au lieu de prétendre que l’arrêt a réussi. Certains parcours de contrôle synchrones du cycle de vie des plugins peuvent encore bloquer leur appelant. Traitez-les comme des limites d’implémentation, surtout lors du transfert à l’outil de mise à jour. Arrêtez proprement l’hôte propriétaire plutôt que de supprimer son verrou actif. La [source de l’arrêt](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/shutdown.rs) et les tests d’exécution sont des preuves plus solides qu’un schéma historique de cycle de vie.
+Un démarrage QuickJS dépassant le délai peut rester incertain ; le gestionnaire conserve l’identité de son worker et bloque son remplacement au lieu de prétendre que l’arrêt a réussi. Certains parcours de contrôle synchrones du cycle de vie des plugins peuvent encore bloquer leur appelant. Traitez-les comme des limites d’implémentation, surtout lors du transfert à l’outil de mise à jour. Arrêtez proprement l’hôte propriétaire plutôt que de supprimer son verrou actif. La [source de l’arrêt](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/shutdown.rs) et les tests d’exécution sont des preuves plus solides qu’un schéma historique de cycle de vie.
 
 ## Détails de fonctionnement {#operational-details}
 

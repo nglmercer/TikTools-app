@@ -43,4 +43,4 @@ O visualizador oferece histórico de sessão limitado e navegação de contexto,
 
 ## Verifique e recupere {#verify-and-recover}
 
-Execute `bun scripts/task.ts test web diagnostics` e inspecione o [código do coletor](https://github.com/nglmercer/TikTools-app/tree/remake/src/web/shared/diagnostics). Reproduza remoção de dados sensíveis, descarte e comportamento de eventos repetidos com valores sintéticos. Para conflito, comando desconhecido ou credencial expirada, volte ao fluxo de recuperação responsável. Copiar uma entrada de diagnóstico coleta evidência; nunca repete uma ação nem aprova uma nova política de confiança.
+Execute `bun scripts/task.ts test web diagnostics` e inspecione o [código do coletor](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/diagnostics). Reproduza remoção de dados sensíveis, descarte e comportamento de eventos repetidos com valores sintéticos. Para conflito, comando desconhecido ou credencial expirada, volte ao fluxo de recuperação responsável. Copiar uma entrada de diagnóstico coleta evidência; nunca repete uma ação nem aprova uma nova política de confiança.

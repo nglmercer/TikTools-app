@@ -20,7 +20,7 @@ Exposer la configuration et des effets hôte intentionnels sans importer le scri
 
 ## Déclarer une contribution restreinte {#declare-a-narrow-contribution}
 
-Décrivez les champs d’action/paramètres par des schémas JSON et indications d’interface dans le manifeste. Les pages déclaratives simples affichent des composants hôte de confiance. `events.publish` conditionne les intentions d’événements ; l’audio hôte nécessite en plus la capacité `audio.play` et la permission `audio.output`. Consultez le [schéma canonique du manifeste](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) et l’analyseur Rust plutôt que de copier une liste exhaustive de permissions dans la documentation.
+Décrivez les champs d’action/paramètres par des schémas JSON et indications d’interface dans le manifeste. Les pages déclaratives simples affichent des composants hôte de confiance. `events.publish` conditionne les intentions d’événements ; l’audio hôte nécessite en plus la capacité `audio.play` et la permission `audio.output`. Consultez le [schéma canonique du manifeste](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) et l’analyseur Rust plutôt que de copier une liste exhaustive de permissions dans la documentation.
 
 Les pages déclaratives peuvent contenir `recipes.css` ; l’installateur compile ces règles avec le même pipeline d’utilitaires et limite chaque sélecteur au sous-arbre de la page. Les nœuds sont des données et n’ont pas d’attribut `class` : donnez au nœud une `key` stable et ciblez le repère rendu `[data-plugin-node="key"]`, en composant les utilitaires avec `@apply`. Comme cette feuille entre dans le document privilégié de l’hôte, les chargements de ressources externes et le CSS global au document comme `@keyframes`, `@font-face`, `@property` et `@layer` sont rejetés au lieu d’être exécutés.
 
@@ -49,7 +49,7 @@ Le rendu déclaratif, les cadres intégrés et les fenêtres natives détachées
 
 ## Récupérer et vérifier {#recover-and-verify}
 
-Pour un cadre vide, examinez les chemins des ressources, la CSP et le CORS d’origine opaque avant d’assouplir la politique. Pour `broker unavailable`, vérifiez le contexte d’hébergement. Exécutez `bun scripts/task.ts test bun plugin-ui` et `bun scripts/task.ts test web plugin-webview-host`. Le [paquet du courtier](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-ui/src/broker.ts) définit le comportement d’enveloppe/version et la sémantique de nettoyage.
+Pour un cadre vide, examinez les chemins des ressources, la CSP et le CORS d’origine opaque avant d’assouplir la politique. Pour `broker unavailable`, vérifiez le contexte d’hébergement. Exécutez `bun scripts/task.ts test bun plugin-ui` et `bun scripts/task.ts test web plugin-webview-host`. Le [paquet du courtier](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-ui/src/broker.ts) définit le comportement d’enveloppe/version et la sémantique de nettoyage.
 
 ## Détails de fonctionnement {#operational-details}
 

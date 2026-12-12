@@ -20,7 +20,7 @@ Choisir le bon canal de publication et effectuer une mise à jour sans confondre
 
 ## Choisir un canal {#select-a-channel}
 
-La [liste des versions](https://github.com/nglmercer/TikTools-app/releases) distingue les versions stables des préversions. Une version candidate telle que `-rc` est destinée aux vérifications. Le système de mise à jour distingue les flux stable et bêta ; il authentifie les métadonnées signées avant de proposer une version. Un fichier JSON non signé ou un installateur modifié ne constitue pas une mise à jour acceptée.
+La [liste des versions](https://github.com/RemakeLive/TikTools-app/releases) distingue les versions stables des préversions. Une version candidate telle que `-rc` est destinée aux vérifications. Le système de mise à jour distingue les flux stable et bêta ; il authentifie les métadonnées signées avant de proposer une version. Un fichier JSON non signé ou un installateur modifié ne constitue pas une mise à jour acceptée.
 
 ## Rechercher et installer {#check-and-install}
 

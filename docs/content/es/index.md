@@ -33,7 +33,7 @@ Conecta tu TikTok LIVE, automatiza las respuestas a tu audiencia y crea overlays
 <template #actions="{ demoHref }">
 
 <a :href="demoHref" target="_self">Prueba TikTools</a>
-[Descarga TikTools](https://github.com/nglmercer/TikTools-app/releases)
+[Descarga TikTools](https://github.com/RemakeLive/TikTools-app/releases)
 
 </template>
 
@@ -95,7 +95,7 @@ Trabaja con el host Rust, la interfaz Vue y la API de control tipada. Empieza aq
 
 Los ejemplos usan datos ficticios y guardan sus cambios dentro de la demo. Cada guía indica los requisitos y las funciones experimentales.
 
-[Código en GitHub](https://github.com/nglmercer/TikTools-app)
+[Código en GitHub](https://github.com/RemakeLive/TikTools-app)
 
 </template>
 

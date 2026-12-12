@@ -50,7 +50,7 @@ Pour une opération durable, conservez méthode, paramètres canoniques, identif
 
 Un agent reçoit les mêmes validations, événements et erreurs que les autres clients. L’accès agent est implémenté ; l’autorité dépend du moteur sélectionné et des autorisations actuelles. Un accusé de réception inconnu exige la recherche du résultat original, pas une resoumission automatique avec un nouvel identifiant. Les résumés distants fermés ne permettent pas de reconstruire une définition complète ; conservez donc la source soumise de manière privée.
 
-Exécutez `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` après l’ajout d’une méthode. Le [code source du SDK](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) et le registre canonique possèdent les signatures ; les exemples d’agents historiques peuvent être en retard sur les nouveaux coordinateurs de récupération du propriétaire.
+Exécutez `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` après l’ajout d’une méthode. Le [code source du SDK](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) et le registre canonique possèdent les signatures ; les exemples d’agents historiques peuvent être en retard sur les nouveaux coordinateurs de récupération du propriétaire.
 
 ## Détails de fonctionnement {#operational-details}
 

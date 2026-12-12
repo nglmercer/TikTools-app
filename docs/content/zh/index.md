@@ -32,7 +32,7 @@ TikTools / 直播工具箱
 <template #actions="{ demoHref }">
 
 <a :href="demoHref" target="_self">试用 TikTools</a>
-[下载 TikTools](https://github.com/nglmercer/TikTools-app/releases)
+[下载 TikTools](https://github.com/RemakeLive/TikTools-app/releases)
 
 </template>
 
@@ -94,7 +94,7 @@ TikTools / 直播工具箱
 
 浏览器演示运行真实的 TikTools 界面，使用虚构数据。无需安装或注册账户即可试用。指南会说明真实配置所需的条件。
 
-[GitHub 源码](https://github.com/nglmercer/TikTools-app)
+[GitHub 源码](https://github.com/RemakeLive/TikTools-app)
 
 </template>
 

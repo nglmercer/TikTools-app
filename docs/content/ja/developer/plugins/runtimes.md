@@ -47,7 +47,7 @@ bun scripts/task.ts test bun packages
 
 ## 問題が起きたとき {#recovery}
 
-ネイティブライブラリ置換後は非公開ホストを再起動します。起動がタイムアウトして不明になったら、管理側がワーカー ID を保持して置換を禁止する場合があります。終了成功を宣言して迂回しません。イベントバッファーは有限で遅れが報告され、起動時の送出は永続待機列ではありません。[ローダー実装](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) が現行エンジンとライフサイクルの正本です。
+ネイティブライブラリ置換後は非公開ホストを再起動します。起動がタイムアウトして不明になったら、管理側がワーカー ID を保持して置換を禁止する場合があります。終了成功を宣言して迂回しません。イベントバッファーは有限で遅れが報告され、起動時の送出は永続待機列ではありません。[ローダー実装](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) が現行エンジンとライフサイクルの正本です。
 
 ## 運用の詳細 {#operational-details}
 

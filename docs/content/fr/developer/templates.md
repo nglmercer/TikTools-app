@@ -43,7 +43,7 @@ Les importations de bibliothèque examinées créent des enregistrements liés c
 
 ## Récupérer et vérifier {#recover-and-verify}
 
-En cas de conflit de révision, préservez la proposition, rechargez l’instantané de bibliothèque et examinez la différence réelle. Résolvez un journal natif en attente avant de créer une autre intention d’importation. Ne transformez pas un échec de mise à jour en création nouvelle implicite. Exécutez `bun scripts/task.ts test web rule-templates` et `bun scripts/task.ts test web library-journal` pour une couverture ciblée de l’interface. Le [service natif de modèles](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs) et les schémas RPC générés remplacent les anciennes références `src/web/views/behavior`.
+En cas de conflit de révision, préservez la proposition, rechargez l’instantané de bibliothèque et examinez la différence réelle. Résolvez un journal natif en attente avant de créer une autre intention d’importation. Ne transformez pas un échec de mise à jour en création nouvelle implicite. Exécutez `bun scripts/task.ts test web rule-templates` et `bun scripts/task.ts test web library-journal` pour une couverture ciblée de l’interface. Le [service natif de modèles](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs) et les schémas RPC générés remplacent les anciennes références `src/web/views/behavior`.
 
 ## Détails de fonctionnement {#operational-details}
 

@@ -16,7 +16,7 @@ order: 20
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Instala un paquete de escritorio publicado sin preparar un compilador. Descarga desde las [versiones de GitHub](https://github.com/nglmercer/TikTools-app/releases) del proyecto y sigue las instrucciones de tu sistema operativo.
+Instala un paquete de escritorio publicado sin preparar un compilador. Descarga desde las [versiones de GitHub](https://github.com/RemakeLive/TikTools-app/releases) del proyecto y sigue las instrucciones de tu sistema operativo.
 
 <DocRequirements title="Antes de empezar">
 

@@ -20,7 +20,7 @@ Elegir el canal correcto y actualizar sin confundir la búsqueda de versiones co
 
 ## Elige un canal {#select-a-channel}
 
-La [lista de versiones](https://github.com/nglmercer/TikTools-app/releases) distingue versiones estables y preliminares. Un candidato como `-rc` sirve para verificación. El actualizador distingue los feeds estable y beta y autentica sus metadatos firmados antes de ofrecer una versión. Un JSON sin firma o un instalador modificado no constituye una actualización válida.
+La [lista de versiones](https://github.com/RemakeLive/TikTools-app/releases) distingue versiones estables y preliminares. Un candidato como `-rc` sirve para verificación. El actualizador distingue los feeds estable y beta y autentica sus metadatos firmados antes de ofrecer una versión. Un JSON sin firma o un instalador modificado no constituye una actualización válida.
 
 ## Buscar e instalar {#check-and-install}
 

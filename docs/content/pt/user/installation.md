@@ -16,7 +16,7 @@ order: 20
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Instale um pacote de desktop publicado sem configurar um compilador. Baixe das [versões no GitHub](https://github.com/nglmercer/TikTools-app/releases) do projeto e siga as instruções do seu sistema operacional.
+Instale um pacote de desktop publicado sem configurar um compilador. Baixe das [versões no GitHub](https://github.com/RemakeLive/TikTools-app/releases) do projeto e siga as instruções do seu sistema operacional.
 
 <DocRequirements title="Antes de começar">
 

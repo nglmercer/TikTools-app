@@ -40,7 +40,7 @@ bun scripts/task.ts rust test -p tiktools-core --features persistence,native-tik
 
 ## 预期结果与状态 {#expected-result-and-status}
 
-有界投影与准入路径已实现，并提供计数器和缺口报告。[当前有序写入器](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs)在修改内存前拒绝饱和写入，且禁止同步写入回退。旧性能报告描述的是已被替代的排序缺陷。应依据当前实现/测试评估缓存边界和故障恢复，不能从 UI 内存有界推断整体完全正确。
+有界投影与准入路径已实现，并提供计数器和缺口报告。[当前有序写入器](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs)在修改内存前拒绝饱和写入，且禁止同步写入回退。旧性能报告描述的是已被替代的排序缺陷。应依据当前实现/测试评估缓存边界和故障恢复，不能从 UI 内存有界推断整体完全正确。
 
 ## 恢复方法 {#recover}
 

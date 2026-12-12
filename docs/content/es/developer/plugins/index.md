@@ -25,7 +25,7 @@ Elige el límite más pequeño que proporcione tu integración. TikTools descubr
 3. Declara [permisos e interfaz](permissions-ui.md) para que el host revise efectos y renderice configuración.
 4. Usa [empaquetado y registro](packaging-registry.md) para integridad, confianza del editor y actualizaciones.
 
-La autoridad Rust es `crates/tiktools-plugin-api`: validación de manifiestos, protocolo y contratos de interfaz. `crates/tiktools-plugin-sdk` proporciona la API Rust; `packages/plugin-sdk` contiene utilidades TypeScript y el [esquema del editor](https://github.com/nglmercer/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). La carga corresponde a `crates/tiktools-plugin-loader`, no al frontend.
+La autoridad Rust es `crates/tiktools-plugin-api`: validación de manifiestos, protocolo y contratos de interfaz. `crates/tiktools-plugin-sdk` proporciona la API Rust; `packages/plugin-sdk` contiene utilidades TypeScript y el [esquema del editor](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json). La carga corresponde a `crates/tiktools-plugin-loader`, no al frontend.
 
 ## Entender las contribuciones {#understand-contributions}
 

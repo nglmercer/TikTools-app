@@ -42,7 +42,7 @@ Tous les clients observent le même parcours faisant autorité pour les opérati
 
 ## Récupération {#recovery}
 
-Si deux clients divergent, comparez l’identité de l’hôte, le répertoire d’application, les fonctionnalités de compilation et la découverte avant d’ajouter un autre store. Un plugin absent est un problème de catalogue d’exécution, pas une raison de compiler son implémentation dans le cœur. Les documents d’architecture historiques contiennent des chemins d’interface retirés ; suivez le [cœur actuel](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs) et le [plan de l’interface](frontend.md) lorsqu’ils diffèrent.
+Si deux clients divergent, comparez l’identité de l’hôte, le répertoire d’application, les fonctionnalités de compilation et la découverte avant d’ajouter un autre store. Un plugin absent est un problème de catalogue d’exécution, pas une raison de compiler son implémentation dans le cœur. Les documents d’architecture historiques contiennent des chemins d’interface retirés ; suivez le [cœur actuel](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs) et le [plan de l’interface](frontend.md) lorsqu’ils diffèrent.
 
 ![AppCore TikTools, transport, ControlClient et espace de travail Vue réel](/architecture.svg)
 

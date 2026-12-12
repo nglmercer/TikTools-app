@@ -50,7 +50,7 @@ Portable packaging and platform installer tooling are implemented. Checks/downlo
 
 ## Verify and recover {#verify-and-recover}
 
-Run `bun scripts/task.ts rust test -p tiktools-app-update --locked` for local protocol/signature fixtures. Real upgrade, failure, profile preservation and restart acceptance need disposable supported installations. Keep the previous verified artifact available; an interrupted feed/sidecar publication must fail closed. Do not re-enable handoff when plugin shutdown remains uncertain. The [release workflow](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) and updater source own current gates; historical release plans are not a deployment checklist.
+Run `bun scripts/task.ts rust test -p tiktools-app-update --locked` for local protocol/signature fixtures. Real upgrade, failure, profile preservation and restart acceptance need disposable supported installations. Keep the previous verified artifact available; an interrupted feed/sidecar publication must fail closed. Do not re-enable handoff when plugin shutdown remains uncertain. The [release workflow](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml) and updater source own current gates; historical release plans are not a deployment checklist.
 
 ## Operational details {#operational-details}
 

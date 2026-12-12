@@ -47,7 +47,7 @@ L’analyse du manifeste rejette les combinaisons protocole/ABI non prises en ch
 
 ## Récupération {#recovery}
 
-Redémarrez un hôte privé après remplacement d’une bibliothèque native. Si le démarrage dépasse le délai et devient incertain, le gestionnaire peut conserver l’identité du worker et bloquer le remplacement ; ne contournez pas cet état en déclarant l’arrêt réussi. Les tampons d’événements sont bornés et la livraison peut signaler du retard ; l’émission au démarrage n’est pas une file durable. L’[implémentation du chargeur](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) définit le moteur actuel et le comportement du cycle de vie.
+Redémarrez un hôte privé après remplacement d’une bibliothèque native. Si le démarrage dépasse le délai et devient incertain, le gestionnaire peut conserver l’identité du worker et bloquer le remplacement ; ne contournez pas cet état en déclarant l’arrêt réussi. Les tampons d’événements sont bornés et la livraison peut signaler du retard ; l’émission au démarrage n’est pas une file durable. L’[implémentation du chargeur](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) définit le moteur actuel et le comportement du cycle de vie.
 
 ## Détails de fonctionnement {#operational-details}
 

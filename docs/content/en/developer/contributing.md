@@ -16,7 +16,7 @@ order: 230
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Prepare a change that another contributor can review and verify. Read the repository's [CONTRIBUTING.md](https://github.com/nglmercer/TikTools-app/blob/remake/CONTRIBUTING.md), applicable `AGENTS.md` files and [setup](setup.md) before editing. Use Bun 1.4.4, Rust 1.95 or newer where needed, committed lockfiles and a branch based on the intended target.
+Prepare a change that another contributor can review and verify. Read the repository's [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md), applicable `AGENTS.md` files and [setup](setup.md) before editing. Use Bun 1.4.4, Rust 1.95 or newer where needed, committed lockfiles and a branch based on the intended target.
 
 ## Define and implement the change {#define-and-implement-the-change}
 

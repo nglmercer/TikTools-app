@@ -47,7 +47,7 @@ Host installation first presents a review. Automatic updates require permitted p
 
 The installer can verify bytes before applying a reviewed package and retain rollback/recovery state. Development staging is outside installer management. On a trust failure, repair delegation or publisher metadata rather than use unsigned override flags as normal distribution policy. On uncertain runtime startup, stop replacement and reconcile its retained outcome.
 
-Use `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` and the registry tests for offline fixtures. The [package verifier](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) and [registry model](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) own the technical formats; publishing infrastructure needs separate operator acceptance.
+Use `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` and the registry tests for offline fixtures. The [package verifier](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-package/src) and [registry model](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs) own the technical formats; publishing infrastructure needs separate operator acceptance.
 
 ## Operational details {#operational-details}
 

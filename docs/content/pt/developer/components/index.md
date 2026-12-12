@@ -49,7 +49,7 @@ As primitivas compartilhadas oferecem comportamento implementado e consistente d
 
 ## Verifique e recupere {#verify-and-recover}
 
-Execute `bun scripts/task.ts test web BaseButton`, o teste específico do componente alterado e `bun scripts/task.ts frontend-lint`. Verifique largura estreita, navegação pelo teclado e rótulos traduzidos. Se um atributo chegar ao elemento envolvente em vez do campo, inspecione `shared/lib/use-split-attrs.ts` e o teste do controle antes de contornar a primitiva. Consulte [acessibilidade](../i18n-accessibility.md) e o [código da interface](https://github.com/nglmercer/TikTools-app/tree/remake/src/web/shared/ui) ao adaptar um exemplo de referência de família.
+Execute `bun scripts/task.ts test web BaseButton`, o teste específico do componente alterado e `bun scripts/task.ts frontend-lint`. Verifique largura estreita, navegação pelo teclado e rótulos traduzidos. Se um atributo chegar ao elemento envolvente em vez do campo, inspecione `shared/lib/use-split-attrs.ts` e o teste do controle antes de contornar a primitiva. Consulte [acessibilidade](../i18n-accessibility.md) e o [código da interface](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui) ao adaptar um exemplo de referência de família.
 
 ## Referências interativas das famílias {#families}
 

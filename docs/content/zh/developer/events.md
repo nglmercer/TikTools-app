@@ -39,7 +39,7 @@ bun scripts/task.ts test web live-feed-state
 bun scripts/task.ts test bun automation
 ```
 
-[Rust 契约源码](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-contracts/src)生成事件注册表、schema 及样例；不要手工复制完整事件字段表。
+[Rust 契约源码](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-contracts/src)生成事件注册表、schema 及样例；不要手工复制完整事件字段表。
 
 ## 预期结果与状态 {#expected-result-and-status}
 

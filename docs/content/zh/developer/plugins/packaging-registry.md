@@ -47,7 +47,7 @@ tiktools-plugin verify dist-plugin/acme.hello-0.1.0.plugin --trust /private/path
 
 安装器可在应用已审查包之前验证字节，并保留回滚/恢复状态。开发暂存不属于安装器管理。信任失败时，修复委托或发布者元数据，不要将未签名覆盖标志作为常规分发策略。运行时启动不确定时，停止替换并协调确认保留的结果。
 
-使用 `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` 和注册表测试验证离线夹具。[包验证器](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-package/src)及[注册表模型](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs)负责技术格式；发布基础设施需要单独运维验收。
+使用 `bun scripts/task.ts rust test -p tiktools-plugin-package --locked` 和注册表测试验证离线夹具。[包验证器](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-package/src)及[注册表模型](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-plugin-registry/src/model.rs)负责技术格式；发布基础设施需要单独运维验收。
 
 ## 运行细节 {#operational-details}
 

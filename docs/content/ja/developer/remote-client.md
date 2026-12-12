@@ -22,7 +22,7 @@ order: 90
 
 ## プラグインのゲートウェイを開始する {#start-the-plugin-gateway}
 
-参照実装は [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote) です。パッケージ化されたプラグインではなく例であり、製品版パッケージは外部プラグインリポジトリでビルドされます。マニフェストは 4 つのアクションを提供し、プラグインをインストールして起動すれば CLI から実行できます。
+参照実装は [`examples/plugin-remote`](https://github.com/RemakeLive/TikTools-app/tree/remake/examples/plugin-remote) です。パッケージ化されたプラグインではなく例であり、製品版パッケージは外部プラグインリポジトリでビルドされます。マニフェストは 4 つのアクションを提供し、プラグインをインストールして起動すれば CLI から実行できます。
 
 ```sh
 tiktools plugin start tiktools.remote-control

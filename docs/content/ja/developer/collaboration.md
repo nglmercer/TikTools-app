@@ -42,7 +42,7 @@ tiktools api call collaboration.status '{}' --format json
 
 ## 復旧と検証 {#recover-and-verify}
 
-取り消しや本人情報の変更では購読を停止し、非公開の投影を破棄します。交渉済みドメインとカーソルの有効性に従って `collaboration.subscribe`、`snapshot`、`resume` を使います。応答が不確実なら元のコマンド ID を解決します。新しい ID で削除を再試行したり、古い受領記録から権限を復元したりしません。[認可ソース](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-collaboration/src) とレジストリ方針が境界を定めます。TLS 成功だけでは認可テストになりません。
+取り消しや本人情報の変更では購読を停止し、非公開の投影を破棄します。交渉済みドメインとカーソルの有効性に従って `collaboration.subscribe`、`snapshot`、`resume` を使います。応答が不確実なら元のコマンド ID を解決します。新しい ID で削除を再試行したり、古い受領記録から権限を復元したりしません。[認可ソース](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-collaboration/src) とレジストリ方針が境界を定めます。TLS 成功だけでは認可テストになりません。
 
 ## 運用の詳細 {#operational-details}
 

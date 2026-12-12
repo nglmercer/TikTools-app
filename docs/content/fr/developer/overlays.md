@@ -43,7 +43,7 @@ Les aperçus locaux intégrés et le SDK des widgets sont implémentés. L’éd
 
 ## Récupération {#recovery}
 
-Pour un aperçu local vide, examinez la durée de vie du contrôleur, les valeurs par défaut du schéma et le dimensionnement de la scène avant d’affaiblir la politique d’origine. Pour la sortie en direct, examinez la santé de la passerelle, l’identifiant de widget et les lacunes explicites. Un test Chromium sans interface ne prouve pas la validation d’une source navigateur OBS. Le [SDK des widgets](https://github.com/nglmercer/TikTools-app/tree/remake/src/widgets/sdk) et les tests du protocole partagé sont les références actuelles d’implémentation.
+Pour un aperçu local vide, examinez la durée de vie du contrôleur, les valeurs par défaut du schéma et le dimensionnement de la scène avant d’affaiblir la politique d’origine. Pour la sortie en direct, examinez la santé de la passerelle, l’identifiant de widget et les lacunes explicites. Un test Chromium sans interface ne prouve pas la validation d’une source navigateur OBS. Le [SDK des widgets](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) et les tests du protocole partagé sont les références actuelles d’implémentation.
 
 ## Détails de fonctionnement {#operational-details}
 

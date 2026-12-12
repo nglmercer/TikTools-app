@@ -50,7 +50,7 @@ bun scripts/task.ts frontend-build
 
 La route affiche les données actuelles de l’hôte et conserve les modifications non enregistrées en cas de conflit. Rankings dispose d’un code source et d’une route mais reste masqué dans la navigation normale ; ne déduisez pas la disponibilité produit de la présence d’un composant. Les initialisations native, navigateur local et démo peuvent fournir des transports différents tout en utilisant le même code de fonctionnalité.
 
-Si une réponse obsolète remplace une requête plus récente, vérifiez sa génération avant de modifier le serveur. Si une route perd sa page de plugin, revenez à la vue des plugins installés comme le fait déjà l’exécution. Le [runtime de l’application](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts) est la référence pour le rattachement, la resynchronisation et le nettoyage.
+Si une réponse obsolète remplace une requête plus récente, vérifiez sa génération avant de modifier le serveur. Si une route perd sa page de plugin, revenez à la vue des plugins installés comme le fait déjà l’exécution. Le [runtime de l’application](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/app/model/use-app-runtime.ts) est la référence pour le rattachement, la resynchronisation et le nettoyage.
 
 ## Détails de fonctionnement {#operational-details}
 

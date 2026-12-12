@@ -40,7 +40,7 @@ IPC local, SQLite y los plugins portables de proceso/QuickJS tienen rutas Androi
 
 ## Verificación y recuperación {#verify-and-recover}
 
-Ejecuta `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` y `node scripts/termux/smoke.ts` desde la raíz del checkout. Indica las comprobaciones de frontend omitidas. Ante símbolos C++ ausentes en `protoc`, compara `env -u LD_LIBRARY_PATH protoc --version` antes de cambiar bibliotecas. Repara un almacén CA ausente sin desactivar su validación. La compilación cruzada no demuestra aceptación en el teléfono. La [script de validación de Termux](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts) detalla las pruebas y restricciones.
+Ejecuta `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` y `node scripts/termux/smoke.ts` desde la raíz del checkout. Indica las comprobaciones de frontend omitidas. Ante símbolos C++ ausentes en `protoc`, compara `env -u LD_LIBRARY_PATH protoc --version` antes de cambiar bibliotecas. Repara un almacén CA ausente sin desactivar su validación. La compilación cruzada no demuestra aceptación en el teléfono. La [script de validación de Termux](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/termux/smoke.ts) detalla las pruebas y restricciones.
 
 ## Detalles de operación {#operational-details}
 

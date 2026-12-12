@@ -46,7 +46,7 @@ Les journaux durables pris en charge des workflows, points et propriétaires con
 
 ## Récupération {#recovery}
 
-Conservez ensemble les fichiers SQLite et tout WAL/SHM actif lors d’une sauvegarde hors ligne. Un délai d’interface dépassé ne prouve pas une annulation. Pour `revision_conflict`, préservez le brouillon et comparez une nouvelle lecture. Pour des effets externes incertains, examinez l’enregistrement d’effet conservé plutôt que de rejouer un flux. Consultez la [référence des chemins](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) et la [récupération Cloud](cloud.md) pour leurs frontières distinctes.
+Conservez ensemble les fichiers SQLite et tout WAL/SHM actif lors d’une sauvegarde hors ligne. Un délai d’interface dépassé ne prouve pas une annulation. Pour `revision_conflict`, préservez le brouillon et comparez une nouvelle lecture. Pour des effets externes incertains, examinez l’enregistrement d’effet conservé plutôt que de rejouer un flux. Consultez la [référence des chemins](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) et la [récupération Cloud](cloud.md) pour leurs frontières distinctes.
 
 ## Détails de fonctionnement {#operational-details}
 

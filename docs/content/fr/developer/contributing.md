@@ -16,7 +16,7 @@ order: 230
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Préparer une modification qu’un autre contributeur peut examiner et vérifier. Lisez le [CONTRIBUTING.md](https://github.com/nglmercer/TikTools-app/blob/remake/CONTRIBUTING.md) du dépôt, les fichiers `AGENTS.md` applicables et la [configuration](setup.md) avant de modifier. Utilisez Bun 1.4.4, Rust 1.95 ou ultérieur si nécessaire, les fichiers de verrouillage du dépôt et une branche basée sur la cible prévue.
+Préparer une modification qu’un autre contributeur peut examiner et vérifier. Lisez le [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md) du dépôt, les fichiers `AGENTS.md` applicables et la [configuration](setup.md) avant de modifier. Utilisez Bun 1.4.4, Rust 1.95 ou ultérieur si nécessaire, les fichiers de verrouillage du dépôt et une branche basée sur la cible prévue.
 
 ## Définir et implémenter le changement {#define-and-implement-the-change}
 

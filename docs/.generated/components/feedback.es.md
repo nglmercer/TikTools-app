@@ -1,7 +1,7 @@
 
 ### BaseAlert.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/alert/BaseAlert.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/alert/BaseAlert.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ Slots: `default`.
 
 ### BaseEmptyState.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/empty-state/BaseEmptyState.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/empty-state/BaseEmptyState.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |
@@ -40,7 +40,7 @@ Slots: `icon`, `default`.
 
 ### BaseStatus.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/status/BaseStatus.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/status/BaseStatus.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |
@@ -59,7 +59,7 @@ Slots: —.
 
 ### BaseNotification.vue
 
-[Código fuente](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/ui/notification/BaseNotification.vue)
+[Código fuente](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/ui/notification/BaseNotification.vue)
 
 | Propiedad | Tipo | Presencia | Predeterminado |
 | --- | --- | --- | --- |

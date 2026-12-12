@@ -40,7 +40,7 @@ bun scripts/task.ts rust test -p tiktools-core --features persistence,native-tik
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 
-上限付きの投影と受付経路、カウンター、欠落報告は実装されています。[現在の順序付き書き込み器](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) はメモリー変更前に飽和書き込みを拒否し、同期書き込みへの代替を禁止します。過去の性能報告は既に置き換わった順序不具合を記述します。UI メモリーの上限だけから完全な正しさを推測せず、現行実装・テストでキャッシュ上限と復旧を評価します。
+上限付きの投影と受付経路、カウンター、欠落報告は実装されています。[現在の順序付き書き込み器](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) はメモリー変更前に飽和書き込みを拒否し、同期書き込みへの代替を禁止します。過去の性能報告は既に置き換わった順序不具合を記述します。UI メモリーの上限だけから完全な正しさを推測せず、現行実装・テストでキャッシュ上限と復旧を評価します。
 
 ## 問題が起きたとき {#recover}
 

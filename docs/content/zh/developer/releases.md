@@ -50,7 +50,7 @@ bun scripts/refresh-docs-releases.ts
 
 ## 验证与恢复 {#verify-and-recover}
 
-运行 `bun scripts/task.ts rust test -p tiktools-app-update --locked` 验证本地协议/签名夹具。真实升级、失败、配置保留及重启验收，需要可丢弃的受支持安装。保留前一个已验证产物；更新源/附属文件发布中断时必须保持封闭失败。插件关闭仍不确定时，不要重新启用交接。[发布工作流程](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml)和更新器源码负责当前门控；历史发布计划不是部署检查表。
+运行 `bun scripts/task.ts rust test -p tiktools-app-update --locked` 验证本地协议/签名夹具。真实升级、失败、配置保留及重启验收，需要可丢弃的受支持安装。保留前一个已验证产物；更新源/附属文件发布中断时必须保持封闭失败。插件关闭仍不确定时，不要重新启用交接。[发布工作流程](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml)和更新器源码负责当前门控；历史发布计划不是部署检查表。
 
 ## 运行细节 {#operational-details}
 

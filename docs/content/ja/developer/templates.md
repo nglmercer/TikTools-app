@@ -43,7 +43,7 @@ tiktools template profile-export --out backup.tikprofile.json
 
 ## 復旧と検証 {#recover-and-verify}
 
-競合では候補を保持し、ライブラリのスナップショットを再読込して実差分を確認します。別の取り込み意図を作る前に保留ジャーナルを解決します。更新失敗を暗黙の新規作成に変えません。対象検証には `bun scripts/task.ts test web rule-templates` と `bun scripts/task.ts test web library-journal` を使います。[ネイティブサービス](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs) と生成 RPC スキーマが、旧 `src/web/views/behavior` 参照に優先します。
+競合では候補を保持し、ライブラリのスナップショットを再読込して実差分を確認します。別の取り込み意図を作る前に保留ジャーナルを解決します。更新失敗を暗黙の新規作成に変えません。対象検証には `bun scripts/task.ts test web rule-templates` と `bun scripts/task.ts test web library-journal` を使います。[ネイティブサービス](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs) と生成 RPC スキーマが、旧 `src/web/views/behavior` 参照に優先します。
 
 ## 運用の詳細 {#operational-details}
 

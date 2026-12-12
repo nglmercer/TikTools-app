@@ -42,7 +42,7 @@ Direct native collaboration has implemented scoped reads, selected durable mutat
 
 ## Recover and verify {#recover-and-verify}
 
-On revocation or identity change, stop subscriptions and discard private projections. Use `collaboration.subscribe`, `snapshot` and `resume` according to negotiated domains and cursor validity. Resolve the original command ID after an uncertain acknowledgement. Do not retry a delete with a new ID or restore authority from an old receipt. The [authorization source](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-collaboration/src) and registry policy define the boundary; passing TLS alone is not an authorization test.
+On revocation or identity change, stop subscriptions and discard private projections. Use `collaboration.subscribe`, `snapshot` and `resume` according to negotiated domains and cursor validity. Resolve the original command ID after an uncertain acknowledgement. Do not retry a delete with a new ID or restore authority from an old receipt. The [authorization source](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-collaboration/src) and registry policy define the boundary; passing TLS alone is not an authorization test.
 
 ## Operational details {#operational-details}
 

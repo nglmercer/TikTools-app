@@ -46,7 +46,7 @@ Catalog typing and parity checks catch missing keys; shared controls provide imp
 
 ## Recovery {#recovery}
 
-If untranslated text appears, check lazy catalog loading and exact key spelling before adding English fallbacks in components. If focus disappears, inspect the control receiving forwarded attributes and the dialog's return target. The [i18n implementation](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts) and component tests define the current behavior; [components](components/index.md) explains the shared entry points.
+If untranslated text appears, check lazy catalog loading and exact key spelling before adding English fallbacks in components. If focus disappears, inspect the control receiving forwarded attributes and the dialog's return target. The [i18n implementation](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts) and component tests define the current behavior; [components](components/index.md) explains the shared entry points.
 
 ## Operational details {#operational-details}
 

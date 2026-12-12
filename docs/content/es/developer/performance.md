@@ -40,7 +40,7 @@ Revisa las características requeridas antes de activar una prueba nativa de ren
 
 ## Resultado esperado y estado {#expected-result-and-status}
 
-Las rutas acotadas implementan contadores y avisos de huecos. El [escritor ordenado actual](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rechaza escrituras saturadas antes de modificar memoria y prohíbe escribir síncronamente como alternativa. Los informes antiguos describen defectos de orden ya superados. Evalúa caché y recuperación con código/pruebas actuales; memoria visual acotada no demuestra corrección completa.
+Las rutas acotadas implementan contadores y avisos de huecos. El [escritor ordenado actual](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rechaza escrituras saturadas antes de modificar memoria y prohíbe escribir síncronamente como alternativa. Los informes antiguos describen defectos de orden ya superados. Evalúa caché y recuperación con código/pruebas actuales; memoria visual acotada no demuestra corrección completa.
 
 ## Recuperación {#recover}
 

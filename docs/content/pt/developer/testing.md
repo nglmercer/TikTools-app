@@ -53,7 +53,7 @@ Um relatório de alteração nomeia a suíte aprovada e seu escopo. Execute veri
 
 ## Recuperação {#recovery}
 
-Se um filtro não corresponder a nada, corrija-o em vez de informar sucesso. Se um cenário de teste não tiver um RPC recém-exigido, amplie seu contrato explícito em vez de fazer chamadas desconhecidas terem sucesso. Mantenha visível a aceitação manual incerta/ignorada. O [executor de testes](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/lib/test-runner.ts) define a sintaxe atual de comandos; [desempenho](performance.md) explica evidências de carga reproduzíveis.
+Se um filtro não corresponder a nada, corrija-o em vez de informar sucesso. Se um cenário de teste não tiver um RPC recém-exigido, amplie seu contrato explícito em vez de fazer chamadas desconhecidas terem sucesso. Mantenha visível a aceitação manual incerta/ignorada. O [executor de testes](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/lib/test-runner.ts) define a sintaxe atual de comandos; [desempenho](performance.md) explica evidências de carga reproduzíveis.
 
 ## Detalhes de operação {#operational-details}
 

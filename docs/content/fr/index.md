@@ -33,7 +33,7 @@ Connectez TikTok LIVE, automatisez les réponses et créez des incrustations OBS
 <template #actions="{ demoHref }">
 
 <a :href="demoHref" target="_self">Essayer TikTools</a>
-[Télécharger TikTools](https://github.com/nglmercer/TikTools-app/releases)
+[Télécharger TikTools](https://github.com/RemakeLive/TikTools-app/releases)
 
 </template>
 
@@ -95,7 +95,7 @@ Travaillez avec l’hôte Rust, l’interface Vue et l’API de contrôle typée
 
 La démo dans le navigateur utilise la véritable interface TikTools avec des données fictives. Aucune installation ni aucun compte ne sont nécessaires pour l’essayer. Les guides couvrent les prérequis de votre installation réelle.
 
-[Code source sur GitHub](https://github.com/nglmercer/TikTools-app)
+[Code source sur GitHub](https://github.com/RemakeLive/TikTools-app)
 
 </template>
 

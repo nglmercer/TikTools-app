@@ -43,7 +43,7 @@ tiktools template profile-export --out backup.tikprofile.json
 
 ## 恢复与验证 {#recover-and-verify}
 
-修订冲突时，保留候选项、重新加载规则库快照，并审查实际差异。创建新的导入意图前，先解决待处理原生日志。不要将失败的更新隐式转为新建。运行 `bun scripts/task.ts test web rule-templates` 和 `bun scripts/task.ts test web library-journal` 获得针对性前端覆盖。[原生模板服务](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs)及生成的 RPC schema 优先于旧 `src/web/views/behavior` 引用。
+修订冲突时，保留候选项、重新加载规则库快照，并审查实际差异。创建新的导入意图前，先解决待处理原生日志。不要将失败的更新隐式转为新建。运行 `bun scripts/task.ts test web rule-templates` 和 `bun scripts/task.ts test web library-journal` 获得针对性前端覆盖。[原生模板服务](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/templates.rs)及生成的 RPC schema 优先于旧 `src/web/views/behavior` 引用。
 
 ## 运行细节 {#operational-details}
 

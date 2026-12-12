@@ -23,8 +23,8 @@ Confira o canal, as notas e os arquivos publicados para a versão desejada. Use 
 
 </DocCallout>
 
-- [Versões publicadas](https://github.com/nglmercer/TikTools-app/releases)
+- [Versões publicadas](https://github.com/RemakeLive/TikTools-app/releases)
 - [Atualização e instalação](../user/updates.md)
-- [Código-fonte 4.2.2](https://github.com/nglmercer/TikTools-app/tree/v4.2.2)
+- [Código-fonte 4.2.2](https://github.com/RemakeLive/TikTools-app/tree/v4.2.2)
 
 As candidatas 4.2.1 mantêm evidências de recuperação do Cloud e empacotamento Linux. Seus registros originais permanecem no arquivo interno; eles não comprovam todos os serviços externos nem substituem a verificação do pacote baixado.

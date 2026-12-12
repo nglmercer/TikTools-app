@@ -16,7 +16,7 @@ order: 230
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-他の貢献者が確認・検証できる変更を準備します。編集前に [CONTRIBUTING.md](https://github.com/nglmercer/TikTools-app/blob/remake/CONTRIBUTING.md)、適用される `AGENTS.md`、[セットアップ](setup.md) を読みます。Bun 1.4.4、必要に応じ Rust 1.95 以降、コミット済みロックファイル、目的の対象から作ったブランチを使います。
+他の貢献者が確認・検証できる変更を準備します。編集前に [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md)、適用される `AGENTS.md`、[セットアップ](setup.md) を読みます。Bun 1.4.4、必要に応じ Rust 1.95 以降、コミット済みロックファイル、目的の対象から作ったブランチを使います。
 
 ## 変更を定めて実装する {#define-and-implement-the-change}
 

@@ -49,7 +49,7 @@ const { t } = useI18n();
 
 ## 验证与恢复 {#verify-and-recover}
 
-运行 `bun scripts/task.ts test web BaseButton`、所改组件的针对性测试，以及 `bun scripts/task.ts frontend-lint`。检查窄屏、键盘导航和翻译后的标签。属性落到包装元素而非输入框时，先查看 `shared/lib/use-split-attrs.ts` 和控件测试，再考虑绕过基础组件。调整组件族参考示例时，请查阅[无障碍指南](../i18n-accessibility.md)及 [UI 源码](https://github.com/nglmercer/TikTools-app/tree/remake/src/web/shared/ui)。
+运行 `bun scripts/task.ts test web BaseButton`、所改组件的针对性测试，以及 `bun scripts/task.ts frontend-lint`。检查窄屏、键盘导航和翻译后的标签。属性落到包装元素而非输入框时，先查看 `shared/lib/use-split-attrs.ts` 和控件测试，再考虑绕过基础组件。调整组件族参考示例时，请查阅[无障碍指南](../i18n-accessibility.md)及 [UI 源码](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui)。
 
 ## 交互式组件族参考 {#families}
 

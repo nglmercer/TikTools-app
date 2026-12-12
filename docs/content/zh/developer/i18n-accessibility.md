@@ -46,7 +46,7 @@ bun scripts/task.ts frontend-lint
 
 ## 恢复方法 {#recovery}
 
-出现未翻译文本时，先检查延迟目录加载及精确键名，再考虑在组件中添加英语回退。焦点消失时，检查接收转发属性的控件及对话框返回目标。[i18n 实现](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts)及组件测试定义当前行为；[组件指南](components/index.md)说明共享入口。
+出现未翻译文本时，先检查延迟目录加载及精确键名，再考虑在组件中添加英语回退。焦点消失时，检查接收转发属性的控件及对话框返回目标。[i18n 实现](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts)及组件测试定义当前行为；[组件指南](components/index.md)说明共享入口。
 
 ## 运行细节 {#operational-details}
 

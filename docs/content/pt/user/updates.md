@@ -20,7 +20,7 @@ Escolha o canal de versão correto e atualize sem confundir uma verificação de
 
 ## Selecione um canal {#select-a-channel}
 
-A [lista de versões](https://github.com/nglmercer/TikTools-app/releases) identifica versões estáveis e preliminares. Uma candidata como `-rc` se destina à verificação. O atualizador do aplicativo distingue feeds estável e beta; ele autentica metadados assinados antes de oferecer uma versão. Um arquivo JSON sem assinatura ou um instalador alterado não é uma atualização aceita.
+A [lista de versões](https://github.com/RemakeLive/TikTools-app/releases) identifica versões estáveis e preliminares. Uma candidata como `-rc` se destina à verificação. O atualizador do aplicativo distingue feeds estável e beta; ele autentica metadados assinados antes de oferecer uma versão. Um arquivo JSON sem assinatura ou um instalador alterado não é uma atualização aceita.
 
 ## Verifique e instale {#check-and-install}
 

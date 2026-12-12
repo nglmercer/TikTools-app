@@ -49,7 +49,7 @@ Shared primitives provide consistent implemented keyboard, focus and ARIA behavi
 
 ## Verify and recover {#verify-and-recover}
 
-Run `bun scripts/task.ts test web BaseButton`, the changed component's focused test and `bun scripts/task.ts frontend-lint`. Check narrow width, keyboard navigation and translated labels. If an attribute lands on a wrapper instead of the input, inspect `shared/lib/use-split-attrs.ts` and the control test before bypassing the primitive. Consult [accessibility](../i18n-accessibility.md) and the [UI source](https://github.com/nglmercer/TikTools-app/tree/remake/src/web/shared/ui) when adapting a family reference example.
+Run `bun scripts/task.ts test web BaseButton`, the changed component's focused test and `bun scripts/task.ts frontend-lint`. Check narrow width, keyboard navigation and translated labels. If an attribute lands on a wrapper instead of the input, inspect `shared/lib/use-split-attrs.ts` and the control test before bypassing the primitive. Consult [accessibility](../i18n-accessibility.md) and the [UI source](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui) when adapting a family reference example.
 
 ## Interactive family references {#families}
 

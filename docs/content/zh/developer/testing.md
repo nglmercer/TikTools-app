@@ -53,7 +53,7 @@ Rust 缓存按角色、操作系统、工具链、锁文件及源码修订分隔
 
 ## 恢复方法 {#recovery}
 
-筛选无匹配时，修正筛选，不要报告成功。夹具缺少新增必需 RPC 时，扩展其明确契约，不要让未知调用直接成功。清晰记录不确定或跳过的手动验收。[测试运行器](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/lib/test-runner.ts)定义当前命令语法；[性能](performance.md)说明可复现的负载证据。
+筛选无匹配时，修正筛选，不要报告成功。夹具缺少新增必需 RPC 时，扩展其明确契约，不要让未知调用直接成功。清晰记录不确定或跳过的手动验收。[测试运行器](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/lib/test-runner.ts)定义当前命令语法；[性能](performance.md)说明可复现的负载证据。
 
 ## 运行细节 {#operational-details}
 

@@ -22,7 +22,7 @@ Ya no existen las órdenes `tiktools remote inspect|pair`, las opciones `--remot
 
 ## Iniciar la pasarela del plugin {#start-the-plugin-gateway}
 
-La implementación de referencia es [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote). Es un ejemplo, no un plugin empaquetado: el paquete de producción se construye desde el repositorio externo de plugins. Su manifiesto aporta cuatro acciones, y la CLI puede ejecutarlas cuando el plugin está instalado e iniciado:
+La implementación de referencia es [`examples/plugin-remote`](https://github.com/RemakeLive/TikTools-app/tree/remake/examples/plugin-remote). Es un ejemplo, no un plugin empaquetado: el paquete de producción se construye desde el repositorio externo de plugins. Su manifiesto aporta cuatro acciones, y la CLI puede ejecutarlas cuando el plugin está instalado e iniciado:
 
 ```sh
 tiktools plugin start tiktools.remote-control

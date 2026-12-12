@@ -49,7 +49,7 @@ const { t } = useI18n();
 
 ## 検証と対処 {#verify-and-recover}
 
-`bun scripts/task.ts test web BaseButton`、変更部品の対象テスト、`bun scripts/task.ts frontend-lint` を実行します。狭幅、キーボード移動、翻訳ラベルを確認します。属性が入力ではなくラッパーに届く場合は、部品を迂回する前に `shared/lib/use-split-attrs.ts` と操作テストを確認します。専用サンプルを応用する際は[アクセシビリティ](../i18n-accessibility.md) と [UI ソース](https://github.com/nglmercer/TikTools-app/tree/remake/src/web/shared/ui) を参照します。
+`bun scripts/task.ts test web BaseButton`、変更部品の対象テスト、`bun scripts/task.ts frontend-lint` を実行します。狭幅、キーボード移動、翻訳ラベルを確認します。属性が入力ではなくラッパーに届く場合は、部品を迂回する前に `shared/lib/use-split-attrs.ts` と操作テストを確認します。専用サンプルを応用する際は[アクセシビリティ](../i18n-accessibility.md) と [UI ソース](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui) を参照します。
 
 ## 対話型リファレンス {#families}
 

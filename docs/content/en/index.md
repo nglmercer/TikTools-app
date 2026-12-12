@@ -33,7 +33,7 @@ Connect TikTok LIVE, automate audience responses and design OBS overlays. Try th
 <template #actions="{ demoHref }">
 
 <a :href="demoHref" target="_self">Try TikTools</a>
-[Download TikTools](https://github.com/nglmercer/TikTools-app/releases)
+[Download TikTools](https://github.com/RemakeLive/TikTools-app/releases)
 
 </template>
 
@@ -95,7 +95,7 @@ Work with the Rust host, Vue frontend, and typed control API. Start here if you 
 
 The browser demo runs the real TikTools interface with fictional data. No installation or account is needed to try it. Guides cover the requirements for your real setup.
 
-[Source on GitHub](https://github.com/nglmercer/TikTools-app)
+[Source on GitHub](https://github.com/RemakeLive/TikTools-app)
 
 </template>
 

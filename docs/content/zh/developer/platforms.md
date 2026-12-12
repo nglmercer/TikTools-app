@@ -40,7 +40,7 @@ cargo build -p tiktools-cli --locked
 
 ## 验证与恢复 {#verify-and-recover}
 
-在检出目录根运行 `node scripts/termux/doctor.ts`、`node scripts/termux/test.ts` 和 `node scripts/termux/smoke.ts`。如跳过前端检查，应如实报告。`protoc` C++ 符号损坏时，先比较 `env -u LD_LIBRARY_PATH protoc --version`，再修改库。缺少 CA 证书包必须修复，不能绕过。仅交叉编译不能证明手机端通过验收。[Termux 冒烟脚本](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts)记录了针对性探测与剩余限制。
+在检出目录根运行 `node scripts/termux/doctor.ts`、`node scripts/termux/test.ts` 和 `node scripts/termux/smoke.ts`。如跳过前端检查，应如实报告。`protoc` C++ 符号损坏时，先比较 `env -u LD_LIBRARY_PATH protoc --version`，再修改库。缺少 CA 证书包必须修复，不能绕过。仅交叉编译不能证明手机端通过验收。[Termux 冒烟脚本](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/termux/smoke.ts)记录了针对性探测与剩余限制。
 
 ## 运行细节 {#operational-details}
 

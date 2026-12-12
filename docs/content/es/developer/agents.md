@@ -50,7 +50,7 @@ Para una operación duradera, conserva método, parámetros canónicos, identifi
 
 Un agente recibe las mismas validaciones, eventos y errores que otros clientes. El acceso de agentes está implementado; la autoridad depende del backend seleccionado y de los permisos actuales. Una confirmación incierta exige consultar el resultado original, no repetir automáticamente con otro identificador. Los resúmenes remotos cerrados no reconstruyen definiciones completas: conserva privadamente el código enviado.
 
-Ejecuta `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` al añadir métodos. El [código del SDK](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) y el registro canónico definen las firmas; los ejemplos antiguos pueden preceder a los nuevos coordinadores de recuperación del propietario.
+Ejecuta `bun scripts/task.ts rust test -p tiktools-client --test parity --locked` al añadir métodos. El [código del SDK](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-client/src/lib.rs) y el registro canónico definen las firmas; los ejemplos antiguos pueden preceder a los nuevos coordinadores de recuperación del propietario.
 
 ## Detalles de operación {#operational-details}
 

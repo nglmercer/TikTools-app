@@ -50,7 +50,7 @@ Empacotamento portátil e ferramentas de instaladores de plataforma estão imple
 
 ## Verifique e recupere {#verify-and-recover}
 
-Execute `bun scripts/task.ts rust test -p tiktools-app-update --locked` para os dados locais de teste de protocolo/assinatura. A aceitação real de atualização, falha, preservação de perfil e reinício precisa de instalações compatíveis descartáveis. Mantenha o artefato verificado anterior disponível; uma publicação interrompida de feed/arquivo auxiliar deve falhar de forma segura. Não reative o encaminhamento enquanto o encerramento de plugins permanecer incerto. O [fluxo de lançamento](https://github.com/nglmercer/TikTools-app/blob/remake/.github/workflows/release.yml) e o código do atualizador definem os controles atuais; planos históricos de lançamento não são uma lista de implantação.
+Execute `bun scripts/task.ts rust test -p tiktools-app-update --locked` para os dados locais de teste de protocolo/assinatura. A aceitação real de atualização, falha, preservação de perfil e reinício precisa de instalações compatíveis descartáveis. Mantenha o artefato verificado anterior disponível; uma publicação interrompida de feed/arquivo auxiliar deve falhar de forma segura. Não reative o encaminhamento enquanto o encerramento de plugins permanecer incerto. O [fluxo de lançamento](https://github.com/RemakeLive/TikTools-app/blob/remake/.github/workflows/release.yml) e o código do atualizador definem os controles atuais; planos históricos de lançamento não são uma lista de implantação.
 
 ## Detalhes de operação {#operational-details}
 

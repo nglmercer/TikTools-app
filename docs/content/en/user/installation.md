@@ -16,7 +16,7 @@ order: 20
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Install a published desktop package without setting up a compiler. Download from the project's [GitHub releases](https://github.com/nglmercer/TikTools-app/releases), then follow the instructions for your operating system.
+Install a published desktop package without setting up a compiler. Download from the project's [GitHub releases](https://github.com/RemakeLive/TikTools-app/releases), then follow the instructions for your operating system.
 
 <DocRequirements title="Before you start">
 

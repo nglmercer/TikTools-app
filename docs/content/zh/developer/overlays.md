@@ -43,7 +43,7 @@ bun scripts/task.ts test bun widgets
 
 ## 恢复方法 {#recovery}
 
-本地预览空白时，先检查控制器生命周期、schema 默认值及舞台尺寸，再考虑放宽来源策略。实时输出问题需检查网关健康、小组件凭据及明确缺口。无界面 Chromium 测试不能证明 OBS 浏览器源已通过验收。[小组件 SDK](https://github.com/nglmercer/TikTools-app/tree/remake/src/widgets/sdk)及共享协议测试是当前实现参考。
+本地预览空白时，先检查控制器生命周期、schema 默认值及舞台尺寸，再考虑放宽来源策略。实时输出问题需检查网关健康、小组件凭据及明确缺口。无界面 Chromium 测试不能证明 OBS 浏览器源已通过验收。[小组件 SDK](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk)及共享协议测试是当前实现参考。
 
 ## 运行细节 {#operational-details}
 

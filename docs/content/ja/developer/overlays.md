@@ -43,7 +43,7 @@ bun scripts/task.ts test bun widgets
 
 ## 問題が起きたとき {#recovery}
 
-ローカルプレビューが空ならオリジン方針を弱める前に、コントローラーの寿命、スキーマ既定値、ステージサイズを確認します。ライブ出力はゲートウェイの健全性、ウィジェット認証情報、明示的欠落を調べます。ヘッドレス Chromium の成功は OBS ブラウザーソースの受け入れを証明しません。[Widget SDK](https://github.com/nglmercer/TikTools-app/tree/remake/src/widgets/sdk) と共有プロトコルテストが現行の根拠です。
+ローカルプレビューが空ならオリジン方針を弱める前に、コントローラーの寿命、スキーマ既定値、ステージサイズを確認します。ライブ出力はゲートウェイの健全性、ウィジェット認証情報、明示的欠落を調べます。ヘッドレス Chromium の成功は OBS ブラウザーソースの受け入れを証明しません。[Widget SDK](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) と共有プロトコルテストが現行の根拠です。
 
 ## 運用の詳細 {#operational-details}
 

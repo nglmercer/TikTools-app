@@ -42,7 +42,7 @@ Todos los clientes observan la misma operación autoritativa y el mismo recorrid
 
 ## Recuperación {#recovery}
 
-Si dos clientes discrepan, compara identidad del host, directorio de datos, características compiladas y descubrimiento antes de añadir otro almacén. Un plugin ausente es un problema del catálogo en ejecución, no una razón para compilarlo dentro del núcleo. Los documentos históricos contienen rutas frontend retiradas; ante diferencias, consulta el [núcleo actual](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs) y el [mapa frontend](frontend.md).
+Si dos clientes discrepan, compara identidad del host, directorio de datos, características compiladas y descubrimiento antes de añadir otro almacén. Un plugin ausente es un problema del catálogo en ejecución, no una razón para compilarlo dentro del núcleo. Los documentos históricos contienen rutas frontend retiradas; ante diferencias, consulta el [núcleo actual](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs) y el [mapa frontend](frontend.md).
 
 ![TikTools AppCore, transport, ControlClient e interfaz Vue real](/architecture.svg)
 

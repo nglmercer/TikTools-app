@@ -46,7 +46,7 @@ Le typage des catalogues et les contrôles de parité détectent les clés manqu
 
 ## Récupération {#recovery}
 
-Si du texte non traduit apparaît, vérifiez le chargement différé des catalogues et l’orthographe exacte des clés avant d’ajouter des replis anglais dans les composants. Si le focus disparaît, examinez la commande recevant les attributs transférés et la cible de retour de la boîte de dialogue. L’[implémentation i18n](https://github.com/nglmercer/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts) et les tests de composants définissent le comportement actuel ; les [composants](components/index.md) expliquent les points d’entrée partagés.
+Si du texte non traduit apparaît, vérifiez le chargement différé des catalogues et l’orthographe exacte des clés avant d’ajouter des replis anglais dans les composants. Si le focus disparaît, examinez la commande recevant les attributs transférés et la cible de retour de la boîte de dialogue. L’[implémentation i18n](https://github.com/RemakeLive/TikTools-app/blob/remake/src/web/shared/i18n/i18n.ts) et les tests de composants définissent le comportement actuel ; les [composants](components/index.md) expliquent les points d’entrée partagés.
 
 ## Détails de fonctionnement {#operational-details}
 

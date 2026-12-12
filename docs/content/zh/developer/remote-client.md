@@ -22,7 +22,7 @@ order: 90
 
 ## 启动插件网关 {#start-the-plugin-gateway}
 
-参考实现是 [`examples/plugin-remote`](https://github.com/nglmercer/TikTools-app/tree/remake/examples/plugin-remote)。它是示例而非已打包的插件：正式包由外部插件仓库构建。其清单提供四个操作，插件安装并启动后可用 CLI 运行：
+参考实现是 [`examples/plugin-remote`](https://github.com/RemakeLive/TikTools-app/tree/remake/examples/plugin-remote)。它是示例而非已打包的插件：正式包由外部插件仓库构建。其清单提供四个操作，插件安装并启动后可用 CLI 运行：
 
 ```sh
 tiktools plugin start tiktools.remote-control

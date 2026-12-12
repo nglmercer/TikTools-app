@@ -40,7 +40,7 @@ IPC local, SQLite e plugins portáteis de processo/QuickJS têm caminhos Android
 
 ## Verifique e recupere {#verify-and-recover}
 
-Execute `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` e `node scripts/termux/smoke.ts` da raiz do checkout. Informe honestamente verificações de frontend ignoradas. Para símbolos C++ quebrados de `protoc`, compare `env -u LD_LIBRARY_PATH protoc --version` antes de alterar bibliotecas. Um pacote de certificados CA ausente deve ser corrigido, nunca contornado. Compilação cruzada sozinha não comprova aceitação no telefone. O [script smoke do Termux](https://github.com/nglmercer/TikTools-app/blob/remake/scripts/termux/smoke.ts) registra as sondagens específicas e restrições restantes.
+Execute `node scripts/termux/doctor.ts`, `node scripts/termux/test.ts` e `node scripts/termux/smoke.ts` da raiz do checkout. Informe honestamente verificações de frontend ignoradas. Para símbolos C++ quebrados de `protoc`, compare `env -u LD_LIBRARY_PATH protoc --version` antes de alterar bibliotecas. Um pacote de certificados CA ausente deve ser corrigido, nunca contornado. Compilação cruzada sozinha não comprova aceitação no telefone. O [script smoke do Termux](https://github.com/RemakeLive/TikTools-app/blob/remake/scripts/termux/smoke.ts) registra as sondagens específicas e restrições restantes.
 
 ## Detalhes de operação {#operational-details}
 

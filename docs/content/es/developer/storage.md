@@ -46,7 +46,7 @@ Los flujos duraderos de workflows, puntos y diarios del propietario conservan re
 
 ## Recuperación {#recovery}
 
-Conserva juntos SQLite y sus archivos WAL/SHM al crear una copia fuera de línea. Un tiempo de espera de la interfaz no demuestra reversión. Ante `revision_conflict`, guarda el borrador y compara una lectura reciente. Para efectos inciertos, inspecciona su registro en lugar de repetir el feed. Consulta la [autoridad de rutas](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) y la [recuperación Cloud](cloud.md).
+Conserva juntos SQLite y sus archivos WAL/SHM al crear una copia fuera de línea. Un tiempo de espera de la interfaz no demuestra reversión. Ante `revision_conflict`, guarda el borrador y compara una lectura reciente. Para efectos inciertos, inspecciona su registro en lugar de repetir el feed. Consulta la [autoridad de rutas](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) y la [recuperación Cloud](cloud.md).
 
 ## Detalles de operación {#operational-details}
 

@@ -39,7 +39,7 @@ bun scripts/task.ts test web live-feed-state
 bun scripts/task.ts test bun automation
 ```
 
-La [source des contrats Rust](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-contracts/src) génère le registre des événements, schémas et échantillons ; ne reproduisez pas manuellement des tableaux complets de champs.
+La [source des contrats Rust](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-contracts/src) génère le registre des événements, schémas et échantillons ; ne reproduisez pas manuellement des tableaux complets de champs.
 
 ## Résultat attendu et état {#expected-result-and-status}
 

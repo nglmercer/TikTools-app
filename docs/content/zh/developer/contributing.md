@@ -16,7 +16,7 @@ order: 230
 
 ## 目标与前置条件 {#goal-and-prerequisites}
 
-准备其他贡献者可以审查和验证的改动。编辑前，阅读仓库的 [CONTRIBUTING.md](https://github.com/nglmercer/TikTools-app/blob/remake/CONTRIBUTING.md)、适用的 `AGENTS.md` 及[环境设置](setup.md)。使用 Bun 1.4.4，必要时使用 Rust 1.95 或更新版本、已提交锁文件，以及基于预期目标的分支。
+准备其他贡献者可以审查和验证的改动。编辑前，阅读仓库的 [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md)、适用的 `AGENTS.md` 及[环境设置](setup.md)。使用 Bun 1.4.4，必要时使用 Rust 1.95 或更新版本、已提交锁文件，以及基于预期目标的分支。
 
 ## 定义并实现改动 {#define-and-implement-the-change}
 

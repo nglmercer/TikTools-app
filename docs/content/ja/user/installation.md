@@ -16,7 +16,7 @@ order: 20
 
 ## 目的と前提条件 {#goal-and-prerequisites}
 
-コンパイラーを設定せずに、公開済みのデスクトップパッケージをインストールします。プロジェクトの [GitHub リリース](https://github.com/nglmercer/TikTools-app/releases) から取得し、使用する OS の手順に従ってください。
+コンパイラーを設定せずに、公開済みのデスクトップパッケージをインストールします。プロジェクトの [GitHub リリース](https://github.com/RemakeLive/TikTools-app/releases) から取得し、使用する OS の手順に従ってください。
 
 <DocRequirements title="始める前に">
 

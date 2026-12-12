@@ -46,7 +46,7 @@ target/debug/tiktools api discover
 
 ## 問題が起きたとき {#recovery}
 
-オフラインバックアップでは SQLite と存在する WAL/SHM をまとめて保管します。UI タイムアウトはロールバックの証拠ではありません。`revision_conflict` は下書きを保持して新しい読み取りと比較します。外部処理が不確実ならフィードを再実行せず保持した処理記録を調べます。[パスの正本](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) と [Cloud 復旧](cloud.md) で別々の境界を確認します。
+オフラインバックアップでは SQLite と存在する WAL/SHM をまとめて保管します。UI タイムアウトはロールバックの証拠ではありません。`revision_conflict` は下書きを保持して新しい読み取りと比較します。外部処理が不確実ならフィードを再実行せず保持した処理記録を調べます。[パスの正本](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/paths.rs) と [Cloud 復旧](cloud.md) で別々の境界を確認します。
 
 ## 運用の詳細 {#operational-details}
 

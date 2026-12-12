@@ -23,8 +23,8 @@ translationRevision: "c9f3efe21a27a9e1bbe23a8c17d123ee665f348e34d161ffb8b55520d6
 
 </DocCallout>
 
-- [公開済みリリース](https://github.com/nglmercer/TikTools-app/releases)
+- [公開済みリリース](https://github.com/RemakeLive/TikTools-app/releases)
 - [更新とインストール](../user/updates.md)
-- [4.2.2 のソース](https://github.com/nglmercer/TikTools-app/tree/v4.2.2)
+- [4.2.2 のソース](https://github.com/RemakeLive/TikTools-app/tree/v4.2.2)
 
 4.2.1 候補には Cloud 復旧と Linux パッケージ作成の証拠が残されています。原記録は内部アーカイブに保持されていますが、外部サービスすべての動作を証明するものでも、実際に取得したパッケージの検証の代わりでもありません。

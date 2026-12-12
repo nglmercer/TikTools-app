@@ -23,8 +23,8 @@ Une étiquette de code source ne prouve pas que ses installateurs ont déjà ét
 
 </DocCallout>
 
-- [Versions publiées](https://github.com/nglmercer/TikTools-app/releases)
+- [Versions publiées](https://github.com/RemakeLive/TikTools-app/releases)
 - [Mise à jour et installation](../user/updates.md)
-- [Code source de 4.2.2](https://github.com/nglmercer/TikTools-app/tree/v4.2.2)
+- [Code source de 4.2.2](https://github.com/RemakeLive/TikTools-app/tree/v4.2.2)
 
 Les versions candidates 4.2.1 conservent des preuves de récupération Cloud et d’empaquetage Linux. Leurs rapports originaux restent dans l’archive interne ; ils ne valident pas tous les services externes et ne remplacent pas la vérification du paquet que vous téléchargez.

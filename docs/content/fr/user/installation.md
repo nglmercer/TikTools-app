@@ -16,7 +16,7 @@ order: 20
 
 ## Objectif et prérequis {#goal-and-prerequisites}
 
-Installez un paquet de bureau publié sans configurer de compilateur. Téléchargez-le depuis les [versions GitHub](https://github.com/nglmercer/TikTools-app/releases) du projet, puis suivez les instructions correspondant à votre système d’exploitation.
+Installez un paquet de bureau publié sans configurer de compilateur. Téléchargez-le depuis les [versions GitHub](https://github.com/RemakeLive/TikTools-app/releases) du projet, puis suivez les instructions correspondant à votre système d’exploitation.
 
 <DocRequirements title="Avant de commencer">
 

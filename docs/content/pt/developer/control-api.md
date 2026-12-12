@@ -16,7 +16,7 @@ order: 70
 
 ## Objetivo e pré-requisitos {#goal-and-prerequisites}
 
-Chame o contrato publicado pelo host sem inventar nomes de métodos ou esquemas de resposta. Use um host privado em execução e a CLI correspondente. O [registro Rust](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) canônico descreve métodos; os módulos de registro fornecem seus esquemas, capacidades, requisitos de desktop e flags de concorrência. Descubra a compilação real antes de escolher uma operação.
+Chame o contrato publicado pelo host sem inventar nomes de métodos ou esquemas de resposta. Use um host privado em execução e a CLI correspondente. O [registro Rust](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) canônico descreve métodos; os módulos de registro fornecem seus esquemas, capacidades, requisitos de desktop e flags de concorrência. Descubra a compilação real antes de escolher uma operação.
 
 ## Inspecione e depois chame {#inspect-then-call}
 

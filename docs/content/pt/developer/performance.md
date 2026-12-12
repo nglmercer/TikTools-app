@@ -40,7 +40,7 @@ Inspecione requisitos de recursos antes de ativar um benchmark nativo; verifica�
 
 ## Resultado esperado e status {#expected-result-and-status}
 
-Caminhos limitados de projeção e admissão estão implementados, com contadores e relato de lacunas. O [gravador ordenado atual](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejeita gravações saturadas antes de alterar a memória e proíbe a alternativa de gravação síncrona. Relatórios antigos de desempenho descrevem defeitos de ordenação já superados. Avalie limites de cache e recuperação de falhas pela implementação/testes atuais em vez de deduzir correção completa de uma memória de interface limitada.
+Caminhos limitados de projeção e admissão estão implementados, com contadores e relato de lacunas. O [gravador ordenado atual](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/services/points/queue.rs) rejeita gravações saturadas antes de alterar a memória e proíbe a alternativa de gravação síncrona. Relatórios antigos de desempenho descrevem defeitos de ordenação já superados. Avalie limites de cache e recuperação de falhas pela implementação/testes atuais em vez de deduzir correção completa de uma memória de interface limitada.
 
 ## Recupere {#recover}
 

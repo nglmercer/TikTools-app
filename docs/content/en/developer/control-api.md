@@ -16,7 +16,7 @@ order: 70
 
 ## Goal and prerequisites {#goal-and-prerequisites}
 
-Call the host's published contract without inventing method names or response schemas. Use a running private host and the matching CLI. The canonical [Rust registry](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) describes methods; registration modules provide their schemas, capabilities, desktop requirements and concurrency flags. Discover the actual build before choosing an operation.
+Call the host's published contract without inventing method names or response schemas. Use a running private host and the matching CLI. The canonical [Rust registry](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-control-api/src/registry.rs) describes methods; registration modules provide their schemas, capabilities, desktop requirements and concurrency flags. Discover the actual build before choosing an operation.
 
 ## Inspect, then call {#inspect-then-call}
 

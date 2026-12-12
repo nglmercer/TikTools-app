@@ -43,7 +43,7 @@ Built-in local previews and the widget SDK are implemented. Cloud overlay editin
 
 ## Recovery {#recovery}
 
-For a blank local preview, inspect controller lifetime, schema defaults and stage sizing before weakening origin policy. For live output, inspect gateway health, widget credential and explicit gaps. A headless Chromium test does not prove OBS Browser Source acceptance. The [Widget SDK](https://github.com/nglmercer/TikTools-app/tree/remake/src/widgets/sdk) and shared protocol tests are the current implementation references.
+For a blank local preview, inspect controller lifetime, schema defaults and stage sizing before weakening origin policy. For live output, inspect gateway health, widget credential and explicit gaps. A headless Chromium test does not prove OBS Browser Source acceptance. The [Widget SDK](https://github.com/RemakeLive/TikTools-app/tree/remake/src/widgets/sdk) and shared protocol tests are the current implementation references.
 
 ## Operational details {#operational-details}
 

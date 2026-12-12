@@ -47,7 +47,7 @@ A análise do manifesto rejeita combinações incompatíveis de protocolo/ABI an
 
 ## Recuperação {#recovery}
 
-Reinicie um host privado após substituir uma biblioteca nativa. Se a inicialização exceder o tempo limite e ficar incerta, o gerenciador pode manter a identidade do worker e bloquear a substituição; não contorne esse estado declarando sucesso no encerramento. Buffers de eventos são limitados e a entrega pode informar atraso; emissão na inicialização não é uma fila durável. A [implementação do carregador](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) define o mecanismo atual e o comportamento de ciclo de vida.
+Reinicie um host privado após substituir uma biblioteca nativa. Se a inicialização exceder o tempo limite e ficar incerta, o gerenciador pode manter a identidade do worker e bloquear a substituição; não contorne esse estado declarando sucesso no encerramento. Buffers de eventos são limitados e a entrega pode informar atraso; emissão na inicialização não é uma fila durável. A [implementação do carregador](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-plugin-loader/src) define o mecanismo atual e o comportamento de ciclo de vida.
 
 ## Detalhes de operação {#operational-details}
 

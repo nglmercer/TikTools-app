@@ -49,7 +49,7 @@ Les primitives partagées offrent des comportements clavier, focus et ARIA cohé
 
 ## Vérifier et récupérer {#verify-and-recover}
 
-Exécutez `bun scripts/task.ts test web BaseButton`, le test ciblé du composant modifié et `bun scripts/task.ts frontend-lint`. Vérifiez la faible largeur, la navigation clavier et les libellés traduits. Si un attribut arrive sur une enveloppe plutôt que sur le champ, examinez `shared/lib/use-split-attrs.ts` et le test de la commande avant de contourner la primitive. Consultez l’[accessibilité](../i18n-accessibility.md) et la [source de l’interface](https://github.com/nglmercer/TikTools-app/tree/remake/src/web/shared/ui) pour adapter un exemple de référence de famille.
+Exécutez `bun scripts/task.ts test web BaseButton`, le test ciblé du composant modifié et `bun scripts/task.ts frontend-lint`. Vérifiez la faible largeur, la navigation clavier et les libellés traduits. Si un attribut arrive sur une enveloppe plutôt que sur le champ, examinez `shared/lib/use-split-attrs.ts` et le test de la commande avant de contourner la primitive. Consultez l’[accessibilité](../i18n-accessibility.md) et la [source de l’interface](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/ui) pour adapter un exemple de référence de famille.
 
 ## Références interactives des familles {#families}
 

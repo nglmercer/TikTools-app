@@ -39,7 +39,7 @@ bun scripts/task.ts test web live-feed-state
 bun scripts/task.ts test bun automation
 ```
 
-[Rust 契約ソース](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-contracts/src) がレジストリ、スキーマ、サンプルを生成します。完全なフィールド表を手で複製しないでください。
+[Rust 契約ソース](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-contracts/src) がレジストリ、スキーマ、サンプルを生成します。完全なフィールド表を手で複製しないでください。
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 

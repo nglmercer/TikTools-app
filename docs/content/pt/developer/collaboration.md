@@ -42,7 +42,7 @@ A colaboração nativa direta implementa leituras com escopo, mutações duráve
 
 ## Recupere e verifique {#recover-and-verify}
 
-Em revogação ou mudança de identidade, pare assinaturas e descarte projeções privadas. Use `collaboration.subscribe`, `snapshot` e `resume` conforme os domínios negociados e a validade do cursor. Resolva o ID original do comando após uma confirmação incerta. Não repita uma exclusão com um ID novo nem restaure autoridade de um recibo antigo. O [código de autorização](https://github.com/nglmercer/TikTools-app/tree/remake/crates/tiktools-collaboration/src) e a política do registro definem o limite; passar pelo TLS sozinho não é um teste de autorização.
+Em revogação ou mudança de identidade, pare assinaturas e descarte projeções privadas. Use `collaboration.subscribe`, `snapshot` e `resume` conforme os domínios negociados e a validade do cursor. Resolva o ID original do comando após uma confirmação incerta. Não repita uma exclusão com um ID novo nem restaure autoridade de um recibo antigo. O [código de autorização](https://github.com/RemakeLive/TikTools-app/tree/remake/crates/tiktools-collaboration/src) e a política do registro definem o limite; passar pelo TLS sozinho não é um teste de autorização.
 
 ## Detalhes de operação {#operational-details}
 

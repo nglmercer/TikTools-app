@@ -43,4 +43,4 @@ target/debug/tiktools --json system doctor
 
 ## 验证与恢复 {#verify-and-recover}
 
-运行 `bun scripts/task.ts test web diagnostics`，并查看[收集器源码](https://github.com/nglmercer/TikTools-app/tree/remake/src/web/shared/diagnostics)。使用合成值复现脱敏、淘汰及重复事件行为。遇到冲突、未知命令或凭据过期时，返回所属恢复流程。复制诊断条目只是收集证据，绝不会重试操作或批准新信任策略。
+运行 `bun scripts/task.ts test web diagnostics`，并查看[收集器源码](https://github.com/RemakeLive/TikTools-app/tree/remake/src/web/shared/diagnostics)。使用合成值复现脱敏、淘汰及重复事件行为。遇到冲突、未知命令或凭据过期时，返回所属恢复流程。复制诊断条目只是收集证据，绝不会重试操作或批准新信任策略。

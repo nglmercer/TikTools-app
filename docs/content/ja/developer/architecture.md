@@ -42,7 +42,7 @@ bun scripts/task.ts rust test -p tiktools-client --test parity --locked
 
 ## 問題が起きたとき {#recovery}
 
-クライアント間で食い違う場合は、別ストアを追加する前にホスト ID、ホーム、ビルド機能、検出結果を比べます。プラグイン不足は実行時カタログの問題で、コアへ実装を組み込む理由にはなりません。過去の構造文書には廃止されたフロントエンドパスがあります。異なる場合は[現在のコア](https://github.com/nglmercer/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs) と[フロントエンド構成](frontend.md) に従います。
+クライアント間で食い違う場合は、別ストアを追加する前にホスト ID、ホーム、ビルド機能、検出結果を比べます。プラグイン不足は実行時カタログの問題で、コアへ実装を組み込む理由にはなりません。過去の構造文書には廃止されたフロントエンドパスがあります。異なる場合は[現在のコア](https://github.com/RemakeLive/TikTools-app/blob/remake/crates/tiktools-core/src/lib.rs) と[フロントエンド構成](frontend.md) に従います。
 
 ![TikTools の AppCore、通信層、ControlClient、実際の Vue ワークスペース](/architecture.svg)
 

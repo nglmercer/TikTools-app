@@ -20,7 +20,7 @@ order: 40
 
 ## チャンネルを選ぶ {#select-a-channel}
 
-[リリース一覧](https://github.com/nglmercer/TikTools-app/releases) は安定版とプレリリースを区別します。`-rc` などの候補は検証用です。アプリの更新機能は stable と beta のフィードを区別し、提示前に署名付きメタデータを認証します。未署名 JSON や改変インストーラーは受け付けません。
+[リリース一覧](https://github.com/RemakeLive/TikTools-app/releases) は安定版とプレリリースを区別します。`-rc` などの候補は検証用です。アプリの更新機能は stable と beta のフィードを区別し、提示前に署名付きメタデータを認証します。未署名 JSON や改変インストーラーは受け付けません。
 
 ## 確認してインストールする {#check-and-install}
 

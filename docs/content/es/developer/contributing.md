@@ -16,7 +16,7 @@ order: 230
 
 ## Objetivo y requisitos {#goal-and-prerequisites}
 
-Prepara un cambio que otra persona pueda revisar y verificar. Lee [CONTRIBUTING.md](https://github.com/nglmercer/TikTools-app/blob/remake/CONTRIBUTING.md), los `AGENTS.md` aplicables y [preparación](setup.md) antes de editar. Usa Bun 1.4.4, Rust 1.95 o posterior cuando corresponda, archivos de bloqueo existentes y una rama basada en el destino previsto.
+Prepara un cambio que otra persona pueda revisar y verificar. Lee [CONTRIBUTING.md](https://github.com/RemakeLive/TikTools-app/blob/remake/CONTRIBUTING.md), los `AGENTS.md` aplicables y [preparación](setup.md) antes de editar. Usa Bun 1.4.4, Rust 1.95 o posterior cuando corresponda, archivos de bloqueo existentes y una rama basada en el destino previsto.
 
 ## Definir e implementar el cambio {#define-and-implement-the-change}
 
