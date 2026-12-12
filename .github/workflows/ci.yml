@@ -43,6 +43,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     outputs:
+      docs: ${{ steps.scope.outputs.docs }}
       frontend: ${{ steps.scope.outputs.frontend }}
       rust: ${{ steps.scope.outputs.rust }}
       msrv: ${{ steps.scope.outputs.msrv }}
@@ -51,9 +52,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           fetch-depth: 2
       - name: Check conservative change selection
-        run: node --test tests/bun/scripts/ci-scope.test.mjs
+        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/web-assets.test.mjs
       - name: Select validation domains
         id: scope
         env:
@@ -71,6 +73,22 @@ jobs:
       - name: Audit upstream owner URLs
         run: bun scripts/audit-upstream-urls.ts
 
+  docs:
+    name: Documentation content
+    needs: changes
+    if: needs.changes.outputs.docs == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/bun-ci
+      - name: Check links, translations, tour coverage and contracts
+        run: bun docs/scripts/check.ts
+      - name: Test documentation validators
+        run: bun test ./docs/scripts
+
   frontend:
     timeout-minutes: 30
     needs: changes
@@ -80,27 +98,10 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Set up Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version: ${{ env.BUN_VERSION }}
+          persist-credentials: false
 
-      - name: Resolve Bun cache directory
-        id: bun-cache
-        shell: bash
-        run: echo "dir=$(bun pm cache)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Bun packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.bun-cache.outputs.dir }}
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            bun-${{ runner.os }}-
-
-      - name: Install frontend dependencies from the lockfile
-        run: bun ci
+      - uses: ./.github/actions/bun-ci
 
       - name: Install current Rust
         run: rustup toolchain install "${{ env.RUSTUP_TOOLCHAIN }}" --profile minimal
@@ -152,16 +153,7 @@ jobs:
       # The Rust job also needs dist/web (browser-app embeds it at compile
       # time). Share it through the cache instead of an artifact so neither
       # job has to wait for the other; a miss simply builds it in both.
-      - name: Restore frontend assets cache
-        id: web-assets
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: dist/web
-          key: dist-web-${{ hashFiles('src/**', 'packages/*/src/**', 'packages/*/*.json', 'vite*.config.ts', 'tsconfig*.json', 'package.json', 'bun.lock') }}
-
-      - name: Build frontend
-        if: steps.web-assets.outputs.cache-hit != 'true'
-        run: bun scripts/task.ts frontend-build
+      - uses: ./.github/actions/web-assets
 
   rust:
     timeout-minutes: 60
@@ -172,6 +164,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Linux build dependencies
         timeout-minutes: 30
@@ -185,41 +179,13 @@ jobs:
         with:
           tool: cargo-nextest
 
-      - name: Set up Bun for plugin packaging
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version: ${{ env.BUN_VERSION }}
-
-      - name: Resolve Bun cache directory
-        id: bun-cache
-        shell: bash
-        run: echo "dir=$(bun pm cache)" >> "$GITHUB_OUTPUT"
-
-      - name: Cache Bun packages
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ${{ steps.bun-cache.outputs.dir }}
-          key: bun-${{ runner.os }}-${{ hashFiles('bun.lock') }}
-          restore-keys: |
-            bun-${{ runner.os }}-
-
-      - name: Install dependencies for plugin packaging
-        run: bun ci
+      - uses: ./.github/actions/bun-ci
 
       # `tiktools-remote` with `browser-app` (enabled by --all-features below)
       # embeds dist/web at build time; dist/ is not committed. Reuse the same
       # cache key as the frontend job so a hit skips this build; a miss builds
       # it here without making this job wait for frontend.
-      - name: Restore frontend assets cache
-        id: web-assets
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: dist/web
-          key: dist-web-${{ hashFiles('src/**', 'packages/*/src/**', 'packages/*/*.json', 'vite*.config.ts', 'tsconfig*.json', 'package.json', 'bun.lock') }}
-
-      - name: Build frontend for browser-app assets
-        if: steps.web-assets.outputs.cache-hit != 'true'
-        run: bun scripts/task.ts frontend-build
+      - uses: ./.github/actions/web-assets
 
       # Cargo already tracks source freshness inside target/. Keeping the
       # primary key stable across source-only commits lets unchanged artifacts
@@ -238,6 +204,7 @@ jobs:
       - name: Checkout example plugins repository for fixture drift check
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           repository: nglmercer/plugins-example-tiktools
           path: plugins-example-tiktools
 
@@ -292,6 +259,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Linux build dependencies
         timeout-minutes: 30
@@ -336,6 +305,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Use a short Cargo home on Windows
         if: runner.os == 'Windows'
@@ -407,6 +378,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Install Linux build dependencies
         if: runner.os == 'Linux'
@@ -496,7 +469,7 @@ jobs:
   result:
     name: CI checks
     if: always()
-    needs: [changes, frontend, rust, msrv, plugin-runtime, desktop]
+    needs: [changes, docs, frontend, rust, msrv, plugin-runtime, desktop]
     runs-on: ubuntu-24.04
     timeout-minutes: 1
     steps:

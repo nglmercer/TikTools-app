@@ -1,0 +1,16 @@
+name: web-assets
+description: Restore or build the browser assets for frontend checks and Rust embedding
+runs:
+  using: composite
+  steps:
+    - name: Restore frontend assets cache
+      id: web-assets
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: dist/web
+        key: dist-web-${{ hashFiles('src/**', 'packages/*/src/**', 'packages/*/*.json', 'vite*.config.ts', 'tsconfig*.json', 'package.json', 'bun.lock') }}
+
+    - name: Build frontend
+      if: steps.web-assets.outputs.cache-hit != 'true'
+      shell: bash
+      run: bun scripts/task.ts frontend-build
