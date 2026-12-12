@@ -43,15 +43,9 @@ jobs:
             Release) other=ci.yml ;;
             *) echo "should_run=false" >> "$GITHUB_OUTPUT"; exit 0 ;;
           esac
-          # If this workflow finished first, the other may still be running.
-          # A short grace period lets the last completion see a final result.
-          conclusion=""
-          for _ in 1 2 3 4 5 6; do
-            conclusion=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${other}/runs?head_sha=${HEAD_SHA}&per_page=1" --jq '.workflow_runs[0].conclusion // empty')
-            [ "$conclusion" = success ] && break
-            [ -n "$conclusion" ] && [ "$conclusion" != queued ] && [ "$conclusion" != in_progress ] && break
-            sleep 10
-          done
+          # Both completions trigger this gate. If the other workflow is
+          # absent or still running, its own success will check this SHA again.
+          conclusion=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/${other}/runs?head_sha=${HEAD_SHA}&per_page=1" --jq '.workflow_runs[0].conclusion // empty')
           if [ "$conclusion" = success ]; then
             echo "should_run=true" >> "$GITHUB_OUTPUT"
           else
@@ -79,6 +73,7 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Install Rust and Linux dependencies
