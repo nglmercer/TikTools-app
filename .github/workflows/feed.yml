@@ -25,6 +25,9 @@ env:
 
 jobs:
   publish:
+    permissions:
+      contents: write
+      pages: write
     timeout-minutes: 20
     name: publish signed update feed
     runs-on: ubuntu-24.04
@@ -126,18 +129,4 @@ jobs:
             --repository "$RELEASE_REPO" --publish
 
       - name: Wait for the live update feed
-        run: |
-          set -euo pipefail
-          base="$(gh api "repos/$RELEASE_REPO/pages" -q .html_url)"
-          version="${RELEASE_TAG#v}"
-          channel=stable
-          case "$version" in *-*) channel=beta ;; esac
-          for _ in $(seq 1 60); do
-            if curl -fsS "${base%/}/updates/$channel.json" 2>/dev/null | grep -q "\"version\": \"$version\""; then
-              echo "Live $channel feed serves $version"
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::${base%/}/updates/$channel.json did not serve $version within 10 minutes"
-          exit 1
+        run: bash scripts/verify-live-feed.sh
