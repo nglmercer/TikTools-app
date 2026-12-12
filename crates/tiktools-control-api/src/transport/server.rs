@@ -1,8 +1,6 @@
 //! Connection serving loop shared by all transports.
 
-use super::framing::{
-    execute_line, read_capped_line, write_notification, write_response, LineOutcome,
-};
+use super::framing::{execute_line, write_notification, write_response, CappedLine, LineOutcome};
 use crate::{event_notification, ApiError, ControlApi, RpcResponse};
 use tokio::io::{AsyncBufRead, AsyncWrite, AsyncWriteExt};
 
@@ -17,16 +15,15 @@ where
     W: AsyncWrite + Unpin,
 {
     let mut events = stream_events.then(|| api.subscribe());
-    let mut line = Vec::with_capacity(4096);
+    let mut line = CappedLine::request();
     loop {
         tokio::select! {
             biased;
-            result = read_capped_line(&mut reader, &mut line) => {
+            result = line.read(&mut reader) => {
                 match result? {
                     None => return Ok(()),
                     Some(LineOutcome::Ok) => {
-                        let response = execute_line(api, &line).await;
-                        line.clear();
+                        let response = execute_line(api, line.as_bytes()).await;
                         write_response(&mut writer, &response).await?;
                         // Flush events the request published (a biased select
                         // would otherwise starve them behind piped requests).
@@ -41,9 +38,8 @@ where
                         // request id so the caller fails fast with
                         // `too_large` instead of timing out.
                         let id = crate::RpcId::extract_from_prefix(
-                            &String::from_utf8_lossy(line.as_slice()),
+                            &String::from_utf8_lossy(line.as_bytes()),
                         );
-                        line.clear();
                         let response = RpcResponse::error(id, ApiError::too_large());
                         write_response(&mut writer, &response).await?;
                     }
