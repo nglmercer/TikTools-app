@@ -98,6 +98,9 @@ jobs:
       - name: Lint frontend
         run: bun scripts/task.ts frontend-lint
 
+      - name: Audit upstream owner URLs
+        run: bun scripts/audit-upstream-urls.ts
+
       # Cache only the input-keyed executable. The exact key proves the binary
       # matches Cargo.lock and the compiler crate, so there is deliberately no
       # fallback restore key that could make a stale binary look trustworthy.
