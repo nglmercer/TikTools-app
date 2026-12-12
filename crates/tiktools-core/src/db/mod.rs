@@ -50,7 +50,7 @@ pub(crate) use sqlite::ActionClaimOutcome;
 pub use sqlite::DatabaseError;
 #[cfg(all(feature = "persistence", feature = "cloud-auth"))]
 pub(crate) use sqlite::PluginCutoverSource;
-#[cfg(feature = "persistence")]
+#[cfg(all(feature = "persistence", any(test, feature = "cloud-auth")))]
 pub(crate) use sqlite::{AutomationLibrarySyncBatch, AutomationLibrarySyncChange};
 #[cfg(feature = "persistence")]
 pub(crate) use sqlite::{
