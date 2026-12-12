@@ -1,0 +1,13 @@
+run,feature,binary,passed,failed,ignored,runner_seconds
+48906784550,native-tiktok,tiktools-core,1,0,0,0.15
+48906784550,local-web,tiktools-cli::bin/tiktools,70,0,0,0.56
+48906784550,local-web,tiktools-cli::client_integration,4,0,0,1.23
+48906784550,local-web,tiktools-cli::globals,3,0,0,0.83
+48906784550,local-web,tiktools-cli::sandbox,1,0,0,0.20
+48906784550,local-web,tiktools-cli::template_import,10,0,0,2.95
+48906774543,native-tiktok,tiktools-core,1,0,0,0.14
+48906774543,local-web,tiktools-cli::bin/tiktools,70,0,0,0.46
+48906774543,local-web,tiktools-cli::client_integration,4,0,0,0.94
+48906774543,local-web,tiktools-cli::globals,3,0,0,0.63
+48906774543,local-web,tiktools-cli::sandbox,1,0,0,0.16
+48906774543,local-web,tiktools-cli::template_import,10,0,0,2.19
