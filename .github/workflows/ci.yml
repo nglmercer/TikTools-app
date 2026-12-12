@@ -55,7 +55,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - name: Check conservative change selection
-        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/web-assets.test.mjs
+        run: node --test tests/bun/scripts/ci-scope.test.mjs tests/bun/scripts/ci-result.test.mjs tests/bun/scripts/web-assets.test.mjs
       - name: Select validation domains
         id: scope
         env:
@@ -477,10 +477,12 @@ jobs:
     if: always()
     needs: [changes, docs, frontend, rust, msrv, plugin-runtime, desktop]
     runs-on: ubuntu-24.04
-    timeout-minutes: 1
+    timeout-minutes: 3
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: Require success from every selected domain
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: |
-          node -e 'const jobs = JSON.parse(process.env.RESULTS); for (const [name, job] of Object.entries(jobs)) { if (!["success", "skipped"].includes(job.result) || (name === "changes" && job.result !== "success")) throw new Error(`${name}: ${job.result}`); }'
+        run: node scripts/ci-result.mjs
