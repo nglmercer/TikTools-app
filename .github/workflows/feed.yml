@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       RELEASE_TAG: ${{ inputs.tag }}
-      RELEASE_REPO: ${{ vars.RELEASE_REPO || github.repository }}
+      RELEASE_REPO: ${{ vars.RELEASE_REPO || 'RemakeLive/TikTools-app' }}
       GH_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN || github.token }}
       HAS_RELEASE_TOKEN: ${{ secrets.RELEASE_REPO_TOKEN != '' }}
       TIKTOOLS_UPDATE_PUBLIC_KEY: ${{ vars.TIKTOOLS_UPDATE_PUBLIC_KEY }}

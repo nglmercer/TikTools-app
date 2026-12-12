@@ -336,7 +336,7 @@ test('site publication is manual, branch-bound and coordinated with the release 
   const workflow = await readFile(new URL('../../../.github/workflows/site.yml', import.meta.url), 'utf8');
   expect(workflow).toContain("github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/remake'");
   expect(workflow).not.toContain('false &&');
-  expect(workflow).toContain('vars.RELEASE_REPO || github.repository');
+  expect(workflow).toContain("vars.RELEASE_REPO || 'RemakeLive/TikTools-app'");
   expect(workflow).toContain('bun ci');
   expect(workflow).toContain('bun scripts/task.ts docs test');
   expect(workflow).toContain('bun scripts/task.ts site build');

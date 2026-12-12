@@ -47,6 +47,18 @@ if (!version || !/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$/.test(version)) {
 }
 const tag = `v${version}`;
 
+/** Repository shipped clients read their update feed and assets from. */
+const CANONICAL_RELEASE_REPOSITORY = 'RemakeLive/TikTools-app';
+
+async function resolvedRemoteRepo(remote: string): Promise<string> {
+  const explicit = process.env[`TIKTOOLS_${remote.toUpperCase()}_REPO`];
+  if (explicit) return explicit;
+  const url = await run(['git', 'remote', 'get-url', remote], { capture: true });
+  const match = url.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/);
+  if (!match) fail(`cannot parse owner/repo from ${remote} url: ${url}`);
+  return match[1]!;
+}
+
 // A halfway release commit is worse than none: require a clean tree up front.
 if ((await run(['git', 'status', '--porcelain'], { capture: true })) !== '') {
   fail('working tree is not clean; commit or stash everything first');
@@ -54,6 +66,18 @@ if ((await run(['git', 'status', '--porcelain'], { capture: true })) !== '') {
 const branch = await run(['git', 'rev-parse', '--abbrev-ref', 'HEAD'], { capture: true });
 if (branch !== BRANCH) fail(`expected to be on ${BRANCH}, not ${branch}`);
 if (await run(['git', 'tag', '--list', tag], { capture: true })) fail(`tag ${tag} already exists locally`);
+
+// Verify destinations before anything is pushed: with a stale or fork
+// `origin`, both pushes could land on the fork and pass the SHA checks below
+// while the tag never reaches the repository clients actually read.
+const releaseRepository = await resolvedRemoteRepo(RELEASE_REMOTE);
+if (releaseRepository.toLowerCase() !== CANONICAL_RELEASE_REPOSITORY.toLowerCase()) {
+  fail(`${RELEASE_REMOTE} resolves to ${releaseRepository}, expected ${CANONICAL_RELEASE_REPOSITORY}; fix the remote or set TIKTOOLS_${RELEASE_REMOTE.toUpperCase()}_REPO explicitly`);
+}
+const actionsRepository = await resolvedRemoteRepo(ACTIONS_REMOTE);
+if (actionsRepository.toLowerCase() === releaseRepository.toLowerCase()) {
+  fail(`${ACTIONS_REMOTE} and ${RELEASE_REMOTE} both resolve to ${releaseRepository}; the dual-remote sync check would be meaningless`);
+}
 
 console.log(`== bump ${version}`);
 await run(['bun', 'scripts/bump-version.ts', version]);
@@ -85,4 +109,7 @@ await run(['git', 'push', ACTIONS_REMOTE, tag]);
 
 console.log(`Release ${tag} cutting: the release workflow is running on ${ACTIONS_REMOTE}.`);
 console.log('Following the pipeline — Ctrl+C detaches safely at any time, CI continues.\n');
+// Hand the verified identity to the watcher instead of letting it re-derive
+// the feed endpoint from whatever `origin` happens to be in this clone.
+process.env[`TIKTOOLS_${RELEASE_REMOTE.toUpperCase()}_REPO`] = releaseRepository;
 await run(['bun', 'scripts/release-watch.ts', '--ref', tag]);
