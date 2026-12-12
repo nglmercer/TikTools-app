@@ -299,6 +299,12 @@ jobs:
           RELEASE_SOURCE_SHA: ${{ needs.version.outputs.source_sha }}
         run: |
           set -euo pipefail
+          # The container uid can differ from the host workspace owner.
+          # Trust only these two paths for this step, including the moved checkout.
+          git() {
+            command git -c safe.directory="$GITHUB_WORKSPACE" \
+              -c safe.directory="$RUNNER_TEMP/tiktools-recovery-tooling" "$@"
+          }
           test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
           test "$(git rev-parse HEAD)" = "$(git rev-parse "$RELEASE_TAG^{commit}")"
           git diff --exit-code HEAD
@@ -346,6 +352,7 @@ jobs:
         env:
           RELEASE_SOURCE_SHA: ${{ needs.version.outputs.source_sha }}
         run: |
+          git() { command git -c safe.directory="$GITHUB_WORKSPACE" "$@"; }
           test "$(git rev-parse HEAD)" = "$RELEASE_SOURCE_SHA"
           test "$(git rev-parse HEAD)" = "$(git rev-parse "$RELEASE_TAG^{commit}")"
           while IFS= read -r changed; do
@@ -408,6 +415,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions:
       contents: write
+      pages: write
     env:
       RELEASE_TAG: ${{ inputs.tag || 'v4.2.2' }}
       # Releases and the update feed may live in another repository (repository
@@ -543,17 +551,4 @@ jobs:
 
       - name: Wait for the live update feed
         if: env.UPDATE_FEED == '1'
-        run: |
-          base="$(gh api "repos/$RELEASE_REPO/pages" -q .html_url)"
-          version="${RELEASE_TAG#v}"
-          channel=stable
-          case "$version" in *-*) channel=beta ;; esac
-          for _ in $(seq 1 60); do
-            if curl -fsS "${base%/}/updates/$channel.json" 2>/dev/null | grep -q "\"version\": \"$version\""; then
-              echo "Live $channel feed serves $version"
-              exit 0
-            fi
-            sleep 10
-          done
-          echo "::error::${base%/}/updates/$channel.json did not serve $version within 10 minutes"
-          exit 1
+        run: bash scripts/verify-live-feed.sh
