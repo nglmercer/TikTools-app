@@ -130,6 +130,10 @@ for (const line of built.out.split('\n')) {
 }
 
 const selected = filters?.length ? targets.filter((target) => filters.some((part) => target.name.includes(part) || target.key.includes(part))) : targets;
+if (filters?.length && selected.length === 0) {
+  console.error(`No Rust test targets matched TIKTOOLS_RUST_TEST_FILTER=${process.env.TIKTOOLS_RUST_TEST_FILTER}`);
+  process.exit(1);
+}
 const jobs: TestJob[] = [];
 for (const target of selected) {
   if (parallelTargets.has(target.key)) {

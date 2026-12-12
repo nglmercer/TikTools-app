@@ -1,0 +1,9 @@
+package,current_path,cargo_target,audit_recommendation
+tiktools-client,crates/tiktools-client/tests/support/mod.rs,False,Keep fixture or inspect unmeasured target
+tiktools-control-api,crates/tiktools-control-api/tests/support/mod.rs,False,Keep fixture or inspect unmeasured target
+tiktools-core,crates/tiktools-core/src/db/sqlite/plugin_sync/tests.rs,False,Keep fixture or inspect unmeasured target
+tiktools-core,crates/tiktools-core/src/db/sqlite/plugin_sync_apply/tests.rs,False,Keep fixture or inspect unmeasured target
+tiktools-core,crates/tiktools-core/src/tests/v2_seed.rs,False,Keep fixture or inspect unmeasured target
+tiktools-plugin-loader,crates/tiktools-plugin-loader/tests/fixtures/musl-probe/src/main.rs,False,Keep fixture or inspect unmeasured target
+tiktools-plugin-loader,crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/build.rs,False,Keep fixture or inspect unmeasured target
+tiktools-plugin-loader,crates/tiktools-plugin-loader/tests/fixtures/native-tsfn/src/lib.rs,False,Keep fixture or inspect unmeasured target
