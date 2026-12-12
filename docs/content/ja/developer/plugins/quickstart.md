@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3f7753b5887f3561377ed202f1f2deb551e2ac75e78f06ae1f99c1e4ae046613"
-translationRevision: "f77e73becbfd0b75dc225c119d6f4e578ad9d62fac08661820cbfb5a7e5ab98e"
+sourceRevision: "5d6cffc505ac2b7698cd1e95ffa499ab5d91693f332b7be8edfb380d9643db97"
+translationRevision: "c6ee2b7f22dadf5f061b881dff954b15cd865e8352d7122a0d3d331ca3a6b300"
 order: 250
 ---
 
@@ -54,7 +54,7 @@ export default definePlugin({
 });
 ```
 
-その別パッケージで宣言済み依存を導入して `tiktools-plugin build --release` を実行します。JavaScript を事前コンパイルしてアーカイブにします。実行時 TypeScript 変換や Node プロセスはありません。[TypeScript SDK](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/f1ef687d26c1a41433be45c270fcdcf1f3952471/packages/plugin-sdk/src/plugin.ts) がヘルパーのシグネチャを所有します。マニフェストスキーマは編集補助で、ホストパーサーが最終的な正本です。
+その別パッケージで宣言済み依存を導入して `tiktools-plugin build --release` を実行します。JavaScript を事前コンパイルしてアーカイブにします。実行時 TypeScript 変換や Node プロセスはありません。[TypeScript SDK](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/1a7a3504dbe534d9c773df1947347089de57ac56/packages/plugin-sdk/src/plugin.ts) がヘルパーのシグネチャを所有します。マニフェストスキーマは編集補助で、ホストパーサーが最終的な正本です。
 
 ## 期待される結果と提供状況 {#expected-result-and-status}
 

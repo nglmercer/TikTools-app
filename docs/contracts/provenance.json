@@ -935,7 +935,7 @@
     "crates/tiktools-plugin-devkit/src/keys.rs": "f3670b9706712c1ec0a96dbd4413f728176dda12a82e14dadc888b4abf1613be",
     "crates/tiktools-plugin-devkit/src/lib.rs": "35cb12ad706ad1f784df295bba10dca470293cdbf7f47c4fc5443b6675f3f548",
     "crates/tiktools-plugin-devkit/src/pack_cmd.rs": "01e9d8210e5cfef9f6c12a3a609a56dcccb42f0c302df96b0f9b64c7628d74db",
-    "crates/tiktools-plugin-devkit/src/scaffold.rs": "7ac8625a3f4714f6282c83e5ac09802ee3086ac1acca761a94b95ebb91d6f2cd",
+    "crates/tiktools-plugin-devkit/src/scaffold.rs": "6302a315e90cbe1d8d82f81071376f8048da18087261558f75cb83994f3c72bc",
     "crates/tiktools-plugin-devkit/src/stage_native.rs": "e0afd33624312a251191c4dc37052189e44515a9d48e15d988517225e5827998",
     "crates/tiktools-plugin-devkit/src/targets.rs": "59b77bdefc525f017b19ccad238b6fb8d804aae6498fb3e7a610e637e7c99015",
     "crates/tiktools-plugin-devkit/src/tests.rs": "00c10b3e58bf1099a0a504b926bfe7b70557c686bc6c7ec7b239855ab0ccd3d7",

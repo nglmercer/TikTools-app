@@ -37,10 +37,16 @@ function isLoopbackHostOrigin(origin) {
 function isFirstPartyHostOrigin(origin) {
     return PACKAGED_HOST_ORIGINS.has(origin) || isLoopbackHostOrigin(origin);
 }
+// The iframe host applies subscriptions per frame, not per client. Share
+// counts and request IDs across clients from this SDK module.
+const iframeTopics = new WeakMap();
+const instancePrefix = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+let requestSequence = 0;
 export class PluginBroker {
     native;
     embedded;
-    sequence = 0;
+    disposed = false;
+    subscriptions = new Set();
     pending = new Map();
     listeners = new Map();
     onMessage = (event) => {
@@ -65,8 +71,19 @@ export class PluginBroker {
             window.addEventListener('message', this.onMessage);
     }
     dispose() {
+        if (this.disposed)
+            return;
+        this.disposed = true;
+        for (const cleanup of this.subscriptions) {
+            try {
+                cleanup();
+            }
+            catch {
+                // A failing host cleanup must not prevent the remaining teardown.
+            }
+        }
         window.removeEventListener('message', this.onMessage);
-        for (const [, entry] of this.pending)
+        for (const entry of this.pending.values())
             entry.reject(new Error('broker disposed'));
         this.pending.clear();
         this.listeners.clear();
@@ -106,14 +123,15 @@ export class PluginBroker {
         else
             entry.reject(new Error(typeof envelope.error === 'string' ? envelope.error : 'broker error'));
     }
-    post(method, params) {
+    post(method, params, allowDisposal = false) {
+        if (this.disposed && !allowDisposal)
+            return Promise.reject(new Error('broker disposed'));
         if (this.native)
             return this.callNative(method, params);
         if (!this.embedded) {
             return Promise.reject(new Error('native plugin broker is unavailable'));
         }
-        this.sequence += 1;
-        const id = `broker-${this.sequence}`;
+        const id = `broker-${instancePrefix}-${++requestSequence}`;
         const request = { apiVersion: BROKER_API_VERSION, id, method, params };
         return new Promise((resolve, reject) => {
             this.pending.set(id, { resolve, reject });
@@ -126,7 +144,13 @@ export class PluginBroker {
                 reject(new Error('broker request is not serializable'));
                 return;
             }
-            window.parent.postMessage(wire, '*');
+            try {
+                window.parent.postMessage(wire, '*');
+            }
+            catch (error) {
+                this.pending.delete(id);
+                reject(error);
+            }
         });
     }
     callNative(method, params) {
@@ -195,32 +219,10 @@ export class PluginBroker {
     async getTheme() {
         return String(await this.post('host.theme', {}));
     }
-    /// Delivers the current host locale once (asynchronously) and then every
-    /// time the host frontend switches language, until the returned
-    /// unsubscribe runs. Transports without change events still deliver the
-    /// initial value, so callers can rely on exactly-one-or-more invocations.
+    /// Delivers the current locale unless a newer host change arrives first,
+    /// then forwards changes until unsubscribe or disposal.
     watchLocale(listener) {
-        let active = true;
-        void this.getLocale()
-            .then((locale) => {
-            if (active)
-                listener(locale);
-        })
-            .catch(() => undefined);
-        let unsubscribe = () => undefined;
-        try {
-            unsubscribe = this.subscribe(HOST_LOCALE_TOPIC, (data) => {
-                if (typeof data === 'string')
-                    listener(data);
-            });
-        }
-        catch {
-            // Transports without host-event support still deliver the initial value.
-        }
-        return () => {
-            active = false;
-            unsubscribe();
-        };
+        return this.watchHostValue(HOST_LOCALE_TOPIC, () => this.getLocale(), listener);
     }
     /// Registers this plugin's interactive tours with the host, so they appear
     /// in the host tutorial catalog. Copy should be in the host's current
@@ -245,52 +247,94 @@ export class PluginBroker {
     }
     /// Same contract as watchLocale for the host theme (`dark`/`light`).
     watchTheme(listener) {
+        return this.watchHostValue(HOST_THEME_TOPIC, () => this.getTheme(), listener);
+    }
+    watchHostValue(topic, read, listener) {
         let active = true;
-        void this.getTheme()
-            .then((theme) => {
-            if (active)
-                listener(theme);
-        })
-            .catch(() => undefined);
+        let receivedChange = false;
         let unsubscribe = () => undefined;
         try {
-            unsubscribe = this.subscribe(HOST_THEME_TOPIC, (data) => {
-                if (typeof data === 'string')
-                    listener(data);
+            unsubscribe = this.subscribe(topic, (data) => {
+                if (typeof data !== 'string')
+                    return;
+                receivedChange = true;
+                listener(data);
             });
         }
         catch {
             // Transports without host-event support still deliver the initial value.
         }
+        void read()
+            .then((value) => {
+            if (active && !this.disposed && !receivedChange)
+                listener(value);
+        })
+            .catch(() => undefined);
         return () => {
             active = false;
             unsubscribe();
         };
     }
     subscribe(event, listener) {
+        if (this.disposed || this.transport() === 'unavailable')
+            return () => undefined;
+        let active = true;
+        const notify = (data) => {
+            if (active)
+                listener(data);
+        };
+        let unsubscribe;
         if (this.native) {
-            return this.native.events.subscribe([event], (name, data) => {
+            unsubscribe = this.native.events.subscribe([event], (name, data) => {
                 if (name === event)
-                    listener(data);
+                    notify(data);
             });
         }
-        if (!this.embedded)
-            return () => undefined;
+        else {
+            unsubscribe = this.subscribeFrame(event, notify);
+        }
+        const cleanup = () => {
+            if (!active)
+                return;
+            active = false;
+            this.subscriptions.delete(cleanup);
+            unsubscribe();
+        };
+        this.subscriptions.add(cleanup);
+        // A synchronous host notification may have disposed this client.
+        if (this.disposed)
+            cleanup();
+        return cleanup;
+    }
+    subscribeFrame(event, listener) {
         let watchers = this.listeners.get(event);
         if (!watchers) {
             watchers = new Set();
             this.listeners.set(event, watchers);
-            void this.post('events.subscribe', { topics: [event] }).catch(() => undefined);
         }
         watchers.add(listener);
+        let topics = iframeTopics.get(window);
+        if (!topics) {
+            topics = new Map();
+            iframeTopics.set(window, topics);
+        }
+        const previous = topics.get(event) ?? 0;
+        topics.set(event, previous + 1);
+        if (previous === 0)
+            void this.post('events.subscribe', { topics: [event] }).catch(() => undefined);
+        const frameTopics = topics;
+        const frameWatchers = watchers;
         return () => {
-            const current = this.listeners.get(event);
-            if (!current)
-                return;
-            current.delete(listener);
-            if (current.size === 0) {
+            frameWatchers.delete(listener);
+            if (frameWatchers.size === 0)
                 this.listeners.delete(event);
-                void this.post('events.unsubscribe', { topics: [event] }).catch(() => undefined);
+            const count = frameTopics.get(event) ?? 0;
+            if (count <= 1) {
+                frameTopics.delete(event);
+                void this.post('events.unsubscribe', { topics: [event] }, true).catch(() => undefined);
+            }
+            else {
+                frameTopics.set(event, count - 1);
             }
         };
     }

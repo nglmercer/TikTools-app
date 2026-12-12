@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "3f7753b5887f3561377ed202f1f2deb551e2ac75e78f06ae1f99c1e4ae046613"
-translationRevision: "3f7753b5887f3561377ed202f1f2deb551e2ac75e78f06ae1f99c1e4ae046613"
+sourceRevision: "5d6cffc505ac2b7698cd1e95ffa499ab5d91693f332b7be8edfb380d9643db97"
+translationRevision: "5d6cffc505ac2b7698cd1e95ffa499ab5d91693f332b7be8edfb380d9643db97"
 order: 250
 ---
 
@@ -54,7 +54,7 @@ export default definePlugin({
 });
 ```
 
-Install the generated package's declared dependencies in that separate package, then run `tiktools-plugin build --release`. It compiles JavaScript ahead of time and packs an archive. There is no runtime TypeScript transpiler or Node process. The [TypeScript SDK](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/f1ef687d26c1a41433be45c270fcdcf1f3952471/packages/plugin-sdk/src/plugin.ts) owns helper signatures; the manifest schema is editor assistance while the host parser remains authoritative.
+Install the generated package's declared dependencies in that separate package, then run `tiktools-plugin build --release`. It compiles JavaScript ahead of time and packs an archive. There is no runtime TypeScript transpiler or Node process. The [TypeScript SDK](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/1a7a3504dbe534d9c773df1947347089de57ac56/packages/plugin-sdk/src/plugin.ts) owns helper signatures; the manifest schema is editor assistance while the host parser remains authoritative.
 
 ## Expected result and status {#expected-result-and-status}
 

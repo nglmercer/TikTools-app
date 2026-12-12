@@ -65,8 +65,12 @@ function validateNodes(nodes, keys = new Set()) {
             assertKey(node.key, true);
             if (!node.tabs.length)
                 throw new Error('tabs nodes need at least one tab');
+            const tabIds = new Set();
             for (const tab of node.tabs) {
                 assertKey(tab.id, true);
+                if (tabIds.has(tab.id))
+                    throw new Error(`duplicate plugin UI tab id \`${tab.id}\``);
+                tabIds.add(tab.id);
                 validateNodes(tab.children, keys);
             }
         }
@@ -122,11 +126,10 @@ function controlId(key) {
 function modalId(key) {
     return key;
 }
-function tabButtonId(tabsKey, tabId) {
-    return `${tabsKey}-${tabId}`;
-}
-function tabPanelId(tabsKey, tabId) {
-    return `${tabsKey}-panel-${tabId}`;
+// Public keys must start with a letter. Prefix the owner length so that
+// owner/child keys containing dashes cannot alias another generated ID.
+function generatedId(kind, owner, child = '') {
+    return `__plugin-ui-${kind}-${owner.length}-${owner}-${child}`;
 }
 export function renderPluginUi(root, definition, context) {
     validateNodes(definition.nodes);
@@ -136,6 +139,7 @@ export function renderPluginUi(root, definition, context) {
     const texts = new Map();
     const tabs = new Map();
     const modals = new Map();
+    const boundControls = new Map();
     function syncControl(control, bind) {
         const value = readPath(state, bind);
         if (control instanceof HTMLInputElement && control.type === 'checkbox')
@@ -143,17 +147,22 @@ export function renderPluginUi(root, definition, context) {
         else if (control instanceof HTMLInputElement && control.type === 'range')
             control.value = String(typeof value === 'number' ? value : control.min);
         else if (control instanceof HTMLSelectElement && value === undefined) {
-            // Native selects already fall back to their first enabled option; writing
-            // an empty string would create a visually blank value that no option owns.
+            control.selectedIndex = Array.from(control.options).findIndex((option) => !option.disabled);
         }
         else
             control.value = typeof value === 'string' || typeof value === 'number' ? String(value) : '';
     }
     function syncAllControls() {
-        for (const control of root.querySelectorAll('[data-plugin-ui-bind]')) {
-            const bind = control.dataset.pluginUiBind;
-            if (bind)
+        for (const [bind, controls] of boundControls) {
+            for (const control of controls)
                 syncControl(control, bind);
+        }
+    }
+    function writeControl(control, bind, value) {
+        writePath(state, bind, value);
+        for (const peer of boundControls.get(bind) ?? []) {
+            if (peer !== control)
+                syncControl(peer, bind);
         }
     }
     function showTab(tabsKey, tabId, updateHash = true) {
@@ -210,6 +219,9 @@ export function renderPluginUi(root, definition, context) {
         const caption = element('span', FIELD_LABEL_CLASSES, node.label ?? node.title ?? node.key);
         control.id = controlId(node.key);
         control.dataset.pluginUiBind = node.bind;
+        const controls = boundControls.get(node.bind) ?? new Set();
+        controls.add(control);
+        boundControls.set(node.bind, controls);
         if (checkbox)
             wrapper.append(control, caption);
         else
@@ -278,9 +290,8 @@ export function renderPluginUi(root, definition, context) {
                 if (node.placeholder)
                     input.placeholder = node.placeholder;
                 input.addEventListener('input', () => {
-                    writePath(state, node.bind, input.type === 'number' ? Number(input.value) : input.value);
+                    writeControl(input, node.bind, input.type === 'number' ? Number(input.value) : input.value);
                 });
-                queueMicrotask(() => syncControl(input, node.bind));
                 return labeledControl(node, input);
             }
             case 'textarea': {
@@ -288,8 +299,7 @@ export function renderPluginUi(root, definition, context) {
                 textarea.rows = node.rows ?? 3;
                 if (node.placeholder)
                     textarea.placeholder = node.placeholder;
-                textarea.addEventListener('input', () => writePath(state, node.bind, textarea.value));
-                queueMicrotask(() => syncControl(textarea, node.bind));
+                textarea.addEventListener('input', () => writeControl(textarea, node.bind, textarea.value));
                 return labeledControl(node, textarea);
             }
             case 'select': {
@@ -300,15 +310,13 @@ export function renderPluginUi(root, definition, context) {
                     item.disabled = option.disabled === true;
                     select.append(item);
                 }
-                select.addEventListener('change', () => writePath(state, node.bind, select.value));
-                queueMicrotask(() => syncControl(select, node.bind));
+                select.addEventListener('change', () => writeControl(select, node.bind, select.value));
                 return labeledControl(node, select);
             }
             case 'checkbox': {
                 const input = element('input', CHECKBOX_CLASSES);
                 input.type = 'checkbox';
-                input.addEventListener('change', () => writePath(state, node.bind, input.checked));
-                queueMicrotask(() => syncControl(input, node.bind));
+                input.addEventListener('change', () => writeControl(input, node.bind, input.checked));
                 return labeledControl(node, input);
             }
             case 'range': {
@@ -317,8 +325,7 @@ export function renderPluginUi(root, definition, context) {
                 input.min = String(node.min ?? 0);
                 input.max = String(node.max ?? 1);
                 input.step = String(node.step ?? 0.01);
-                input.addEventListener('input', () => writePath(state, node.bind, Number(input.value)));
-                queueMicrotask(() => syncControl(input, node.bind));
+                input.addEventListener('input', () => writeControl(input, node.bind, Number(input.value)));
                 return labeledControl(node, input);
             }
             case 'button': {
@@ -339,14 +346,14 @@ export function renderPluginUi(root, definition, context) {
                 for (const tab of node.tabs) {
                     const button = element('button', TAB_CLASSES, tab.label);
                     button.type = 'button';
-                    button.id = tabButtonId(node.key, tab.id);
+                    button.id = generatedId('tab', node.key, tab.id);
                     button.setAttribute('role', 'tab');
-                    button.setAttribute('aria-controls', tabPanelId(node.key, tab.id));
+                    button.setAttribute('aria-controls', generatedId('panel', node.key, tab.id));
                     button.addEventListener('click', () => showTab(node.key, tab.id));
                     entry.buttons.set(tab.id, button);
                     list.append(button);
                     const panel = element('section', TAB_PANEL_CLASSES);
-                    panel.id = tabPanelId(node.key, tab.id);
+                    panel.id = generatedId('panel', node.key, tab.id);
                     panel.setAttribute('role', 'tabpanel');
                     panel.setAttribute('aria-labelledby', button.id);
                     panel.hidden = tab.id !== initial;
@@ -365,9 +372,10 @@ export function renderPluginUi(root, definition, context) {
             case 'modal': {
                 const dialog = element('dialog', MODAL_CLASSES);
                 dialog.id = modalId(node.key);
-                dialog.setAttribute('aria-labelledby', `${node.key}-title`);
-                dialog.append(element('h2', HEADING_CLASSES, node.title));
-                dialog.firstElementChild?.setAttribute('id', `${node.key}-title`);
+                const title = element('h2', HEADING_CLASSES, node.title);
+                title.id = generatedId('modal-title', node.key);
+                dialog.setAttribute('aria-labelledby', title.id);
+                dialog.append(title);
                 const body = element('div', MODAL_BODY_CLASSES);
                 renderChildren(node.children, body);
                 dialog.append(body);
@@ -380,7 +388,7 @@ export function renderPluginUi(root, definition, context) {
     const container = element('div', ROOT_CLASSES);
     renderChildren(definition.nodes, container);
     root.append(container);
-    queueMicrotask(syncAllControls);
+    syncAllControls();
     const onHashChange = () => {
         const id = window.location.hash.slice(1);
         for (const [key, entry] of tabs) {
@@ -395,9 +403,10 @@ export function renderPluginUi(root, definition, context) {
         root,
         state,
         updateSettings(settings) {
+            const replacement = structuredClone(settings);
             for (const key of Object.keys(state))
                 delete state[key];
-            Object.assign(state, structuredClone(settings));
+            Object.assign(state, replacement);
             syncAllControls();
         },
         showTab: (tabsKey, tabId) => showTab(tabsKey, tabId),
@@ -411,6 +420,7 @@ export function renderPluginUi(root, definition, context) {
         destroy() {
             for (const cleanup of cleanups)
                 cleanup();
+            boundControls.clear();
             root.textContent = '';
         },
     };

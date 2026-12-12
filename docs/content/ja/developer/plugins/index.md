@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "5ed65f856ca0a7899fb1cf2bac91489608bc6236b17b27b62bd6258c9ff90c3a"
-translationRevision: "64064442588145a5c9f3c9432a1e1e75b882b917ee83ccb1ece2931477ac898d"
+sourceRevision: "1fe51784f80de7bf32c9446d0b886bbb201b062b91cf0cd11029176cd74b5114"
+translationRevision: "6b3019392f4d5ffa71e18ae8ba097fa8884617af313a6191da1f94501c18d1c0"
 order: 240
 ---
 
@@ -25,7 +25,7 @@ order: 240
 3. ホストが処理を確認し設定を描画できるよう[権限と UI](permissions-ui.md) を宣言します。
 4. 完全性、発行者の信頼、更新方針には[パッケージとレジストリ](packaging-registry.md) を使います。
 
-低水準の Rust の正本は [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api) で、マニフェスト検証、プロトコル、UI 契約を持ちます。[`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) は Rust 作成 API、`@tiktools/plugin-sdk` は TypeScript ヘルパーと[エディタースキーマ](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/f1ef687d26c1a41433be45c270fcdcf1f3952471/packages/plugin-sdk/plugin.schema.json) を提供します。読み込みはフロントエンドではなく `crates/tiktools-plugin-loader` が担当します。
+低水準の Rust の正本は [`tiktools-plugin-api`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-api) で、マニフェスト検証、プロトコル、UI 契約を持ちます。[`tiktools-plugin-sdk`](https://github.com/RemakeLive/tiktools-plugin-sdk/tree/88363b3eaad85ac45036e93b1074e9748df134b7/crates/tiktools-plugin-sdk) は Rust 作成 API、`@tiktools/plugin-sdk` は TypeScript ヘルパーと[エディタースキーマ](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/1a7a3504dbe534d9c773df1947347089de57ac56/packages/plugin-sdk/plugin.schema.json) を提供します。読み込みはフロントエンドではなく `crates/tiktools-plugin-loader` が担当します。
 
 ## 提供できる機能 {#understand-contributions}
 

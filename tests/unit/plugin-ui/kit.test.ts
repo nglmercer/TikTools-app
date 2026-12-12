@@ -124,31 +124,43 @@ test('renders controls with stable ids and saves declarative settings bindings',
 test('controls tabs through hash routes and modal actions through stable keys', async () => {
   // Arrange: render a hash-routed tree and verify the initial general tab.
   const view = renderPluginUi(root(), definition(), { settings: {} });
+  const tab = (label: string) => {
+    const button = Array.from(view.root.querySelectorAll('button[role=tab]')).find((item) => item.textContent === label);
+    if (!(button instanceof HTMLButtonElement)) throw new Error(`Missing tab: ${label}`);
+    return button;
+  };
+  const general = tab('General');
+  const advanced = tab('Advanced');
+  const hasHiddenPanel = (button: HTMLButtonElement) => {
+    const id = button.getAttribute('aria-controls');
+    if (!id) throw new Error('Tab does not identify its panel');
+    return expectElement(view.root, `#${id}`, HTMLElement).hidden;
+  };
   await vi.waitFor(() => {
-    expect(expectElement(document.body, '#tab-general', HTMLButtonElement).getAttribute('aria-selected')).toBe('true');
+    expect(general.getAttribute('aria-selected')).toBe('true');
   });
 
   // Act: move to Advanced, open the modal, then use the same controller a tour prepare uses.
-  expectElement(document.body, '#tab-advanced', HTMLButtonElement).click();
+  advanced.click();
   expectElement(document.body, '#open-modal', HTMLButtonElement).click();
   await Promise.resolve();
 
   // Assert: hash state, tab visibility and native modal state stay synchronized.
   expect(window.location.hash).toBe('#advanced');
-  expect(expectElement(document.body, '#tab-advanced', HTMLButtonElement).getAttribute('aria-selected')).toBe('true');
-  expect(expectElement(document.body, '#tab-panel-advanced', HTMLElement).classList.contains('hidden')).toBe(false);
-  expect(expectElement(document.body, '#tab-panel-general', HTMLElement).classList.contains('hidden')).toBe(true);
+  expect(advanced.getAttribute('aria-selected')).toBe('true');
+  expect(hasHiddenPanel(advanced)).toBe(false);
+  expect(hasHiddenPanel(general)).toBe(true);
   expect(expectElement(document.body, '#guide-modal', HTMLDialogElement).open).toBe(true);
   window.location.hash = '';
   window.dispatchEvent(new HashChangeEvent('hashchange'));
   await vi.waitFor(() => {
-    expect(expectElement(document.body, '#tab-general', HTMLButtonElement).getAttribute('aria-selected')).toBe('true');
+    expect(general.getAttribute('aria-selected')).toBe('true');
   });
-  expectElement(document.body, '#tab-advanced', HTMLButtonElement).click();
+  advanced.click();
   view.closeModal('guide-modal');
   view.showTab('tab', 'general');
   expect(expectElement(document.body, '#guide-modal', HTMLDialogElement).open).toBe(false);
-  expect(expectElement(document.body, '#tab-general', HTMLButtonElement).getAttribute('aria-selected')).toBe('true');
+  expect(general.getAttribute('aria-selected')).toBe('true');
   view.destroy();
 });
 
