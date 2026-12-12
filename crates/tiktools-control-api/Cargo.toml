@@ -21,7 +21,7 @@ tiktools-competitions = { path = "../tiktools-competitions" }
 tiktools-core = { path = "../tiktools-core" }
 tiktools-cloud-auth = { path = "../tiktools-cloud-auth", optional = true }
 tiktools-plugin-loader = { path = "../tiktools-plugin-loader" }
-tiktools-plugin-api = { path = "../tiktools-plugin-api" }
+tiktools-plugin-api.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 schemars.workspace = true

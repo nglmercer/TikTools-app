@@ -18,7 +18,7 @@ native-plugins = ["dep:libloading"]
 napi-vm-node-api = ["dep:libloading"]
 
 [dependencies]
-tiktools-plugin-api = { path = "../tiktools-plugin-api" }
+tiktools-plugin-api.workspace = true
 rquickjs.workspace = true
 serde.workspace = true
 getrandom.workspace = true
@@ -41,4 +41,4 @@ libloading = { workspace = true, optional = true }
 rquickjs = { workspace = true, features = ["bindgen"] }
 
 [dev-dependencies]
-tiktools-plugin-sdk = { path = "../tiktools-plugin-sdk" }
+tiktools-plugin-sdk.workspace = true

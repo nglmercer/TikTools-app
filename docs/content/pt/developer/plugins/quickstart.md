@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "11c9d22d0d8d637e43b8a9ac167da2abd2f3bbe93a7b2146f2454e7be9786965"
-translationRevision: "170649cd1c149eed550202a5a22878f0a16dad6525121c371c0b0f20f5e015c1"
+sourceRevision: "9f9efd208cdf6588e92d6d64a3604930b3a04d73ddac0b6e6862fe166615a4cf"
+translationRevision: "96489634d612777777ca363b32a185baedbc56cc2bd89481cfc00110ca45c439"
 order: 250
 ---
 
@@ -71,8 +71,8 @@ Leia `hostCompatibility`, `publishReady` e `warnings` de `validate`. Entrada nã
 Para Rust, crie `process-rust` ou `native-rust` em diretório separado. Ambos implementam `Plugin` do SDK e retornam `ActionResult::summary`; processo usa `tiktools_process_plugin!`, nativo usa `tiktools_export_native_plugin!` e `cdylib`. ABI/confiança nativa são específicas do alvo e em processo. Compile com a sintaxe de targets do devkit, mantenha o caminho gerado e use host privado. Prefira processo quando isolamento de falhas for adequado.
 
 ```sh
-tiktools-plugin new acme.process --template process-rust --sdk-path /absolute/path/TikTools/crates/tiktools-plugin-sdk --dir acme-process
-tiktools-plugin new acme.native --template native-rust --sdk-path /absolute/path/TikTools/crates/tiktools-plugin-sdk --dir acme-native
+tiktools-plugin new acme.process --template process-rust --dir acme-process
+tiktools-plugin new acme.native --template native-rust --dir acme-native
 tiktools-plugin build acme-process --release
 tiktools-plugin validate acme-process --publish
 tiktools-plugin build acme-native --release
