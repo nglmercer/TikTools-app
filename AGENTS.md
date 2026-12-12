@@ -3,6 +3,27 @@
 ## Git
 
 - Never add `Co-Authored-By` (or any co-author trailer) to commits in this repository.
+- Commits carry no agent attribution, but agent-authored issues and pull
+  requests must. End every issue or PR body an agent creates with an
+  attribution footer naming the agent and whether the content was automated:
+  `Created automatically by an AI coding agent: <agent name>.` when a human
+  did not write or send it, or `Created by a human, with help from an AI
+  coding agent (not automated): <agent name>.` when a human authored and
+  sent it with agent assistance. On later edits preserve the original
+  attribution and append `Edited automatically by an AI coding agent: <agent name>.`
+  for automated edits, or identify the human-assisted edit accordingly.
+
+## Language
+
+- Write commits, pull requests, code comments and agent-facing docs in
+  English by default. Use other languages for localized content, quotes
+  or when explicitly requested.
+- Write every GitHub issue — title and body, whether newly created or edited — in
+  English, always. Do not file issues in Spanish or any other language, and
+  translate an existing non-English issue to English when editing it, preserving
+  its meaning, code blocks, identifiers, links, labels, and checklists. The only
+  exceptions are quoted user- or upstream-reported text and localized user-facing
+  content.
 
 ## Language
 
@@ -42,6 +63,40 @@
 - Rust: `cargo test -p tiktools-core`, `cargo test -p tiktools-contracts`, `cargo test -p tiktools-plugin-api`, `cargo clippy`
 - Web: `bun scripts/task.ts frontend-lint` (oxlint-vize + lint-custom + vue-tsc), `bun scripts/task.ts test web <filter>`
 - Contracts: `bun run check`
+
+## Forge: feedback loop for actions and toolkits
+
+Forge keeps this project fast instead of carrying deprecated or slow toolkits by
+habit. It audits every GitHub Actions workflow (`.github/workflows/`) and every
+toolkit they pin, measures before and after each change, and replaces a toolkit
+only with evidence of maintenance, deprecation state, and measured time.
+
+- The tracking issue is [RemakeLive/TikTools-app#159](https://github.com/RemakeLive/TikTools-app/issues/159).
+  Keep it as the parent for Forge work; after the docs-only first step, change
+  one workflow per PR.
+- Rust test-suite and CI optimization, including extracting stable toolkits
+  into cached standalone repositories, is tracked in
+  [RemakeLive/TikTools-app#161](https://github.com/RemakeLive/TikTools-app/issues/161).
+- Report suspected vulnerabilities privately to the responsible maintainers
+  through their security policy or private vulnerability reporting channel.
+  If neither is available, ask the user for a private route. Keep sensitive
+  details out of public issues, PRs and upstream reports until disclosure is
+  coordinated. This takes precedence over the public reporting rules below.
+- When you find any problem, bug, divergence, or future improvement — in
+  actions, toolkits, dependencies, or unrelated code you happened to inspect —
+  do not silence it and do not just mention it in chat. Create a GitHub issue
+  in RemakeLive/TikTools-app, label it `pending` (plus `forge` when it belongs to
+  Forge), and link it in your handoff. If it is already tracked, link the
+  existing issue and add any missing labels instead of duplicating it.
+- When the cause belongs to another project, also report it upstream (issue,
+  and a PR when the fix is small) and link the upstream report from the local
+  pending issue. The local issue stays `pending` until there is an upstream
+  answer or a local fix; removing the label is the resolution, not filing it.
+- Never silence a divergence locally (ignore comments, lint exclusions,
+  timeout bumps, dependency pins) without linking the local pending issue
+  and, when applicable, the upstream report.
+- Record measured durations when you change a workflow. A slower or equal
+  result is not an optimization, however modern the replacement looks.
 
 ## Experimental Vize typecheck (upstream collaboration)
 
