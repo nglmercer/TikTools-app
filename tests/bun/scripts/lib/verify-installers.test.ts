@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { describe, expect, test } from 'bun:test';
 import {
   compareGlibcVersions,
+  declaresToolchain,
   verifyAppImageAppRun,
   verifyAppImageGlibcBaseline,
   verifyAppImageWebKit,
@@ -150,4 +151,11 @@ describe('Linux installer metadata', () => {
       await rm(root, { recursive: true, force: true });
     }
   });
+});
+
+test('recovery only requires the toolchain for packages that ship it', () => {
+  const desktop = { path: 'tiktools-desktop' };
+  expect(declaresToolchain({ binaries: [desktop] })).toBe(false);
+  expect(declaresToolchain({ binaries: [desktop, { path: 'tiktools-toolchain' }] })).toBe(true);
+  expect(() => declaresToolchain({})).toThrow('missing desktop package declaration');
 });

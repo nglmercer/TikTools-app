@@ -27,7 +27,10 @@ async function run(args: string[], env: Record<string, string | undefined>): Pro
 }
 
 const safeEnv = { ...process.env, CARGO_PACKAGER_SIGN_PRIVATE_KEY: undefined, CARGO_PACKAGER_SIGN_PRIVATE_KEY_PASSWORD: undefined };
-await run([process.execPath, 'scripts/check-version.ts'], safeEnv);
+// Both signing and the publisher's independent --verify pass must read the
+// recovered tag's versions. The verifier and generator stay on current tooling.
+const source = process.env.TIKTOOLS_RELEASE_MANIFESTS;
+await run([process.execPath, 'scripts/check-version.ts', ...(source ? ['--source', source] : [])], safeEnv);
 const directory = resolve(directoryArg);
 const names = await readdir(directory);
 const specs = [
