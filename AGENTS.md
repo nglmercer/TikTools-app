@@ -25,15 +25,6 @@
   exceptions are quoted user- or upstream-reported text and localized user-facing
   content.
 
-## Language
-
-- Write every GitHub issue — title and body, whether newly created or edited — in
-  English, always. Do not file issues in Spanish or any other language, and
-  translate an existing non-English issue to English when editing it, preserving
-  its meaning, code blocks, identifiers, links, labels, and checklists. The only
-  exceptions are quoted user- or upstream-reported text and localized user-facing
-  content.
-
 ## Dev control CLI
 
 - `bun run tiktools <args>` is the control CLI passthrough (`scripts/task.ts cli`): it runs
