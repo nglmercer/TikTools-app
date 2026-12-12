@@ -250,8 +250,27 @@ jobs:
           fi
           node scripts/cargo-with-linker.mjs build "${packages[@]}" --release --locked
 
+      # Keep current helpers outside the tagged tree. Historical sources
+      # predate ensure-cargo-packager.mjs and the TypeScript PE check.
+      - name: Check out packaging tools at the workflow revision
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: recovery-tools
+          sparse-checkout: scripts
+
+      - name: Verify and isolate packaging tools
+        shell: bash
+        env:
+          TOOLING_SHA: ${{ github.sha }}
+        run: |
+          test "$(git -C recovery-tools rev-parse HEAD)" = "$TOOLING_SHA"
+          mv recovery-tools "$RUNNER_TEMP/tiktools-recovery-tooling"
+
       - name: Install pinned cargo-packager
-        run: node scripts/ensure-cargo-packager.mjs
+        shell: bash
+        run: node "$RUNNER_TEMP/tiktools-recovery-tooling/scripts/ensure-cargo-packager.mjs"
 
       - name: Validate compiled desktop version before packaging
         env:
@@ -260,7 +279,8 @@ jobs:
 
       - name: Verify Windows release uses the GUI subsystem
         if: runner.os == 'Windows'
-        run: bun scripts/check-windows-pe.ts target/release/tiktools-desktop.exe
+        shell: bash
+        run: bun "$RUNNER_TEMP/tiktools-recovery-tooling/scripts/check-windows-pe.ts" target/release/tiktools-desktop.exe
 
       - name: Assemble and validate portable package
         env:
@@ -274,7 +294,6 @@ jobs:
       - name: Post-build packaging overlay (source tag v4.2.2 80c5, separate tooling SHA)
         if: runner.os == 'Linux'
         env:
-          GH_TOKEN: ${{ github.token }}
           RECOVERY_TOOLING_SHA: ${{ github.sha }}
           RELEASE_SOURCE_SHA: ${{ needs.version.outputs.source_sha }}
         run: |
@@ -284,10 +303,6 @@ jobs:
           git diff --exit-code HEAD
           test -z "$(git ls-files --others --exclude-standard)"
           tooling="$RUNNER_TEMP/tiktools-recovery-tooling"
-          git init "$tooling"
-          git -C "$tooling" -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
-            fetch --depth=1 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git" "$RECOVERY_TOOLING_SHA"
-          git -C "$tooling" checkout --detach FETCH_HEAD
           test "$(git -C "$tooling" rev-parse HEAD)" = "$RECOVERY_TOOLING_SHA"
           sha256sum target/release/tiktools-desktop > "$RUNNER_TEMP/tiktools-recovery-binary.sha256"
           find release/staging/TikTools -type f -print0 | sort -z | xargs -0 sha256sum > "$RUNNER_TEMP/tiktools-recovery-staging.sha256"
@@ -350,8 +365,17 @@ jobs:
           WEBKIT_DISABLE_DMABUF_RENDERER: '1'
         run: |
           version="${RELEASE_TAG#v}"
+          # Older packagers included the linux- prefix. Rename only the
+          # generated file, without repacking or changing the verified bytes.
+          legacy="release/TikTools-${version}-linux-x86_64-installer.AppImage"
+          current="release/TikTools-${version}-x86_64-installer.AppImage"
+          if [ -f "$legacy" ]; then
+            test ! -e "$current"
+            mv "$legacy" "$current"
+          fi
+          test -s "$current"
           dbus-run-session -- xvfb-run -a bun "$RUNNER_TEMP/tiktools-recovery-tooling/scripts/smoke-appimage.ts" \
-            "$GITHUB_WORKSPACE/release/TikTools-${version}-x86_64-installer.AppImage" "$version" --extracted-mode
+            "$GITHUB_WORKSPACE/$current" "$version" --extracted-mode
 
       # Keep a failed GUI candidate for local investigation without repeating
       # the Rust build. Diagnostic artifacts never bypass the successful build
