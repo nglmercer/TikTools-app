@@ -85,6 +85,7 @@ async function widgets(): Promise<void> {
 }
 
 async function frontendLint(): Promise<void> {
+  await script('audit-upstream-urls.ts');
   // oxlint-vize covers core/typescript/vue-template rules at native speed;
   // scripts/lint-custom.ts carries the two project-specific enforcements
   // oxlint cannot express. Both must stay zero-diagnostic, same as the
