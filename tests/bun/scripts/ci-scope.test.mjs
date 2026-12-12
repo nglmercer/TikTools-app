@@ -10,6 +10,14 @@ test('content, translations and checker changes run only documentation checks', 
   }
 });
 
+test('recipe parsers select the docs tests alongside the frontend', () => {
+  for (const name of ['rule-templates', 'rule-profiles']) {
+    const scope = scopeForPaths([`src/web/entities/rule-template/lib/${name}.ts`]);
+    assert.deepEqual(scope, { ...scopeForPaths([]), frontend: true, docs: true });
+  }
+  assert.equal(scopeForPaths(['src/web/entities/other/example.ts']).docs, false);
+});
+
 test('demo and guided help changes check documentation alongside the frontend', () => {
   for (const path of ['src/web/demo/tours.ts', 'src/web/features/guided-help/tours/index.ts', 'docs/examples/ButtonsExample.vue']) {
     const scope = scopeForPaths([path]);
