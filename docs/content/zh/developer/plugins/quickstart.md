@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "9f9efd208cdf6588e92d6d64a3604930b3a04d73ddac0b6e6862fe166615a4cf"
-translationRevision: "03a0cb6b6f78ccd3c98f5c9599d2b75adec7607f782e4001e837a4d7d1a7f17e"
+sourceRevision: "9b859f276727144c79225c56141bdf980c3bce3bd31b3694d45c2ff62ce6463d"
+translationRevision: "eb805eca0d8ea01e27bf35254655d2812786d4fdfc582eb6ee2302ff13030e7e"
 order: 250
 ---
 
@@ -54,7 +54,7 @@ export default definePlugin({
 });
 ```
 
-在该独立包中安装其声明的依赖，再运行 `tiktools-plugin build --release`。它提前编译 JavaScript 并打包归档，不存在运行时 TypeScript 转译器或 Node 进程。[TypeScript SDK](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/src/plugin.ts)负责辅助函数签名；清单 schema 提供编辑器辅助，宿主解析器仍是权威。
+在该独立包中安装其声明的依赖，再运行 `tiktools-plugin build --release`。它提前编译 JavaScript 并打包归档，不存在运行时 TypeScript 转译器或 Node 进程。[TypeScript SDK](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/82a3c04aa61cc253754048f8033738118366a6e9/packages/plugin-sdk/src/plugin.ts)负责辅助函数签名；清单 schema 提供编辑器辅助，宿主解析器仍是权威。
 
 ## 预期结果与状态 {#expected-result-and-status}
 

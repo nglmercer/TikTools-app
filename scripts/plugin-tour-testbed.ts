@@ -104,15 +104,6 @@ async function buildHarness(): Promise<void> {
     publicDir: false,
     logLevel: 'warn',
     plugins: [vue()],
-    resolve: {
-      alias: [
-        { find: '@tiktools/plugin-ui/guides', replacement: join(root, 'packages/plugin-ui/src/guides.ts') },
-        { find: '@tiktools/plugin-ui/tour', replacement: join(root, 'packages/plugin-ui/src/tour.ts') },
-        { find: '@tiktools/plugin-ui/kit.css', replacement: join(root, 'packages/plugin-ui/src/kit.css') },
-        { find: '@tiktools/plugin-ui/kit', replacement: join(root, 'packages/plugin-ui/src/kit.ts') },
-        { find: '@tiktools/plugin-ui', replacement: join(root, 'packages/plugin-ui/src/broker.ts') },
-      ],
-    },
     build: {
       outDir: distDir,
       emptyOutDir: true,

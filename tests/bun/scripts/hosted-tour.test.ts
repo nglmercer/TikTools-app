@@ -7,10 +7,11 @@ const checker = resolve(import.meta.dir, '../../../scripts/build-plugin-ui-host-
 
 test('the host rejects missing tour imports even when its embedded bytes match the package', async () => {
   await withTemporaryDirectory('hosted-tour-', async (root) => {
-    const installed = join(root, 'packages/plugin-ui/node_modules/@remakelive/tour-engine');
+    const installed = join(root, 'node_modules/@tiktools/plugin-ui/node_modules/@remakelive/tour-engine');
     const hosted = join(root, 'crates/tiktools-core/vendor/plugin-ui');
     await mkdir(installed, { recursive: true });
     await mkdir(hosted, { recursive: true });
+    await writeFile(join(root, 'node_modules/@tiktools/plugin-ui/package.json'), JSON.stringify({ exports: { './package.json': './package.json' } }));
     await writeFile(join(installed, 'package.json'), JSON.stringify({ main: './tour.js' }));
 
     const check = async (source: string) => {

@@ -293,7 +293,9 @@ Follow `.github/workflows/release.yml` and the
 [release engineering guide](docs/content/en/developer/releases.md):
 
 - Keep historical tags and published assets immutable. Produce and verify
-  checksums before exposing a release.
+  checksums before exposing a release. New source tags carry the exact
+  [web SDK archives](vendor/tiktools-plugin-sdk/README.md) referenced by their
+  Bun lockfile; do not substitute archives from a later SDK version.
 - For a signed updater feed, sign package bytes and exact manifest bytes
   using protected secrets and embed only the trusted public key. Without the
   configured repository public key, the workflow may publish assets/checksums

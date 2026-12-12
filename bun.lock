@@ -18,8 +18,8 @@
         "@fontsource/noto-sans": "5.3.1",
         "@fontsource/noto-sans-mono": "5.3.1",
         "@playwright/test": "^1.65.2",
-        "@tiktools/plugin-sdk": "workspace:*",
-        "@tiktools/plugin-ui": "workspace:*",
+        "@tiktools/plugin-sdk": "file:vendor/tiktools-plugin-sdk/tiktools-plugin-sdk-4.0.2.tgz",
+        "@tiktools/plugin-ui": "file:vendor/tiktools-plugin-sdk/tiktools-plugin-ui-4.4.2.tgz",
         "@types/bun": "1.4.5",
         "@types/node": "^26.6.11",
         "@types/qrcode": "1.5.6",
@@ -43,20 +43,6 @@
         "github-slugger": "^2.0.0",
         "vitepress": "2.0.0-alpha.21",
         "vue": "^3.5.47",
-      },
-    },
-    "packages/plugin-sdk": {
-      "name": "@tiktools/plugin-sdk",
-      "version": "4.0.0",
-    },
-    "packages/plugin-ui": {
-      "name": "@tiktools/plugin-ui",
-      "version": "4.4.0",
-      "dependencies": {
-        "@remakelive/tour-engine": "https://github.com/RemakeLive/tour-engine/releases/download/v0.1.0/remakelive-tour-engine-0.1.0.tgz",
-      },
-      "peerDependencies": {
-        "vue": ">=3.4.0",
       },
     },
   },
@@ -248,9 +234,9 @@
 
     "@tiktools/docs": ["@tiktools/docs@workspace:docs"],
 
-    "@tiktools/plugin-sdk": ["@tiktools/plugin-sdk@workspace:packages/plugin-sdk"],
+    "@tiktools/plugin-sdk": ["@tiktools/plugin-sdk@vendor/tiktools-plugin-sdk/tiktools-plugin-sdk-4.0.2.tgz", {}, "sha512-l6T+zCAZ/gQwGq3pv9CRg36OGwwvc3awJrkZ/m1a21x+udS2nj4aYKnc03oRl5Vj8FN/9kvXOuOAnYMapjIvbA=="],
 
-    "@tiktools/plugin-ui": ["@tiktools/plugin-ui@workspace:packages/plugin-ui"],
+    "@tiktools/plugin-ui": ["@tiktools/plugin-ui@vendor/tiktools-plugin-sdk/tiktools-plugin-ui-4.4.2.tgz", { "dependencies": { "@remakelive/tour-engine": "https://github.com/RemakeLive/tour-engine/releases/download/v0.1.0/remakelive-tour-engine-0.1.0.tgz" }, "peerDependencies": { "vue": ">=3.4.0" } }, "sha512-ZUlBdehaQvASqs/N5Hce8DRuQOemlpoL3gfb9S1+9zpAJditTZPjSpoQ143Y4N57jRLIk90XDAD+p+y/XDuxBg=="],
 
     "@types/bun": ["@types/bun@1.4.5", "", { "dependencies": { "bun-types": "1.4.5" } }, "sha512-DpgwNI9z0L1S0gtb45QLCWgwCUcMLnsHYMJHQvpNj7erGiCGBvpggltAIeARrtobNMKMuy0UP7i56tKKgwFs/Q=="],
 

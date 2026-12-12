@@ -8,13 +8,15 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 
 const root = process.cwd();
 const out = join(root, '.devcache', 'plugin-ui-host-resources');
 const vendor = join(root, 'crates/tiktools-core/vendor/plugin-ui');
 // The hosted subpath stays stable for plugins compiled without a package bundler.
-const tourBundle = Bun.resolveSync('@remakelive/tour-engine', join(root, 'packages/plugin-ui'));
+const uiRoot = dirname(Bun.resolveSync('@tiktools/plugin-ui/package.json', root));
+const uiSource = join(uiRoot, 'src');
+const tourBundle = Bun.resolveSync('@remakelive/tour-engine', uiRoot);
 const hostedTour = join(vendor, 'tour.js');
 // The host serves exactly one module at the public tour URL. Byte parity
 // alone would also accept a facade referencing unserved sibling modules.
@@ -47,7 +49,7 @@ const result = spawnSync(
   [
     join(root, 'node_modules/typescript/bin/tsc'),
     '--ignoreConfig',
-    ...modules.map((name) => join(root, 'packages/plugin-ui/src', name)),
+    ...modules.map((name) => join(uiSource, name)),
     '--outDir',
     out,
     '--module',
@@ -80,9 +82,18 @@ writeFileSync(jsxRuntimeOutput, rewrittenJsxRuntime);
 
 mkdirSync(vendor, { recursive: true });
 copyFileSync(tourBundle, hostedTour);
-copyFileSync(join(out, 'broker.js'), join(root, 'crates/tiktools-core/vendor/broker.js'));
+// The legacy /broker.js URL is a single self-contained module. The current
+// /plugin-ui/broker.js URL can export helpers from its sibling modules.
+const legacyBroker = readFileSync(join(out, 'broker.js'), 'utf8').replace(
+  /^export \{ createElement \} from ["']\.\/jsx-runtime\.js["'];\r?\n/m,
+  '',
+);
+if (new Bun.Transpiler({ loader: 'js' }).scan(legacyBroker).imports.length) {
+  throw new Error('Legacy broker cannot reference additional modules.');
+}
+writeFileSync(join(root, 'crates/tiktools-core/vendor/broker.js'), legacyBroker);
 copyFileSync(
-  join(root, 'packages/plugin-ui/src/kit.css'),
+  join(uiSource, 'kit.css'),
   join(vendor, 'kit.css'),
 );
 for (const output of [

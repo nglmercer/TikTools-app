@@ -1,3 +1,4 @@
+export { createElement } from "./jsx-runtime.js";
 export const BROKER_API_VERSION = 1;
 /** Host-emitted event topics: subscribe to be notified when the host
  * frontend locale or theme changes. The event data is the new value. */
@@ -36,24 +37,190 @@ function isLoopbackHostOrigin(origin) {
 function isFirstPartyHostOrigin(origin) {
     return PACKAGED_HOST_ORIGINS.has(origin) || isLoopbackHostOrigin(origin);
 }
+// The host tracks topics per iframe. A versioned slot is shared by the
+// legacy standalone broker and the package module loaded in the same frame.
+const FRAME_TOPICS = Symbol.for('tiktools.broker.frame-topics.v1');
+const FRAME_TOPIC_REPLY_TIMEOUT_MS = 31_000;
+// Keep cleanup retries finite; never spin on a busy or unreachable host.
+const FRAME_TOPIC_RELEASE_RETRY_DELAYS_MS = [100, 200, 400, 800];
+const instancePrefix = globalThis.crypto?.randomUUID?.() ?? Math.random().toString(36).slice(2);
+let requestSequence = 0;
+function nextRequestId() {
+    return `broker-${instancePrefix}-${++requestSequence}`;
+}
+function isHostMessage(frame, event) {
+    // Packaged plugin frames have an opaque origin, so also accept the
+    // first-party shell origins that may legitimately host the frame.
+    if (event.source !== frame.parent)
+        return false;
+    const frameUrl = frame.location?.href;
+    const frameOrigin = frameUrl ? new URL(frameUrl).origin : 'null';
+    return event.origin === frameOrigin || isFirstPartyHostOrigin(event.origin);
+}
+/** Host topic acknowledgments must outlive any individual broker client. */
+class FrameTopicRegistry {
+    frame;
+    topics = new Map();
+    replies = new Map();
+    onMessage = (event) => {
+        if (!isHostMessage(this.frame, event))
+            return;
+        const data = event.data;
+        if (!data || data.apiVersion !== BROKER_API_VERSION || typeof data.id !== 'string')
+            return;
+        this.replies.get(data.id)?.(data.ok === true);
+    };
+    constructor(frame) {
+        this.frame = frame;
+    }
+    isReady(topic) {
+        const state = this.topics.get(topic);
+        return Boolean(state && state.subscribed && state.pending !== 'events.unsubscribe');
+    }
+    acquire(topic, onReady) {
+        let state = this.topics.get(topic);
+        if (!state) {
+            state = {
+                listeners: 0,
+                subscribed: false,
+                pending: null,
+                retryOnFailure: false,
+                waitingForRelease: false,
+                releaseRetries: 0,
+                releaseTimer: null,
+                readyCallbacks: new Set(),
+            };
+            this.topics.set(topic, state);
+        }
+        state.listeners += 1;
+        if (onReady)
+            state.readyCallbacks.add(onReady);
+        if (state.releaseTimer !== null) {
+            clearTimeout(state.releaseTimer);
+            state.releaseTimer = null;
+        }
+        state.releaseRetries = 0;
+        if (state.pending === 'events.subscribe')
+            state.retryOnFailure = true;
+        const wasReady = this.isReady(topic);
+        this.reconcile(topic, state);
+        if (wasReady)
+            onReady?.();
+        this.flushWaiting();
+        return () => {
+            state.listeners -= 1;
+            if (onReady)
+                state.readyCallbacks.delete(onReady);
+            if (state.listeners === 0) {
+                this.reconcile(topic, state);
+                this.flushWaiting();
+            }
+        };
+    }
+    hasReleaseInFlight() {
+        for (const state of this.topics.values()) {
+            if (state.pending === 'events.unsubscribe' ||
+                (state.pending === 'events.subscribe' && state.listeners === 0) ||
+                state.releaseTimer !== null)
+                return true;
+        }
+        return false;
+    }
+    flushWaiting() {
+        for (const [topic, state] of this.topics) {
+            if (state.waitingForRelease)
+                this.reconcile(topic, state);
+        }
+    }
+    reconcile(topic, state) {
+        if (state.pending || state.releaseTimer !== null)
+            return;
+        state.waitingForRelease = false;
+        if (state.listeners > 0 && !state.subscribed) {
+            // A released topic may still occupy a host slot until both replies
+            // arrive. Only queue while there is a real release to wait for.
+            if (this.hasReleaseInFlight())
+                state.waitingForRelease = true;
+            else
+                this.send(topic, state, 'events.subscribe');
+        }
+        else if (state.listeners === 0) {
+            if (state.subscribed)
+                this.send(topic, state, 'events.unsubscribe');
+            else
+                this.topics.delete(topic);
+        }
+    }
+    retryRelease(topic, state) {
+        const delay = FRAME_TOPIC_RELEASE_RETRY_DELAYS_MS[state.releaseRetries];
+        if (delay === undefined)
+            return;
+        state.releaseRetries += 1;
+        state.releaseTimer = setTimeout(() => {
+            state.releaseTimer = null;
+            this.reconcile(topic, state);
+            this.flushWaiting();
+        }, delay);
+    }
+    send(topic, state, method) {
+        const id = nextRequestId();
+        state.pending = method;
+        state.retryOnFailure = false;
+        const settle = (ok) => {
+            if (!this.replies.delete(id))
+                return;
+            clearTimeout(timer);
+            if (this.replies.size === 0)
+                this.frame.removeEventListener('message', this.onMessage);
+            state.pending = null;
+            if (method === 'events.subscribe') {
+                state.subscribed = ok;
+                // A listener joining in flight earns one extra attempt.
+                if (ok || state.listeners === 0 || state.retryOnFailure)
+                    this.reconcile(topic, state);
+            }
+            else if (ok) {
+                state.subscribed = false;
+                state.releaseRetries = 0;
+                this.reconcile(topic, state);
+            }
+            else if (state.listeners === 0) {
+                // A failed removal is not evidence the host freed its slot.
+                this.retryRelease(topic, state);
+            }
+            if (state.listeners > 0 && this.isReady(topic)) {
+                for (const callback of [...state.readyCallbacks])
+                    callback();
+            }
+            this.flushWaiting();
+        };
+        const timer = setTimeout(() => settle(false), FRAME_TOPIC_REPLY_TIMEOUT_MS);
+        if (this.replies.size === 0)
+            this.frame.addEventListener('message', this.onMessage);
+        this.replies.set(id, settle);
+        try {
+            const request = { apiVersion: BROKER_API_VERSION, id, method, params: { topics: [topic] } };
+            this.frame.parent.postMessage(request, '*');
+        }
+        catch {
+            settle(false);
+        }
+    }
+}
+function frameTopicRegistry(frame) {
+    const owner = frame;
+    return owner[FRAME_TOPICS] ??= new FrameTopicRegistry(frame);
+}
 export class PluginBroker {
     native;
     embedded;
-    sequence = 0;
+    disposed = false;
+    pendingGuides = null;
+    subscriptions = new Set();
     pending = new Map();
     listeners = new Map();
     onMessage = (event) => {
-        // The broker accepts only the parent window. The sender must either share
-        // the frame URL's origin (legacy/same-origin embeddings) or be one of the
-        // first-party shell origins allowed to frame plugin pages: packaged shell
-        // origins and loopback desktop dev servers. Sandboxed plugin frames have
-        // an opaque origin themselves, so comparing only with the frame origin
-        // rejects every response from a loopback dev host.
-        if (event.source !== window.parent)
-            return;
-        const frameUrl = window.location?.href;
-        const frameOrigin = frameUrl ? new URL(frameUrl).origin : 'null';
-        if (event.origin !== frameOrigin && !isFirstPartyHostOrigin(event.origin))
+        if (!isHostMessage(window, event))
             return;
         this.handleMessage(event.data);
     };
@@ -64,8 +231,20 @@ export class PluginBroker {
             window.addEventListener('message', this.onMessage);
     }
     dispose() {
+        if (this.disposed)
+            return;
+        this.disposed = true;
+        this.pendingGuides = null;
+        for (const cleanup of this.subscriptions) {
+            try {
+                cleanup();
+            }
+            catch {
+                // A failing host cleanup must not prevent the remaining teardown.
+            }
+        }
         window.removeEventListener('message', this.onMessage);
-        for (const [, entry] of this.pending)
+        for (const entry of this.pending.values())
             entry.reject(new Error('broker disposed'));
         this.pending.clear();
         this.listeners.clear();
@@ -106,13 +285,14 @@ export class PluginBroker {
             entry.reject(new Error(typeof envelope.error === 'string' ? envelope.error : 'broker error'));
     }
     post(method, params) {
+        if (this.disposed)
+            return Promise.reject(new Error('broker disposed'));
         if (this.native)
             return this.callNative(method, params);
         if (!this.embedded) {
             return Promise.reject(new Error('native plugin broker is unavailable'));
         }
-        this.sequence += 1;
-        const id = `broker-${this.sequence}`;
+        const id = nextRequestId();
         const request = { apiVersion: BROKER_API_VERSION, id, method, params };
         return new Promise((resolve, reject) => {
             this.pending.set(id, { resolve, reject });
@@ -125,7 +305,13 @@ export class PluginBroker {
                 reject(new Error('broker request is not serializable'));
                 return;
             }
-            window.parent.postMessage(wire, '*');
+            try {
+                window.parent.postMessage(wire, '*');
+            }
+            catch (error) {
+                this.pending.delete(id);
+                reject(error);
+            }
         });
     }
     callNative(method, params) {
@@ -194,32 +380,10 @@ export class PluginBroker {
     async getTheme() {
         return String(await this.post('host.theme', {}));
     }
-    /// Delivers the current host locale once (asynchronously) and then every
-    /// time the host frontend switches language, until the returned
-    /// unsubscribe runs. Transports without change events still deliver the
-    /// initial value, so callers can rely on exactly-one-or-more invocations.
+    /// Delivers the current locale unless a newer host change arrives first,
+    /// then forwards changes until unsubscribe or disposal.
     watchLocale(listener) {
-        let active = true;
-        void this.getLocale()
-            .then((locale) => {
-            if (active)
-                listener(locale);
-        })
-            .catch(() => undefined);
-        let unsubscribe = () => undefined;
-        try {
-            unsubscribe = this.subscribe(HOST_LOCALE_TOPIC, (data) => {
-                if (typeof data === 'string')
-                    listener(data);
-            });
-        }
-        catch {
-            // Transports without host-event support still deliver the initial value.
-        }
-        return () => {
-            active = false;
-            unsubscribe();
-        };
+        return this.watchHostValue(HOST_LOCALE_TOPIC, () => this.getLocale(), listener);
     }
     /// Registers this plugin's interactive tours with the host, so they appear
     /// in the host tutorial catalog. Copy should be in the host's current
@@ -227,8 +391,21 @@ export class PluginBroker {
     /// easy). Fire-and-forget: failures mean an older host without the catalog
     /// integration, which is fine.
     announceGuides(guides) {
-        void this.post('guides.announce', { guides }).catch(() => undefined);
+        if (this.disposed || this.transport() !== 'iframe')
+            return;
+        this.pendingGuides = guides.map((guide) => ({ ...guide }));
+        this.flushGuideAnnouncement();
     }
+    flushGuideAnnouncement = () => {
+        if (this.disposed ||
+            this.pendingGuides === null ||
+            !this.listeners.get(HOST_TOUR_START_TOPIC)?.size ||
+            !frameTopicRegistry(window).isReady(HOST_TOUR_START_TOPIC))
+            return;
+        const guides = this.pendingGuides;
+        this.pendingGuides = null;
+        void this.post('guides.announce', { guides }).catch(() => undefined);
+    };
     /// Subscribes to host tour-start requests. The listener receives the tour
     /// id to run; pair with announceGuides so the catalog can launch them.
     onTourStart(listener) {
@@ -244,53 +421,79 @@ export class PluginBroker {
     }
     /// Same contract as watchLocale for the host theme (`dark`/`light`).
     watchTheme(listener) {
+        return this.watchHostValue(HOST_THEME_TOPIC, () => this.getTheme(), listener);
+    }
+    watchHostValue(topic, read, listener) {
         let active = true;
-        void this.getTheme()
-            .then((theme) => {
-            if (active)
-                listener(theme);
-        })
-            .catch(() => undefined);
+        let receivedChange = false;
         let unsubscribe = () => undefined;
         try {
-            unsubscribe = this.subscribe(HOST_THEME_TOPIC, (data) => {
-                if (typeof data === 'string')
-                    listener(data);
+            unsubscribe = this.subscribe(topic, (data) => {
+                if (typeof data !== 'string')
+                    return;
+                receivedChange = true;
+                listener(data);
             });
         }
         catch {
             // Transports without host-event support still deliver the initial value.
         }
+        void read()
+            .then((value) => {
+            if (active && !this.disposed && !receivedChange)
+                listener(value);
+        })
+            .catch(() => undefined);
         return () => {
             active = false;
             unsubscribe();
         };
     }
     subscribe(event, listener) {
+        if (this.disposed || this.transport() === 'unavailable')
+            return () => undefined;
+        let active = true;
+        const notify = (data) => {
+            if (active)
+                listener(data);
+        };
+        let unsubscribe;
         if (this.native) {
-            return this.native.events.subscribe([event], (name, data) => {
+            unsubscribe = this.native.events.subscribe([event], (name, data) => {
                 if (name === event)
-                    listener(data);
+                    notify(data);
             });
         }
-        if (!this.embedded)
-            return () => undefined;
+        else {
+            unsubscribe = this.subscribeFrame(event, notify);
+        }
+        const cleanup = () => {
+            if (!active)
+                return;
+            active = false;
+            this.subscriptions.delete(cleanup);
+            unsubscribe();
+        };
+        this.subscriptions.add(cleanup);
+        // A synchronous host notification may have disposed this client.
+        if (this.disposed)
+            cleanup();
+        return cleanup;
+    }
+    subscribeFrame(event, listener) {
         let watchers = this.listeners.get(event);
         if (!watchers) {
             watchers = new Set();
             this.listeners.set(event, watchers);
-            void this.post('events.subscribe', { topics: [event] }).catch(() => undefined);
         }
         watchers.add(listener);
+        const release = frameTopicRegistry(window).acquire(event, event === HOST_TOUR_START_TOPIC ? () => this.flushGuideAnnouncement() : undefined);
+        const frameWatchers = watchers;
         return () => {
-            const current = this.listeners.get(event);
-            if (!current)
-                return;
-            current.delete(listener);
-            if (current.size === 0) {
+            frameWatchers.delete(listener);
+            if (frameWatchers.size === 0)
                 this.listeners.delete(event);
-                void this.post('events.unsubscribe', { topics: [event] }).catch(() => undefined);
-            }
+            release();
         };
     }
 }

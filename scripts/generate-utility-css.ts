@@ -10,6 +10,8 @@ import {
   UTILITY_CSS_NON_MODULE_STYLESHEETS,
 } from './lib/utility-css-bundles.ts';
 
+import { pluginUiSource } from './lib/plugin-web-sdk.ts';
+
 const root = resolve(import.meta.dir, '..');
 const checkMode = process.argv.includes('--check');
 const targetDir = process.env.CARGO_TARGET_DIR ?? 'target';
@@ -19,7 +21,7 @@ const cachedBinary = join(root, '.cache/utilitycss', executable);
 const cacheBinary = process.env.TIKTOOLS_UTILITYCSS_CACHE_BINARY === '1';
 const binary = cacheBinary && existsSync(cachedBinary) ? cachedBinary : cargoBinary;
 
-const pluginTypescript = join(root, 'packages/plugin-ui/src/utility.generated.ts');
+const pluginTypescript = join(pluginUiSource, 'utility.generated.ts');
 const hostPluginStylesheet = join(root, 'src/web/app/styles/plugin.generated.css');
 const guidedHelpStylesheet = join(root, 'src/web/app/styles/guided-help.generated.css');
 const appStylesheet = join(root, 'src/web/app/styles/app.generated.css');
@@ -185,13 +187,17 @@ async function main(): Promise<void> {
   await assertModulesRegistered('guided-help', registeredModules, GUIDED_HELP_SCAN_ROOTS);
   const temporary = await mkdtemp(join(tmpdir(), 'tiktools-utilitycss-'));
   try {
-    const pluginCss = await compile(join(temporary, 'plugin-ui.css'), ['packages/plugin-ui/src'], 'packages/plugin-ui/src/recipes.css');
+    const pluginCss = await compile(join(temporary, 'plugin-ui.css'), [pluginUiSource], join(pluginUiSource, 'recipes.css'));
     const hostPluginCss = await compile(
       join(temporary, 'host-plugin.css'),
       PLUGIN_SCAN_ROOTS,
       await assembleModules(PLUGIN_RECIPE_MODULES, join(temporary, 'plugin-bundle.css')),
     );
-    await writeChecked(pluginTypescript, pluginSource(pluginCss));
+    // The package owns this file; never mutate an installed package.
+    const checkedPluginCss = await readFile(pluginTypescript, 'utf8');
+    if (comparableGeneratedText(checkedPluginCss) !== comparableGeneratedText(pluginSource(pluginCss))) {
+      throw new Error('Pinned plugin UI utility CSS differs from the generator; regenerate and publish in the SDK repository.');
+    }
     const guidedHelpCss = await compile(
       join(temporary, 'guided-help.css'),
       GUIDED_HELP_SCAN_ROOTS,

@@ -7,8 +7,8 @@ audience: "developer"
 featureStatus: "available"
 contentStatus: "reviewed"
 sourceLocale: "en"
-sourceRevision: "943ebee023ba93554c21137a269ea3f7d0f66c3e952107afa1ab4634733803e3"
-translationRevision: "943ebee023ba93554c21137a269ea3f7d0f66c3e952107afa1ab4634733803e3"
+sourceRevision: "23053eca12109a6827e3483d3025ee8fba955eb548f9c04b654a30699999e918"
+translationRevision: "23053eca12109a6827e3483d3025ee8fba955eb548f9c04b654a30699999e918"
 order: 270
 ---
 
@@ -20,7 +20,7 @@ Expose configuration and intentional host effects without importing plugin scrip
 
 ## Declare a narrow contribution {#declare-a-narrow-contribution}
 
-Describe action fields/settings through manifest JSON schemas and UI hints. Simple declarative pages render trusted host components. `events.publish` gates event intents; host audio additionally requires the `audio.play` capability and `audio.output` permission. Check the canonical [manifest schema](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-sdk/plugin.schema.json) and Rust parser rather than copying an exhaustive permission list into documentation.
+Describe action fields/settings through manifest JSON schemas and UI hints. Simple declarative pages render trusted host components. `events.publish` gates event intents; host audio additionally requires the `audio.play` capability and `audio.output` permission. Check the canonical [manifest schema](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/82a3c04aa61cc253754048f8033738118366a6e9/packages/plugin-sdk/plugin.schema.json) and Rust parser rather than copying an exhaustive permission list into documentation.
 
 Declarative pages may ship `recipes.css`; the installer compiles those rules with the same utility pipeline and scopes every selector to the page subtree. Nodes are data and have no `class` attribute: give a node a stable `key` and target its rendered `[data-plugin-node="key"]` handle, composing utilities with `@apply`. Because this stylesheet enters the privileged host document, external resource loads and document-global CSS such as `@keyframes`, `@font-face`, `@property` and `@layer` are rejected rather than executed.
 
@@ -49,7 +49,7 @@ Declarative rendering, inline frames and native pop-outs have implemented contra
 
 ## Recover and verify {#recover-and-verify}
 
-For a blank frame, inspect asset paths, CSP and opaque-origin CORS before loosening policy. For `broker unavailable`, verify the hosting context. Run `bun scripts/task.ts test bun plugin-ui` and `bun scripts/task.ts test web plugin-webview-host`. The [broker package](https://github.com/RemakeLive/TikTools-app/blob/remake/packages/plugin-ui/src/broker.ts) owns envelope/version behavior and teardown semantics.
+For a blank frame, inspect asset paths, CSP and opaque-origin CORS before loosening policy. For `broker unavailable`, verify the hosting context. Run `bun scripts/task.ts test bun plugin-ui` and `bun scripts/task.ts test web plugin-webview-host`. The [broker package](https://github.com/RemakeLive/tiktools-plugin-sdk/blob/82a3c04aa61cc253754048f8033738118366a6e9/packages/plugin-ui/src/broker.ts) owns envelope/version behavior and teardown semantics.
 
 ## Operational details {#operational-details}
 
